@@ -6,6 +6,7 @@ export type V4LabelContract = {
   kind: V4LabelKind;
   threshold: number | null;
   rep_supported?: boolean;
+  window_supported?: boolean;
   calibrated?: boolean;
 };
 

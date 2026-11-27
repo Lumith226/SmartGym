@@ -455,3 +455,4 @@ Circuit breaker tách kiểm tra readiness khỏi request sinh câu trả lời 
 Trên máy Windows có Ollama và các model đã cài trong thư mục mặc định của người dùng, chạy `powershell -NoProfile -File scripts/install-ollama-autostart.ps1` từ gốc repo. Tác vụ **SmartGym Ollama GPU** bật Vulkan và khởi động Ollama ngầm khi đăng nhập Windows. API lắng nghe trên `127.0.0.1:11434`. Nếu Ollama đang chạy sẵn, thoát tiến trình hiện có trước khi chạy tác vụ để nạp cấu hình Vulkan.
 
 Đặt `SMARTGYM_OLLAMA_ORIGIN=http://host.docker.internal:11434` trong `.env`, rồi chạy `docker compose --env-file .env -f infra/compose.yaml up -d --no-deps rag`. Hỏi một câu qua **Ollama local** rồi chạy `ollama ps` để xem cột `PROCESSOR`. Windows và container cần có các model phù hợp với cấu hình trước khi chuyển. Để dùng lại Ollama trong Docker, bỏ biến origin và tạo lại container `rag`.
+

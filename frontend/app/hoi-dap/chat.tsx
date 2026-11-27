@@ -676,6 +676,8 @@ export function Chat({
           setError('Bạn đã gửi nhiều câu hỏi trong thời gian ngắn. Hãy thử lại sau một phút.');
         } else if (code === 'RAG_TIMEOUT') {
           setError('SmartGym chưa xử lý xong trong thời gian chờ. Hãy thử một câu hỏi ngắn hơn hoặc chọn mô hình API.');
+        } else if (code === 'RAG_EXERCISE_UNSUPPORTED') {
+          setError('Hỏi đáp chưa hỗ trợ đọc kết quả Pose của bài này. Bạn có thể xem các nhãn trong Kết quả tập.');
         } else if (code === 'UNAUTHENTICATED') {
           setError('Phiên đăng nhập đã hết hiệu lực. Hãy đăng nhập lại để hỏi về kết quả tập.');
         } else {

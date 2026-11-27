@@ -5888,7 +5888,6 @@
         ],
         "operationId": "askChat",
         "summary": "Hỏi đáp tiếng Việt có nguồn trích dẫn",
-        "description": "Khi người dùng hỏi kho tri thức đang dùng những nguồn nào, BFF đọc danh mục nguồn đã lập chỉ mục của RAG, lọc theo đăng ký nguồn được duyệt và trả lời với generation_mode=source_inventory. Câu hỏi về trích dẫn của phản hồi trước vẫn đi qua luồng hỏi đáp RAG.",
         "x-requirements": [
           "RAG-001"
         ],
@@ -5977,7 +5976,7 @@
         ],
         "x-provider-contract-source": "api/ai-provider-compatibility.yaml",
         "x-conditional-auth": "Verified session required for non-knowledge tasks, poseResultIds or supplied session cookie",
-        "description": "Web BFF forwards to the configured RAG provider. Browser disconnect cancels the upstream connection. Individual provider calls have their own timeouts. No raw records, rules or scoring policy from the browser. No BFF POST retry. Source registry excludes Catalog until T26."
+        "description": "Web BFF forwards to the configured RAG provider. Browser disconnect cancels the upstream connection. Individual provider calls have their own timeouts. No raw records, rules or scoring policy from the browser. No BFF POST retry. Source registry excludes Catalog until T26. Source inventory uses generation_mode=source_inventory and only lists approved indexed sources. Attached Pose results outside the RAG provider manifest return 422 RAG_EXERCISE_UNSUPPORTED."
       }
     },
     "/api/v1/chat/sources/{sourceId}": {

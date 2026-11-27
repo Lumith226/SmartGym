@@ -45,14 +45,14 @@ export default async function Home({ searchParams }: Props) {
   // Danh sách bài tập hỗ trợ Pose kèm trạng thái enabled
   const baseExercises = supported.length ? supported.map(item => {
     const builtin = DEFAULT_V4_EXERCISES.find(value => value.id === item.id);
-    return builtin ?? {
+    return {
       id: item.id,
-      name: item.name,
-      version: item.version,
-      label_count: item.label_count,
-      labels: [],
-      subtitle: '',
-      catalogSlug: '',
+      name: builtin?.name ?? item.name,
+      version: item.version || builtin?.version || '',
+      label_count: item.label_count || builtin?.label_count || 0,
+      labels: (item.labels?.length ? item.labels : builtin?.labels ?? []) as V4ExerciseConfig['labels'],
+      subtitle: builtin?.subtitle ?? item.subtitle,
+      catalogSlug: builtin?.catalogSlug ?? '',
     };
   }) : DEFAULT_V4_EXERCISES;
 
@@ -78,6 +78,7 @@ export default async function Home({ searchParams }: Props) {
       key={exercise.id}
       initialExercise={exercise.id}
       initialExercises={exercises}
+      disabledExerciseIds={[...enabledMap].filter(([, enabled]) => !enabled).map(([id]) => id)}
       exerciseFromLink={Boolean(exerciseFromLink)}
       libraryExercises={libraryExercises}
     />

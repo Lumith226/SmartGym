@@ -597,6 +597,8 @@ export function createChatHandler({
             );
           if (Date.parse(e.result.expiresAt) <= clock())
             throw fail(410, 'RESULT_EXPIRED');
+          if (!contracts.models.some(model => model.catalogId === e.result.exerciseId))
+            throw fail(422, 'RAG_EXERCISE_UNSUPPORTED');
           if (
             !m ||
             m.sha256 !== e.modelSha256 ||

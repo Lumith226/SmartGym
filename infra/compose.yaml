@@ -94,6 +94,7 @@ services:
         condition: service_started
 
   pose-objects:
+    profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_OBJECTS_MEMORY:-768m}
     cpus: ${SMARTGYM_POSE_OBJECTS_CPUS:-2.0}
     pids_limit: 384
@@ -113,6 +114,7 @@ services:
       retries: 5
 
   pose-bucket-init:
+    profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_BUCKET_INIT_MEMORY:-512m}
     cpus: ${SMARTGYM_POSE_BUCKET_INIT_CPUS:-2.0}
     pids_limit: 384
@@ -129,6 +131,7 @@ services:
         condition: service_started
 
   clamav:
+    profiles: [media-scan]
     mem_limit: ${SMARTGYM_CLAMAV_MEMORY:-2g}
     cpus: ${SMARTGYM_CLAMAV_CPUS:-2.0}
     pids_limit: 384
@@ -182,6 +185,7 @@ services:
       retries: 5
 
   pose-engine:
+    profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_ENGINE_MEMORY:-4g}
     cpus: ${SMARTGYM_POSE_ENGINE_CPUS:-4.0}
     pids_limit: 384
@@ -216,6 +220,7 @@ services:
       retries: 5
 
   ollama:
+    profiles: [ollama]
     mem_limit: ${SMARTGYM_OLLAMA_MEMORY:-8g}
     cpus: ${SMARTGYM_OLLAMA_CPUS:-4.0}
     pids_limit: 384
@@ -235,6 +240,7 @@ services:
       retries: 5
 
   rag:
+    profiles: [rag]
     mem_limit: ${SMARTGYM_RAG_MEMORY:-2g}
     cpus: ${SMARTGYM_RAG_CPUS:-4.0}
     pids_limit: 384
@@ -272,6 +278,7 @@ services:
     depends_on:
       ollama:
         condition: service_started
+        required: false
     healthcheck:
       test: ["CMD","python","/app/infra/ops/python-probe.py","https://rag:8010/health","kb_ready"]
       interval: 20s
@@ -370,6 +377,7 @@ services:
       retries: 20
 
   pose-db:
+    profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_DB_MEMORY:-768m}
     cpus: ${SMARTGYM_POSE_DB_CPUS:-2.0}
     pids_limit: 384
@@ -608,6 +616,7 @@ services:
         condition: service_healthy
       pose:
         condition: service_healthy
+        required: false
     command: ["sh", "-c", "node dist/migrate.js && exec node dist/main.js"]
 
     healthcheck:
@@ -618,6 +627,7 @@ services:
       retries: 3
 
   pose:
+    profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_MEMORY:-768m}
     cpus: ${SMARTGYM_POSE_CPUS:-2.0}
     pids_limit: 384
@@ -821,6 +831,7 @@ services:
       retries: 3
 
   catalog-media-worker:
+    profiles: [media-scan]
     mem_limit: ${SMARTGYM_CATALOG_MEDIA_WORKER_MEMORY:-768m}
     cpus: ${SMARTGYM_CATALOG_MEDIA_WORKER_CPUS:-2.0}
     pids_limit: 384
@@ -862,6 +873,7 @@ services:
       retries: 3
 
   pose-worker:
+    profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_WORKER_MEMORY:-768m}
     cpus: ${SMARTGYM_POSE_WORKER_CPUS:-2.0}
     pids_limit: 384
@@ -964,8 +976,10 @@ services:
         condition: service_started
       pose:
         condition: service_started
+        required: false
       rag:
         condition: service_started
+        required: false
 
     healthcheck:
       test: ["CMD","node","/app/infra/ops/healthcheck.cjs","http","https://localhost:3100/health/ready","webserver"]

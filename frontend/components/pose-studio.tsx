@@ -91,14 +91,18 @@ interface ExercisePickerItem {
   slug?: string;
 }
 
+const noDisabledExercises: string[] = [];
+
 export function PoseStudio({
   initialExercise = 'squat',
   initialExercises = DEFAULT_V4_EXERCISES,
+  disabledExerciseIds = noDisabledExercises,
   exerciseFromLink = false,
   libraryExercises = [],
 }: {
   initialExercise?: V4ExerciseConfig['id'];
   initialExercises?: V4ExerciseConfig[];
+  disabledExerciseIds?: string[];
   exerciseFromLink?: boolean;
   libraryExercises?: { id: string; name: string; slug: string }[];
 }) {
@@ -458,20 +462,23 @@ export function PoseStudio({
         if (exRes?.ok) {
           const exData = await exRes.json().catch(() => null);
           if (Array.isArray(exData?.exercises) && exData.exercises.length) {
-            setExercises(prev =>
-              prev.map(def => {
-                const remote = exData.exercises.find((r: { id: string }) => r.id === def.id);
-                return remote
-                  ? {
-                      ...def,
-                      name: remote.name || def.name,
-                      version: remote.version || def.version,
-                      label_count: remote.label_count || def.label_count,
-                      labels: Array.isArray(remote.labels) && remote.labels.length ? remote.labels : def.labels,
-                    }
-                  : def;
-              }),
-            );
+            setExercises(prev => {
+              const current = new Map(prev.map(exercise => [exercise.id, exercise]));
+              for (const remote of exData.exercises as V4ExerciseConfig[]) {
+                const known = current.get(remote.id);
+                current.set(remote.id, {
+                  id: remote.id,
+                  name: known?.name || remote.name,
+                  subtitle: known?.subtitle || remote.subtitle || '',
+                  version: remote.version || known?.version || '',
+                  catalogSlug: known?.catalogSlug || '',
+                  label_count: remote.label_count || known?.label_count || 0,
+                  labels: Array.isArray(remote.labels) && remote.labels.length ? remote.labels : known?.labels ?? [],
+                  enabled: !disabledExerciseIds.includes(remote.id),
+                });
+              }
+              return [...current.values()];
+            });
           }
         }
 
@@ -563,7 +570,7 @@ export function PoseStudio({
           : failure);
       }
     },
-    [pauseAnalysis, sendConfigure, setNotice],
+    [disabledExerciseIds, pauseAnalysis, sendConfigure, setNotice],
   );
 
   React.useEffect(() => {
@@ -1552,7 +1559,9 @@ export function PoseStudio({
               const supported = row
                 ? row.supported !== false
                 : label.calibrated !== false &&
-                  (viewScope === 'whole' || label.rep_supported !== false);
+                  (viewScope === 'whole' ||
+                    (activeResult?.scope === 'rep' ? label.rep_supported !== false :
+                      (label.window_supported ?? label.rep_supported) !== false));
               const active = Boolean(row?.detected);
               const kind = row?.kind || label.kind;
               const prob = row?.probability;

@@ -698,5 +698,430 @@
         "rep_supported": true
       }
     ]
+  },
+  {
+    "catalogId": "high_knees",
+    "poseId": "high_knees",
+    "sha256": "54737eee419c7cca0b60be7656745460b494b83550a33c24841ff96276740228",
+    "schemaVersion": "qualcomm-highknees-31-192frames-context48-v1",
+    "modelFile": "best_stgcnpp_highknees_v4_multihead.onnx",
+    "contractFile": "highknees_v4_contract.json",
+    "labels": [
+      {
+        "key": "not_straight",
+        "kind": "error",
+        "raw_label": "high knees - not straight",
+        "threshold": 0.25,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "not_in_place",
+        "kind": "error",
+        "raw_label": "high knees - not in place",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "arms_down",
+        "kind": "error",
+        "raw_label": "high knees - arms down",
+        "threshold": 0.45000000000000007,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "not_jumping",
+        "kind": "error",
+        "raw_label": "high knees - not jumping",
+        "threshold": 0.675,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "only_left_leg",
+        "kind": "attribute",
+        "raw_label": "high knees - only left leg",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "only_right_leg",
+        "kind": "attribute",
+        "raw_label": "high knees - only right leg",
+        "threshold": 0.15000000000000002,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "single_repetition",
+        "kind": "context",
+        "raw_label": "high knees - single repetition",
+        "threshold": 0.225,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": false
+      },
+      {
+        "key": "early_stopping",
+        "kind": "context",
+        "raw_label": "high knees - early stopping",
+        "threshold": 0.875,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": false
+      },
+      {
+        "key": "angle_30_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=30.0 degrees",
+        "threshold": 0.2,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "angle_37_5",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=37.5 degrees",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "angle_45_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=45.0 degrees",
+        "threshold": 0.625,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "angle_52_5",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=52.5 degrees",
+        "threshold": 0.4,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "angle_60_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=60.0 degrees",
+        "threshold": 0.8250000000000001,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "angle_75_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=75.0 degrees",
+        "threshold": 0.325,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "angle_90_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=90.0 degrees",
+        "threshold": 0.125,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "angle_97_5",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=97.5 degrees",
+        "threshold": 0.15000000000000002,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "angle_105_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=105.0 degrees",
+        "threshold": 0.5750000000000001,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_0_50",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=0.50 rps",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_1_00",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=1.00 rps",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_1_25",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=1.25 rps",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_1_50",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=1.50 rps",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_1_75",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=1.75 rps",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_2_00",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=2.00 rps",
+        "threshold": 0.375,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_2_25",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=2.25 rps",
+        "threshold": 0.55,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_2_50",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=2.50 rps",
+        "threshold": 0.6,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_2_75",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=2.75 rps",
+        "threshold": 0.35,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_3_00",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=3.00 rps",
+        "threshold": 0.17500000000000002,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_3_25",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=3.25 rps",
+        "threshold": 0.375,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_3_50",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=3.50 rps",
+        "threshold": 0.875,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_3_75",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=3.75 rps",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_4_00",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=4.00 rps",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      }
+    ]
+  },
+  {
+    "catalogId": "butt_kickers",
+    "poseId": "butt_kickers",
+    "sha256": "96c123bb0438d7aa4dbb03f2cf3d34a060f95f1a8b0d293cec92359401bd43a2",
+    "schemaVersion": "qualcomm-buttkickers-14-192frames-context48-v1",
+    "modelFile": "best_stgcnpp_buttkickers_v4_multihead.onnx",
+    "contractFile": "buttkickers_v4_contract.json",
+    "labels": [
+      {
+        "key": "bringing_knees_forward",
+        "kind": "error",
+        "raw_label": "buttkickers - bringing knees forward",
+        "threshold": 0.525,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "feet_stay_below_knees",
+        "kind": "error",
+        "raw_label": "buttkickers - feet stay below knees",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "stepping",
+        "kind": "attribute",
+        "raw_label": "buttkickers - stepping",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "looking_at_feet",
+        "kind": "attribute",
+        "raw_label": "buttkickers - looking at feet",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "not_in_place",
+        "kind": "error",
+        "raw_label": "buttkickers - not in place",
+        "threshold": 0.1,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "feet_disappear_behind_knees",
+        "kind": "attribute",
+        "raw_label": "buttkickers - feet disappear behind knees",
+        "threshold": 0.30000000000000004,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "not_visible",
+        "kind": "context",
+        "raw_label": "buttkickers - not visible",
+        "threshold": 0.9,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": false
+      },
+      {
+        "key": "early_stopping",
+        "kind": "context",
+        "raw_label": "buttkickers - early stopping",
+        "threshold": 0.35,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": false
+      },
+      {
+        "key": "speed_1_00",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=1.00 rps",
+        "threshold": 0.475,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_1_20",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=1.20 rps",
+        "threshold": 0.6,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_1_60",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=1.60 rps",
+        "threshold": 0.55,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_2_00",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=2.00 rps",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_2_50",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=2.50 rps",
+        "threshold": 0.30000000000000004,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      },
+      {
+        "key": "speed_3_00",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=3.00 rps",
+        "threshold": 0.325,
+        "calibrated": true,
+        "rep_supported": false,
+        "window_supported": true
+      }
+    ]
   }
 ]

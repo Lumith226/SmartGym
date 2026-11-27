@@ -22,6 +22,22 @@ if (!['auto', 'cpu'].includes(mode) || args.some(arg => arg !== '--build')) {
 }
 if (!['auto', 'cpu'].includes(ollamaMode)) throw new Error('Expected SMARTGYM_OLLAMA_ACCELERATION=auto|cpu');
 if (env.SMARTGYM_OTEL_DISABLED === 'false') compose.push('--profile', 'observability');
+const validProfiles = new Set(['pose', 'rag', 'ollama', 'media-scan', 'observability']);
+const rawProfiles = env.SMARTGYM_PROFILES ?? 'pose,rag,ollama,media-scan';
+const activeProfiles = rawProfiles === 'core' || rawProfiles.trim() === ''
+  ? new Set()
+  : new Set(rawProfiles.split(',').map(p => p.trim()).filter(Boolean));
+for (const profile of activeProfiles) {
+  if (!validProfiles.has(profile)) {
+    throw new Error(`Unknown SMARTGYM_PROFILES entry: ${profile}. Allowed: core, ${[...validProfiles].join(', ')}`);
+  }
+  if (profile !== 'observability' || env.SMARTGYM_OTEL_DISABLED !== 'false') {
+    compose.push('--profile', profile);
+  }
+}
+const poseEnabled = activeProfiles.has('pose');
+const ollamaEnabled = activeProfiles.has('ollama');
+const ragEnabled = activeProfiles.has('rag');
 
 const exec = promisify(execFile);
 const run = (program, args, options = {}) => new Promise((resolve, reject) => {
@@ -144,8 +160,8 @@ const up = ['up', '-d', '--wait', '--wait-timeout', '180'];
 let activeCompose = compose;
 let device = 'cpu';
 let origin = cpuOrigin;
-const cudaAvailable = (mode === 'auto' || ollamaMode === 'auto') && process.arch === 'x64' && await dockerHasNvidiaGpu();
-if (mode === 'auto' && cudaAvailable) {
+const cudaAvailable = ((poseEnabled && mode === 'auto') || (ollamaEnabled && ollamaMode === 'auto')) && process.arch === 'x64' && await dockerHasNvidiaGpu();
+if (poseEnabled && mode === 'auto' && cudaAvailable) {
   const candidate = [...compose, ...cudaCompose];
   try {
     console.log('Starting Pose CUDA in Docker. Waiting for model warm-up…');
@@ -156,7 +172,7 @@ if (mode === 'auto' && cudaAvailable) {
     console.warn('Pose CUDA did not become ready:', error.message);
   }
 }
-if (mode === 'auto' && !cudaAvailable && process.platform === 'win32' && process.arch === 'x64') {
+if (poseEnabled && mode === 'auto' && !cudaAvailable && process.platform === 'win32' && process.arch === 'x64') {
   try {
     origin = await startDirectML();
     device = 'dml';
@@ -166,10 +182,10 @@ if (mode === 'auto' && !cudaAvailable && process.platform === 'win32' && process
 }
 
 env.SMARTGYM_POSE_ENGINE_ORIGIN = origin;
-let ollama = await selectOllama(env, cudaAvailable);
+let ollama = ollamaEnabled ? await selectOllama(env, cudaAvailable) : { origin: ollamaDockerOrigin };
 const withOllama = base => ollama.overlay ? [...base, '-f', ollama.overlay] : base;
 env.SMARTGYM_OLLAMA_ORIGIN = ollama.origin;
-if (ollama.overlay) {
+if (ollamaEnabled && ollama.overlay) {
   try {
     await run('docker', [...withOllama(activeCompose), ...up, '--no-deps', 'ollama']);
   } catch (error) {
@@ -178,7 +194,8 @@ if (ollama.overlay) {
   }
 }
 const deviceLabel = { cpu: 'CPU (Docker)', dml: 'GPU DirectML (Windows)', cuda: 'GPU CUDA (Docker)' };
-console.log('Pose Engine:', deviceLabel[device]);
+console.log('Active Profiles:', activeProfiles.size ? [...activeProfiles].join(', ') : 'core only');
+if (poseEnabled) console.log('Pose Engine:', deviceLabel[device]);
 try {
   await run('docker', [...withOllama(activeCompose), ...up, ...args]);
   if (device !== 'cpu') {
@@ -210,7 +227,7 @@ try {
   await run('docker', [...withOllama(activeCompose), ...up, ...args]);
   console.log('Pose Engine: CPU (Docker)');
 }
-if (ollama.gpu) {
+if (ollamaEnabled && ragEnabled && ollama.gpu) {
   try {
     console.log('Checking Ollama GPU:', ollama.gpu);
     await run('docker', [...withOllama(activeCompose), 'exec', '-T', 'rag', 'python', '-B', '-c', verifyOllamaGpu]);
@@ -220,6 +237,6 @@ if (ollama.gpu) {
     env.SMARTGYM_OLLAMA_ORIGIN = ollamaDockerOrigin;
     await run('docker', [...activeCompose, ...up, '--no-deps', 'ollama', 'rag']);
   }
-} else {
+} else if (ollamaEnabled) {
   console.log('Ollama:', ollama.origin === ollamaDockerOrigin ? 'CPU (Docker)' : 'configured endpoint');
 }

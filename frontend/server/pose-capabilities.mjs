@@ -1,7 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { get } from 'node:https';
 
-/** @typedef {{id: string, name: string, version: string, label_count: number, labels?: unknown[]}} PoseCapability */
+/** @typedef {{id: string, name: string, subtitle: string, version: string, label_count: number, labels?: unknown[]}} PoseCapability */
+const movementNames = new Map([
+  ['high_knees', 'Chạy nâng cao gối'],
+  ['butt_kickers', 'Chạy gót chạm mông'],
+]);
 /** @returns {Promise<PoseCapability[]>} */
 export async function readPoseCapabilities() {
   const origin = process.env.BFF_POSE_STUDIO_ENGINE_ORIGIN;
@@ -38,7 +42,9 @@ export async function readPoseCapabilities() {
       throw new Error('Invalid Pose exercise ID');
     }
     seen.add(item.id);
-    return { id: item.id, name: typeof item.name === 'string' ? item.name.slice(0, 160) : item.id,
+    return { id: item.id, name: movementNames.get(item.id) ??
+        (typeof item.name === 'string' ? item.name.slice(0, 160) : item.id),
+      subtitle: typeof item.subtitle === 'string' ? item.subtitle.slice(0, 160) : '',
       version: typeof item.version === 'string' ? item.version.slice(0, 32) : '',
       label_count: Number.isInteger(item.label_count) ? item.label_count : 0,
       labels: Array.isArray(item.labels) ? item.labels : [] };

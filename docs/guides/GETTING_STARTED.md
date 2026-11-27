@@ -6,6 +6,7 @@ Nếu lấy mã AI từ GitHub, xem [hướng dẫn checkout và kết nối ba 
 
 - Docker có Docker Compose, Node.js 24 và OpenSSL. Chạy lệnh từ thư mục gốc repository.
 - Mã nguồn và weights Pose theo [tài liệu tích hợp AI](../design/AI_INTEGRATION.md).
+- Dùng nhánh `Tùng` của [kho SmartGym](https://github.com/Lumith226/SmartGym/tree/T%C3%B9ng) tại commit `4de4d6d0becc8db7dfc5c119782cbd316466c1b7` cho bản Pose sáu bài. Trỏ `SMARTGYM_POSE_SOURCE` đến checkout này.
 - Nguồn RAG bàn giao gồm mã provider và chỉ mục có `data/index/snapshot.json` và `embeddings.json`. Script chuẩn bị đối chiếu nguồn được duyệt với [registry](../../infra/config/rag-sources.json). Ollama cần có model chat và embedding tương ứng với cấu hình.
 
 Stack đầy đủ hiện yêu cầu các tài sản AI bên ngoài repository. Đặt `SMARTGYM_WEB_RAG_ENABLED=false` sẽ tắt chatbot trên Web. Bootstrap và Compose đầy đủ vẫn cần nguồn RAG. Khi chỉ cần phát triển thư viện hoặc kiểm thử giao diện, xem [chế độ kiểm thử cục bộ](DEVELOPMENT.md).

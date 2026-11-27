@@ -42,7 +42,9 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
     res.end(JSON.stringify(out));
   });
   const poseOrigin=await serve(async(req,res)=>{assert.equal(req.headers.authorization,'Bearer '+assertionToken);assert.equal(req.url,'/internal/v1/pose/results/'+id+'/raw');rawCalls++;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');let body=structuredClone(raw);
-    if(mode==='other-owner'){res.statusCode=404;body={};}if(mode==='expired')body.result.expiresAt='2000-01-01T00:00:00Z';if(mode==='digest')body.modelSha256='f'.repeat(64);if(mode==='raw-id')body.result.id=randomUUID();res.end(JSON.stringify(body));});
+    if(mode==='other-owner'){res.statusCode=404;body={};}if(mode==='expired')body.result.expiresAt='2000-01-01T00:00:00Z';if(mode==='digest')body.modelSha256='f'.repeat(64);if(mode==='raw-id')body.result.id=randomUUID();
+    if(mode==='unsupported-rag-exercise')body.result.exerciseId='high_knees';
+    res.end(JSON.stringify(body));});
   const config={origin,tls:{...tls.clients.bff,ca:tls.ca},token,revision,sources:new Map([
     ['approved-book',{origins:new Set(['https://example.org'])}],
     ['missing-book',{origins:new Set(['https://example.org'])}],
@@ -119,6 +121,15 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
     fresh();assert.equal((await call({body:{message:'Nhận xét video này',task:'knowledge',videoState:'selected'}})).status,200);assert.equal(last.body.records.length,0);assert.equal(last.body.video_context.state,'selected');});
   await t.test('unknown owner, expired result, manifest digest mismatch, ID mismatch and duplicate IDs never reach chat',async()=>{for(const kind of ['other-owner','expired','digest','raw-id']){fresh();mode=kind;const before=calls;const r=await call({body:{message:'Nhận xét',task:'summary',poseResultIds:[id]},headers:{cookie:'__Host-sg_session='+'s'.repeat(43)}});assert.equal(r.status,kind==='other-owner'?404:kind==='expired'?410:503,r.text);assert.equal(calls,before);}fresh();assert.equal((await call({body:{message:'Nhận xét',task:'summary',poseResultIds:[id,id]},headers:{cookie:'__Host-sg_session='+'s'.repeat(43)}})).status,422);});
   await t.test('not-ready and runtime mismatch block POST; provider errors/redirect/overflow/schema/mapping/catalog/policy fail closed',async()=>{for(const kind of ['not-ready','revision','error','redirect','too-large','status','missing','mapping','catalog','penalty']){fresh();mode=kind;const r=await call();assert.equal(r.status,503,kind+': '+r.text);assert.ok(!r.text.includes('secret'));}});
+  await t.test('Pose results outside the RAG manifest return a specific error before generation',async()=>{
+    fresh();
+    mode='unsupported-rag-exercise';
+    const before=calls;
+    const r=await call({body:{message:'Nhận xét',task:'summary',poseResultIds:[id]},headers:{cookie:'__Host-sg_session='+'s'.repeat(43)}});
+    assert.equal(r.status,422,r.text);
+    assert.equal(r.body.code,'RAG_EXERCISE_UNSUPPORTED');
+    assert.equal(calls,before);
+  });
   await t.test('HTTP200 unavailable and other statuses preserved; untrusted URL disabled and private notices removed',async()=>{for(const kind of ['unavailable','url','notice']){fresh();mode=kind;const r=await call();assert.equal(r.status,200,r.text);if(kind==='unavailable')assert.equal(r.body.status,'unavailable');if(kind==='url')assert.equal(r.body.references[0].url,null);if(kind==='notice')assert.deepEqual(r.body.user_notices,['Thông báo bình thường']);}});
   await t.test('all nine provider status branches and eight conversation turns preserve their meaning',async()=>{
     for(const status of ['generated','grounded_guidance','evidence_only','insufficient_evidence','insufficient_observation','conversational','needs_clarification','out_of_scope','unavailable']){fresh();mode='status:'+status;const conversation=Array.from({length:8},(_,i)=>({role:i%2?'assistant':'user',content:'Lượt '+i}));const r=await call({body:{message:'Hỏi tiếp chủ đề mới',task:'knowledge',conversation}});assert.equal(r.status,200,r.text);assert.equal(r.body.status,status);assert.deepEqual(last.body.conversation,conversation);}fresh();assert.equal((await call({headers:{cookie:'analytics=unrelated'}})).status,200);
