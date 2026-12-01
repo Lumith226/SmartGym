@@ -35,3 +35,10 @@ __pycache__/
 /datasets/
 services/kb_rag/data/raw/
 services/kb_rag/artifacts/
+
+# Private Gemini credentials and local usage ledger
+**/gemini_api_key.md
+**/gemini-api-key
+**/*.secret
+**/gemini-usage*.sqlite*
+**/.local/

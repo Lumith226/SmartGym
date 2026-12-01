@@ -8,5 +8,6 @@ COPY --from=rag-source model_contracts ./model_contracts
 COPY --from=rag-source data/export /kb-export
 COPY infra/rag/integrated_app.py infra/rag/integrated_entry.py ./
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN install -d -o 1000 -g 1000 /var/lib/smartgym-gemini
 USER 1000:1000
 ENTRYPOINT ["python", "integrated_entry.py"]

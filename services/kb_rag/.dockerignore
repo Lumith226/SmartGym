@@ -4,3 +4,10 @@ tests/
 artifacts/
 data/raw/
 data/curated/
+
+# Private Gemini credentials and local usage ledger
+**/gemini_api_key.md
+**/gemini-api-key
+**/*.secret
+**/gemini-usage*.sqlite*
+**/.local/

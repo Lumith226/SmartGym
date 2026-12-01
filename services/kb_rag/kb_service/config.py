@@ -21,10 +21,12 @@ class Settings:
     def from_env(cls):
         index = Path(os.getenv('KB_INDEX_DIR', './data/index'))
         if not index.is_absolute(): index = ROOT / index
+        provider = os.getenv('KB_LLM_PROVIDER', 'ollama')
+        model = os.getenv('SMARTGYM_GEMINI_MODEL', '') if provider == 'gemini' else os.getenv('OLLAMA_CHAT_MODEL', 'qwen3:8b')
         return cls(index.resolve(), os.getenv('KB_RETRIEVAL_MODE', 'hybrid'),
-            os.getenv('KB_LLM_PROVIDER', 'ollama'),
+            provider,
             os.getenv('OLLAMA_BASE_URL', 'http://127.0.0.1:11434').rstrip('/'),
-            os.getenv('OLLAMA_CHAT_MODEL', 'qwen3:8b'),
+            model,
             os.getenv('OLLAMA_EMBED_MODEL', 'qwen3-embedding:0.6b'),
             float(os.getenv('KB_LLM_TIMEOUT', '120')),
             os.getenv('KB_INTERNAL_TOKEN', ''))

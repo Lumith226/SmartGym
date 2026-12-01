@@ -1,6 +1,8 @@
 """Session/score invariants. Fixtures are synthetic, not training evaluation."""
 import unittest
 from copy import deepcopy
+from unittest.mock import patch
+from dataclasses import replace
 import test_v4_integration as fixtures
 from kb_service.chatbot import ChatbotRequest, answer_chatbot
 from kb_service.engine import Engine
@@ -20,6 +22,23 @@ class ChatbotTests(unittest.TestCase):
     def test_no_score_invented_without_policy(self):
         out=self.answer('score');self.assertIsNone(out['session']['penalty_total']);self.assertIn('chưa có bảng quy tắc',out['reply'])
         self.assertFalse(out['citations']);self.assertNotIn('Bạn có thể đối chiếu',out['reply'])
+    def test_private_pose_is_evaluated_locally_for_unpaid_gemini(self):
+        settings = replace(self.fixture.settings, llm_provider='gemini', chat_model='gemini-test',
+                           internal_token='test-only')
+        headers = {'Authorization':'Bearer test-only'}
+        record = {**self.record(), 'simulated':False}
+        with patch.dict('os.environ',{'SMARTGYM_GEMINI_PRIVATE_CONTEXT':'false'}):
+            with TestClient(create_app(settings)) as client, patch('kb_service.gemini.httpx.post') as post:
+                for task in ['knowledge','summary','practice','score']:
+                    response = client.post('/v1/chatbot',headers=headers,json={
+                        'message':'Đoạn vừa tập tôi làm thế nào?', 'task':task, 'records':[record],
+                    })
+                    self.assertEqual(response.status_code,200,response.text)
+                    output=response.json()
+                    self.assertEqual(output['task'],task)
+                    self.assertFalse(output['generation_used'])
+                    self.assertIn('máy chủ nội bộ',output['user_notices'][-1])
+                post.assert_not_called()
     def test_supplied_score_rule_has_exact_ledger(self):
         out=self.answer('score',rules=[{'exercise_code':'PUSHUP','label_key':'elevated_hips','points':5}],scoring_policy='Synthetic unit-test policy')
         self.assertEqual(out['session']['penalty_total'],5);self.assertEqual(len(out['session']['penalty_ledger']),1)

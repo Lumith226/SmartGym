@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -9,6 +10,9 @@ const run = (program, argv) => new Promise((resolve, reject) => {
 });
 await run(process.execPath, ['scripts/setup-integrated.mjs']);
 const command = ['compose', '-p', 'smartgym-integrated', '--env-file', '.env', '-f', 'infra/compose.yaml', '-f', 'infra/compose.integrated.yaml'];
+const config = readFileSync(new URL('../.env', import.meta.url), 'utf8');
+if (/^SMARTGYM_CHAT_PROVIDER=["']?gemini["']?\s*$/m.test(config))
+  command.push('-f', 'infra/compose.gemini.yaml');
 if (args.includes('--external-pose')) command.push('-f', 'infra/compose.external-pose.yaml');
 command.push('up', '-d', '--wait', '--wait-timeout', '300');
 if (args.includes('--build')) command.push('--build');

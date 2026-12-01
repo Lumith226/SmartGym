@@ -66,9 +66,11 @@ set('SMARTGYM_WEB_ORIGIN', 'https://127.0.0.1:3100', false);
 for (const [key, value] of Object.entries({
   SMARTGYM_RAG_SOURCE: rag.replaceAll('\\', '/'), SMARTGYM_RAG_INDEX_DIR: index.replaceAll('\\', '/'),
   SMARTGYM_RAG_SOURCES_FILE: registryFile.replaceAll('\\', '/'), SMARTGYM_RAG_PRESERVE_RELEASE: 'true',
-  SMARTGYM_WEB_RAG_ENABLED: 'true', SMARTGYM_QWEN_ENABLED: 'false', SMARTGYM_GEMINI_ENABLED: 'false',
+  SMARTGYM_WEB_RAG_ENABLED: 'true', SMARTGYM_QWEN_ENABLED: 'false',
   SMARTGYM_CHAT_MODEL: 'qwen3.5:9b', SMARTGYM_EMBED_MODEL: 'qwen3-embedding:0.6b',
 })) set(key, value);
+if (get('SMARTGYM_CHAT_PROVIDER') === 'gemini') set('SMARTGYM_GEMINI_ENABLED', 'true');
+else set('SMARTGYM_GEMINI_ENABLED', 'false', false);
 set('SMARTGYM_OLLAMA_ORIGIN', 'http://host.docker.internal:11434', false);
 set('NEO4J_PASSWORD', randomBytes(24).toString('base64url'), false);
 set('SMARTGYM_NEO4J_HTTP_PORT', '7475', false);

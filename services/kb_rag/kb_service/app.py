@@ -1,8 +1,10 @@
 from contextlib import asynccontextmanager
+import json
 import secrets
 import hashlib
+import os
 from pathlib import Path
-from fastapi import FastAPI, Depends, Header, HTTPException
+from fastapi import FastAPI, Depends, Header, HTTPException, Response
 from .config import Settings
 from .engine import Engine
 from .models import QueryRequest, ChatRequest, ChatResponse, ModelChatRequest
@@ -21,6 +23,19 @@ def create_app(settings: Settings | None=None):
         yield
     app=FastAPI(title='SmartGym KB + RAG Service',version='0.2.0',lifespan=lifespan,
         description='Independent service. Sources, graph, retrieval trace and grounded answers. /docs is the inspection surface.')
+    from .gemini import Limited, batch_request, usage_trace
+    from fastapi.responses import JSONResponse
+    if settings.llm_provider == 'gemini' and not settings.internal_token:
+        raise RuntimeError('Gemini RAG requires the internal service token')
+
+    @app.exception_handler(Limited)
+    async def quota_response(request, exc):
+        return JSONResponse(status_code=429, headers={'Retry-After': str(exc.delay)},
+                            content={'code': 'GEMINI_RATE_LIMITED', 'quota': exc.kind, 'retry_after': exc.delay})
+
+    def restrict_private_generation():
+        return settings.llm_provider == 'gemini' and os.getenv('SMARTGYM_GEMINI_PRIVATE_CONTEXT') != 'true'
+
     def authorize(authorization: str | None=Header(default=None)):
         if settings.internal_token and not secrets.compare_digest(authorization or '', 'Bearer '+settings.internal_token):
             raise HTTPException(401,'Invalid internal service token')
@@ -29,9 +44,32 @@ def create_app(settings: Settings | None=None):
         if engine is None: raise HTTPException(503,'KB has not been ingested. Run python -m kb_service.cli ingest and restart service.')
         return engine
     @app.post('/v1/chatbot',dependencies=[Depends(authorize)])
-    def chatbot(body: ChatbotRequest,engine=Depends(get_engine)):
-        try:return present_chatbot_response(answer_chatbot(engine,body))
+    def chatbot(body: ChatbotRequest,response: Response,engine=Depends(get_engine), x_smartgym_batch: str | None=Header(default=None)):
+        marker = batch_request.set(bool(settings.internal_token and x_smartgym_batch == 'evaluation'))
+        trace = [] if batch_request.get() else None
+        counter = usage_trace.set(trace)
+        try:
+            local_records = restrict_private_generation() and any(
+                not (record.simulated and batch_request.get()) for record in body.records
+            )
+            if local_records:
+                local = body.model_copy(update={
+                    'generate': False, 'task': 'summary' if body.task == 'knowledge' else body.task,
+                    'conversation': [], 'history': [],
+                })
+                answer = answer_chatbot(engine, local)
+                answer['task'] = body.task
+                answer['warnings'].append('SmartGym xử lý kết quả tập này trên máy chủ nội bộ.')
+            else:
+                answer = answer_chatbot(engine, body)
+            result = present_chatbot_response(answer)
+            if trace is not None:
+                response.headers['X-SmartGym-Usage'] = json.dumps(trace,separators=(',',':'))
+            return result
         except ValueError as exc:raise HTTPException(422,str(exc))
+        finally:
+            usage_trace.reset(counter)
+            batch_request.reset(marker)
     @app.get('/health')
     def health():
         e=getattr(app.state,'engine',None)
@@ -58,6 +96,8 @@ def create_app(settings: Settings | None=None):
     def coverage(engine=Depends(get_engine)):return coverage_report(engine.retriever.snapshot)
     @app.post('/v1/chat/from-model',response_model=ChatResponse,dependencies=[Depends(authorize)])
     def chat_from_model(body: ModelChatRequest,engine=Depends(get_engine)):
+        if restrict_private_generation():
+            body = body.model_copy(update={'generate': False})
         try:return engine.answer(adapt_model_request(body,engine.retriever.snapshot))
         except ValueError as exc:raise HTTPException(422,str(exc))
     @app.get('/v1/kb/fault/{code}',dependencies=[Depends(authorize)])
@@ -73,6 +113,8 @@ def create_app(settings: Settings | None=None):
         return {'evidence':[e.model_dump() for e in evidence],'graph_claims':claims,'trace':trace,'kb_version':engine.retriever.snapshot['version']}
     @app.post('/v1/chat',response_model=ChatResponse,dependencies=[Depends(authorize)])
     def chat(body: ChatRequest, engine=Depends(get_engine)):
+        if body.observation is not None and restrict_private_generation():
+            body = body.model_copy(update={'generate': False})
         try:return engine.answer(body)
         except ValueError as exc:raise HTTPException(422,str(exc))
     return app

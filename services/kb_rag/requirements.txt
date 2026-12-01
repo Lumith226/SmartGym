@@ -6,3 +6,4 @@ python-dotenv>=1,<2
 pypdf>=5,<7
 beautifulsoup4>=4.12,<5
 neo4j>=5.26,<7
+pytz>=2025.1,<2027

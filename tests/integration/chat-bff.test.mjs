@@ -16,7 +16,7 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
   const privateTls={...tls.clients.server,ca:tls.ca,requestCert:true,rejectUnauthorized:true};
   async function serve(handler){const s=createServer(privateTls,handler);s.on('tlsClientError',()=>{});await new Promise(r=>s.listen(0,'127.0.0.1',r));cleanup.push(()=>new Promise(r=>s.close(r)));return 'https://127.0.0.1:'+s.address().port;}
   const origin=await serve(async(req,res)=>{assert.equal(req.socket.getPeerCertificate().fingerprint256,tls.callers.bff[0]);assert.equal(req.headers.authorization,'Bearer '+token);
-    res.setHeader('content-type','application/json');if(req.url==='/health'){healthCalls++;res.end(JSON.stringify({kb_ready:mode!=='not-ready',kb_version:'book-kb.v1',runtime_revision:mode==='revision'?'f'.repeat(16):revision}));return;}
+    res.setHeader('content-type','application/json');if(req.url==='/health'){healthCalls++;res.end(JSON.stringify({llm_provider:process.env.SMARTGYM_CHAT_PROVIDER || 'ollama',kb_ready:mode!=='not-ready',kb_version:'book-kb.v1',runtime_revision:mode==='revision'?'f'.repeat(16):revision}));return;}
     if(req.url==='/v1/kb/sources'){
       assert.equal(req.method,'GET');
       inventoryCalls++;
@@ -53,6 +53,30 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
   const fresh=()=>{now+=61000;mode='valid';delay=0;revoked=false;};
   const call=({body={message:'Cách tập squat?',task:'knowledge'},headers={},path='/api/v1/chat',method='POST',rawBody}={})=>new Promise((resolve,reject)=>{
     const payload=rawBody??JSON.stringify(body);const q=request(webOrigin+path,{method,ca:tls.ca,headers:{origin:webOrigin,'x-smartgym-csrf':'1','content-type':'application/json',...headers}},res=>{let text='';res.setEncoding('utf8');res.on('data',c=>text+=c);res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,text,body:JSON.parse(text)}));});q.on('error',reject);q.end(payload);
+  });
+  await t.test('primary Gemini preserves conversation and only receives authorized pose observations', async () => {
+    const old = [process.env.SMARTGYM_CHAT_PROVIDER,process.env.SMARTGYM_GEMINI_ENABLED];
+    process.env.SMARTGYM_CHAT_PROVIDER='gemini';
+    process.env.SMARTGYM_GEMINI_ENABLED='true';
+    try {
+      const conversation=[{role:'user',content:'Cách tập squat?'},{role:'assistant',content:'Bạn muốn hỏi phần nào?'}];
+      fresh();
+      const body={message:'Buổi này tôi thế nào?',task:'summary',provider:'gemini',poseResultIds:[id],conversation};
+      const headers={cookie:'__Host-sg_session='+'s'.repeat(43)};
+      const ok=await call({body,headers});
+      assert.equal(ok.status,200,ok.text);
+      assert.equal(last.path,'/v1/chatbot');
+      assert.deepEqual(last.body.conversation,conversation);
+      assert.equal(last.body.records[0].observation_id,id);
+      const count=calls;
+      fresh();mode='other-owner';assert.equal((await call({body,headers})).status,404);
+      fresh();assert.equal((await call({body})).status,401);
+      assert.equal(calls,count);
+    } finally {
+      for(const [i,name] of ['SMARTGYM_CHAT_PROVIDER','SMARTGYM_GEMINI_ENABLED'].entries())
+        if(old[i]===undefined)delete process.env[name];else process.env[name]=old[i];
+      fresh();
+    }
   });
   await t.test('knowledge anonymous; projection keeps KB version/references and strips technical trace and browser headers',async()=>{fresh();const r=await call({headers:{authorization:'Bearer forged','x-user-id':'forged','x-forwarded-for':'evil'}});assert.equal(r.status,200,r.text);assert.equal(r.body.kb_version,'book-kb.v1');assert.equal(r.body.references[0].namespace,'kb');assert.equal(r.body.references[0].pdf_page,12);assert.equal(r.headers['cache-control'],'no-store');assert.ok(!r.text.includes('must-not-leak'));assert.ok(!r.text.includes(token));assert.equal(last.headers.cookie,undefined);assert.equal(last.headers['x-user-id'],undefined);assert.equal(last.body.generate,true);assert.deepEqual(last.body.rules,[]);assert.equal(last.body.scoring_policy,null);});
   await t.test('lists only indexed and approved sources without generation, preserving citation follow-ups',async()=>{

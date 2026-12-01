@@ -162,6 +162,12 @@ await saveIfMissing(join(directory, 'web.rag.env'), envText({
   BFF_RAG_ORIGIN: 'https://rag:8010', BFF_RAG_RUNTIME_REVISION: revision, ...certs('BFF_RAG_TLS', 'client'),
   BFF_RAG_TOKEN_FILE: '/run/secrets/rag-token', BFF_RAG_SOURCES_FILE: '/run/secrets/rag-sources.json',
 }));
+if (process.env.SMARTGYM_RAG_PRESERVE_RELEASE === 'true') {
+  const webEnv = join(directory, 'web.rag.env');
+  const previous = await readFile(webEnv, 'utf8');
+  const updated = previous.replace(/^BFF_RAG_RUNTIME_REVISION=.*$/m, 'BFF_RAG_RUNTIME_REVISION=' + revision);
+  if (updated !== previous) await writeFile(webEnv, updated, {mode: 0o600});
+}
 for (const role of ['catalog', 'pose']) {
   const objects = role + '-objects';
   const folder = join(directory, objects);

@@ -350,7 +350,7 @@ function project(output, task, config, provider = 'ollama') {
     provider,
     model:
       provider === 'gemini'
-        ? 'Gemini 2.5 Flash'
+        ? (process.env.SMARTGYM_GEMINI_MODEL || 'Gemini API')
         : provider === 'qwen'
           ? 'Qwen 2.5'
           : text(output.model_version, 300) && text(output.model_version, 300) !== 'none'
@@ -500,13 +500,16 @@ export function createChatHandler({
       const input = await readJson(req, 131072);
       if (!isChatRequest(input) || !input.message.trim())
         throw fail(422, 'VALIDATION_ERROR');
-      const cloud = input.provider === 'ollama' ? undefined : input.provider;
+      const primaryGemini = process.env.SMARTGYM_CHAT_PROVIDER === 'gemini';
+      if (primaryGemini && input.provider && input.provider !== 'gemini')
+        throw fail(422, 'PROVIDER_MISMATCH');
+      const cloud = primaryGemini ? 'gemini' : input.provider === 'ollama' ? undefined : input.provider;
       const cloudCode = cloud?.toUpperCase();
       if (cloud) {
         if (process.env['SMARTGYM_' + cloudCode + '_ENABLED'] !== 'true')
           throw fail(503, cloudCode + '_DISABLED');
-        if (input.task !== 'knowledge' || input.poseResultIds?.length ||
-          input.conversation?.length || (input.videoState && input.videoState !== 'none'))
+        if (!primaryGemini && (input.task !== 'knowledge' || input.poseResultIds?.length ||
+          input.conversation?.length || (input.videoState && input.videoState !== 'none')))
           throw fail(422, cloudCode + '_KNOWLEDGE_ONLY');
       }
       if (active >= 2) throw fail(429, 'RATE_LIMITED');
@@ -550,6 +553,8 @@ export function createChatHandler({
         throw fail(503, 'RAG_NOT_READY');
       if (field(health.body, 'runtime_revision') !== config.revision)
         throw fail(503, 'RAG_RUNTIME_MISMATCH');
+      if (primaryGemini !== (field(health.body, 'llm_provider') === 'gemini'))
+        throw fail(503, 'RAG_PROVIDER_MISMATCH');
       const records = [];
       let resultExpiry = Infinity;
       if (ids.length) {
@@ -630,7 +635,7 @@ export function createChatHandler({
           source_id: records[0]?.source_id ?? null,
         },
       };
-      const upstreamPath = cloud ? '/internal/v1/chatbot/' + cloud : '/v1/chatbot';
+      const upstreamPath = cloud && !primaryGemini ? '/internal/v1/chatbot/' + cloud : '/v1/chatbot';
       const sourceInventory =
         input.task === 'knowledge' &&
         !ids.length &&
@@ -650,6 +655,11 @@ export function createChatHandler({
             () => res.destroyed,
           );
       signal.throwIfAborted();
+      if (upstream.status === 429) {
+        const delay = Number(field(upstream.body, 'retry_after'));
+        res.setHeader('Retry-After', String(Number.isFinite(delay) && delay > 0 ? Math.ceil(delay) : 60));
+        throw fail(429, 'RATE_LIMITED');
+      }
       if (upstream.status !== 200)
         throw fail(
           503,
@@ -693,7 +703,7 @@ export function createChatHandler({
           : error instanceof AuthError
             ? error
             : fail();
-        if (safe.status === 429) res.setHeader('Retry-After', '60');
+        if (safe.status === 429 && !res.hasHeader('Retry-After')) res.setHeader('Retry-After', '60');
         problem(res, safe.status, safe.code, undefined);
       }
     } finally {

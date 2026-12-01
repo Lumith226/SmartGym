@@ -157,8 +157,6 @@ const PROMPT_SUGGESTIONS = [
   },
 ];
 
-const STORAGE_KEY = 'smartgym_user_chat_history_v1';
-const CURRENT_CHAT_KEY = 'smartgym_user_active_chat_id';
 
 function FormattedContent({
   content,
@@ -287,16 +285,18 @@ export function Chat({
   invalidSelection = false,
   qwenEnabled: initialQwen = false,
   geminiEnabled: initialGemini = false,
+  geminiPrimary = false,
 }: {
   resultIds: string[];
   invalidSelection?: boolean;
   qwenEnabled?: boolean;
   geminiEnabled?: boolean;
+  geminiPrimary?: boolean;
 }) {
   const [qwenEnabled, setQwenEnabled] = useState(initialQwen);
   const [geminiEnabled, setGeminiEnabled] = useState(initialGemini);
   const [message, setMessage] = useState('');
-  const [provider, setProvider] = useState<'ollama' | 'qwen' | 'gemini'>('ollama');
+  const [provider, setProvider] = useState<'ollama' | 'qwen' | 'gemini'>(geminiPrimary ? 'gemini' : 'ollama');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [error, setError] = useState(
     invalidSelection ? 'Liên kết kết quả tập không hợp lệ.' : '',
@@ -306,7 +306,7 @@ export function Chat({
   const cloudProvider = provider !== 'ollama';
   const providerName = provider === 'gemini' ? 'Gemini API' : 'Qwen API';
   const cloudHost = provider === 'gemini' ? 'Google' : 'Alibaba Cloud';
-  const cloudKnowledgeOnly = cloudProvider && attached.length > 0;
+  const cloudKnowledgeOnly = cloudProvider && !geminiPrimary && attached.length > 0;
   const [selecting, setSelecting] = useState(resultIds.length > 0);
   const [blockedSelection, setBlockedSelection] = useState(
     invalidSelection || resultIds.length > 0,
@@ -354,6 +354,7 @@ export function Chat({
 
   useEffect(() => {
     try {
+      if (geminiPrimary) { setProvider('gemini'); return; }
       const saved = localStorage.getItem('smartgym_preferred_provider');
       if ((saved === 'qwen' && qwenEnabled) || (saved === 'gemini' && geminiEnabled)) {
         setProvider(saved);
@@ -361,9 +362,9 @@ export function Chat({
         setProvider('ollama');
       }
     } catch {}
-  }, [qwenEnabled, geminiEnabled]);
+  }, [qwenEnabled, geminiEnabled, geminiPrimary]);
 
-  // Load REAL user chat history from localStorage
+  // Keep transcripts in memory. Only display preferences are device-wide.
   useEffect(() => {
     try {
       const savedWidth = localStorage.getItem('smartgym.chat.sidebar-width');
@@ -375,23 +376,6 @@ export function Chat({
       // Ignore
     }
 
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const list: StoredConversation[] = JSON.parse(saved);
-        if (Array.isArray(list) && list.length > 0) {
-          setConversations(list);
-          const lastId = localStorage.getItem(CURRENT_CHAT_KEY);
-          const current = list.find((c) => c.id === lastId);
-          if (current) {
-            setActiveChatId(current.id);
-            setTurns(current.turns || []);
-          }
-        }
-      }
-    } catch {
-      // Ignore storage errors
-    }
   }, []);
 
   // Bộ đếm thời gian tải khi đang xử lý câu trả lời
@@ -459,7 +443,6 @@ export function Chat({
           if (!chatId || chatId === 'new') {
             chatId = 'conv_' + Date.now();
             setActiveChatId(chatId);
-            localStorage.setItem(CURRENT_CHAT_KEY, chatId);
           }
 
           const firstUserTurn = newTurns.find((t) => t.role === 'user');
@@ -482,7 +465,6 @@ export function Chat({
             list.unshift(updatedItem);
           }
           list = list.slice(0, 30);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
           return list;
         });
       } catch {}
@@ -558,7 +540,6 @@ export function Chat({
     setActiveChatId('new');
     setError('');
     setMessage('');
-    localStorage.removeItem(CURRENT_CHAT_KEY);
     input.current?.focus();
   }
 
@@ -568,14 +549,12 @@ export function Chat({
     setTurns(conv.turns);
     setError('');
     setMessage('');
-    localStorage.setItem(CURRENT_CHAT_KEY, conv.id);
   }
 
   function deleteConversation(id: string, e: React.MouseEvent) {
     e.stopPropagation();
     setConversations((prev) => {
       const next = prev.filter((c) => c.id !== id);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       return next;
     });
     if (activeChatId === id) {
@@ -646,6 +625,7 @@ export function Chat({
       const conversation = turns
         .slice(-8)
         .map((t) => ({ role: t.role, content: t.content.slice(0, 3000) }));
+      const includesWorkout = turns.some((turn) => turn.attachment);
       const r = await fetch('/api/v1/chat', {
         method: 'POST',
         credentials: 'same-origin',
@@ -657,7 +637,7 @@ export function Chat({
           task: chosenTask,
           poseResultIds: attached.map((x) => x.id),
           provider,
-          conversation: cloudProvider ? [] : conversation,
+          conversation: cloudProvider && (!geminiPrimary || includesWorkout) ? [] : conversation,
         }),
       });
       const data = await r.json();
@@ -687,10 +667,15 @@ export function Chat({
         } else if (code === 'RAG_TIMEOUT') {
           setError('SmartGym chưa xử lý xong trong thời gian chờ. Hãy thử một câu hỏi ngắn hơn hoặc chọn mô hình API.');
         } else if (code === 'UNAUTHENTICATED') {
-          setError('Phiên đăng nhập đã hết hiệu lực. Hãy đăng nhập lại để hỏi về kết quả tập.');
+          setError('Phiên đã hết hạn. Hãy đăng nhập lại để hỏi về kết quả tập.');
+          setTurns([]);
+          setConversations([]);
+          setActiveChatId('new');
+          setMessage('');
+          return;
         } else {
           setError(cloudProvider
-            ? `${providerName} chưa trả lời được. Hãy thử lại hoặc chọn Ollama local.`
+            ? `${providerName} chưa trả lời được. Hãy thử lại sau.`
             : 'Hỏi đáp chưa nhận được câu trả lời hợp lệ. Hãy thử lại hoặc kiểm tra kết nối Ollama.');
         }
         setTurns(turns);
@@ -1199,7 +1184,9 @@ export function Chat({
                 {cloudProvider ? (
                   <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">
                     <Cloud aria-hidden="true" className="size-3.5" />
-                    Đám mây
+                    {geminiPrimary
+                      ? 'Câu hỏi kiến thức và hội thoại liên quan được gửi tới Gemini. Vui lòng tránh nhập thông tin cá nhân.'
+                      : 'Đám mây'}
                   </span>
                 ) : <OllamaRuntime busy={pending} />}
                 {cloudKnowledgeOnly && (
@@ -1229,8 +1216,8 @@ export function Chat({
                       <span className="truncate">{cloudProvider ? providerName : 'Ollama local'}</span>
                     </SelectTrigger>
                     <SelectContent align="end" className="w-56">
-                      <SelectItem value="ollama">Ollama local</SelectItem>
-                      <SelectItem value="qwen" disabled={!qwenEnabled}>
+                      <SelectItem value="ollama" disabled={geminiPrimary}>Ollama local</SelectItem>
+                      <SelectItem value="qwen" disabled={geminiPrimary || !qwenEnabled}>
                         {qwenEnabled ? 'Qwen API' : 'Qwen API · Chưa cấu hình'}
                       </SelectItem>
                       <SelectItem value="gemini" disabled={!geminiEnabled}>

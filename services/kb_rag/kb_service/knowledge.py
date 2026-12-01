@@ -205,7 +205,7 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
     compact=session_context(session)
     try:plan=plan_question(engine,question,history,compact)
     except (ProviderError,ValueError) as exc:
-        return {**base,'reply':'Tôi chưa kết nối được bộ xử lý câu hỏi. Bạn thử lại khi Ollama sẵn sàng nhé?',
+        return {**base,'reply':'Tôi chưa kết nối được bộ xử lý câu hỏi. Bạn thử lại sau nhé.',
                 'status':'unavailable','warnings':[str(exc)]}
     deictic=bool(re.search(r'\b(buoi( tap)? nay|video nay|buoi tap nay)\b',normalize(question)))
     known={s['exercise_code'] for s in compact if s['observation_status']=='sufficient'}

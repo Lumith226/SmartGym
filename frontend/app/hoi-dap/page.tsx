@@ -8,5 +8,6 @@ export default async function ChatPage({searchParams}:{searchParams:Promise<{res
   const selected=valid?[...new Set(ids)]:[];
   return <Chat key={selected.join(':')+(valid?'':':invalid')} resultIds={selected} invalidSelection={!valid}
     qwenEnabled={process.env.SMARTGYM_QWEN_ENABLED === 'true'}
+    geminiPrimary={process.env.SMARTGYM_CHAT_PROVIDER === 'gemini'}
     geminiEnabled={process.env.SMARTGYM_GEMINI_ENABLED === 'true'}/>;
 }

@@ -22,6 +22,22 @@ ollama pull qwen3-embedding:0.6b
 
 Tag embedding phải giữ đúng `qwen3-embedding:0.6b` vì vector trong bản bàn giao được tạo bằng model này. Không đổi sang `nomic-embed-text` khi vẫn dùng vector đã đóng gói. Đổi model chat cần kiểm tra lại chất lượng; không coi kết quả119 câu cũ là kết quả của model mới.
 
+### Chạy chatbot với Gemini
+
+Chạy `node scripts/setup-integrated.mjs` một lần. Sau đó dùng Python có `python-dotenv` để chạy `scripts/configure-gemini.py`. File secret lưu ngoài thư mục Git và ngoài Docker build context, mỗi dòng là một key. Chọn duy nhất project kiểm thử. Lấy RPM, TPM, RPD thực tế của model trong Google AI Studio.
+
+```powershell
+# Ví dụ cú pháp. Thay số dòng và hạn mức theo project của bạn.
+python scripts/configure-gemini.py --vault '<đường dẫn riêng>/projects.secret' --row 1 --model gemini-3.5-flash-lite --rpm 15 --tpm 250000 --rpd 500 --input-price 0.30 --output-price 2.50
+node scripts/start-integrated.mjs --build
+```
+
+SmartGym gắn file dành cho project đã chọn vào riêng container RAG ở chế độ chỉ đọc. Sổ SQLite ghi số lần gọi, token đầu vào, đầu ra và thinking, trạng thái HTTP, thời gian và chi phí ước tính. Giá trong lệnh là giá tham chiếu Standard trả phí theo triệu token. Dùng `0` cho hai thông số giá nếu đã xác nhận project dùng gói miễn phí. Chạy một triển khai cho mỗi project để toàn bộ traffic SmartGym được tính trong cùng sổ. Ollama chỉ cần tải `qwen3-embedding:0.6b` cho chế độ Gemini. [Google AI Studio Rate limits](https://aistudio.google.com/rate-limit) · [Bảng giá Gemini](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite)
+
+Với project kiểm thử hoặc miễn phí, kết quả tập đã xác thực được xử lý nội bộ. Bài đánh giá Gemini về buổi tập dùng bản ghi giả lập. Cờ `SMARTGYM_GEMINI_PRIVATE_CONTEXT` chỉ dùng cho môi trường đã xác nhận đủ điều kiện gửi dữ liệu buổi tập đến dịch vụ trả phí và có sự cho phép cần thiết. [Điều khoản Google Gemini](https://ai.google.dev/gemini-api/terms)
+
+Bộ 119 câu chạy qua endpoint nội bộ có mTLS và token dịch vụ bằng `services/kb_rag/scripts/run_six_chat_evaluation.py`. Dùng `--expect-provider gemini` để xác nhận LLM đang dùng. Nếu dừng vì quota, chạy cùng địa chỉ và tập câu hỏi với `--resume <thư mục lượt chạy>` sau thời điểm trong `checkpoint.json`. Hai chế độ dùng cùng release KB, hash vector và cấu trúc trích dẫn.
+
 Mặc định RAG trong Docker gọi `http://host.docker.internal:11434`. Với Linux, Ollama phải lắng nghe ở địa chỉ mà Docker truy cập được; có thể cấu hình `OLLAMA_HOST=0.0.0.0:11434` trong tiến trình Ollama và giới hạn truy cập bằng cấu hình mạng của máy. Nếu dùng server Ollama khác, sửa `SMARTGYM_OLLAMA_ORIGIN` trong `.env` sau bước thiết lập.
 
 ## 3. Tạo cấu hình mới và chạy
