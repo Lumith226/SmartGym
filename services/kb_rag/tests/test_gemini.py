@@ -72,6 +72,24 @@ class GeminiTest(unittest.TestCase):
             gemini.reserve('model',50)
             with self.assertRaises(gemini.Limited):gemini.reserve('model',11)
 
+    def test_batch_spaces_provider_calls_and_interactive_requests_do_not_wait(self):
+        now=gemini.time.time()
+        with patch.dict(os.environ,{'SMARTGYM_GEMINI_RPM':'15'}):
+            with patch.object(gemini.time,'time',return_value=now):
+                gemini.reserve('model',50)
+            marker=gemini.batch_request.set(True)
+            try:
+                with patch.object(gemini.time,'time',return_value=now+2):
+                    with self.assertRaises(gemini.Limited) as limited:
+                        gemini.reserve('model',50)
+                    self.assertEqual((limited.exception.kind,limited.exception.delay),('minute',3))
+                with patch.object(gemini.time,'time',return_value=now+5):
+                    gemini.reserve('model',50)
+            finally:
+                gemini.batch_request.reset(marker)
+            with patch.object(gemini.time,'time',return_value=now+6):
+                gemini.reserve('model',50)
+
     def test_incomplete_and_fabricated_citations(self):
         with patch.object(httpx,'post',return_value=self.response({'candidates':[{'finishReason':'MAX_TOKENS'}]})):
             with self.assertRaises(ProviderError):self.gen.structured('p',{}, {})

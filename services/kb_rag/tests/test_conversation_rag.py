@@ -21,6 +21,23 @@ class ConversationTests(unittest.TestCase):
         self.draft={'points':[{'text':'Giữ thân ổn định, tránh để hông nhô lên hoặc lưng dưới võng.','chunk_id':self.cid,'quote':support}],'follow_up':'','insufficient_evidence':False}
         self.review={'supported':True,'relevant':True,'reason':'Supported by the fixture passage'}
     def tearDown(self):self.fixture.tearDown()
+    def test_condensing_uses_previous_citation_and_keeps_the_main_instruction(self):
+        previous_question='Khi chống đẩy tôi cần giữ hông và lưng như thế nào?'
+        previous=(self.draft['points'][0]['text']+
+                  ' Nói gọn lại thì lưu ý này áp dụng với phần thân trong động tác chống đẩy.')
+        history=[{'role':'user','content':previous_question},
+                 {'role':'assistant','content':f'{previous} [{self.cid}]'}]
+        with patch('kb_service.providers.Generator.structured',
+                   side_effect=[self.plan,self.draft,self.review,self.review]) as model:
+            output=answer_knowledge(self.engine,'Nói lại gọn giúp mình nhé.',True,history)
+        prompt_payload=model.call_args_list[1].args[1]
+        self.assertEqual(prompt_payload['PREVIOUS_ANSWER_TO_CONDENSE'],previous)
+        self.assertIn(previous_question,prompt_payload['REQUEST_FOCUS'])
+        self.assertEqual(prompt_payload['ANSWER_POINT_BUDGET'],1)
+        self.assertEqual(output['status'],'generated')
+        self.assertEqual(output['citations'],[self.cid])
+        self.assertLess(len(output['reply'].split()),len(previous.split()))
+
     def test_new_question_is_composed_without_faq_branch(self):
         question='Tôi hạ người xuống thì phần giữa thân bị xệ, có thể giải thích điều cần chú ý?'
         with patch('kb_service.providers.Generator.structured',side_effect=[self.plan,self.draft,self.review,self.review]) as llm:

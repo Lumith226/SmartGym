@@ -121,6 +121,17 @@
     "approvalScope": "Existing academic corpus citation display; not expert approval or a grant to redistribute full documents"
   },
   {
+    "id": "qld_jumping_jacks_purpose",
+    "rightsStatus": "APPROVED",
+    "kind": "HTML",
+    "allowedOrigins": [
+      "https://hw.qld.gov.au"
+    ],
+    "publisher": "Health and Wellbeing Queensland",
+    "license": "Short attributed quotation; original publisher retains rights.",
+    "approvalScope": "Existing academic corpus citation display; not expert approval or a grant to redistribute full documents"
+  },
+  {
     "id": "smartgym_model_protocol",
     "rightsStatus": "APPROVED",
     "kind": "HTML",

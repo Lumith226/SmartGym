@@ -333,6 +333,20 @@
     "review_scope": "General adult activity and gradual progression, not a personalized six-exercise program."
   },
   {
+    "id": "qld_jumping_jacks_purpose",
+    "title": "Jumping jacks — purpose",
+    "publisher": "Health and Wellbeing Queensland",
+    "url": "https://hw.qld.gov.au/physical-activity/jumping-jacks/",
+    "file": "qld_jumping_jacks_purpose.txt",
+    "format": "txt",
+    "exercise_codes": ["JUMPING_JACK"],
+    "source_role": "publisher_exercise_description",
+    "attribution": "Health and Wellbeing Queensland · Jumping jacks · Why",
+    "acquisition": "Exact sentence from the publisher's Why section, verified 2026-12-02. Supplemental locator from the same page as qld_jumping_jacks.",
+    "review_status": "publisher_excerpt_verified; domain_review_pending",
+    "license": "Short attributed quotation; original publisher retains rights."
+  },
+  {
     "id": "smartgym_model_protocol",
     "title": "SmartGym V4 — Ý nghĩa nhãn, phạm vi quan sát và quy ước đếm",
     "publisher": "SmartGym project — verified technical documentation",

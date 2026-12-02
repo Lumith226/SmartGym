@@ -20,6 +20,11 @@ LABEL_TERMS = {
     'NOT_JUMPING':'jump legs apart',
 }
 
+def movement_phase(section, text):
+    """Exercise instructions with an explicit movement phase."""
+    return bool(re.search(r'\b(?:upward|downward) phase\b', text, re.I)
+                or re.search(r'\b(?:execute|drive|return|descent)\b', section or '', re.I))
+
 class Retriever:
     def __init__(self, settings: Settings):
         self.settings=settings
@@ -124,7 +129,25 @@ class Retriever:
             # letting the first named exercise occupy the entire context.
             for code in exercises:
                 candidates=[cid for cid in ranked_ids if code in self.by_id[cid]['exercise_codes']]
+                if re.search(r'\b(?:chuyen dong chinh|main movement)\b',normalize(request.message)):
+                    # A multi-exercise RRF cutoff can omit all movement phases
+                    # on one side. Give the phase evidence a slot within that side.
+                    phases=[c['chunk_id'] for c in eligible if code in c['exercise_codes']
+                            and movement_phase(c.get('section'),c['text'])]
+                    phases.sort(key=lambda cid:(-scores[cid],cid))
+                    for cid in phases[:2]:
+                        if cid not in channels:channels[cid]=['exercise_movement_phase']
+                    candidates=list(dict.fromkeys(phases[:2]+candidates))
                 selected.extend(cid for cid in candidates[:max(1,request.top_k//len(exercises))] if cid not in selected)
+        if len(exercises)==1 and not obs and re.search(r'\b(?:toan than|whole body|full[ -]body)\b', normalize(request.message)):
+            purpose_sources={s['id'] for s in self.snapshot['sources']
+                             if s.get('source_role')=='publisher_exercise_description'}
+            purpose_chunks=[c['chunk_id'] for c in eligible if c['source_id'] in purpose_sources
+                            and exercises[0] in c['exercise_codes']
+                            and re.search(r'\b(?:whole body|full[ -]body)\b', c['text'], re.I)]
+            for cid in purpose_chunks:
+                if cid not in channels:channels[cid]=['publisher_description']
+            selected.extend(purpose_chunks[:1])
         selected=(selected+[cid for cid in ranked_ids if cid not in selected])[:request.top_k]
         # Speed/angle/rps alone can be ordinary training questions. Reserve
         # software documentation only for an explicit model/label intent.
@@ -143,13 +166,18 @@ class Retriever:
                     (r'\b(?:ha nhiet|tha long|cool[ -]?down)\b',r'\bcool[ -]?down\b|\bcooling down\b'),
                     (r'\b(?:cuong do|intensity|talk test|noi chuyen)\b',r'\bintensity\b|\btalk test\b'),
                     (r'\b(?:phuc hoi|recovery|nghi giua|rest period)\b',r'\brecovery\b|\brest\b'),
-                    (r'\b(?:tang dan|bat dau nhe|gradual\w*)\b',r'\bgradual\w*\b|\bstart\w* slowly\b|\bincreas\w*\b')]
+                    (r'\b(?:tang dan|bat dau nhe|gradual\w*)\b',
+                     r'\b(?:start low and go slow|gradually increas\w*|increase physical activity gradually)\b')]
             patterns=[evidence_pattern for intent_pattern,evidence_pattern in topics if re.search(intent_pattern,topic)]
             general_sources={s['id'] for s in self.snapshot['sources'] if s.get('general_guidance') and
                              s.get('source_role')!='technical_system_description_not_exercise_prescription'}
             if patterns:
-                general_reserved=[cid for cid in ranked_ids if self.by_id[cid]['source_id'] in general_sources and
-                                  any(re.search(pattern,self.by_id[cid]['text'].casefold()) for pattern in patterns)][:min(2,request.top_k)]
+                general_matches=[c['chunk_id'] for c in eligible if c['source_id'] in general_sources and
+                                 any(re.search(pattern,c['text'].casefold()) for pattern in patterns)]
+                general_matches.sort(key=lambda cid:(-scores[cid],cid))
+                general_reserved=general_matches[:min(2,request.top_k)]
+                for cid in general_reserved:
+                    if cid not in channels:channels[cid]=['general_guidance_topic']
                 selected=(general_reserved+[cid for cid in selected if cid not in general_reserved])[:request.top_k]
         evidence=[Evidence(**{k:v for k,v in self.by_id[cid].items() if k!='exercise_codes'},score=round(scores[cid],6),channels=channels[cid]) for cid in selected]
         selected_set=set(selected)

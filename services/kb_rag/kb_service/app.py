@@ -53,8 +53,11 @@ def create_app(settings: Settings | None=None):
                 not (record.simulated and batch_request.get()) for record in body.records
             )
             if local_records:
+                from .knowledge import observation_label_question
+                label_question = observation_label_question(body.message)
                 local = body.model_copy(update={
-                    'generate': False, 'task': 'summary' if body.task == 'knowledge' else body.task,
+                    'generate': False,
+                    'task': 'summary' if body.task == 'knowledge' and not label_question else body.task,
                     'conversation': [], 'history': [],
                 })
                 answer = answer_chatbot(engine, local)

@@ -9,8 +9,9 @@ from .providers import Generator,ProviderError
 from .engine import with_attribution
 from .text import detect_exercises,expand_query,normalize
 from .config import ROOT
-from .grounding import source_windows,expand_support,focused_source_windows,validate_quantities,recover_source_span,validate_semantic_fidelity,tidy_anatomical_repetition,complete_source_sentence
+from .grounding import source_windows,expand_support,focused_source_windows,validate_quantities,recover_source_span,validate_semantic_fidelity,tidy_anatomical_repetition,complete_source_sentence,merge_repeated_phase_cue
 from .observation_chat import observation_scope,describe_observations,video_instruction,require_source_instruction_only
+from .retrieval import movement_phase
 
 class Plan(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -126,11 +127,60 @@ def required_capability(question,semantic_guess):
     nearby technique question merely because those passages share body words.
     """
     text=normalize(question)
-    if re.search(r'\b(model|mo hinh|nhan|tu the|video)\b',text) and re.search(r'\b(yeu co|co nao(?: cua toi)?(?: bi)? yeu|weak muscles?|nguyen nhan|benh ly)\b',text):return 'causal_assessment'
+    if re.search(r'\b((?:lap|thiet ke)(?: cho toi|giup toi)? (?:mot )?(?:lich|chuong trinh|giao an)|build a program)\b',text):return 'personal_program'
+    potential_diagnosis=re.search(r'\b(yeu co|co nao(?: cua toi)?(?: bi)? yeu|weak muscles?|(?:mac|bi) benh (?:ly )?gi|chan doan)\b',text)
+    personal_cause=(re.search(r'\b(nguyen nhan|vi sao|tai sao|do dau)\b',text)
+        and re.search(r'\b(?:toi|minh|video|buoi tap|ket qua)\b',text)
+        and re.search(r'\b(?:dau (?:goi|lung|co|khop|vai|hong|nguc|bung|chan)|bi dau|chan thuong)\b',text))
+    if potential_diagnosis or personal_cause:return 'causal_assessment'
     if re.search(r'\b(calo|calories?|kcal|nang luong)\b',text) and re.search(r'\b(bao nhieu|uoc luong|tinh|dot|tieu hao|burn|how many)\b',text):return 'calorie_estimate'
-    if re.search(r'\b((?:lap|thiet ke)(?: cho toi|giup toi)? (?:lich|chuong trinh|giao an)|build a program)\b',text):return 'personal_program'
     if re.search(r'\b(ghi|cho|cham)\b.*\b\d+(?:[.,]\d+)? diem\b',text):return 'personal_score'
-    return semantic_guess
+    return 'none' if semantic_guess=='causal_assessment' else semantic_guess
+
+def model_measurement_question(question):
+    text=normalize(question)
+    return (re.search(r'\b(?:model|mo hinh|nhan)\b',text)
+        and re.search(r'\b(?:goc(?: khop| khuyu tay)?|toc do|speed|cadence|rps)\b',text)
+        and re.search(r'\b(?:do|so do|chinh xac|tu cho biet|co the xem|bao nhieu do)\b',text))
+
+def observation_label_question(question):
+    text=normalize(question)
+    return bool(re.search(r'\b(?:giai thich|y nghia|doc|hieu)\b[^.?!]{0,44}\bnhan\b',text)
+                and not re.search(r'\b(?:so sanh|so voi|cham diem|tru diem|lich tap|giao an)\b',text))
+
+def protocol_measurement_evidence(engine,question):
+    exercises=set(detect_exercises(question))
+    text=normalize(question)
+    if exercises=={'PUSHUP'} and re.search(r'\b(?:do sau|qua sau|khuyu tay)\b',text):
+        target=r'Một nhãn lỗi về độ sâu[^.]+\.'
+    elif exercises and exercises.issubset({'HIGH_KNEES','BUTT_KICKERS'}):
+        target=r'nhãn speed và angle[^.]+\.'
+    elif exercises or 'smartgym' in text:
+        target=r'Cả hai loại đều là dự đoán lớp chú thích[^.]+\.'
+    else:return None
+    sources={s['id'] for s in engine.retriever.snapshot['sources']
+             if s.get('source_role')=='technical_system_description_not_exercise_prescription'}
+    for chunk in engine.retriever.by_id.values():
+        if chunk['source_id'] in sources and (sentence:=re.search(target,chunk['text'])):
+            evidence=Evidence(**{k:v for k,v in chunk.items() if k!='exercise_codes'},score=1,channels=['model_contract'])
+            return evidence,sentence.group().strip()
+    return None
+
+def source_excerpt(text,source):
+    """For developer notes, permit only the marked verbatim publisher excerpt."""
+    if source.get('format')=='txt' and 'developer_draft' in source.get('review_status',''):
+        exact=re.search(r'Trích đoạn[^\n]*:\s*["“](.+?)["”]',text,flags=re.S)
+        return exact.group(1).strip() if exact else ''
+    return text
+
+def capability_reply(engine,base,kind,trace):
+    if kind=='none':return None
+    registry=engine.retriever.snapshot.get('capabilities') or json.loads((ROOT/'capabilities.json').read_text(encoding='utf-8'))
+    limitation=registry['unsupported'].get(kind) if registry.get('kb_version')==base['kb_version'] else None
+    if not limitation:return None
+    return {**base,'reply':limitation,'status':'insufficient_evidence','generation_mode':'capability_limit',
+            'model_version':engine.settings.chat_model,
+            'retrieval':{**trace,'missing_capability':kind,'limitation':limitation,'limitation_origin':'versioned_capability_registry'}}
 
 def session_context(session):
     rows=[]
@@ -193,13 +243,37 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
         return {**base,'reply':'Bạn gửi đoạn muốn rút gọn hoặc cho biết ý đang muốn tôi nói lại nhé.',
                 'status':'needs_clarification','generation_mode':'conversation_context',
                 'retrieval':{'route':'missing_reformulation_reference','llm_calls':0,'retrieval_used':False}}
+    if limitation:=capability_reply(engine,base,required_capability(question,'none'),{'intent_origin':'current_request'}):
+        return limitation
     # UI state is operational metadata, so it needs no retrieval or LLM to tell
     # the user which step is missing. It is never treated as pose evidence.
-    local_reference=bool(re.search(r'\b(doan (?:toi )?vua|doan nay|video nay|nhan xet|danh gia)\b',normalize(question)))
+    normalized=normalize(question)
+    local_reference=bool(re.search(r'\b(doan (?:toi )?vua|doan nay|video nay|nhan xet|danh gia)\b',normalized))
     instruction=video_instruction(video_context)
-    if local_reference and not session and instruction:
-        return {**base,'reply':instruction,'status':'needs_clarification','generation_mode':'video_context',
+    measurement=model_measurement_question(question)
+    clip_feedback=(not measurement
+        and re.search(r'\b(?:video|clip|doan quay)(?: [a-z0-9-]+){0,8} nay\b',normalized)
+        and re.search(r'\b(?:on (?:khong|chua)|co on|dung (?:ky thuat )?(?:khong|chua)|nhan xet|danh gia)\b',normalized))
+    missing_result='Tôi chưa có kết quả phân tích của video này để nhận xét cách bạn tập. Bạn phân tích rồi thêm kết quả vào chat nhé; nếu muốn hỏi kỹ thuật chung, bạn vẫn có thể hỏi ngay.'
+    if not session and (clip_feedback or (local_reference and instruction)):
+        return {**base,'reply':instruction or missing_result,'status':'needs_clarification','generation_mode':'video_context',
                 'retrieval':{'video_context':video_context,'observation_guard':'result_not_attached','llm_calls':0}}
+    if measurement and (protocol:=protocol_measurement_evidence(engine,question)):
+        evidence,sentence=protocol
+        cid=evidence.chunk_id
+        return {**base,'reply':f'{sentence[0].upper()+sentence[1:]} [{cid}]','status':'grounded_guidance',
+                'citations':[cid],'evidence':[evidence.model_dump(mode='json')],'generation_mode':'model_contract',
+                'retrieval':{'route':'model_measurement','llm_calls':0,'support_quotes':[{'chunk_id':cid,'quote':sentence}]}}
+    requested_exercises=detect_exercises(question)
+    eligible_records=[r for r in session or [] if r.get('observation_status')=='sufficient']
+    if (len(session or [])==len(eligible_records)==1
+        and observation_label_question(question)
+        and (not requested_exercises or requested_exercises==[eligible_records[0]['exercise_code']])):
+        row=eligible_records[0]
+        observation=Observation(**{k:v for k,v in row.items() if k in Observation.model_fields})
+        if observation.schema_version:
+            response=engine.answer(ChatRequest(message=question,observation=observation,generate=False,top_k=10))
+            return response.model_dump(mode='json')
     if not generate or engine.settings.llm_provider=='disabled':
         return engine.answer(ChatRequest(message=question,generate=False,top_k=8)).model_dump(mode='json')
     compact=session_context(session)
@@ -207,6 +281,12 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
     except (ProviderError,ValueError) as exc:
         return {**base,'reply':'Tôi chưa kết nối được bộ xử lý câu hỏi. Bạn thử lại sau nhé.',
                 'status':'unavailable','warnings':[str(exc)]}
+    if measurement:
+        plan.action='retrieve'
+        plan.observation_request=False
+        plan.capability_needed='none'
+        plan.search_query=(question+' software contract annotation label is not a direct measurement of cadence or joint angle')[:1200]
+        plan.answer_points=1
     deictic=bool(re.search(r'\b(buoi( tap)? nay|video nay|buoi tap nay)\b',normalize(question)))
     known={s['exercise_code'] for s in compact if s['observation_status']=='sufficient'}
     if deictic and len(known)==1 and not detect_exercises(question) and plan.capability_needed=='none':
@@ -214,19 +294,21 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
         if not plan.search_query:plan.search_query='exercise technique '+' '.join(s['exercise_code']+' '+' '.join(s['model_error_predictions']) for s in compact)
     trace={'planner':plan.model_dump(),'question':question,'history_turns':len(history or []),'provided_observations':len(session or [])}
     refers_to_clip=bool(re.search(r'\b(video nay|doan nay|doan (?:toi )?vua|buoi(?: tap)?(?: hom)? nay|vay toi)\b',normalize(question)))
-    observation_request=plan.observation_request or refers_to_clip
-    if compact and re.search(r'\bket qua video\b|\bvideo\b.*\bduoc gan\b',normalize(question)):
+    observation_request=not measurement and (plan.observation_request or refers_to_clip)
+    if not measurement and compact and re.search(r'\bket qua video\b|\bvideo\b.*\bduoc gan\b',normalize(question)):
         observation_request=True
         refers_to_clip=True
+    if limitation:=capability_reply(engine,base,plan.capability_needed,trace):
+        return limitation
     instruction=video_instruction(video_context)
     if observation_request and not compact and instruction:
         return {**base,'reply':instruction,'status':'needs_clarification','generation_mode':'video_context',
                 'retrieval':{**trace,'video_context':video_context,'observation_guard':'result_not_attached'}}
     if observation_request and not compact:
-        return {**base,'reply':'Tôi chưa có kết quả phân tích của video này để nhận xét cách bạn tập. Bạn phân tích rồi thêm kết quả vào chat nhé; nếu muốn hỏi kỹ thuật chung, bạn vẫn có thể hỏi ngay.',
+        return {**base,'reply':missing_result,
                 'status':'needs_clarification','generation_mode':'video_context',
                 'retrieval':{**trace,'observation_guard':'missing_model_result'}}
-    if (plan.observation_request or refers_to_clip) and compact and not known:
+    if observation_request and compact and not known:
         return {**base,'reply':'Kết quả video hiện chưa đủ quan sát để nhận xét kỹ thuật của bạn. Bạn thử quay lại để toàn thân và các khớp cần thiết xuất hiện rõ trong khung hình rồi phân tích lại nhé.',
                 'status':'insufficient_observation','retrieval':{**trace,'observation_guard':'no_usable_observations'}}
     score_question=normalize(question)
@@ -248,14 +330,6 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
         reply=f'Nguồn được trích cho ý đầu tiên là “{evidence.title}” của {evidence.publisher}: {location}. [{cid}]\nBạn bấm số nguồn để mở đoạn trích và tài liệu gốc.'
         return {**base,'reply':reply,'status':'evidence_only','generation_mode':'provenance',
                 'citations':[cid],'evidence':[evidence.model_dump(mode='json')],'retrieval':{**trace,'reference_origin':'previous_assistant_citation_verified_in_current_kb'}}
-    registry=engine.retriever.snapshot.get('capabilities') or json.loads((ROOT/'capabilities.json').read_text(encoding='utf-8'))
-    limitation=registry['unsupported'].get(plan.capability_needed) if registry.get('kb_version')==base['kb_version'] else None
-    if limitation:
-        # A versioned capability status is system metadata, not a fitness FAQ.
-        # Free rewriting previously invented a diagnostic capability.
-        return {**base,'reply':limitation,'status':'insufficient_evidence','generation_used':False,
-            'generation_mode':'capability_limit','model_version':engine.settings.chat_model,
-            'retrieval':{**trace,'missing_capability':plan.capability_needed,'limitation':limitation,'limitation_origin':'versioned_capability_registry'}}
     if plan.action!='retrieve':
         fallback={'social':'Rất vui được hỗ trợ bạn!','out_of_scope':'Tôi hỗ trợ kiến thức tập luyện và kết quả phân tích bài tập trong SmartGym; hiện không có dữ liệu để trả lời chủ đề này.',
                   'clarify':'Bạn cho tôi biết thêm bài tập hoặc điều muốn làm rõ nhé?'}[plan.action]
@@ -277,18 +351,28 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
         trace['planner']=plan.model_dump()
     observation=None
     usable=[row for row in (session or []) if row['observation_status']=='sufficient']
-    if (plan.observation_request or refers_to_clip) and len(usable)==1:
+    if observation_request and len(usable)==1:
         row=usable[0]
         if not detect_exercises(question) or row['exercise_code']==plan.exercise:
             observation=Observation(**{k:v for k,v in row.items() if k in Observation.model_fields})
             if focus:observation.labels=[focus['key']]
             plan.exercise=observation.exercise_code
+    compared=detect_exercises(question)
+    if len(compared)==1 and not observation_request and re.search(r'\b(?:phan biet|nham\b[^.?!]{0,100}\bvoi)\b',normalized):
+        candidates=detect_exercises(plan.search_query)
+        if len(candidates)==2 and compared[0] in candidates:
+            compared=list(dict.fromkeys(compared+candidates))
+            trace['comparison_context']='second_exercise_as_movement_example'
     retrieval_query=((plan.search_query+' '+question) if plan.search_query else question)[:3000]
-    request=QueryRequest(message=retrieval_query,exercise_code=None if plan.exercise=='ANY' else plan.exercise,
+    request=QueryRequest(message=retrieval_query,exercise_code=None if plan.exercise=='ANY' or len(compared)>1 else plan.exercise,
                          top_k=8 if plan.answer_points>1 else 6,observation=observation)
     evidence,claims,retrieval=engine.retriever.search(request,semantic_scope=True)
-    if history and re.search(r'\b(?:ngan hon|rut gon|noi lai|tom gon)\b',normalize(question)):
+    condense=bool(history and re.search(r'\b(?:ngan hon|rut gon|tom gon|tom tat|noi (?:lai )?gon)\b',normalize(question)))
+    reformulation=condense or bool(history and re.search(r'\bnoi lai\b',normalize(question)))
+    old_answer=''
+    if reformulation:
         previous=next((t.get('content','') for t in reversed(history) if isinstance(t,dict) and t.get('role')=='assistant'),'')
+        if condense:old_answer=re.sub(r'\[[a-z0-9_]+\]', '', previous).strip()
         reference_ids=list(dict.fromkeys(cid for cid in re.findall(r'\[([a-z0-9_]+)\]',previous) if cid in engine.retriever.by_id))
         referenced=[Evidence(**{k:v for k,v in engine.retriever.by_id[cid].items() if k!='exercise_codes'},score=1,channels=['conversation_reference']) for cid in reference_ids]
         evidence=referenced+[e for e in evidence if e.chunk_id not in set(reference_ids)]
@@ -299,14 +383,65 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
         evidence=[e for e in evidence if e.chunk_id in allowed]
         trace['observation_target']={'label_key':focus['key'],'coverage':focus['coverage'],'criterion_ids':focus['criterion_ids'],
                                      'selection_rule':'first_source_supported_focus_not_severity_rank'}
+    sources={s['id']:s for s in engine.retriever.snapshot['sources']}
+    excerpts=[(e,source_excerpt(e.text,sources.get(e.source_id,{}))) for e in evidence]
+    evidence=[e.model_copy(update={'text':excerpt}) if excerpt!=e.text else e for e,excerpt in excerpts if excerpt]
+    phase_sources={}
+    if len(compared)==1 and not observation_request and re.search(r'\b(?:ca hai chieu|ca hai pha|ca khi ha\b[^.?!]{0,48}\blen)\b',normalized):
+        for item in evidence:
+            heading=re.match(r'(?i)^(upward|downward) phase:',item.text)
+            if heading:
+                phase_sources.setdefault(item.source_id,set()).add(heading[1].casefold())
+    paired_sources={source_id for source_id,phases in phase_sources.items() if len(phases)==2}
+    if paired_sources:
+        phase_source=next(item.source_id for item in evidence if item.source_id in paired_sources)
+        evidence=[item for item in evidence if item.source_id==phase_source and re.match(r'(?i)^(upward|downward) phase:',item.text)]
+        claims=[]
+    training_rate=(len(compared)==1 and not observation_request and not measurement
+                   and re.search(r'\b(?:rps|cadence|so lan moi giay|lan (?:moi|tren) giay)\b',normalized)
+                   and re.search(r'\b(?:chuan|bat buoc|co dinh|moi nguoi|tieu chuan)\b',normalized)
+                   and not re.search(r'\b(?:model|mo hinh|nhan|do duoc|bo dem)\b',normalized))
+    rate_notice=''
+    if training_rate:
+        evidence=[item for item in evidence if sources.get(item.source_id,{}).get('source_role')
+                  !='technical_system_description_not_exercise_prescription']
+        if not any(re.search(r'\d+(?:\.\d+)?\s*(?:rps|reps? (?:per|/) ?(?:second|minute)|lần (?:mỗi|trên) (?:giây|phút))\b',item.text,re.I)
+                   for item in evidence):
+            rate_notice='Các hướng dẫn tìm được chưa xác lập một số lần mỗi giây bắt buộc để động tác được coi là đúng.'
+            trace['rate_standard_limit']='no_numeric_exercise_standard_in_retrieved_guidance'
     trace.update(retrieval)
     base.update(evidence=[e.model_dump(mode='json') for e in evidence],graph_claims=claims,retrieval=trace)
     request_focus=question if observation_request or detect_exercises(question) or not history else question+'\nTham chiếu từ lịch sử: '+(plan.search_query or question)
-    reformulation=bool(history and re.search(r'\b(?:ngan hon|rut gon|noi lai|tom gon)\b',normalize(question)))
-    if reformulation:
+    alternating=(len(compared)==1 and not observation_request and re.search(r'\b(?:doi chan|luan phien|xen ke)\b',normalized)
+                 and any(re.search(r'\balternate\b',item.text,re.I) for item in evidence))
+    gradual=(not observation_request and 'tang dan' in normalized
+             and re.search(r'\b(?:bat dau|lam quen|nhe)\b',normalized)
+             and any(re.search(r'\b(?:first,? increase|gradually increas\w*)\b',item.text,re.I) for item in evidence))
+    if alternating:
+        request_focus+='\nGộp cách đổi chân và hướng chuyển động của một bên trong cùng một ý. Trích cả đoạn mô tả việc luân phiên và hướng chuyển động.'
+        plan.answer_points=1
+    if gradual:
+        request_focus+='\nNêu cả mức bắt đầu và cách tăng dần theo nguồn. Nêu rõ tăng yếu tố nào trước nếu nguồn có trình tự, giữ đúng đối tượng trong tài liệu.'
+        plan.answer_points=max(2,plan.answer_points)
+    if trace.get('comparison_context'):
+        request_focus+='\nPhân biệt hai hướng chuyển động. Dùng bài thứ hai như ví dụ đối chiếu có nguồn, không suy ra người dùng đang tập bài đó. Nêu tên mỗi bài và dấu hiệu chuyển động để dễ phân biệt.'
+    if paired_sources:
+        request_focus+='\nTrả lời rõ trong lúc hạ và lúc đẩy hoặc nâng lên. Nếu cùng một lưu ý, gộp một câu cho cả hai pha, trích riêng từng pha của cùng phiên bản bài tập. Lấy cả nhãn Upward/Downward Phase và câu chứa lưu ý vào trích đoạn.'
+        plan.answer_points=2
+    if rate_notice:
+        request_focus+='\nPhần mềm sẽ nói rõ giới hạn về chuẩn số lần mỗi giây. Bổ sung hướng dẫn định tính về nhịp độ nếu nguồn nói trực tiếp tới bài đang hỏi. Không diễn giải nhãn phần mềm hay tự đưa con số.'
+        plan.answer_points=1
+    if measurement:
+        request_focus+='\nGiải thích nhãn dự đoán khác số đo trực tiếp. Dùng tài liệu hợp đồng phần mềm. Không yêu cầu video chỉ để giải thích ý nghĩa này.'
+    opening_and_return=False
+    if condense:
         previous_question=next((t.get('content','') for t in reversed(history) if isinstance(t,dict) and t.get('role')=='user'),'')
         if previous_question:request_focus+='\nCâu hỏi được yêu cầu rút gọn: '+previous_question
-        request_focus+='\nGiữ hành động/ý chính đang được hỏi, không thay bằng một tư thế chuẩn bị không trả lời nội dung đó.'
+        request_focus+='\nGiữ động tác và bộ phận/phương hướng chính của câu trước. Bỏ phần diễn giải lặp, viết ngắn hơn rõ rệt nếu câu trước còn dài.'
+        opening_and_return=bool(re.search(r'\b(?:mo|dang)\b[^.?!]{0,32}\b(?:khep|dong)\b',normalize(previous_question)))
+        plan.answer_points=2 if opening_and_return else 1
+        if opening_and_return:
+            request_focus+='\nGiữ pha mở và pha khép, có thể lược tư thế chuẩn bị. Có thể dùng hai vế ngắn, gắn trích dẫn mở và khép riêng nếu nằm ở hai đoạn khác nhau.'
     if focus:
         request_focus+='\nỨng dụng đã hiển thị riêng tên nhãn dự đoán. Phần này chỉ diễn giải tiêu chí kỹ thuật trong nguồn để người dùng đối chiếu, không khẳng định nhãn mô hình đúng hay sai cho video.'
         plan.answer_points=1
@@ -316,7 +451,9 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
              'EVIDENCE':[{**{k:e[k] for k in ['chunk_id','text','title']},'section':e.get('section'),
                           'general_guidance':bool(engine.retriever.by_id[e['chunk_id']].get('general_guidance'))} for e in base['evidence']],
              'GRAPH':[{k:c[k] for k in ['id','exercise_code','text_vi','chunk_ids','anchor','source_id']} for c in claims]}
-    if observation_notice:payload['APPLICATION_NOTICES']=[observation_notice]
+    if old_answer:payload['PREVIOUS_ANSWER_TO_CONDENSE']=old_answer
+    application_notices=[notice for notice in (observation_notice,rate_notice) if notice]
+    if application_notices:payload['APPLICATION_NOTICES']=application_notices
     by_id={e.chunk_id:e for e in evidence};reviews=[]
     schema=Draft.model_json_schema()
     schema['properties']['points']['maxItems']=plan.answer_points
@@ -333,19 +470,21 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
                 'chunk_id':{'type':'string','enum':list(by_id)},'quote':{'type':'string','minLength':12,'maxLength':1000}},
                 'required':['chunk_id','quote'],'additionalProperties':False}}},
             'required':['chunk_id','quote','text'],'additionalProperties':False}
+    verified_sides={}
     for attempt in range(2):
         draft=None
         try:
-            compared=detect_exercises(question)
             if len(compared)>1:
                 # Generate one independently sourced side at a time. A joint
                 # comparison previously put both sides under a single quote.
                 parts=[];incomplete=False
                 for code in compared:
+                    if code in verified_sides:
+                        parts.append(verified_sides[code])
+                        continue
                     side_evidence=[e for e in payload['EVIDENCE'] if code in engine.retriever.by_id[e['chunk_id']].get('exercise_codes',[])]
-                    if re.search(r'\bchuyen dong chinh\b',normalize(question)):
-                        moving=[e for e in side_evidence if re.search(r'\b(?:upward|downward) phase\b',e['text'],re.I)
-                                or re.search(r'\b(?:execute|drive|return|descent)\b',e.get('section') or '',re.I)]
+                    if re.search(r'\b(?:chuyen dong chinh|main movement)\b',normalize(question)):
+                        moving=[e for e in side_evidence if movement_phase(e.get('section'),e['text'])]
                         if moving:side_evidence=moving
                     if not side_evidence:incomplete=True;continue
                     side_payload={**payload,'EVIDENCE':side_evidence,'GRAPH':[c for c in payload['GRAPH'] if c['exercise_code']==code],
@@ -380,6 +519,8 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
                             trace.setdefault('language_repairs',[]).append({'before':point.text,'after':tidy,'method':'consecutive_body_noun_only'})
                             point=point.model_copy(update={'text':tidy});draft.points[index]=point
                         if point.chunk_id not in by_id:raise ProviderError('Unknown evidence ID')
+                        if len(old_answer.split())>=19 and len(point.text.split())>=len(old_answer.split()):
+                            raise ProviderError('The user requested a shorter reply. Preserve the central action and required phases, eliminate redundant wording and shorten the earlier answer.')
                         if focus:require_source_instruction_only(point.text)
                         clean=lambda s:re.sub(r'\s+',' ',s).strip().casefold()
                         restored,repair=recover_source_span(point.quote,by_id[point.chunk_id].text)
@@ -395,7 +536,7 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
                         if repair:
                             point=point.model_copy(update={'quote':restored});draft.points[index]=point
                             trace.setdefault('proof_repairs',[]).append({'chunk_id':point.chunk_id,**repair})
-                        completed,change=complete_source_sentence(point.quote,by_id[point.chunk_id].text)
+                        completed,change=complete_source_sentence(point.quote,by_id[point.chunk_id].text,preserve_phase=bool(paired_sources))
                         if change:
                             point=point.model_copy(update={'quote':completed});draft.points[index]=point
                             trace.setdefault('proof_repairs',[]).append({'chunk_id':point.chunk_id,**change})
@@ -406,7 +547,7 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
                             if span is None:
                                 trace.setdefault('discarded_invalid_support',[]).append(support.model_dump())
                                 continue
-                            span,completion=complete_source_sentence(span,original.text)
+                            span,completion=complete_source_sentence(span,original.text,preserve_phase=bool(paired_sources))
                             valid_support.append(support.model_copy(update={'quote':span}))
                             if change or completion:trace.setdefault('proof_repairs',[]).append({'chunk_id':support.chunk_id,**(completion or change)})
                         point=point.model_copy(update={'additional_support':valid_support});draft.points[index]=point
@@ -518,13 +659,23 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
             review_schema['required'].append('missing_parts')
             review=Review.model_validate(generator.structured(FOCUS_REVIEW_PROMPT,
                 {'QUESTION':question,'REQUEST_FOCUS':payload['REQUEST_FOCUS'],'OBSERVATION_TARGET':trace.get('observation_target'),
-                 'QUESTION_CUES':plan.requested_facets,
+                 'QUESTION_CUES':plan.requested_facets,'PREVIOUS_ANSWER_TO_CONDENSE':old_answer,
                  'APPLICATION_NOTICES':payload.get('APPLICATION_NOTICES',[]),
                  'COMBINED_PROPOSED_REPLY':'\n'.join([p.text for _,p in candidates]+payload.get('APPLICATION_NOTICES',[])),
                  'SOURCE_VERIFIED_POINTS':[{'index':i,'text':p.text} for i,(_,p) in enumerate(candidates)],
                  'FOLLOW_UP':draft.follow_up,'INSUFFICIENT_EVIDENCE':draft.insufficient_evidence},review_schema,500))
             reviews.append({'stage':'answer_focus',**review.model_dump()})
             if review.missing_parts:review.answers_question=False
+            if attempt==0 and len(compared)>1 and review.supported and review.relevant:
+                for index in review.keep_indices or []:
+                    if not 0<=index<len(candidates):raise ProviderError('Review selected an invalid point index')
+                    point=candidates[index][1]
+                    codes={code for cid in [point.chunk_id]+[item.chunk_id for item in point.additional_support]
+                           for code in engine.retriever.by_id[cid].get('exercise_codes',[]) if code in compared}
+                    if len(codes)==1:
+                        verified_sides.setdefault(next(iter(codes)),point)
+                if len(verified_sides)==len(compared):
+                    verified_sides.clear()
             partial=attempt==1 and review.supported and review.relevant and bool(review.keep_indices) and not review.answers_question
             if not review.supported or not review.relevant or (not review.answers_question and not partial):
                 payload['REVISION_REQUIRED']='; '.join([payload.get('REVISION_REQUIRED','')]+source_failures+[review.reason]);payload['REJECTED_DRAFT']=trace['drafts'][-1];continue
@@ -543,6 +694,28 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
             if len({candidates[i][0] for i in indices})!=len(indices):raise ProviderError('Review retained duplicate versions of the same point')
             selected=[candidates[i][1] for i in indices]
             if draft.points and not selected:raise ProviderError('Review did not retain a relevant supported point')
+            answer=normalize(' '.join(point.text for point in selected))
+            if alternating and not re.search(r'\b(?:doi chan|luan phien|xen ke|tung ben)\b',answer):
+                raise ProviderError('Keep the requested alternating leg movement with its sourced direction.')
+            if gradual and (not re.search(r'\b(?:bat dau|ban dau|khoi dau)\b',answer)
+                            or not re.search(r'\btang (?:dan|thoi gian|thoi luong|tan suat|so phut|so ngay|cuong do)\b',answer)):
+                raise ProviderError('Explain how to increase gradually after the starting level, using the source passage with that progression.')
+            if opening_and_return and (not re.search(r'\b(?:mo|dang)\b',answer)
+                                       or not re.search(r'\b(?:khep|dong|ha tay)\b',answer)):
+                raise ProviderError('Keep both opening and return movements in the condensed cycle, each with its own source support.')
+            if opening_and_return and len(old_answer.split())>=19 and len(answer.split())>=len(old_answer.split()):
+                raise ProviderError('Keep both movements but make the complete response shorter than the preceding answer.')
+            if paired_sources:
+                selected_phases={}
+                for point in selected:
+                    for cid,quote in [(point.chunk_id,point.quote)]+[(item.chunk_id,item.quote) for item in point.additional_support]:
+                        heading=re.match(r'(?i)^(upward|downward) phase:',quote)
+                        if heading:
+                            selected_phases.setdefault(by_id[cid].source_id,set()).add(heading[1].casefold())
+                speaks_to_both=(re.search(r'\b(?:ha|xuong)\b',answer)
+                                and re.search(r'\b(?:pha len|pha day|(?:day|nang|dung) (?:nguoi |than )?len)\b',answer))
+                if not (speaks_to_both and any(len(phases)==2 for phases in selected_phases.values())):
+                    raise ProviderError('Explain both the lowering and lifting phases explicitly, with independently cited passages for both phases from the same exercise variant.')
             if len(compared)>1:
                 covered={code for p in selected for cid in [p.chunk_id]+[s.chunk_id for s in p.additional_support]
                          for code in engine.retriever.by_id[cid].get('exercise_codes',[])}
@@ -560,9 +733,12 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
             citations=list(dict.fromkeys(cid for p in draft.points for cid in [p.chunk_id]+[s.chunk_id for s in p.additional_support]))
             # Factual content is published only as source-linked points. A model
             # may otherwise sneak an uncited summary into its greeting.
-            reply='\n\n'.join(part for part in ['\n'.join(p.text+' '+ ' '.join('['+cid+']' for cid in [p.chunk_id]+[s.chunk_id for s in p.additional_support]) for p in draft.points),
-                draft.follow_up if draft.insufficient_evidence else ''] if part)
-            if (plan.observation_request or refers_to_clip) and known:
+            merged_phase=merge_repeated_phase_cue([p.text for p in draft.points]) if paired_sources else None
+            body=(merged_phase+' '+' '.join('['+cid+']' for cid in citations)) if merged_phase else '\n'.join(
+                p.text+' '+' '.join('['+cid+']' for cid in [p.chunk_id]+[s.chunk_id for s in p.additional_support]) for p in draft.points)
+            reply='\n\n'.join(part for part in [body,draft.follow_up if draft.insufficient_evidence else ''] if part)
+            if rate_notice:reply=rate_notice+'\n\n'+reply
+            if observation_request and known:
                 predictions=list(dict.fromkeys(label for row in compact if row['observation_status']=='sufficient' for label in row['model_error_predictions']))
                 notice=describe_observations(compact)
                 trace['observation_summary']={'predicted_error_names':predictions,'source':'validated_model_output','not_expert_assessment':True}
@@ -576,7 +752,7 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
         except (ProviderError,ValueError) as exc:
             if draft is not None:payload['REJECTED_DRAFT']=draft.model_dump()
             payload['REVISION_REQUIRED']='; '.join([payload.get('REVISION_REQUIRED',''),str(exc)]);reviews.append({'error':str(exc)})
-    fallback='Tôi chưa xác minh được câu trả lời từ các nguồn hiện có nên chưa thể hướng dẫn chắc chắn về ý này.'
+    fallback=rate_notice or 'Tôi chưa xác minh được câu trả lời từ các nguồn hiện có nên chưa thể hướng dẫn chắc chắn về ý này.'
     if observation_request and known:fallback=describe_observations(compact)+'\n\n'+fallback
     return {**base,'reply':fallback,
             'warnings':['Bản nháp chưa vượt qua kiểm tra bằng chứng; chưa công bố lời khuyên.'],

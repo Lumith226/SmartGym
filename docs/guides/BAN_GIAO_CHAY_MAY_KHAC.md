@@ -68,7 +68,7 @@ docker compose -p smartgym-integrated --env-file .env -f infra/compose.yaml -f i
 docker compose -p smartgym-integrated --env-file .env -f infra/compose.yaml -f infra/compose.integrated.yaml logs --tail 60 rag
 ```
 
-RAG nhập bản Cypher cùng version vào Neo4j trước khi mở API: **468 nút,567 cạnh**. Bản xuất dùng MERGE, không xóa các namespace khác. Đường dẫn file xuất: `services/kb_rag/data/export/smartgym_six_kb.cypher`. Snapshot/vector R3 nằm trong `services/kb_rag/data/releases/six_exercises_20261118_r3/`. Có thể hỏi chatbot kiến thức khi chưa có dịch vụ model tư thế.
+RAG nhập bản Cypher của KB R4 vào Neo4j trước khi mở API. Bản xuất gồm **470 nút và 569 cạnh** và dùng MERGE theo namespace. File xuất nằm ở `services/kb_rag/data/export/smartgym_six_kb.cypher`. Snapshot và vector R4 nằm trong `services/kb_rag/data/releases/six_exercises_20261202_r4/`. Có thể hỏi chatbot kiến thức khi chưa có dịch vụ model tư thế.
 
 Database tài khoản, nhật ký, video và object storage của máy cũ không nằm trong Git. Đăng ký tài khoản mới, mở Mailpit để xác minh. Bộ dữ liệu Catalog phát triển có trong code; nếu thư viện trên máy mới rỗng, có thể nhập mẫu phát triển sau khi stack chạy:
 
@@ -103,8 +103,8 @@ Lệnh trên giữ volume dữ liệu. Khi cập nhật code, `git pull` rồi c
 
 ## 6. Phạm vi kiểm chứng và việc còn mở
 
-Đợt đóng gói đã chạy đạt132 unit test RAG,17 test BFF bằng fixture mTLS, build image RAG và web, thiết lập từ bản Git sạch ở đường dẫn mới, khôi phục Neo4j hai lần và đối chiếu đầy đủ thuộc tính/cạnh. API RAG trong Docker đã trả health đúng version, danh mục12 nguồn và phản hồi cảm ơn không gọi sinh LLM. Xem `docs/handoff-verification.json`. Chưa chạy mới toàn bộ FE/BE trên máy vật lý khác; thành viên nhận vẫn cần kiểm tra đăng ký/đăng nhập và một câu chat có nguồn sau khi dựng stack.
+Hồ sơ của đợt đóng gói R3 được lưu ở `docs/handoff-verification.json`. Với R4, kết quả khôi phục Neo4j hai lần và đối chiếu thuộc tính/cạnh được ghi tại `services/kb_rag/data/export/neo4j_roundtrip.json`. Thành viên nhận có thể kiểm tra đăng ký, đăng nhập và một câu chat có nguồn sau khi dựng stack.
 
-Hồ sơ trước bàn giao ngày18/11/2026 ghi119 request HTTP thật,83 đạt/10 giới hạn hợp lệ/26 cần sửa theo rà phát triển. Đây không phải119 câu đã đạt chất lượng, đánh giá chuyên gia hoặc test mới trên máy người nhận. Hai vấn đề knowledge/practice trên một video squat được ghi riêng. Chưa hoàn thiện consumer CMS→KB, ngưỡng kỹ thuật cá nhân hay nghiệm thu sáu model trong web. Xem `docs/KNOWN_LIMITATIONS.md`.
+Với Gemini 3.5 Flash-Lite và KB R4, kết quả tổng hợp đạt 119/119 kiểm tra tự động qua nhiều lượt chạy. Xem cách tính, phạm vi rà nội dung và giới hạn kiểm thử video trong `docs/KNOWN_LIMITATIONS.md`.
 
 Các nguồn PDF/HTML gốc được định vị bằng URL/hash trong `services/kb_rag/data/source_manifest.json`. Không cần tải lại để chạy snapshot hiện tại. Khi muốn xây lại KB, tải nguồn hợp lệ vào `services/kb_rag/data/raw/`, kiểm phạm vi/quyền rồi chạy pipeline; không đưa bộ test vào corpus. Các sách lớn, dataset và trọng số Ollama không được nhúng trong Git.

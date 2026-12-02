@@ -3,7 +3,7 @@
 Package Python độc lập cho hỏi đáp có nguồn, giải thích theo quan sát, tóm tắt buổi tập và gợi ý luyện lại. Không cần model nhận diện ảnh để hỏi kiến thức. Xem [hướng dẫn chạy toàn hệ thống](../../docs/guides/BAN_GIAO_CHAY_MAY_KHAC.md).
 
 - `kb_service/`: ingest, schema/adapter, lexical/dense/Neo4j retrieval, tổng hợp và kiểm bằng chứng, HTTP API.
-- `data/releases/six_exercises_20261118_r3/`: snapshot/vector đã dựng, cùng version.
+- `data/releases/six_exercises_20261202_r4/`: snapshot và vector của bản đang đóng gói.
 - `data/export/`: bản Cypher tái tạo và manifest kiểm hash.
 - `data/source_manifest.json`, `sources.json`: URL, nguồn, định vị, phạm vi trích xuất và giấy phép.
 - `model_contracts/`: JSON mô tả nhãn/threshold/schema; không chứa trọng số AI.

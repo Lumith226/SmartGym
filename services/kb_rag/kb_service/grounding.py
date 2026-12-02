@@ -78,14 +78,32 @@ def source_windows(text):
             if 12<=len(span)<=1000 and not span.isupper():spans.append(span)
     return list(dict.fromkeys(spans)) or [text[:900]]
 
-def complete_source_sentence(quote,text):
+def complete_source_sentence(quote,text,*,preserve_phase=False):
     """Keep a selected subspan attached to its original sentence conditions."""
     clean=lambda x:re.sub(r'\s+',' ',x).strip().casefold()
     windows=[s for s in source_windows(text) if clean(quote) in clean(s)]
     if not windows:return quote,None
     shortest=min(windows,key=len)
+    method='complete original source sentence; preserve negation and conditions'
+    passage=re.sub(r'\s+',' ',text).strip()
+    if preserve_phase and re.match(r'(?i)^(?:upward|downward) phase:',passage):
+        end=passage.casefold().find(clean(shortest))+len(shortest)
+        if len(shortest)<=end<=1000:
+            shortest=passage[:end]
+            method='preserve original phase heading and quoted sentence'
     if clean(shortest)==clean(quote):return quote,None
-    return shortest,{'before':quote,'after':shortest,'method':'complete original source sentence; preserve negation and conditions'}
+    return shortest,{'before':quote,'after':shortest,'method':method}
+
+def merge_repeated_phase_cue(points):
+    if len(points)!=2:return None
+    matches=[re.match(r'(?i)^(?:trong|ở|khi) (?:pha |lúc )?((?:hạ|đẩy|nâng|đứng)(?: người| thân)? (?:xuống|lên))\s*,\s*(.+)$',point)
+             for point in points]
+    if any(match is None for match in matches):return None
+    phases,cues=zip(*(match.groups() for match in matches))
+    if cues[0].casefold()!=cues[1].casefold():return None
+    if {phase.split()[-1].casefold() for phase in phases}!={'xuống','lên'}:return None
+    lower,upper=sorted(phases,key=lambda value:value.split()[-1].casefold()!='xuống')
+    return f'Khi {lower.lower()} và {upper.lower()}, {cues[0][0].lower()+cues[0][1:]}'
 
 def missing_body_terms(claim,quote):
     # Keep Vietnamese accents: "vài" is not "vai", "gợi" is not "gối".
@@ -137,19 +155,27 @@ def validate_semantic_fidelity(claim,quote,question='',observation_only=False):
         raise ProviderError('The user asks in Vietnamese, but this point is an untranslated English source sentence. Explain the same supported fact in natural Vietnamese.')
     if re.search(r'\bchỉ (?:cho phép|được phép)\b',text) and re.search(r'\b(?:can|may)\b',proof) and not re.search(r'\b(?:only|exclusively|must)\b',proof):
         raise ProviderError('Can/may gives an option, not an exclusive permission. Remove the unsupported word chỉ and preserve the source modality.')
+    if re.search(r'\b(?:quy định|bắt buộc|phải đúng)\b',text) and not re.search(r'\b(?:must|mandatory|required|requirement|protocol|quy định|bắt buộc)\b',proof):
+        raise ProviderError('A suggested technique, interval or example is not a mandatory rule. Attribute it as guidance.')
     if 'an toàn' in text and not re.search(r'\b(?:safe\w*|injur\w*|risk|protect\w*|an toàn)\b',proof):
         raise ProviderError('Do not add a safety claim that the source quotation does not establish.')
     # Accents matter: nhắm vào (target) is not nhằm (purpose).
-    if (re.search(r'\b(?:để tạo|giúp|nhằm|dẫn đến|gây|tăng hiệu quả)\b',text)
-        and not re.search(r'\b(?:to (?:stabil\w*|strengthen|prevent|protect|improve|promote|reduce|develop|create)|helps?|allow\w*|caus\w*|increas\w*|reduc\w*|improv\w*|promot\w*|risk|stress|benefit\w*|stabili\w*)\b',proof)):
+    if (re.search(r'\b(?:để (?:tạo|giảm)|giúp|nhằm|dẫn đến|gây|tăng hiệu quả)\b',text)
+        and not re.search(r'\b(?:to (?:stabil\w*|strengthen|prevent|protect|improve|promote|reduce|lower|develop|create)|helps?|allow\w*|caus\w*|increas\w*|reduc\w*|improv\w*|promot\w*|risk|stress|benefit\w*|stabili\w*)\b',proof)):
         raise ProviderError('The quote does not establish the added purpose, benefit, consequence or cause. Remove the causal/benefit clause.')
-    action=re.sub(r'\bgóc gập(?: của)? (?:khớp )?(?:gối|hông|khuỷu)\b','JOINT_ANGLE',text)
-    if re.search(r'\bgập (?:khớp|gối|hông|khuỷu|chân|tay)\b',action) and not re.search(r'\b(?:flex|flexion|flexing|flexes|bend|bending|bent|gập)\b',proof):
+    # Vietnamese exercise names may themselves contain a movement word.
+    anatomical_text=re.sub(r'\bgập bụng(?: ngược)?\b','EXERCISE',text)
+    action=re.sub(r'\bgóc gập(?: của)? (?:khớp )?(?:gối|hông|khuỷu)\b','JOINT_ANGLE',anatomical_text)
+    if re.search(r'(?<!cơ )\bgập (?:khớp|gối|hông|khuỷu|chân|tay)\b',action) and not re.search(r'\b(?:flex|flexion|flexing|flexes|bend|bending|bent|gập)\b',proof):
         raise ProviderError('Joint flexion (gập) is not extension (duỗi). Cite the flexion phase or correct the action to match the quote.')
     if re.search(r'\bduỗi (?:khớp|gối|hông|khuỷu|chân|tay)\b',action) and not re.search(r'\b(?:extend\w*|extension|straighten\w*|duỗi)\b',proof):
         raise ProviderError('Joint extension needs extension evidence, not an unrelated bending or alignment instruction.')
     if 'nhấn mạnh' in text and re.search(r'\bpress\w*\b',proof) and not re.search(r'\b(?:emphasis|emphasize|stress)\b',proof):
         raise ProviderError('Press in a movement instruction means đẩy/ấn, not nhấn mạnh. Correct the translation.')
+    if (re.search(r'\bas if\b[^.!?]{0,110}\bknees?\s+(?:towards?|to)\s+(?:your |the )?head\b',proof)
+        and re.search(r'\b(?:(?:đầu )?gối|cột sống)\b[^.!?]{0,70}\b(?:về|hướng|tới|chạm|sát)\s+(?:về\s+)?(?:phía\s+|gần\s+)?đầu\b',text)
+        and not re.search(r'\b(?:như thể|tưởng tượng|hình dung)\b',text)):
+        raise ProviderError('As if marks a visualization cue, not a required knee destination. Preserve the analogy or use the explicitly supported pelvis direction.')
     # The Vietnamese exercise title itself contains “chạm”; it is an alias,
     # not a claim that the heel must physically touch the buttocks.
     contact_text=re.sub(r'\bgót chạm mông\b','EXERCISE',text)

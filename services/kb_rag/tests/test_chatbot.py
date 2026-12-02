@@ -38,6 +38,14 @@ class ChatbotTests(unittest.TestCase):
                     self.assertEqual(output['task'],task)
                     self.assertFalse(output['generation_used'])
                     self.assertIn('máy chủ nội bộ',output['user_notices'][-1])
+                response = client.post('/v1/chatbot',headers=headers,json={
+                    'message':'Giải thích nhãn lỗi trong video chống đẩy này.', 'records':[record],
+                })
+                self.assertEqual(response.status_code,200)
+                label_reply=response.json()
+                self.assertIn('Hông nâng quá cao',label_reply['reply'])
+                self.assertTrue(label_reply['citations'])
+                self.assertFalse(label_reply['generation_used'])
                 post.assert_not_called()
     def test_supplied_score_rule_has_exact_ledger(self):
         out=self.answer('score',rules=[{'exercise_code':'PUSHUP','label_key':'elevated_hips','points':5}],scoring_policy='Synthetic unit-test policy')

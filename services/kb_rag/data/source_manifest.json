@@ -13,7 +13,7 @@
     "license": "Copyright ACE; keep original attribution; do not redistribute full source without checking rights.",
     "include_exercise_metadata": true,
     "sha256": "e973e5f536845a1d669d5a4cad85abbe50e7df7a608fff2e9fd69cf44ce56c3f",
-    "indexed_at": "2026-11-18T01:04:48.902616+00:00",
+    "indexed_at": "2026-12-02T05:40:38.684493+00:00",
     "chunks": 7,
     "selected_pages_or_sections": 7,
     "ocr_pages": []
@@ -32,7 +32,7 @@
     "license": "Copyright ACE; keep original attribution; do not redistribute full source without checking rights.",
     "include_exercise_metadata": true,
     "sha256": "5cf5989ef3c4112f8b934d53546bf7eae94312a4c946ba0ad42c70274e605927",
-    "indexed_at": "2026-11-18T01:04:49.056925+00:00",
+    "indexed_at": "2026-12-02T05:40:38.876147+00:00",
     "chunks": 6,
     "selected_pages_or_sections": 6,
     "ocr_pages": []
@@ -51,7 +51,7 @@
     "license": "Copyright ACE; keep original attribution; do not redistribute full source without checking rights.",
     "include_exercise_metadata": true,
     "sha256": "3c6425bc6bf51ab2aa046412c2580f960282e0166e22e87bea3be39c1dd8e578",
-    "indexed_at": "2026-11-18T01:04:49.161469+00:00",
+    "indexed_at": "2026-12-02T05:40:39.006066+00:00",
     "chunks": 4,
     "selected_pages_or_sections": 4,
     "ocr_pages": []
@@ -71,7 +71,7 @@
     "review_status": "developer_draft; domain_review_pending",
     "license": "Short attributed excerpt and developer paraphrase; original publisher retains rights.",
     "sha256": "987103852637cee5c3b4cdb4a2254f8b0747066a2f0197d255567678496a6f7f",
-    "indexed_at": "2026-11-18T01:04:49.199140+00:00",
+    "indexed_at": "2026-12-02T05:40:39.046385+00:00",
     "chunks": 1,
     "selected_pages_or_sections": 1,
     "ocr_pages": []
@@ -178,7 +178,7 @@
     "attribution": "Access for free at openstax.org.",
     "printed_page_note": "Selected content pages have a 16-page offset in this verified file. Stored pdf_page is always the 1-based file position.",
     "sha256": "aa2e577b2083c343f4d57b38f00dd935dd2d98befdb38c0f368d72d636d0ff46",
-    "indexed_at": "2026-11-18T01:04:50.343701+00:00",
+    "indexed_at": "2026-12-02T05:40:40.409123+00:00",
     "chunks": 171,
     "selected_pages_or_sections": 84,
     "ocr_pages": []
@@ -197,7 +197,7 @@
     "license": "Copyright ACE; retain attribution; local academic reference.",
     "include_exercise_metadata": true,
     "sha256": "16f046ade9accbd62b41988254fc6751210244c510dfc42c2be60ff3711ad2fc",
-    "indexed_at": "2026-11-18T01:04:51.924818+00:00",
+    "indexed_at": "2026-12-02T05:40:42.516913+00:00",
     "chunks": 5,
     "selected_pages_or_sections": 5,
     "ocr_pages": []
@@ -222,7 +222,7 @@
     ],
     "license": "Copyright NASM; retain attribution; local academic reference.",
     "sha256": "55e88202891682361dc250ab37a6815cedf3a40ba88b4e6752f07c3d20016eca",
-    "indexed_at": "2026-11-18T01:04:51.984422+00:00",
+    "indexed_at": "2026-12-02T05:40:42.594746+00:00",
     "chunks": 9,
     "selected_pages_or_sections": 9,
     "ocr_pages": []
@@ -254,7 +254,7 @@
     "license": "Copyright Ohio University; retain attribution; selected local academic reference.",
     "review_scope": "Exercise descriptions only; walking/running variations are not a universal progression or cadence prescription.",
     "sha256": "9d5447010227f0d2e4e3e07f1b22391c38a10d6baaada4741ab794a4e527a0ed",
-    "indexed_at": "2026-11-18T01:04:52.023539+00:00",
+    "indexed_at": "2026-12-02T05:40:42.647266+00:00",
     "chunks": 3,
     "selected_pages_or_sections": 3,
     "ocr_pages": []
@@ -272,7 +272,7 @@
     "license": "US CDC public guidance; retain source; check third-party material separately.",
     "review_scope": "General aerobic effort, talk test, relative versus absolute intensity; not exercise-specific cadence.",
     "sha256": "42572afff8a07ed895970a7c466b401afbd65c25ee5a630892e62ad9b2ddc4a0",
-    "indexed_at": "2026-11-18T01:04:52.083830+00:00",
+    "indexed_at": "2026-12-02T05:40:42.741804+00:00",
     "chunks": 3,
     "selected_pages_or_sections": 1,
     "ocr_pages": []
@@ -320,7 +320,7 @@
     "review_scope": "Sample teaching progressions and cueing; not universally applicable personal prescriptions.",
     "printed_page_note": "File page 1 is printed page 6. File pages are always stored as locators.",
     "sha256": "ca1ef8e01fdff3a86b4c53a1cf91ceacc9e420af32feee30da72256975515bcb",
-    "indexed_at": "2026-11-18T01:04:52.165754+00:00",
+    "indexed_at": "2026-12-02T05:40:42.844028+00:00",
     "chunks": 19,
     "selected_pages_or_sections": 5,
     "ocr_pages": []
@@ -371,9 +371,30 @@
     "license": "US HHS government publication; retain attribution; check third-party images separately.",
     "review_scope": "General adult activity and gradual progression, not a personalized six-exercise program.",
     "sha256": "0147d4dfc5ae76613a8b8d9d1c95244477527989f1d841845866ae5b5340cda5",
-    "indexed_at": "2026-11-18T01:04:52.325717+00:00",
+    "indexed_at": "2026-12-02T05:40:43.026972+00:00",
     "chunks": 54,
     "selected_pages_or_sections": 21,
+    "ocr_pages": []
+  },
+  {
+    "id": "qld_jumping_jacks_purpose",
+    "title": "Jumping jacks — purpose",
+    "publisher": "Health and Wellbeing Queensland",
+    "url": "https://hw.qld.gov.au/physical-activity/jumping-jacks/",
+    "file": "qld_jumping_jacks_purpose.txt",
+    "format": "txt",
+    "exercise_codes": [
+      "JUMPING_JACK"
+    ],
+    "source_role": "publisher_exercise_description",
+    "attribution": "Health and Wellbeing Queensland · Jumping jacks · Why",
+    "acquisition": "Exact sentence from the publisher's Why section, verified 2026-12-02. Supplemental locator from the same page as qld_jumping_jacks.",
+    "review_status": "publisher_excerpt_verified; domain_review_pending",
+    "license": "Short attributed quotation; original publisher retains rights.",
+    "sha256": "a2dff1328e1ce975faf0711bab9ad7c86c47fd14b4b5274734952bc3e4661eda",
+    "indexed_at": "2026-12-02T05:40:43.508380+00:00",
+    "chunks": 1,
+    "selected_pages_or_sections": 1,
     "ocr_pages": []
   },
   {
@@ -396,7 +417,7 @@
       "model_contracts/"
     ],
     "sha256": "6b860f0a17dd02745762c48b4b0b2b0dcde8521d88717104c9e8ab4d1d47a8b8",
-    "indexed_at": "2026-11-18T01:04:52.725794+00:00",
+    "indexed_at": "2026-12-02T05:40:43.521322+00:00",
     "chunks": 2,
     "selected_pages_or_sections": 1,
     "ocr_pages": []

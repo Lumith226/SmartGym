@@ -57,9 +57,17 @@ def reserve(model, estimate):
         daily, = db.execute("SELECT count(*) FROM calls WHERE model=? AND started>=?",(model,today)).fetchone()
         if daily >= rpd:
             raise Limited("daily", next_day(now)-now)
-        n, tokens, oldest = db.execute("SELECT count(*),coalesce(sum(coalesce(input_tokens,input_est)),0),min(started) FROM calls WHERE model=? AND started>?",(model,now-60)).fetchone()
+        n, tokens, oldest, latest = db.execute(
+            "SELECT count(*),coalesce(sum(coalesce(input_tokens,input_est)),0),min(started),max(started) "
+            "FROM calls WHERE model=? AND started>?", (model,now-60)
+        ).fetchone()
         if n >= rpm or tokens+estimate > tpm:
             raise Limited("minute", oldest+60-now)
+        if batch_request.get() and latest is not None:
+            # Space batch calls at 80% of RPM, including steps inside one answer.
+            delay = latest + min(60, 75/rpm) - now
+            if delay > 0:
+                raise Limited("minute", delay)
         return db.execute("INSERT INTO calls(model,started,input_est) VALUES(?,?,?)",(model,now,estimate)).lastrowid
 
 

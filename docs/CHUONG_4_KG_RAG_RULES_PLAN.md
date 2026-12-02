@@ -2,7 +2,7 @@
 
 Bản hướng dẫn áp dụng cho repository tích hợp, trích các quy tắc hiện hành1.4 của workspace ngày18/11/2026. Đây là nguồn quy tắc KB/RAG duy nhất trong bản bàn giao; hướng dẫn cài đặt và báo cáo là tài liệu tham khảo. Yêu cầu hiện tại của người dùng và chỉ dẫn cấp cao hơn được ưu tiên.
 
-Phạm vi: FE/BFF/backend và KB/RAG, không đẩy model tư thế. Giữ code `kb_service` của R3, thêm wrapper triển khai ở `infra/rag` thay vì âm thầm sửa hành vi phương pháp. KB R3 và các giới hạn119 câu được ghi trong KNOWN_LIMITATIONS.md. Không tự chạy nhiều vòng119 câu hoặc sinh LLM để đóng gói code.
+Phạm vi: FE/BFF/backend và KB/RAG, không đẩy model tư thế. Wrapper triển khai nằm ở `infra/rag`; khi đổi phương pháp trong `kb_service`, ghi lại runtime và minh chứng kiểm thử. KB R4 và phạm vi đánh giá 119 ca được ghi trong `KNOWN_LIMITATIONS.md`. Không tự chạy nhiều vòng 119 câu hoặc sinh LLM chỉ để đóng gói code.
 
 ## 4. Quy tắc về tri thức và câu trả lời
 

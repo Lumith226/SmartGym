@@ -7,7 +7,7 @@ import { resolve, join } from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const rag = join(root, 'services/kb_rag');
-const index = join(rag, 'data/releases/six_exercises_20261118_r3');
+const index = join(rag, 'data/releases/six_exercises_20261202_r4');
 const snapshotBytes = await readFile(join(index, 'snapshot.json'));
 const snapshot = JSON.parse(snapshotBytes);
 const dense = JSON.parse(await readFile(join(index, 'embeddings.json'), 'utf8'));

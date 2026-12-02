@@ -52,7 +52,7 @@ class Engine:
             except ProviderError as exc:warnings.append(str(exc))
         kinds={'error':'Nhãn lỗi dự đoán','attribute':'Thuộc tính dự đoán','context':'Trạng thái video',
                'visibility':'Khả năng quan sát','positive':'Nhận xét gốc'}
-        lines=['Các nhãn dưới đây là dự đoán của model, cần đối chiếu với video; không chứng minh nguyên nhân hay bệnh lý.']
+        lines=['Kết quả mô hình cần được đối chiếu với video.']
         if observation.simulated:lines.insert(0,'Ví dụ này dùng đầu vào quan sát giả lập.')
         for row in rows:
             lines.append('- '+kinds[row['kind']]+': '+row['name_vi']+'. '+row['note_vi'])
@@ -61,7 +61,7 @@ class Engine:
                 lines.append('  KB chưa có đủ bằng chứng được liên kết cho nhãn này; chưa tự đề xuất cách sửa.')
         if not rows:lines.append('Chưa có nhãn vượt ngưỡng được hỗ trợ. Điều này không chứng minh toàn bộ động tác đúng.')
         citations=[]
-        if claims:lines.append('\nTiêu chí tham khảo từ KB; cần xét đúng biến thể và điều kiện của nguồn:')
+        if claims:lines.append('\nKỹ thuật để bạn đối chiếu:')
         for cid in selected:
             criterion=by_id[cid]
             refs=criterion['chunk_ids'][:1]
@@ -76,7 +76,6 @@ class Engine:
             'note':'Partial links are not full coverage; professional review pending.'}
         warnings.append('Điểm model chưa được hiệu chuẩn thành xác suất kết luận đúng. Các tiêu chí KB đang chờ duyệt chuyên môn.')
         if used_llm:lines.append('\nLLM lựa chọn thứ tự tiêu chí; nội dung hướng dẫn được lấy nguyên từ tiêu chí KB có nguồn.')
-        else:lines.append('\nPhần hướng dẫn này được ghép từ tiêu chí KB; chưa dùng LLM sinh lời giải thích.')
         citations=list(dict.fromkeys(citations))
         return ChatResponse(reply=with_attribution('\n'.join(lines),evidence,citations),
             status=('generated' if used_llm else 'grounded_guidance') if claims else 'insufficient_evidence',
