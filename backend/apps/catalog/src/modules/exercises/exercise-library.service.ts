@@ -107,6 +107,10 @@ export class ExerciseLibraryService {
     }
     const q = query.q === undefined ? '' : String(query.q).trim();
     if ((query.q !== undefined && !q) || q.length > 100) invalid('Từ khóa không hợp lệ');
+    // T77: every word as a prefix ("đẩy ng" → "day:* & ng:*"), folded like catalog_search_key.
+    const words = q.normalize('NFD').replace(/\p{Mn}/gu, '').replace(/[Đđ]/g, 'd').toLowerCase()
+      .split(/[^a-z0-9]+/).filter(Boolean).slice(0, 8);
+    const prefixQuery = words.map(word => word + ':*').join(' & ');
     const limitText = String(query.limit ?? '20');
     if (!/^[1-9][0-9]*$/.test(limitText) || Number(limitText) > 100) invalid('limit phải từ 1 đến 100');
     const limit = Number(limitText);
@@ -177,7 +181,9 @@ export class ExerciseLibraryService {
           WHERE e.lifecycle='PUBLISHED'
             AND ($1::text IS NULL OR EXISTS(SELECT 1 FROM revision_muscle_groups g WHERE g.exercise_id=e.id AND g.version=r.version AND g.group_id=$1))
             AND ($2::text IS NULL OR EXISTS(SELECT 1 FROM revision_equipment g WHERE g.exercise_id=e.id AND g.version=r.version AND g.equipment_id=$2))
-            AND strpos(r.search_key,catalog_search_key($3))>0
+            AND (strpos(r.search_key,catalog_search_key($3))>0
+              OR ($13::text <> '' AND r.search_document @@ to_tsquery('simple'::regconfig,$13))
+              OR (length($3) >= 4 AND word_similarity(catalog_search_key($3),r.search_key) >= 0.5))
             AND ($6::text IS NULL OR r.document->>'workoutType' = $6)
             AND ($7::text IS NULL OR r.document->>'focusArea' = $7)
             AND ($8::int IS NULL OR (r.document->>'difficulty')::int = $8)
@@ -205,6 +211,7 @@ export class ExerciseLibraryService {
         types,
         equipment,
         difficulties,
+        prefixQuery,
       ],
     );
     const { revision, total: totalText, documents: rows } = result.rows[0];
