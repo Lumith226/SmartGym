@@ -2,6 +2,8 @@
 
 **ACCEPTED, 2026-12-03.** Căn cứ: người dùng yêu cầu chuyển hẳn sang API Gateway riêng và chốt stack theo [kế hoạch refactor](../planning/THESIS_REFACTOR_PLAN.md). Thay một phần [ADR 0005](0005-web-auth-bff.md), [ADR 0016](0016-workout-planner-bff.md), [ADR 0020](0020-notification-inbox-web.md) và [ADR 0023](0023-rag-web-adapter.md) ở phần vị trí BFF. Quy tắc nghiệp vụ của các ADR đó giữ nguyên.
 
+**Thay một phần bởi [ADR 0031](0031-thin-gateway-without-bff.md) (2026-12-04):** Gateway không gom dữ liệu và không chứa nghiệp vụ chat; bỏ lớp BFF, chuyển Chat thành service riêng. Các mục Nginx, điểm vào duy nhất và strangler pattern giữ nguyên.
+
 ## Bối cảnh
 
 BFF hiện nằm trong custom server Next.js (`frontend/server.mjs` và `frontend/server/*.mjs`), khoảng 2.600 dòng JavaScript không có kiểu. Router là chuỗi `if` theo path. Logic auth, cache, circuit breaker và contract bị trộn với UI. Không thể dùng `next start` hay output standalone, và khó trình bày như một API Gateway trong báo cáo.

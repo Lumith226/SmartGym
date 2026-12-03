@@ -2,6 +2,8 @@
 
 **ACCEPTED, 2026-12-03.** Căn cứ: người dùng chốt stack bảo mật theo [kế hoạch refactor](../planning/THESIS_REFACTOR_PLAN.md). Thay [ADR 0025](0025-authjs-google-account-linking.md) (Auth.js), thay phần phiên opaque của [ADR 0003](0003-identity-implementation.md) và phần mTLS fingerprint giữa service. Identity vẫn sở hữu tài khoản, vai trò, mật khẩu và khóa ký.
 
+**Thay một phần bởi [ADR 0031](0031-thin-gateway-without-bff.md) (2026-12-04):** không dùng `@nestjs/passport`. Gateway kiểm access token bằng `jose` và guard tự viết, đăng nhập Google bằng `openid-client` 6.9.0. Mô hình token, Internal JWT và rate limit giữ nguyên.
+
 ## Quyết định
 
 ### Auth người dùng

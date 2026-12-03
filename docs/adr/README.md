@@ -15,9 +15,10 @@ ADR ghi lại quyết định, lý do và hệ quả. Tra cách chạy ở [Oper
 | [0025](0025-authjs-google-account-linking.md) | Auth.js cho đăng nhập Google. Đang được thay bởi 0029 | Web và Identity |
 | [0026](0026-compose-observability-and-redis.md) | Probe, giới hạn, telemetry, circuit breaker và Redis | Docker Compose cục bộ |
 | [0027](0027-nest-cli-monorepo.md) | Nest CLI Monorepo Mode | Sáu ứng dụng trong `backend/apps/` |
-| [0028](0028-api-gateway-and-edge.md) | API Gateway NestJS và Nginx edge, thay custom server Next.js | Web và Gateway |
-| [0029](0029-auth-tokens-and-rate-limit.md) | Passport, access/refresh token, Internal JWT và rate limit hai lớp. Thay 0025 | Gateway, Identity và các service |
+| [0028](0028-api-gateway-and-edge.md) | API Gateway NestJS và Nginx edge, thay custom server Next.js. Phần gom dữ liệu thay bởi 0031 | Web và Gateway |
+| [0029](0029-auth-tokens-and-rate-limit.md) | Access/refresh token, Internal JWT và rate limit hai lớp. Thay 0025; phần Passport thay bởi 0031 | Gateway, Identity và các service |
 | [0030](0030-backend-platform-libraries.md) | Thư viện chung backend, lock, PostgreSQL và RustFS gộp | Backend và hạ tầng |
+| [0031](0031-thin-gateway-without-bff.md) | Gateway mỏng: auth, định tuyến, refresh, SSE/WS; bỏ BFF và Passport, Chat thành service riêng | Gateway, Web và các service |
 
 ## Catalog và CMS
 
