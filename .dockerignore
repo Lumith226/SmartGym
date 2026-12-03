@@ -6,4 +6,14 @@
 **/*.pyc
 .pnpm-store
 .git
+.github
 .env*
+docs
+tests
+design-audit
+screenshot
+postgres-tests
+repDB
+*.docx
+*.pdf
+*.md

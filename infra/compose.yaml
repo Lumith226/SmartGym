@@ -63,7 +63,7 @@ services:
     cpus: ${SMARTGYM_CATALOG_OBJECTS_CPUS:-2.0}
     pids_limit: 384
     logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: rustfs/rustfs:latest
+    image: rustfs/rustfs:1.0.5
     env_file: ${SMARTGYM_CONFIG_DIR:-../.local/compose}/catalog-objects.env
     environment:
       RUSTFS_TLS_PATH: /run/secrets
@@ -99,7 +99,7 @@ services:
     cpus: ${SMARTGYM_POSE_OBJECTS_CPUS:-2.0}
     pids_limit: 384
     logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: rustfs/rustfs:latest
+    image: rustfs/rustfs:1.0.5
     env_file: ${SMARTGYM_CONFIG_DIR:-../.local/compose}/pose-objects.env
     environment:
       RUSTFS_TLS_PATH: /run/secrets
@@ -396,6 +396,7 @@ services:
       retries: 20
 
   catalog:
+    restart: unless-stopped
     networks: [default, redis-private]
     mem_limit: ${SMARTGYM_CATALOG_MEMORY:-768m}
     cpus: ${SMARTGYM_CATALOG_CPUS:-2.0}
@@ -449,6 +450,7 @@ services:
       retries: 3
 
   identity:
+    restart: unless-stopped
     networks: [default, redis-private]
     mem_limit: ${SMARTGYM_IDENTITY_MEMORY:-512m}
     cpus: ${SMARTGYM_IDENTITY_CPUS:-2.0}
@@ -491,6 +493,7 @@ services:
       retries: 3
 
   notification:
+    restart: unless-stopped
     mem_limit: ${SMARTGYM_NOTIFICATION_MEMORY:-512m}
     cpus: ${SMARTGYM_NOTIFICATION_CPUS:-2.0}
     pids_limit: 384
@@ -538,6 +541,7 @@ services:
       retries: 3
 
   workout:
+    restart: unless-stopped
     mem_limit: ${SMARTGYM_WORKOUT_MEMORY:-512m}
     cpus: ${SMARTGYM_WORKOUT_CPUS:-2.0}
     pids_limit: 384
@@ -580,6 +584,7 @@ services:
       retries: 3
 
   progress:
+    restart: unless-stopped
     mem_limit: ${SMARTGYM_PROGRESS_MEMORY:-512m}
     cpus: ${SMARTGYM_PROGRESS_CPUS:-2.0}
     pids_limit: 384
@@ -627,6 +632,7 @@ services:
       retries: 3
 
   pose:
+    restart: unless-stopped
     profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_MEMORY:-768m}
     cpus: ${SMARTGYM_POSE_CPUS:-2.0}
@@ -913,6 +919,7 @@ services:
       retries: 3
 
   web:
+    restart: unless-stopped
     networks: [default, redis-private]
     mem_limit: ${SMARTGYM_WEB_MEMORY:-1g}
     cpus: ${SMARTGYM_WEB_CPUS:-2.0}

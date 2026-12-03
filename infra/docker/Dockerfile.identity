@@ -11,11 +11,14 @@ COPY backend/apps/progress/package.json backend/apps/progress/
 COPY frontend/package.json frontend/
 COPY backend/package.json backend/
 RUN pnpm install --frozen-lockfile --ignore-scripts
-COPY backend/apps/identity backend/apps/identity
+COPY backend/apps/identity/tsconfig.json backend/apps/identity/
+COPY backend/apps/identity/src backend/apps/identity/src
+COPY backend/apps/identity/data backend/apps/identity/data
+COPY backend/apps/identity/migrations backend/apps/identity/migrations
 COPY backend/nest-cli.json backend/
 RUN pnpm --filter @smartgym/identity build
 WORKDIR /app/backend/apps/identity
 USER node
-ENV HOST=0.0.0.0
+ENV NODE_ENV=production HOST=0.0.0.0
 EXPOSE 3002
 CMD ["node", "dist/main.js"]

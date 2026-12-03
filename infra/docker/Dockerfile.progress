@@ -11,11 +11,14 @@ COPY backend/apps/progress/package.json backend/apps/progress/
 COPY frontend/package.json frontend/
 COPY backend/package.json backend/
 RUN pnpm install --frozen-lockfile --ignore-scripts
-COPY backend/apps/progress backend/apps/progress
+COPY backend/apps/progress/tsconfig.json backend/apps/progress/
+COPY backend/apps/progress/src backend/apps/progress/src
+COPY backend/apps/progress/data backend/apps/progress/data
+COPY backend/apps/progress/migrations backend/apps/progress/migrations
 COPY backend/nest-cli.json backend/
 RUN pnpm --filter @smartgym/progress build
 WORKDIR /app/backend/apps/progress
 USER node
-ENV PROGRESS_HOST=0.0.0.0
+ENV NODE_ENV=production PROGRESS_HOST=0.0.0.0
 EXPOSE 3445
 CMD ["node", "dist/main.js"]

@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim
+FROM node:24.22.1-bookworm-slim
 RUN corepack enable
 WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
@@ -16,6 +16,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @smartgym/web build
 WORKDIR /app/frontend
 USER node
-ENV HOST=0.0.0.0
+ENV NODE_ENV=production HOST=0.0.0.0
 EXPOSE 3000
 CMD ["node", "server.mjs"]

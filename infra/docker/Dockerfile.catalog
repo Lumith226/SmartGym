@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim
+FROM node:24.22.1-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 RUN corepack enable
 WORKDIR /app
@@ -12,11 +12,14 @@ COPY backend/apps/progress/package.json backend/apps/progress/
 COPY frontend/package.json frontend/
 COPY backend/package.json backend/
 RUN pnpm install --frozen-lockfile --ignore-scripts
-COPY backend/apps/catalog backend/apps/catalog
+COPY backend/apps/catalog/tsconfig.json backend/apps/catalog/
+COPY backend/apps/catalog/src backend/apps/catalog/src
+COPY backend/apps/catalog/data backend/apps/catalog/data
+COPY backend/apps/catalog/migrations backend/apps/catalog/migrations
 COPY backend/nest-cli.json backend/
 RUN pnpm --filter @smartgym/catalog build
 WORKDIR /app/backend/apps/catalog
 USER node
-ENV HOST=0.0.0.0
+ENV NODE_ENV=production HOST=0.0.0.0
 EXPOSE 3001
 CMD ["node", "dist/main.js"]

@@ -1,0 +1,11 @@
+services:
+  rag:
+    environment:
+      SMARTGYM_GEMINI_KEY_FILE: /run/smartgym/gemini-api-key
+    volumes:
+      - type: bind
+        source: ${SMARTGYM_GEMINI_ACTIVE_FILE:?Configure the selected test project}
+        target: /run/smartgym/gemini-api-key
+        read_only: true
+        bind:
+          create_host_path: false

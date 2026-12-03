@@ -20,6 +20,6 @@ COPY backend/nest-cli.json backend/
 RUN pnpm --filter @smartgym/pose build
 WORKDIR /app/backend/apps/pose
 USER node
-ENV POSE_HOST=0.0.0.0
+ENV NODE_ENV=production POSE_HOST=0.0.0.0
 EXPOSE 3443
 CMD ["node", "dist/main.js"]

@@ -1,0 +1,51 @@
+services:
+  web:
+    environment:
+      SMARTGYM_CHAT_PROVIDER: ${SMARTGYM_CHAT_PROVIDER:-ollama}
+      SMARTGYM_GEMINI_MODEL: ${SMARTGYM_GEMINI_MODEL:-}
+  rag:
+    image: smartgym/rag:integrated
+    build:
+      dockerfile: infra/docker/Dockerfile.rag-integrated
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      KB_LLM_PROVIDER: ${SMARTGYM_CHAT_PROVIDER:-ollama}
+      SMARTGYM_GEMINI_RPM: ${SMARTGYM_GEMINI_RPM:-}
+      SMARTGYM_GEMINI_TPM: ${SMARTGYM_GEMINI_TPM:-}
+      SMARTGYM_GEMINI_RPD: ${SMARTGYM_GEMINI_RPD:-}
+      SMARTGYM_GEMINI_USD_INPUT_MTOK: ${SMARTGYM_GEMINI_USD_INPUT_MTOK:-}
+      SMARTGYM_GEMINI_USD_OUTPUT_MTOK: ${SMARTGYM_GEMINI_USD_OUTPUT_MTOK:-}
+      SMARTGYM_GEMINI_PRIVATE_CONTEXT: ${SMARTGYM_GEMINI_PRIVATE_CONTEXT:-false}
+      SMARTGYM_GEMINI_LEDGER: /var/lib/smartgym-gemini/usage.sqlite
+      KB_GRAPH_BACKEND: neo4j
+      KB_RETRIEVAL_MODE: hybrid
+      OLLAMA_THINK: "false"
+      OLLAMA_BASE_URL: ${SMARTGYM_OLLAMA_ORIGIN:-http://host.docker.internal:11434}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Run setup-integrated.mjs}
+    volumes:
+      - gemini-usage:/var/lib/smartgym-gemini
+    depends_on: !override
+      neo4j: {condition: service_healthy}
+  neo4j:
+    image: neo4j:5.26-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Run setup-integrated.mjs}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    ports:
+      - "127.0.0.1:${SMARTGYM_NEO4J_HTTP_PORT:-7475}:7474"
+      - "127.0.0.1:${SMARTGYM_NEO4J_BOLT_PORT:-7688}:7687"
+    volumes: [integrated-neo4j-data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12
+    mem_limit: 1536m
+volumes:
+  gemini-usage:
+  integrated-neo4j-data:

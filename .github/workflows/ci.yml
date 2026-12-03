@@ -1,0 +1,156 @@
+name: SmartGym Web CI
+
+on:
+  push:
+    branches: [main, develop, SmartGym_Integrated, SmartGym_Web]
+  pull_request:
+    branches: [main, SmartGym_Integrated]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  quality-and-contracts:
+    name: Boundaries, Contracts & Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Check service import boundaries
+        run: pnpm run check:boundaries
+
+      - name: Validate OpenAPI, events & contract sync
+        run: pnpm run check:contracts
+
+      - name: Lint & typecheck Web Chat BFF
+        run: |
+          pnpm run lint:chat-bff
+          pnpm run typecheck:chat-bff
+
+  backend-and-bff-tests:
+    name: Backend & Web BFF Tests
+    needs: quality-and-contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build all NestJS services
+        run: |
+          pnpm --filter @smartgym/identity build
+          pnpm --filter @smartgym/catalog build
+          pnpm --filter @smartgym/workout build
+          pnpm --filter @smartgym/progress build
+          pnpm --filter @smartgym/pose build
+          pnpm --filter @smartgym/notification build
+
+      - name: Run service tests (Identity, Catalog, Notification)
+        run: |
+          pnpm --filter @smartgym/identity test
+          pnpm --filter @smartgym/catalog test
+          pnpm --filter @smartgym/notification test
+
+      - name: Run integration tests (Workout, Progress)
+        run: |
+          pnpm run test:workout
+          pnpm run test:progress
+
+      - name: Run Web BFF tests
+        run: |
+          pnpm run test:bff
+          pnpm run test:workout-bff
+          pnpm run test:progress-bff
+          pnpm run test:notifications-bff
+          pnpm run test:chat-bff
+
+  frontend-build:
+    name: Frontend Production Build
+    needs: quality-and-contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build Next.js Web BFF
+        run: pnpm --filter @smartgym/web build
+
+  docker-build-verify:
+    name: Verify Docker Images (${{ matrix.service }})
+    needs: [backend-and-bff-tests, frontend-build]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/SmartGym_Integrated' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - web
+          - identity
+          - catalog
+          - workout
+          - progress
+          - pose
+          - notification
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build ${{ matrix.service }} image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/Dockerfile.${{ matrix.service }}
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

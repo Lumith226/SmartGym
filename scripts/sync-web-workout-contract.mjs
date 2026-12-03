@@ -3,7 +3,7 @@ const root = new URL('../', import.meta.url);
 const api = JSON.parse(await readFile(new URL('docs/api/openapi.yaml', root), 'utf8'));
 const names = new Set(['listWorkoutPlans', 'createWorkoutPlan', 'getWorkoutPlan', 'updateWorkoutPlan', 'archiveWorkoutPlan',
   'listWorkoutSchedules', 'createWorkoutSchedule', 'getWorkoutSchedule', 'updateWorkoutSchedule', 'cancelWorkoutSchedule',
-  'listWorkoutOccurrences', 'getWorkoutOccurrence', 'rescheduleWorkoutOccurrence', 'cancelWorkoutOccurrence', 'listExercises']);
+  'listWorkoutOccurrences', 'getWorkoutOccurrence', 'rescheduleWorkoutOccurrence', 'cancelWorkoutOccurrence', 'startWorkoutSession', 'getWorkoutSession', 'updateWorkoutSession', 'completeWorkoutSession', 'abandonWorkoutSession', 'listExercises']);
 const schemaNames = new Set(['Problem']), operations = [];
 const nameOf = content => content?.['application/json']?.schema?.$ref?.split('/').at(-1);
 for (const [path, item] of Object.entries(api.paths)) for (const [method, op] of Object.entries(item)) {
