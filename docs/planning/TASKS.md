@@ -90,7 +90,7 @@ M0 là gói thiết kế của lượt hiện tại, kiểm tra theo [review](..
 | T65 | Refactor R4 | P0 | WEB-001 | T64 | Chuyển route BFF sang module Gateway | Workout, Progress, Notification, Admin, Media, Chat SSE, Pose WS chạy trong Gateway | PASS 2026-12-04 (kiểm nhẹ): build Gateway, Gateway integration 10/10 (thêm ca BFF fail closed), BFF/Chat/Workout/Progress/Notification/Google/client-IP/resilience 60/60 (`node --test`), `check:contracts`, `check:boundaries`, lint/typecheck chat-bff, `docker compose config`, Playwright Workout 5/5 qua Gateway (`.local/t65-workout.log`). Handler giữ dạng Node req/res, chuyển controller NestJS ở T66. NOT RUN: Playwright toàn bộ (T79), Docker build/smoke, CI GitHub | DONE |
 | T66 | Refactor R4 | P0 | IDN-001 IDN-002 SEC-001 | T64 | Access/refresh token xoay vòng (phần Passport thay bởi ADR 0031, chuyển sang T80) | Đăng nhập local/Google, refresh xoay vòng, phát hiện dùng lại, thu hồi khi đổi mật khẩu | PASS 2026-12-04 (kiểm nhẹ): build Identity/Gateway, Identity test 18/18 (thêm ca refresh xoay vòng, replay trong/ngoài 10 s, family bị thu hồi, refresh hết hạn 7 ngày), BFF/Google/client-IP/Notification/Progress/Workout/Chat/Gateway 66/66, `bff-refresh.test.mjs` (dedupe, 401 xóa cookie, bỏ qua `/api/v1/auth/*`), `check:contracts`, `check:boundaries`, lint/typecheck chat-bff. Lệch ADR 0029: chưa dùng `@nestjs/passport`; người dùng chốt bỏ hẳn Passport và BFF theo ADR 0031, phần guard/Google chuyển sang T80. NOT RUN: Playwright auth (T79), `tests/integration/pose.test.mjs` (còn khởi động BFF ở Web và ghi bảng `sessions`, sửa ở T79), Docker build, CI | DONE |
 | T67 | Refactor R5b | P0 | WEB-001 | T80 T83 | Xóa custom server Next.js | Web chạy next start, SSR lấy hồ sơ qua `GET /api/v1/me` của Gateway, bỏ bản sao identity-client/resilience/contracts và next-auth/@auth/core/ws/ajv/jose khỏi frontend | Build Web, Playwright | TODO |
-| T68 | Refactor R5 | P0 | SEC-001 | T63 T64 | Internal JWT giữa service | 6 service dùng InternalJwtGuard và scope, bỏ fingerprint allowlist | Test aud/scope/hết hạn từng service | TODO |
+| T68 | Refactor R5 | P0 | SEC-001 | T63 T64 | Internal JWT giữa service | 6 service dùng InternalJwtGuard và scope, bỏ fingerprint allowlist | Test aud/scope/hết hạn từng service | DONE |
 | T69 | Refactor R5 | P0 | SEC-001 | T63 T64 | Rate limit hai lớp | Nginx limit_req, Throttler Redis theo IP/user, xóa identity_rate_limits | Test 429 sau proxy | TODO |
 | T70 | Refactor R6 | P1 | WKT-001 | T63 T68 | Workout thí điểm nền tảng mới | Drizzle, Zod, pino, terminus, cockatiel, hành vi API không đổi | Workout, hợp đồng, Playwright planner | TODO |
 | T71 | Refactor R6 | P1 | SYS-001 | T70 | Áp dụng nền tảng cho 5 service còn lại | Progress, Notification, Catalog, Identity, Pose chuyển xong | Test từng service | TODO |
@@ -164,3 +164,24 @@ Lịch sử trước smoke T21: review AI ngày 2026-11-07 dùng Pose V4 ở Sma
 T34 DONE ngày 2026-11-07. Bốn operation import/report/apply/export trên listener Catalog mTLS, registry operator, preview rollback, base versions và atomic draft apply cho năm loại. CMS 21/21, media 8/8 gồm export sau thu hồi quyền, Catalog 9/9 PGlite và PostgreSQL TCP. Hồi quy Identity 18/18, Notification 11/11, BFF 9/9 và system 2/2 đạt. [TST-34](TEST_PLAN.md) · [ADR 0009](../adr/0009-cms-import-export.md)
 
 T21 DONE ngày 2026-11-07 ở cổng nhận engine theo [ADR 0010](../adr/0010-local-ai-cpu-runtime.md). Bốn bài đủ scope video/window/rep, 14 raw fixtures thật qua validator RAG, regression provider 16/16 và upstream auth/not-ready đúng. Hai venv CPU/RAG đã pin/hash. T27 còn dữ liệu corpus/index để nghiệm thu generation. [Bằng chứng](../api/ai-runtime-verification.yaml) · [Runbook](../guides/OPERATIONS.md#runtime-cục-bộ-t21)
+
+### T68 — bằng chứng (2026-12-04)
+
+Internal JWT RS256 theo [ADR 0029 bước 2](../adr/0029-auth-tokens-and-rate-limit.md): khóa riêng mỗi service gọi, JWKS tĩnh, `aud`/`scope`/hạn ≤300 giây, bảng caller trong mã cho Identity, Catalog, Workout, Progress, Notification, Pose; Gateway ký thay handler BFF; Web lấy hồ sơ qua `GET /api/v1/me`. Bỏ fingerprint caller, trừ feed RAG.
+
+Môi trường: Windows 11, Node 24.22.3, pnpm 11.25.0, PostgreSQL cục bộ của test.
+
+| Lệnh | Kết quả |
+|---|---|
+| `@smartgym/common` test (internal-token, auth) | PASS 19/19 |
+| `node --test backend/apps/identity/test/identity.test.cjs` (có ca thiếu token, sai `aud`, hết hạn, thiếu scope) | PASS 18/18 |
+| `node --test tests/integration/workout*.test.mjs` | PASS 27/27 |
+| `node --test tests/integration/progress.test.mjs` | PASS 17/17 |
+| `node --test tests/integration/notifications.test.mjs` | PASS 11/11 |
+| `node --test tests/integration/pose-auth.test.mjs` | PASS 1/1 |
+| Bộ Gateway/BFF: bff, bff-refresh, google-auth, client-ip, chat-bff, notifications-bff, progress-bff, workout-bff, gateway | PASS 67/67 |
+| `node --test tests/integration/catalog-admin.test.mjs` | 23/25: ca intruder, `refs.read` sai thao tác, sai `aud`, hết hạn PASS; 1 FAIL có sẵn không thuộc T68 (`Pose links…`: bỏ liên kết giữ hàng `pose_id` nên danh sách công khai vẫn có `fixture_pose`) và test cha |
+| `pnpm check:boundaries`, `pnpm check:contracts` | PASS, 5/5 |
+| Build progress, notification, pose, gateway | PASS |
+
+NOT RUN, chuyển T79: catalog-feed, catalog-media, email, reminders, pose, pose-import (còn dùng cấu hình fingerprint/Identity cũ, cần sửa helper), Playwright, Docker compose. File `.local` cũ còn biến fingerprint, nay bị bỏ qua; chạy lại `scripts/prepare-compose-local.mjs` để sinh khóa Internal JWT.

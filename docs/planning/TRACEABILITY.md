@@ -48,7 +48,7 @@ POS-001/POS-003 tại T21/TST-21 có kiểm nguồn model/schema và contract te
 | NTF-003 | FLOW-02 FLOW-09 | Identity, Notification | resolveEmailDelivery, event identity.email-action.requested.v1 | email_actions, delivery_jobs, delivery_attempts | T09 | TST-09 |
 | WEB-001 | FLOW-01–FLOW-10 | Web và các service qua BFF | N/A cho route trình bày, dùng hợp đồng service tương ứng | route, SVG map, state và cache policy |T04, T05, T06, T07, T10, T12, T16, T18, T20, T24, T25, T27, T30, T39 |TST-04, TST-05, TST-06, TST-07, TST-10, TST-12, TST-16, TST-18, TST-20, TST-24, TST-25, TST-27, TST-30, TST-39 |
 | SYS-001 | FLOW-01 FLOW-07–FLOW-10 | Tất cả backend và Web | N/A cho operation nghiệp vụ, dùng health/readiness theo Operations | DB ownership, dependency graph và artifact |T01, T07, T28, T30, T39 |TST-01, TST-07, TST-28, TST-30, TST-39 |
-| SEC-001 | FLOW-02 FLOW-06–FLOW-10 | Tất cả backend và Web | introspectSession, getIdentityJwks, getNotificationContact | session, JWT, ACL, media retention và audit | T07, T21, T22, T23, T29, T37 | TST-07, TST-21, TST-22, TST-23, TST-29, TST-37 |
+| SEC-001 | FLOW-02 FLOW-06–FLOW-10 | Tất cả backend và Web | introspectSession, getIdentityJwks, getNotificationContact | session, JWT, ACL, media retention và audit | T07, T21, T66, T68, T22, T23, T29, T37 | TST-07, TST-21, TST-22, TST-23, TST-29, TST-37 |
 | OPS-001 | FLOW-03 FLOW-07–FLOW-10 | Tất cả backend và Web | N/A cho operation nghiệp vụ, dùng kiểm tra deploy/restore | backup, metrics, secrets và runbook | T07, T28, T29, T30 | TST-07, TST-28, TST-29, TST-30 |
 
 Khi sửa requirement hoặc hợp đồng, cập nhật hàng liên quan và chạy lại kiểm tra ID, phạm vi và phụ thuộc.

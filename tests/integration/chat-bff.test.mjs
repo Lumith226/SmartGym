@@ -3,9 +3,10 @@ import {createServer,request} from 'node:https';import {randomUUID} from 'node:c
 import {readFile,writeFile} from 'node:fs/promises';import {join} from 'node:path';
 import {createTestTls} from '../../backend/apps/identity/test/tls.cjs';
 import {createChatHandler,loadChatConfig} from '../../backend/apps/gateway/src/bff/chat.mjs';
+import {useGatewayKey,internalClaims} from '../helpers/internal-keys.mjs';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation claimed',{timeout:60000},async t=>{
-  const tls=await createTestTls(),cleanup=[tls.stop];t.after(async()=>{for(const close of cleanup.reverse())await close();});
+  const tls=await createTestTls(),cleanup=[tls.stop];await useGatewayKey(close=>cleanup.push(close));t.after(async()=>{for(const close of cleanup.reverse())await close();});
   const token='provider-test-token-not-a-real-secret-123456',assertionToken='owner-assertion-fixture',owner=randomUUID(),id=randomUUID(),revision='a'.repeat(16);
   let mode='valid',last,calls=0,healthCalls=0,rawCalls=0,inventoryCalls=0,revoked=false,now=Date.now(),delay=0;
   const model=JSON.parse(await readFile('docs/api/ai-provider-compatibility.yaml','utf8')).models[0];
@@ -41,7 +42,7 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
     if(mode==='error'){res.statusCode=422;out={detail:'/run/secrets/provider token=secret'};}if(mode==='redirect'){res.statusCode=302;res.setHeader('Location','https://evil.test');}
     res.end(JSON.stringify(out));
   });
-  const poseOrigin=await serve(async(req,res)=>{assert.equal(req.headers.authorization,'Bearer '+assertionToken);assert.equal(req.url,'/internal/v1/pose/results/'+id+'/raw');rawCalls++;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');let body=structuredClone(raw);
+  const poseOrigin=await serve(async(req,res)=>{assert.equal(internalClaims(req.headers.authorization).aud,'pose');assert.equal(req.url,'/internal/v1/pose/results/'+id+'/raw');rawCalls++;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');let body=structuredClone(raw);
     if(mode==='other-owner'){res.statusCode=404;body={};}if(mode==='expired')body.result.expiresAt='2000-01-01T00:00:00Z';if(mode==='digest')body.modelSha256='f'.repeat(64);if(mode==='raw-id')body.result.id=randomUUID();
     if(mode==='unsupported-rag-exercise')body.result.exerciseId='high_knees';
     res.end(JSON.stringify(body));});
@@ -50,7 +51,7 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
     ['missing-book',{origins:new Set(['https://example.org'])}],
   ])};
   const ownerCookie='__Host-sg_at='+'h.'+'s'.repeat(40)+'.x',otherCookie='__Host-sg_at='+'h.'+'u'.repeat(40)+'.x',otherOwner=randomUUID();
-  const principal=async cookie=>{if(revoked)throw Object.assign(new (await import('../../backend/apps/gateway/src/bff/identity-client.mjs')).AuthError(401,'UNAUTHENTICATED'));if(cookie===ownerCookie)return {userId:owner,accessToken:assertionToken};if(cookie===otherCookie)return {userId:otherOwner,accessToken:assertionToken};throw Object.assign(new (await import('../../backend/apps/gateway/src/bff/identity-client.mjs')).AuthError(401,'UNAUTHENTICATED'));};
+  const principal=async cookie=>{if(revoked)throw Object.assign(new (await import('../../backend/apps/gateway/src/bff/identity-client.mjs')).AuthError(401,'UNAUTHENTICATED'));if(cookie===ownerCookie)return {userId:owner,roles:['USER']};if(cookie===otherCookie)return {userId:otherOwner,roles:['USER']};throw Object.assign(new (await import('../../backend/apps/gateway/src/bff/identity-client.mjs')).AuthError(401,'UNAUTHENTICATED'));};
   let handler=createChatHandler({configuration:async()=>config,assertion:principal,poseConfiguration:async()=>({origin:poseOrigin,tls:config.tls}),clock:()=>now});
   const web=createServer(tls.clients.server,(req,res)=>handler(req,res,'https://127.0.0.1:'+web.address().port));await new Promise(r=>web.listen(0,'127.0.0.1',r));cleanup.push(()=>new Promise(r=>web.close(r)));const webOrigin='https://127.0.0.1:'+web.address().port;
   const fresh=()=>{now+=61000;mode='valid';delay=0;revoked=false;};

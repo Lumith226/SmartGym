@@ -36,6 +36,19 @@
 - Service vẫn nhận assertion 5 phút qua endpoint introspect, nay nhận `{accessToken}`. T68 thay bằng Internal JWT.
 - **Lệch so với quyết định:** chưa dùng `@nestjs/passport`. Đăng nhập local/Google vẫn qua handler BFF trong Gateway (Google dùng `@auth/core` tại Gateway). Lý do: giữ hành vi và contract đã kiểm thử, tập trung vào mô hình token. Chuyển sang Passport strategy được ghi lại làm việc còn lại của R4, xử lý cùng T67 khi bỏ `@auth/core`.
 
+## Triển khai bước 2: Internal JWT (T68, 2026-12-04)
+
+- **Khóa theo service gọi.** Mỗi service có gọi đi (Gateway, Workout, Progress, Notification) có một khóa RSA 2048 riêng, `kid` là tên service. File `internal-jwks.json` chứa khóa công khai của các service này và được mọi service tin cậy (`SMARTGYM_INTERNAL_JWKS_FILE`). Khóa riêng nằm ở `SMARTGYM_INTERNAL_KEY_FILE`. `scripts/prepare-compose-local.mjs` sinh khóa và ghi lại JWKS mỗi lần chạy.
+- **Token:** RS256, `iss=smartgym-internal`, `aud` là service đích, `sub` là service gọi và phải trùng `kid`, hạn tối đa 300 giây (bên ký dùng 120 giây và dùng lại đến 30 giây trước khi hết hạn). `scope` là chuỗi cách nhau bằng dấu cách. `act.sub` là userId khi gọi thay người dùng.
+- **Scope:** `user` (gọi thay người dùng, bắt buộc có `act.sub`), `admin` (người dùng đó là ADMIN), và scope theo thao tác: `refs.read` (Catalog), `occurrences.read` (Workout), `results.read` (Pose), `auth` (Identity, Gateway chuyển tiếp đăng nhập và phiên), `contacts.read`, `deliveries.read` (Identity, cho Notification).
+- **Chính sách trong mã:** mỗi service khai báo bảng service gọi → scope được phép (`CATALOG_CALLERS`, `WORKOUT_CALLERS`, `PROGRESS_CALLERS`, `POSE_CALLERS`, `NOTIFICATION_CALLERS`, `IDENTITY_CALLERS`). `InternalVerifier` trong `@smartgym/common` trả 401 khi token sai chữ ký, `iss`, `aud`, hết hạn hoặc `kid` khác `sub`; 403 `SERVICE_FORBIDDEN` khi service gọi không có trong bảng hoặc xin scope ngoài bảng; 403 `INSUFFICIENT_SCOPE` khi thiếu scope của thao tác.
+- **Gateway** ký token cho mỗi lời gọi từ handler BFF: `forUser(service, userId, roles)` cho service nghiệp vụ, `auth` cho Identity. Identity đọc access token của người dùng từ cookie được chuyển tiếp; `Authorization` chỉ mang Internal JWT.
+- **Gọi giữa service:** Workout và Progress gọi Catalog với `refs.read`; Progress gọi Workout với `user occurrences.read` và Pose với `user results.read`, tự ký thay vì chuyển tiếp token người dùng; Notification gọi Identity với `contacts.read`/`deliveries.read`.
+- **Web** không còn gọi Identity: Server Component lấy hồ sơ qua `GET /api/v1/me` của Gateway (ADR 0031 mục 4). Biến `WEB_GATEWAY_ORIGIN` và `WEB_GATEWAY_CA_FILE`.
+- Bỏ các biến `*_BFF_FINGERPRINTS`, `*_PROGRESS_FINGERPRINTS`, `CATALOG_REF_FINGERPRINTS`, `NOTIFICATION_PROBE_FINGERPRINTS`, `IDENTITY_CALLER_FINGERPRINTS` và việc service tải JWKS của Identity. TLS và chứng chỉ client giữ cho kênh truyền, không dùng để phân quyền. Health check nhận Internal JWT hợp lệ hoặc self-probe nội bộ của container.
+- **Ngoại lệ:** feed Catalog cho RAG (`CATALOG_RAG_FINGERPRINTS`) giữ fingerprint vì RAG là repo riêng chỉ đọc, chưa ký được Internal JWT.
+- **Lệch so với quyết định:** dùng JWKS tĩnh thay vì JWKS lấy qua mạng có TTL, vì các khóa do cùng script triển khai sinh ra và không có endpoint phát khóa riêng; đổi khóa bằng cách chạy lại script và khởi động lại service. Không có decorator `@Scopes`: guard của từng service gọi `InternalVerifier.verify(header, scopes)`, phù hợp các guard hiện có. T80 chuyển phần ký ở Gateway sang guard NestJS.
+
 ## Phương án đã xét
 
 | Phương án | Lý do không chọn |

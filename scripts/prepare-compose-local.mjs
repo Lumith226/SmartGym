@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { createHash, randomBytes, X509Certificate } from 'node:crypto';
+import { createHash, createPublicKey, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { access, mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +44,6 @@ async function createCertificate(role, kind, authority = { key: caKey, cert: caC
     '-out', cert, '-days', '365', '-extfile', ext]);
 }
 
-const fingerprints = {};
 await mkdir(caDir, { recursive: true });
 if (!await exists(caKey) && !await exists(caCert)) {
   await run(['req', '-x509', '-newkey', 'rsa:3072', '-nodes', '-keyout', caKey, '-out', caCert,
@@ -59,7 +58,21 @@ for (const role of roles) {
   await createCertificate(role, 'server');
   await createCertificate(role, 'client');
   await saveIfMissing(join(folder, 'ca.crt'), ca);
-  fingerprints[role] = [new X509Certificate(await readFile(join(folder, 'client.crt'))).fingerprint256];
+}
+// Internal JWT (ADR 0029, T68): each calling service signs with its own RSA key (kid = service name)
+// and every service trusts the public keys in internal-jwks.json. TLS stays for the channel only.
+const internalSigners = ['gateway', 'workout', 'progress', 'notification'];
+const internalKeys = [];
+for (const role of internalSigners) {
+  const file = join(directory, role, 'internal.key');
+  if (!await exists(file)) {
+    await writeNew(file, generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }));
+  }
+  internalKeys.push({ ...createPublicKey(await readFile(file, 'utf8')).export({ format: 'jwk' }), kid: role, alg: 'RS256', use: 'sig' });
+}
+// Public keys only, so the file is rewritten to follow key changes.
+for (const role of [...services, 'gateway']) {
+  await writeFile(join(directory, role, 'internal-jwks.json'), JSON.stringify({ keys: internalKeys }) + '\n', { mode: 0o644 });
 }
 const identityDir = join(directory, 'identity');
 const signing = join(identityDir, 'signing.key');
@@ -75,45 +88,32 @@ const certs = (prefix, kind) => Object.fromEntries([
   [prefix + '_CERT_FILE', '/run/secrets/' + kind + '.crt'],
   [prefix + '_CA_FILE', '/run/secrets/ca.crt'],
 ]);
-const allow = role => JSON.stringify(fingerprints[role]);
-const identityClient = prefix => ({
-  [prefix + '_ORIGIN']: issuer, [prefix + '_ISSUER']: issuer, ...certs(prefix + '_TLS', 'client'),
-});
 const environments = {
   identity: {
     IDENTITY_WEB_ORIGIN: webOrigin, IDENTITY_ISSUER: issuer, IDENTITY_SIGNING_KID: 'smartgym-local',
     IDENTITY_SIGNING_KEY_FILE: '/run/secrets/signing.key', IDENTITY_DELIVERY_KEY_FILE: '/run/secrets/delivery.key',
     IDENTITY_LIMITER_KEY_FILE: '/run/secrets/limiter.key', ...certs('IDENTITY_TLS', 'server'),
-    IDENTITY_CALLER_FINGERPRINTS: JSON.stringify({
-      bff: fingerprints.web, catalog: fingerprints.catalog, notification: fingerprints.notification,
-      workout: fingerprints.workout, progress: fingerprints.progress, pose: fingerprints.pose,
-    }),
   },
   catalog: {
-    ...certs('CATALOG_ADMIN_TLS', 'server'), ...identityClient('CATALOG_IDENTITY'),
-    CATALOG_ADMIN_BFF_FINGERPRINTS: allow('web'),
-    CATALOG_REF_FINGERPRINTS: JSON.stringify([...fingerprints.workout, ...fingerprints.progress]),
+    ...certs('CATALOG_ADMIN_TLS', 'server'),
     CATALOG_MEDIA_FFMPEG: '/usr/bin/ffmpeg', CATALOG_MEDIA_FFPROBE: '/usr/bin/ffprobe',
   },
   workout: {
-    ...certs('WORKOUT_TLS', 'server'), ...identityClient('WORKOUT_IDENTITY'), ...certs('WORKOUT_CATALOG_TLS', 'client'),
-    WORKOUT_BFF_FINGERPRINTS: allow('web'), WORKOUT_PROGRESS_FINGERPRINTS: allow('progress'), WORKOUT_CATALOG_ORIGIN: 'https://catalog:3101',
+    ...certs('WORKOUT_TLS', 'server'), ...certs('WORKOUT_CATALOG_TLS', 'client'), WORKOUT_CATALOG_ORIGIN: 'https://catalog:3101',
   },
   progress: {
-    ...certs('PROGRESS_TLS', 'server'), ...identityClient('PROGRESS_IDENTITY'),
+    ...certs('PROGRESS_TLS', 'server'),
     ...certs('PROGRESS_CATALOG_TLS', 'client'), ...certs('PROGRESS_WORKOUT_TLS', 'client'), ...certs('PROGRESS_POSE_TLS', 'client'),
-    PROGRESS_BFF_FINGERPRINTS: allow('web'), PROGRESS_CATALOG_ORIGIN: 'https://catalog:3101',
+    PROGRESS_CATALOG_ORIGIN: 'https://catalog:3101',
     PROGRESS_WORKOUT_ORIGIN: 'https://workout:3444', PROGRESS_POSE_ORIGIN: 'https://pose:3443',
   },
   pose: {
-    ...certs('POSE_TLS', 'server'), ...identityClient('POSE_IDENTITY'),
-    POSE_BFF_FINGERPRINTS: allow('web'), POSE_PROGRESS_FINGERPRINTS: allow('progress'), POSE_CONSENT_VERSION: 'pose-v1',
+    ...certs('POSE_TLS', 'server'), POSE_CONSENT_VERSION: 'pose-v1',
     POSE_FFMPEG: '/usr/bin/ffmpeg', POSE_FFPROBE: '/usr/bin/ffprobe', POSE_TEMP_DIR: '/tmp',
   },
   notification: {
     ...certs('NOTIFICATION_TLS', 'server'), ...certs('NOTIFICATION_IDENTITY', 'client'),
-    NOTIFICATION_IDENTITY_ORIGIN: issuer, NOTIFICATION_IDENTITY_ISSUER: issuer, NOTIFICATION_WEB_ORIGIN: webOrigin,
-    NOTIFICATION_BFF_FINGERPRINTS: allow('web'), NOTIFICATION_PROBE_FINGERPRINTS: allow('web'),
+    NOTIFICATION_IDENTITY_ORIGIN: issuer, NOTIFICATION_WEB_ORIGIN: webOrigin,
   },
   web: {
     BFF_WEB_KEY_FILE: '/run/secrets/server.key', BFF_WEB_CERT_FILE: '/run/secrets/server.crt',

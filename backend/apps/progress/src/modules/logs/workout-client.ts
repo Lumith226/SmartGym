@@ -1,13 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';
+import type { InternalSigner } from '@smartgym/common';
 import { reject,valid } from '../../contract.js';
 export type Occurrence={id:string;scheduleId:string;planId:string;version:number;status:'SCHEDULED'|'CANCELED';startAt:string;endAt:string;timeZone:string;plannedExercises:{exerciseId:string;exerciseNameVi:string}[]};
-export type WorkoutClient=(id:string,bearer:string)=>Promise<Occurrence>;
-export async function loadWorkoutClient():Promise<WorkoutClient>{
+export type WorkoutClient=(id:string,owner:string)=>Promise<Occurrence>;
+export async function loadWorkoutClient(signer:InternalSigner):Promise<WorkoutClient>{
   const origin=process.env.PROGRESS_WORKOUT_ORIGIN;
   if(!origin||new URL(origin).origin!==origin||new URL(origin).protocol!=='https:')throw Error('Workout HTTPS origin required');
   const [key,cert,ca]=await Promise.all(['KEY','CERT','CA'].map(field=>{const path=process.env['PROGRESS_WORKOUT_TLS_'+field+'_FILE'];if(!path)throw Error('Missing Workout certificate');return readFile(path,'utf8');}));
-  return async(id,bearer)=>{
+  return async(id,owner)=>{
+    const bearer='Bearer '+signer.token('workout',{scope:['user','occurrences.read'],actor:owner});
     const result=await new Promise<{status:number;body:unknown}>((resolve,fail)=>{
       const req=request(new URL('/internal/v1/workout/occurrences/'+id.toLowerCase(),origin),{key,cert,ca,method:'GET',agent:false,signal:AbortSignal.timeout(3000),headers:{accept:'application/json',authorization:bearer}},res=>{
         const chunks:Buffer[]=[];let size=0;

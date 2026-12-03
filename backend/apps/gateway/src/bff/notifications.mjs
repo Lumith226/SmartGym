@@ -3,7 +3,7 @@ import { request } from 'node:https';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import contract from '../../data/notification-contracts.json' with {type:'json'};
-import { AuthError,assertionForSession } from './identity-client.mjs';
+import { AuthError,assertionForSession,serviceToken } from './identity-client.mjs';
 import { problem,readJson,requireSameOrigin } from './auth.mjs';
 const ajv=new Ajv2020({strict:false});addFormats(ajv);ajv.addSchema({$id:'web-notifications',$defs:contract.schemas});
 const valid=(name,value)=>ajv.getSchema('web-notifications#/$defs/'+name)(value);
@@ -30,7 +30,7 @@ export async function handleNotifications(req,res,webOrigin){try{
   requireSameOrigin(req,webOrigin);if(req.url.length>8192)throw new AuthError(400,'BAD_REQUEST');
   const url=new URL(req.url,webOrigin),op=operations.find(o=>o.method===req.method&&o.pattern.test(url.pathname)&&o.pathValid(o.pattern.exec(url.pathname).groups??{}));
   if(!op)throw new AuthError(404,'NOT_FOUND');
-  const token=(await assertionForSession(req.headers.cookie??'')).accessToken,query=Object.create(null);
+  const token=serviceToken(await assertionForSession(req.headers.cookie??''),'notification'),query=Object.create(null);
   for(const [k,v]of url.searchParams){if(!Object.hasOwn(op.queries,k)||Object.hasOwn(query,k))throw new AuthError(400,'BAD_REQUEST');query[k]=op.queries[k].type==='boolean'&&['true','false'].includes(v)?v==='true':op.queries[k].type==='integer'&&/^[1-9][0-9]*$/.test(v)?Number(v):v;}
   if(!op.queryValid(query))throw new AuthError(400,'BAD_REQUEST');
   const headers=Object.fromEntries(Object.keys(op.headers).filter(k=>req.headers[k]!==undefined).map(k=>[k,req.headers[k]]));

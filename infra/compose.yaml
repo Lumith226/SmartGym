@@ -335,6 +335,8 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/catalog:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: catalog
       OTEL_SDK_DISABLED: "${SMARTGYM_OTEL_DISABLED:-true}"
@@ -387,6 +389,8 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/identity:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: identity
       SMARTGYM_SELF_PROBE: "true"
@@ -431,6 +435,9 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/notification:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys and this service's signing key.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/secrets/internal.key
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: notification
       SMARTGYM_SELF_PROBE: "true"
@@ -477,6 +484,9 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/workout:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys and this service's signing key.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/secrets/internal.key
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: workout
       SMARTGYM_SELF_PROBE: "true"
@@ -520,6 +530,9 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/progress:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys and this service's signing key.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/secrets/internal.key
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: progress
       SMARTGYM_SELF_PROBE: "true"
@@ -572,6 +585,8 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/pose:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: pose
       SMARTGYM_SELF_PROBE: "true"
@@ -872,6 +887,9 @@ services:
       CATALOG_URL: http://catalog:3001
       BFF_AUTH_ENABLED: "true"
       BFF_AUTHJS_SECRET_FILE: /run/secrets/authjs-secret
+      # Server Components read the profile through the Gateway (ADR 0031, T68).
+      WEB_GATEWAY_ORIGIN: https://gateway:3100
+      WEB_GATEWAY_CA_FILE: /run/secrets/ca.crt
       BFF_WEB_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
       BFF_CATALOG_MEDIA_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
       BFF_POSE_UPLOAD_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
@@ -929,7 +947,7 @@ services:
       dockerfile: infra/docker/Dockerfile.gateway
     networks: [default, redis-private]
     # BFF routes run here since T65; they reuse the Web BFF client certificates
-    # (mounted at /run/secrets) until Internal JWT replaces them in T68.
+    # (mounted at /run/secrets) for TLS and sign Internal JWTs with /run/gateway/internal.key (T68).
     env_file:
       - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.rag.env
       - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.env
@@ -939,6 +957,9 @@ services:
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/web:/run/secrets:ro"
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/gateway:/run/gateway:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys and this service's signing key.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/gateway/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/gateway/internal.key
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: gateway
       OTEL_SDK_DISABLED: "${SMARTGYM_OTEL_DISABLED:-true}"

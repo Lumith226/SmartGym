@@ -3,7 +3,7 @@ import { request } from 'node:https';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import contract from '../../data/progress-contracts.json' with {type:'json'};
-import { AuthError,assertionForSession } from './identity-client.mjs';
+import { AuthError,assertionForSession,serviceToken } from './identity-client.mjs';
 import { problem,readJson,requireSameOrigin } from './auth.mjs';
 const ajv=new Ajv2020({strict:false});addFormats(ajv);ajv.addSchema({$id:'web-progress',$defs:contract.schemas});
 const valid=(name,value)=>ajv.getSchema('web-progress#/$defs/'+name)(value);
@@ -33,7 +33,7 @@ export async function handleProgress(req,res,webOrigin){try{
   const url=new URL(req.url,webOrigin);
   if((req.method==='GET'||req.method==='PUT')&&url.pathname==='/api/v1/progress/metrics/goal'){
     if(url.search)throw new AuthError(400,'BAD_REQUEST');
-    const token=(await assertionForSession(req.headers.cookie??'')).accessToken;
+    const token=serviceToken(await assertionForSession(req.headers.cookie??''),'progress');
     let body;
     if(req.method==='PUT'){
       if(req.headers['content-type']?.split(';')[0].trim()!=='application/json')throw new AuthError(400,'BAD_REQUEST');
@@ -46,7 +46,7 @@ export async function handleProgress(req,res,webOrigin){try{
   }
   if(req.method==='POST'&&url.pathname==='/api/v1/progress/metrics/calculate'){
     if(url.search)throw new AuthError(400,'BAD_REQUEST');
-    const token=(await assertionForSession(req.headers.cookie??'')).accessToken;
+    const token=serviceToken(await assertionForSession(req.headers.cookie??''),'progress');
     if(req.headers['content-type']?.split(';')[0].trim()!=='application/json')throw new AuthError(400,'BAD_REQUEST');
     const body=await readJson(req,16384);
     const upstream=await forward(await loadConfig(),url.pathname,'POST',token,{},body,65536);
@@ -57,7 +57,7 @@ export async function handleProgress(req,res,webOrigin){try{
   const restoreMatch=req.method==='POST'&&/^\/api\/v1\/progress\/logs\/([a-f0-9-]{36})\/restore$/i.exec(url.pathname);
   if(restoreMatch){
     if(url.search)throw new AuthError(400,'BAD_REQUEST');
-    const token=(await assertionForSession(req.headers.cookie??'')).accessToken;
+    const token=serviceToken(await assertionForSession(req.headers.cookie??''),'progress');
     const headers=typeof req.headers['if-match']==='string'?{'if-match':req.headers['if-match']}:{};
     const upstream=await forward(await loadConfig(),url.pathname,'POST',token,headers,undefined,262144);
     if(upstream.status!==200){problem(res,upstream.status,upstream.body?.code??'PROGRESS_UNAVAILABLE');return;}
@@ -66,7 +66,7 @@ export async function handleProgress(req,res,webOrigin){try{
   }
   const op=operations.find(o=>o.method===req.method&&o.pattern.test(url.pathname)&&o.pathValid(o.pattern.exec(url.pathname).groups??{}));
   if(!op)throw new AuthError(404,'NOT_FOUND');
-  const token=(await assertionForSession(req.headers.cookie??'')).accessToken,query=Object.create(null);
+  const token=serviceToken(await assertionForSession(req.headers.cookie??''),'progress'),query=Object.create(null);
   for(const [k,v]of url.searchParams){if(!Object.hasOwn(op.queries,k)||Object.hasOwn(query,k))throw new AuthError(400,'BAD_REQUEST');query[k]=op.queries[k].type==='integer'&&/^[1-9][0-9]*$/.test(v)?Number(v):v;}
   if(!op.queryValid(query))throw new AuthError(400,'BAD_REQUEST');
   const headers=Object.fromEntries(Object.keys(op.headers).filter(k=>req.headers[k]!==undefined).map(k=>[k,req.headers[k]]));

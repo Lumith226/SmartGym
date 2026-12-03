@@ -7,7 +7,7 @@ import { createNotificationHealthModule } from './modules/notification-health.mo
 
 @Module({})
 export class NotificationModule {
-  static register(db: Database, config: Pick<NotificationConfig, 'probeFingerprints' | 'auth'>, consumerReady: () => boolean, notifications: Notifications, OwnerGuard: Type<CanActivate>): DynamicModule {
+  static register(db: Database, config: Pick<NotificationConfig, 'verifier' | 'auth'>, consumerReady: () => boolean, notifications: Notifications, OwnerGuard: Type<CanActivate>): DynamicModule {
     return {
       module: NotificationModule,
       imports: [

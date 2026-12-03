@@ -8,6 +8,7 @@ import contracts from '../../data/chat-contracts.json' with { type: 'json' };
 import {
   AuthError,
   assertionForSession,
+  serviceToken,
 } from './identity-client.mjs';
 import { problem, readJson, requireSameOrigin } from './auth.mjs';
 import { loadPoseLiveConfig } from './pose-live.mjs';
@@ -19,7 +20,7 @@ import { claimSharedChat, createCircuitBreaker, getRagTombstones } from './resil
 /** @typedef {UpstreamConfig & {token: string, revision: string, sources: Map<string, {origins: Set<string>}>}} ChatConfig */
 /** @typedef {{method?: string, body?: object, authorization?: string, signal?: AbortSignal, limit?: number, timeout?: number | null, privateResponse?: boolean}} UpstreamOptions */
 /** @typedef {{status: number, body: unknown}} UpstreamResponse */
-/** @typedef {{userId: string, accessToken: string}} Principal */
+/** @typedef {{userId: string, roles: string[]}} Principal */
 /** @typedef {{result: {id: string, exerciseId: string, expiresAt: string, source: 'VIDEO' | 'LIVE'}, sourceId: string, modelSha256: string, rawModelResult: {exercise: string, schema_version: string, model_provenance: {model_sha256: string}, source: {video_sha256?: string, live_session_sha256?: string}}}} PoseRawResultEnvelope */
 
 const ajv = new Ajv2020({ strict: false });
@@ -573,7 +574,7 @@ export function createChatHandler({
             pose,
             '/internal/v1/pose/results/' + id + '/raw',
             {
-              authorization: 'Bearer ' + principal.accessToken,
+              authorization: 'Bearer ' + serviceToken(principal, 'pose'),
               signal,
               timeout: 5000,
               privateResponse: true,

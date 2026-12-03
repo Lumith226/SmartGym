@@ -5,8 +5,7 @@ import { CanActivate, Catch, ExceptionFilter, ExecutionContext, HttpException, t
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
-import { authenticate, type AuthConfig, type WorkoutRequest } from './auth.js';
-import { reject } from './contract.js';
+import { authenticate, verifyCaller, type AuthConfig, type WorkoutRequest } from './auth.js';
 import type { Database } from './database.js';
 import type { CatalogClient } from './modules/plans/catalog-client.js';
 import { Plans } from './modules/plans/plans.service.js';
@@ -43,10 +42,10 @@ export async function createWorkoutApp(db: Database, auth: AuthConfig, catalog: 
     }
   }
   class ProbeGuard implements CanActivate {
-    canActivate(context: ExecutionContext) {
+    async canActivate(context: ExecutionContext) {
       const req = context.switchToHttp().getRequest<WorkoutRequest>();
-if (process.env.SMARTGYM_SELF_PROBE === 'true' && req.socket.authorized && req.socket.remoteAddress === '127.0.0.1' && req.socket.getPeerCertificate().fingerprint256 === selfProbeFingerprint) return true;
-      if (!req.socket.authorized || !auth.bffFingerprints.includes(req.socket.getPeerCertificate().fingerprint256)) reject(403, 'SERVICE_FORBIDDEN');
+      if (process.env.SMARTGYM_SELF_PROBE === 'true' && req.socket.authorized && req.socket.remoteAddress === '127.0.0.1' && req.socket.getPeerCertificate().fingerprint256 === selfProbeFingerprint) return true;
+      await verifyCaller(req, auth);
       return true;
     }
   }

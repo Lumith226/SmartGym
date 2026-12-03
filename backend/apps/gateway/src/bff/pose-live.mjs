@@ -3,7 +3,7 @@ import { request } from 'node:https';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import WebSocket, { WebSocketServer } from 'ws';
-import { assertionForSession, AuthError } from './identity-client.mjs';
+import { assertionForSession, AuthError, serviceToken } from './identity-client.mjs';
 import { problem, readJson, requireSameOrigin } from './auth.mjs';
 
 const PROTOCOL = 'smartgym.pose.v1';
@@ -42,7 +42,7 @@ function callPose(config, path, method, assertion, body, operationKey) {
   const payload = body === undefined ? undefined : JSON.stringify(body);
   return new Promise((resolve, reject) => {
     const req = request(new URL(path, config.origin), { ...config.tls, agent: false, method, signal: AbortSignal.timeout(5000),
-      headers: { authorization: 'Bearer ' + assertion.accessToken, accept: 'application/json',
+      headers: { authorization: 'Bearer ' + serviceToken(assertion, 'pose'), accept: 'application/json',
         ...(operationKey ? { 'idempotency-key': operationKey } : {}),
         ...(payload === undefined ? {} : { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) }) } }, res => {
       const chunks = [];
@@ -184,7 +184,7 @@ export function attachPoseLiveBff(server, webOrigin, config, { verify = assertio
         const assertion = await verify(cookie);
         if (closing || socket.destroyed) return;
         upstream = new WebSocket(new URL(req.url, config.origin.replace(/^https:/, 'wss:')), PROTOCOL, {
-          ...config.tls, headers: { authorization: 'Bearer ' + assertion.accessToken }, maxPayload: LIMIT, maxFragments: 64, maxBufferedChunks: 128,
+          ...config.tls, headers: { authorization: 'Bearer ' + serviceToken(assertion, 'pose') }, maxPayload: LIMIT, maxFragments: 64, maxBufferedChunks: 128,
           handshakeTimeout: 10000, perMessageDeflate: false, followRedirects: false,
         });
         // Keep an error listener across handshake/relay ownership changes.

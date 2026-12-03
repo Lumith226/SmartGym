@@ -9,8 +9,8 @@ import Ajv2020 from 'ajv/dist/2020.js';import addFormats from 'ajv-formats';
 import { startPostgres,freePort } from '../helpers/postgres.mjs';
 import { startProcess } from '../helpers/processes.mjs';
 import { createTestTls } from '../../backend/apps/identity/test/tls.cjs';
-import { createApp as createIdentity } from '../../backend/apps/identity/dist/app.js';
-import { IdentityKeys } from '../../backend/apps/identity/dist/modules/accounts/crypto.js';
+import { createInternalKeys } from '../helpers/internal-keys.mjs';
+import { INTERNAL_ISSUER, signJwt } from '../../backend/libs/common/dist/index.js';
 import { connectDatabase } from '../../backend/apps/progress/dist/database.js';
 import { migrate } from '../../backend/apps/progress/dist/migrate.js';
 import { migrate as workoutMigrate } from '../../backend/apps/workout/dist/migrate.js';
@@ -30,29 +30,29 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
   const db=connectDatabase(urls.progress_test),workoutDb=connectDatabase(urls.workout_progress_test);cleanup.push(()=>db.close());cleanup.push(()=>workoutDb.close());
   await migrate(db);await migrate(db);await workoutMigrate(workoutDb);
   const tls=await createTestTls();cleanup.push(tls.stop);
-  const keys=new IdentityKeys(generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({type:'pkcs8',format:'pem'}),'progress-test','https://identity.test',randomBytes(32),randomBytes(32));
-  const noBusinessDb={query:async()=>{throw Error('JWKS fixture must not read business data');},transaction:async()=>{throw Error();},close:async()=>{}};
-  const {app:identity}=await createIdentity(noBusinessDb,{keys,callers:tls.callers,webOrigin:'https://gym.test',tls:{...tls.clients.server,ca:tls.ca}});await identity.listen(0,'127.0.0.1');cleanup.push(()=>identity.close());
-  const identityOrigin='https://127.0.0.1:'+identity.getHttpServer().address().port;
+  const internal=await createInternalKeys();cleanup.push(internal.stop);
   const port=await freePort(),workoutPort=await freePort(),catalogPort=await freePort(),refsPort=await freePort();
   const certs=(prefix,client)=>Object.fromEntries([['KEY',client+'.key'],['CERT',client+'.crt'],['CA','ca.crt']].map(([key,file])=>[prefix+'_'+key+'_FILE',join(tls.directory,file)]));
   const catalog=startProcess(['dist/main.js'],'backend/apps/catalog',{
     DATABASE_URL:pg.connectionString,PORT:String(catalogPort),HOST:'127.0.0.1',CATALOG_ADMIN_ENABLED:'true',CATALOG_ADMIN_PORT:String(refsPort),CATALOG_ADMIN_HOST:'127.0.0.1',CATALOG_MEDIA_ENABLED:'false',
-    CATALOG_ADMIN_BFF_FINGERPRINTS:JSON.stringify(tls.callers.bff),CATALOG_REF_FINGERPRINTS:JSON.stringify([...tls.callers.notification,...tls.callers.catalog]),
-    ...certs('CATALOG_ADMIN_TLS','server'),...certs('CATALOG_IDENTITY_TLS','catalog'),CATALOG_IDENTITY_ORIGIN:identityOrigin,CATALOG_IDENTITY_ISSUER:'https://identity.test',
+    ...internal.env(),...certs('CATALOG_ADMIN_TLS','server'),
   });cleanup.push(()=>catalog.stop());await catalog.waitFor('http://127.0.0.1:'+catalogPort+'/health/ready');
   const workout=startProcess(['dist/main.js'],'backend/apps/workout',{
-    DATABASE_URL:urls.workout_progress_test,WORKOUT_HOST:'127.0.0.1',WORKOUT_PORT:String(workoutPort),WORKOUT_BFF_FINGERPRINTS:JSON.stringify(tls.callers.bff),WORKOUT_PROGRESS_FINGERPRINTS:JSON.stringify(tls.callers.catalog),
-    ...certs('WORKOUT_TLS','server'),...certs('WORKOUT_IDENTITY_TLS','catalog'),WORKOUT_IDENTITY_ORIGIN:identityOrigin,WORKOUT_IDENTITY_ISSUER:'https://identity.test',
+    DATABASE_URL:urls.workout_progress_test,WORKOUT_HOST:'127.0.0.1',WORKOUT_PORT:String(workoutPort),...internal.env('workout'),
+    ...certs('WORKOUT_TLS','server'),
     WORKOUT_CATALOG_ORIGIN:'https://127.0.0.1:'+refsPort,...certs('WORKOUT_CATALOG_TLS','notification'),
   });cleanup.push(()=>workout.stop());
-  const config={DATABASE_URL:urls.progress_test,PROGRESS_HOST:'127.0.0.1',PROGRESS_PORT:String(port),PROGRESS_BFF_FINGERPRINTS:JSON.stringify(tls.callers.bff),
-    ...certs('PROGRESS_TLS','server'),...certs('PROGRESS_IDENTITY_TLS','catalog'),PROGRESS_IDENTITY_ORIGIN:identityOrigin,PROGRESS_IDENTITY_ISSUER:'https://identity.test',
+  const config={DATABASE_URL:urls.progress_test,PROGRESS_HOST:'127.0.0.1',PROGRESS_PORT:String(port),...internal.env('progress'),
+    ...certs('PROGRESS_TLS','server'),
     PROGRESS_CATALOG_ORIGIN:'https://127.0.0.1:'+refsPort,...certs('PROGRESS_CATALOG_TLS','catalog'),PROGRESS_WORKOUT_ORIGIN:'https://127.0.0.1:'+workoutPort,...certs('PROGRESS_WORKOUT_TLS','catalog')};
   let api=startProcess(['dist/main.js'],'backend/apps/progress',config);cleanup.push(()=>api.stop());
   const owner=randomUUID(),other=randomUUID(),root='/api/v1/progress/logs';
-  const token=(user=owner,role='USER',expired=false)=>keys.assertion(user,role,new Date(Date.now()-10000),new Date(Date.now()+(expired?-1000:290000))).accessToken;
-  function call(path,{method='GET',body,user=owner,role='USER',caller='bff',bearer=token(user,role),match,key,target=port,raw}={}){
+  // Internal JWT as the Gateway mints it (ADR 0029, T68); `expired` forges one issued two minutes ago.
+  const token=(user=owner,role='USER',expired=false,audience='progress')=>expired
+    ?signJwt({privateKeyPem:internal.pemOf('gateway'),kid:'gateway',issuer:INTERNAL_ISSUER,audience,subject:'gateway',ttlSeconds:60,scope:['user'],actor:user,now:()=>Date.now()-120000})
+    :internal.user(audience,user,role);
+  const occurrenceToken=user=>internal.signer('progress').token('workout',{scope:['user','occurrences.read'],actor:user});
+  function call(path,{method='GET',body,user=owner,role='USER',caller='bff',target=port,bearer=token(user,role,false,target===workoutPort?'workout':'progress'),match,key,raw}={}){
     return new Promise((resolve,reject)=>{const req=request({hostname:'127.0.0.1',port:target,path,method,ca:tls.ca,...(caller?tls.clients[caller]:{}),agent:false,signal:AbortSignal.timeout(8000),headers:{'content-type':'application/json',...(bearer?{authorization:'Bearer '+bearer}:{}),...(match?{'if-match':match}:{}),...(key?{'idempotency-key':key}:{})}},res=>{
       let text='';res.on('data',c=>text+=c);res.on('error',reject);res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,body:text?JSON.parse(text):null}));
     });req.on('error',reject);req.end(raw??(body===undefined?undefined:JSON.stringify(body)));});
@@ -76,7 +76,7 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
     for(const database of ['postgres','workout_progress_test']){const url=new URL(urls.progress_test);url.pathname='/'+database;const forbidden=connectDatabase(url.href);try{await assert.rejects(forbidden.query('SELECT 1'),e=>e.code==='42501');}finally{await forbidden.close();}}
   });
   await t.test('mutual TLS, caller allowlist, owner assertions and expiry are mandatory',async()=>{
-    await assert.rejects(call(root,{caller:null}));await checked(root,{caller:'unknown'},403);await checked(root,{caller:'catalog'},403);await checked(root,{bearer:''},401);await checked(root,{bearer:token(owner,'USER',true)},401);
+    await assert.rejects(call(root,{caller:null}));await checked(root,{bearer:internal.signer('intruder').forUser('progress',owner,['USER'])},403);await checked(root,{bearer:internal.signer('workout').forUser('progress',owner,['USER'])},403);await checked(root,{bearer:internal.user('workout',owner)},401);await checked(root,{bearer:''},401);await checked(root,{bearer:token(owner,'USER',true)},401);
     await checked('/health/ready');await checked('/health/live');
   });
   await t.test('set, source, finite value and performed-time validation rejects before writes',async()=>{
@@ -101,10 +101,10 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
     const results=await Promise.all(['A','B'].map(notes=>call(path,{method:'PUT',body:{...input,notes},match:'"v1"'})));assert.deepEqual(results.map(x=>x.status).sort(),[200,412]);
     manual=results.find(x=>x.status===200).body;assert.equal(manual.version,2);assert.deepEqual((await checked(root,post(input,manualKey),201)).body.version,1);
   });
-  await t.test('only Progress certificate may read occurrence snapshots for the asserted owner',async()=>{
+  await t.test('only Progress tokens may read occurrence snapshots for the asserted owner',async()=>{
     occurrenceId=await occurrence();const path='/internal/v1/workout/occurrences/'+occurrenceId;
-    await checked(path,{target:workoutPort},403);await checked(path,{target:workoutPort,caller:'unknown'},403);await checked(path,{target:workoutPort,caller:'catalog',user:other,role:'ADMIN'},404);
-    await checked(path,{target:workoutPort,caller:'catalog'},200,'WorkoutOccurrence');await checked('/api/v1/workout-plans',{target:workoutPort,caller:'catalog'},403);
+    await checked(path,{target:workoutPort},403);await checked(path,{target:workoutPort,bearer:internal.signer('intruder').token('workout',{scope:['user','occurrences.read'],actor:owner})},403);await checked(path,{target:workoutPort,bearer:occurrenceToken(other)},404);
+    await checked(path,{target:workoutPort,bearer:occurrenceToken(owner)},200,'WorkoutOccurrence');await checked('/api/v1/workout-plans',{target:workoutPort,bearer:occurrenceToken(owner)},403);
     await checked(root,{...post({...input,occurrenceId}),user:other,role:'ADMIN'},404);
   });
   await t.test('different keys racing for one occurrence commit exactly one log and preserve provenance',async()=>{

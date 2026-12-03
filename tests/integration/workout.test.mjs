@@ -10,8 +10,8 @@ import addFormats from 'ajv-formats';
 import { startPostgres, freePort } from '../helpers/postgres.mjs';
 import { startProcess } from '../helpers/processes.mjs';
 import { createTestTls } from '../../backend/apps/identity/test/tls.cjs';
-import { createApp as createIdentity } from '../../backend/apps/identity/dist/app.js';
-import { IdentityKeys } from '../../backend/apps/identity/dist/modules/accounts/crypto.js';
+import { createInternalKeys } from '../helpers/internal-keys.mjs';
+import { INTERNAL_ISSUER, signJwt } from '../../backend/libs/common/dist/index.js';
 import { connectDatabase } from '../../backend/apps/catalog/dist/database.js';
 import { migrate as migrateCatalog } from '../../backend/apps/catalog/dist/migrate.js';
 import { importSnapshot } from '../../backend/apps/catalog/dist/import.js';
@@ -61,35 +61,28 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
     [legacyOwner, legacyKey, fingerprint(legacyBody), JSON.stringify(legacyReceipt)]);
   await migrate(db); await migrate(db);
   const tls = await createTestTls(); cleanup.push(tls.stop);
-  const issuer = 'https://identity.test';
-  const keys = new IdentityKeys(generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
-    'workout-test', issuer, randomBytes(32), randomBytes(32));
-  const noIdentityQueries = { query: async () => { throw Error('JWKS must not read business data'); }, transaction: async () => { throw Error(); }, close: async () => {} };
-  const { app: identity } = await createIdentity(noIdentityQueries, { keys, callers: tls.callers, webOrigin: 'https://gym.test', tls: { ...tls.clients.server, ca: tls.ca } });
-  await identity.listen(0, '127.0.0.1'); cleanup.push(() => identity.close());
-  const identityOrigin = 'https://127.0.0.1:' + identity.getHttpServer().address().port;
+  const internal = await createInternalKeys(); cleanup.push(internal.stop);
   const catalogPort = await freePort(), refsPort = await freePort();
   const catalog = startProcess(['dist/main.js'], 'backend/apps/catalog', {
     DATABASE_URL: pg.connectionString, PORT: String(catalogPort), HOST: '127.0.0.1', CATALOG_ADMIN_ENABLED: 'true',
     CATALOG_ADMIN_PORT: String(refsPort), CATALOG_ADMIN_HOST: '127.0.0.1', CATALOG_MEDIA_ENABLED: 'false',
-    CATALOG_ADMIN_BFF_FINGERPRINTS: JSON.stringify(tls.callers.bff),
-    // Fixture alias only. The notification certificate acts as Workout for Catalog refs.
-    CATALOG_REF_FINGERPRINTS: JSON.stringify(tls.callers.notification),
+    ...internal.env(),
     CATALOG_ADMIN_TLS_KEY_FILE: join(tls.directory, 'server.key'), CATALOG_ADMIN_TLS_CERT_FILE: join(tls.directory, 'server.crt'), CATALOG_ADMIN_TLS_CA_FILE: join(tls.directory, 'ca.crt'),
-    CATALOG_IDENTITY_ORIGIN: identityOrigin, CATALOG_IDENTITY_ISSUER: issuer,
-    CATALOG_IDENTITY_TLS_KEY_FILE: join(tls.directory, 'catalog.key'), CATALOG_IDENTITY_TLS_CERT_FILE: join(tls.directory, 'catalog.crt'), CATALOG_IDENTITY_TLS_CA_FILE: join(tls.directory, 'ca.crt'),
   });
   cleanup.push(() => catalog.stop()); await catalog.waitFor('http://127.0.0.1:' + catalogPort + '/health/ready');
   const port = await freePort();
-  const config = { DATABASE_URL: url.href, WORKOUT_PORT: String(port), WORKOUT_HOST: '127.0.0.1', WORKOUT_BFF_FINGERPRINTS: JSON.stringify(tls.callers.bff),
+  const config = { DATABASE_URL: url.href, WORKOUT_PORT: String(port), WORKOUT_HOST: '127.0.0.1', ...internal.env('workout'),
     WORKOUT_TLS_KEY_FILE: join(tls.directory, 'server.key'), WORKOUT_TLS_CERT_FILE: join(tls.directory, 'server.crt'), WORKOUT_TLS_CA_FILE: join(tls.directory, 'ca.crt'),
-    WORKOUT_IDENTITY_ORIGIN: identityOrigin, WORKOUT_IDENTITY_ISSUER: issuer,
-    WORKOUT_IDENTITY_TLS_KEY_FILE: join(tls.directory, 'catalog.key'), WORKOUT_IDENTITY_TLS_CERT_FILE: join(tls.directory, 'catalog.crt'), WORKOUT_IDENTITY_TLS_CA_FILE: join(tls.directory, 'ca.crt'),
     WORKOUT_CATALOG_ORIGIN: 'https://127.0.0.1:' + refsPort,
     WORKOUT_CATALOG_TLS_KEY_FILE: join(tls.directory, 'notification.key'), WORKOUT_CATALOG_TLS_CERT_FILE: join(tls.directory, 'notification.crt'), WORKOUT_CATALOG_TLS_CA_FILE: join(tls.directory, 'ca.crt') };
   let api = startProcess(['dist/main.js'], 'backend/apps/workout', config); cleanup.push(() => api.stop());
   const owner = randomUUID(), other = randomUUID();
-  const token = (user = owner, role = 'USER', expired = false) => keys.assertion(user, role, new Date(Date.now() - 10000), new Date(Date.now() + (expired ? -1000 : 290000))).accessToken;
+  const refsToken = internal.signer('workout').token('catalog', { scope: ['refs.read'] });
+  // Internal JWT as the Gateway mints it (ADR 0029, T68); `expired` forges one issued two minutes ago.
+  const token = (user = owner, role = 'USER', expired = false) => expired
+    ? signJwt({ privateKeyPem: internal.pemOf('gateway'), kid: 'gateway', issuer: INTERNAL_ISSUER, audience: 'workout', subject: 'gateway',
+      ttlSeconds: 60, scope: ['user'], actor: user, now: () => Date.now() - 120000 })
+    : internal.user('workout', user, role);
   const schema = JSON.parse(await readFile('docs/api/openapi.yaml', 'utf8'));
   const ajv = new Ajv2020({ strict: false }); addFormats(ajv); ajv.addSchema({ $id: 'api', components: schema.components });
   function call(path, { method = 'GET', body, match, key, user = owner, role = 'USER', caller = 'bff', bearer = token(user, role), target = port } = {}) {
@@ -137,14 +130,16 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
 
   await t.test('mutual TLS, service permissions, assertions and database ownership are enforced', async () => {
     await assert.rejects(call(root, { caller: null }));
-    await checked(root, { caller: 'unknown' }, 403);
+    await checked(root, { bearer: internal.signer('intruder').forUser('workout', owner, ['USER']) }, 403);
+    await checked(root, { bearer: internal.user('catalog', owner) }, 401);
+    await checked(root, { bearer: internal.signer('progress').forUser('workout', owner, ['USER']) }, 403);
     await checked(root, { bearer: '' }, 401);
     await checked(root, { bearer: token(owner, 'USER', true) }, 401);
-    await checked('/internal/v1/catalog/exercise-refs', { target: refsPort, ...post({ exerciseIds: ['bodyweight_squat'] }) }, 403);
+    await checked('/internal/v1/catalog/exercise-refs', { target: refsPort, bearer: internal.user('catalog', owner), ...post({ exerciseIds: ['bodyweight_squat'] }) }, 403);
     assert.equal((await fetch('http://127.0.0.1:' + catalogPort + '/internal/v1/catalog/exercise-refs', { method: 'POST',
       headers: { 'content-type': 'application/json' }, body: JSON.stringify({ exerciseIds: ['bodyweight_squat'] }) })).status, 404);
-    await checked('/api/v1/admin/exercises', { target: refsPort, caller: 'notification', role: 'ADMIN' }, 403);
-    const refs = await checked('/internal/v1/catalog/exercise-refs', { target: refsPort, caller: 'notification', ...post({ exerciseIds: ['bodyweight_squat', 'unknown'] }) }, 200, 'ExerciseRefList');
+    await checked('/api/v1/admin/exercises', { target: refsPort, bearer: refsToken }, 403);
+    const refs = await checked('/internal/v1/catalog/exercise-refs', { target: refsPort, bearer: refsToken, ...post({ exerciseIds: ['bodyweight_squat', 'unknown'] }) }, 200, 'ExerciseRefList');
     assert.equal(refs.body.items[0].available, true); assert.deepEqual(refs.body.items[1], { exerciseId: 'unknown', available: false });
     await assert.rejects(db.query('SELECT * FROM exercises'), error => error.code === '42P01');
     const forbidden = new URL(url); forbidden.pathname = '/postgres';

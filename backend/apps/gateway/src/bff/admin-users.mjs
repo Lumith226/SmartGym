@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { clientIp } from './client-ip.mjs';
 import { request } from 'node:https';
 import { isIP } from 'node:net';
-import { AuthError, adminAssertionForSession, assertionForSession, identityRequest, invalidateUserSessionCache, loadAuthConfig, sessionCookie } from './identity-client.mjs';
+import { AuthError, adminAssertionForSession, assertionForSession, identityRequest, serviceToken, invalidateUserSessionCache, loadAuthConfig, sessionCookie } from './identity-client.mjs';
 import { problem, readJson, requireSameOrigin } from './auth.mjs';
 import { addRagTombstone, getCachedJson, getRagTombstones, removeRagTombstone, setCachedJson } from './resilience.mjs';
 
@@ -70,7 +70,8 @@ export async function handleAdminUsers(req, res, webOrigin) {
     const url = new URL(req.url, webOrigin);
     const cookie = sessionCookie(req.headers.cookie ?? '');
     if (!cookie) throw new AuthError(401, 'UNAUTHENTICATED');
-    const token = await adminAssertionForSession(req.headers.cookie ?? '');
+    const assertion = await adminAssertionForSession(req.headers.cookie ?? '');
+    const token = serviceToken(assertion, 'catalog');
     const authConfig = await loadAuthConfig();
     let ip = clientIp(req);
 
@@ -84,8 +85,8 @@ export async function handleAdminUsers(req, res, webOrigin) {
       const [identityRes, catalogRes, progressRes, poseRes, ragRes] = await Promise.allSettled([
         identityRequest(authConfig, '/api/v1/admin/stats', { cookie }).then(r => (r.status === 200 ? r.body : null)),
         mtlsRequest('BFF_CATALOG_ADMIN_ORIGIN', 'BFF_CATALOG_ADMIN', '/api/v1/admin/stats', token).then(r => (r.status === 200 ? r.body : null)),
-        mtlsRequest('BFF_PROGRESS_ORIGIN', 'BFF_PROGRESS', '/api/v1/admin/progress/stats', token).then(r => (r.status === 200 ? r.body : null)),
-        mtlsRequest('BFF_POSE_ORIGIN', 'BFF_POSE_TLS', '/api/v1/admin/pose/stats', token).then(r => (r.status === 200 ? r.body : null)),
+        mtlsRequest('BFF_PROGRESS_ORIGIN', 'BFF_PROGRESS', '/api/v1/admin/progress/stats', serviceToken(assertion, 'progress')).then(r => (r.status === 200 ? r.body : null)),
+        mtlsRequest('BFF_POSE_ORIGIN', 'BFF_POSE_TLS', '/api/v1/admin/pose/stats', serviceToken(assertion, 'pose')).then(r => (r.status === 200 ? r.body : null)),
         readRagStatus().then(r => ({ ready: r.ready, kbVersion: r.kbVersion, sourceCount: r.sources.length, tombstoneCount: r.tombstones.length })),
       ]);
       const payload = {
@@ -219,7 +220,7 @@ export async function handleProgramTemplates(req, res, webOrigin) {
     if (req.method !== 'GET') { problem(res, 405, 'METHOD_NOT_ALLOWED'); return; }
     const cookie = sessionCookie(req.headers.cookie ?? '');
     if (!cookie) throw new AuthError(401, 'UNAUTHENTICATED');
-    const token = await assertionForSession(req.headers.cookie ?? '');
+    const token = serviceToken(await assertionForSession(req.headers.cookie ?? ''), 'catalog');
     const base = process.env.CATALOG_URL ?? 'http://127.0.0.1:3001';
     const path = req.url?.split('?')[0] === '/api/v1/program-categories'
       ? '/api/v1/program-categories'

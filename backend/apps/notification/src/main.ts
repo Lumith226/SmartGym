@@ -17,7 +17,7 @@ async function main(){
   try{
     const schema=await db.query('SELECT version FROM notification_migrations WHERE version=2');if(!schema.rows.length)throw new Error('Migration required');
     await app.listen(port,process.env.HOST??'127.0.0.1');
-    const identity=new IdentityClient(config.identityOrigin,config.identityTls,config.webOrigin),worker=new DeliveryWorker(db,identity,mail),reminders=new ReminderWorker(db,identity,mail);
+    const identity=new IdentityClient(config.identityOrigin,config.identityTls,config.webOrigin,config.signer),worker=new DeliveryWorker(db,identity,mail),reminders=new ReminderWorker(db,identity,mail);
     const consume=async(current:EmailConsumer)=>{while(!stopped){try{await current.start(config.brokerUrl,config.allowLocal,config.brokerCaFile);while(!stopped&&current.ready)await pause();}catch{console.error('Notification broker unavailable; deliveries retained');}finally{await current.close();}if(!stopped)await pause();}};
     const consuming=[consume(consumer),consume(workoutConsumer)];
     while(!stopped){try{const auth=await worker.tick(),reminder=await reminders.tick();if(!auth&&!reminder)await pause();}catch{console.error('Notification worker unavailable; delivery state retained');await pause();}}

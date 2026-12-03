@@ -57,10 +57,10 @@ export class Logs{
     const old=(await db.query<{id:string;deleted_at:Date|null}>('SELECT id,deleted_at FROM workout_logs WHERE owner_user_id=$1 AND pose_result_id=$2',[owner,id])).rows[0];
     if(old)throw new HttpException({code:'POSE_RESULT_ALREADY_IMPORTED',detail:old.deleted_at?'Nhật ký nguồn đã bị xóa, kết quả vẫn giữ dấu chống trùng.':'Nhật ký đã có: /api/v1/progress/logs/'+old.id},409);
   }
-  async importPose(owner:string,key:string,input:PoseImport,bearer:string){
+  async importPose(owner:string,key:string,input:PoseImport){
     const digest=fingerprint(input),operation='pose:import',prior=await this.replay(this.db,owner,key,digest,operation);if(prior)return prior;
     await this.poseFree(this.db,owner,input.poseResultId);await this.occurrenceFree(this.db,owner,input.occurrenceId);
-    const result=await this.pose(input.poseResultId,bearer);
+    const result=await this.pose(input.poseResultId,owner);
     if(!valid('PoseResult',result)||result.id.toLowerCase()!==input.poseResultId)reject(503,'POSE_UNAVAILABLE');
     let completed:string,expiresAt:string;try{completed=timestamp(result.completedAt);expiresAt=timestamp(result.expiresAt);}catch{reject(503,'POSE_UNAVAILABLE');}
     const expiry=Date.parse(expiresAt);if(expiry<=this.now().getTime())reject(410,'RESULT_EXPIRED');
@@ -69,7 +69,7 @@ export class Logs{
     const summary:ImportedPoseSummary={id:result.id.toLowerCase(),source:result.source,exerciseId:result.exerciseId,modelVersion:result.modelVersion,configVersion:result.configVersion,
       repCount:result.repCount,repCountStatus:'AVAILABLE',formStatus:result.formStatus,completedAt:completed,expiresAt};
     const sets:LoggedSet[]=[{exerciseId:result.exerciseId,ordinal:1,repetitions:result.repCount}],performedAt=input.performedAt??completed;
-    this.future({performedAt,sets});const occurrence=input.occurrenceId?await this.workout(input.occurrenceId,bearer):{};
+    this.future({performedAt,sets});const occurrence=input.occurrenceId?await this.workout(input.occurrenceId,owner):{};
     const names=await this.names(sets);
     return this.db.transaction(async db=>{
       await lockOwner(db,owner);const prior=await this.replay(db,owner,key,digest,operation);if(prior)return prior;
@@ -92,10 +92,10 @@ export class Logs{
     for(let start=0;start<missing.length;start+=100){const refs=await this.catalog(missing.slice(start,start+100));for(const ref of refs){if(!ref.available||!ref.nameVi)reject(422,'EXERCISE_UNAVAILABLE');names.set(ref.exerciseId,ref.nameVi);}}
     if(sets.some(s=>!names.has(s.exerciseId)))reject(422,'EXERCISE_UNAVAILABLE');return names;
   }
-  async create(owner:string,key:string,input:LogInput,bearer:string){
+  async create(owner:string,key:string,input:LogInput){
     const digest=fingerprint(input),prior=await this.replay(this.db,owner,key,digest);if(prior)return prior;
     await this.occurrenceFree(this.db,owner,input.occurrenceId);this.future(input);
-    const snapshot=input.occurrenceId?await this.workout(input.occurrenceId,bearer):{};
+    const snapshot=input.occurrenceId?await this.workout(input.occurrenceId,owner):{};
     const names=await this.names(input.sets,[],snapshot);
     try{return await this.db.transaction(async db=>{
       await lockOwner(db,owner);const prior=await this.replay(db,owner,key,digest);if(prior)return prior;

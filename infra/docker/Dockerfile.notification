@@ -13,6 +13,8 @@ COPY frontend/package.json frontend/
 COPY backend/package.json backend/
 COPY backend/libs/common/package.json backend/libs/common/
 RUN pnpm install --frozen-lockfile --ignore-scripts
+COPY backend/libs/common/tsconfig.json backend/libs/common/tsconfig.build.json backend/libs/common/
+COPY backend/libs/common/src backend/libs/common/src
 COPY backend/apps/notification/tsconfig.json backend/apps/notification/
 COPY backend/apps/notification/src backend/apps/notification/src
 COPY backend/apps/notification/data backend/apps/notification/data

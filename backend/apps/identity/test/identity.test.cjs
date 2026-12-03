@@ -39,7 +39,22 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
   const previousJwk = { ...previous.publicKey.export({ format: 'jwk' }), kid: 'old-test', alg: 'RS256', use: 'sig' };
   const keys = new IdentityKeys(pair.privateKey.export({ type: 'pkcs8', format: 'pem' }), 'test-key', 'https://identity.test', randomBytes(32), randomBytes(32), [previousJwk]);
   let time = new Date('2026-11-07T12:00:00.000Z');
-  const config = { keys, callers: tls.callers, tls: { ...tls.clients.server, ca: tls.ca }, webOrigin: 'https://web.test' };
+  // Internal JWT (ADR 0029, T68): the Gateway relays auth, Notification reads deliveries; others are rejected.
+  const { InternalSigner, InternalVerifier, staticKeys, signJwt, INTERNAL_ISSUER } = await import('@smartgym/common');
+  const { IDENTITY_CALLERS } = await import('../dist/config.js');
+  const pems = {}, jwks = { keys: [] };
+  for (const service of ['gateway', 'notification', 'intruder']) {
+    const generated = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    pems[service] = generated.privateKey.export({ type: 'pkcs8', format: 'pem' });
+    jwks.keys.push({ ...generated.publicKey.export({ format: 'jwk' }), kid: service, alg: 'RS256', use: 'sig' });
+  }
+  const jwksFile = join(tls.directory, 'internal-jwks.json'); await writeFile(jwksFile, JSON.stringify(jwks));
+  const signers = Object.fromEntries(Object.keys(pems).map(service => [service, new InternalSigner(service, pems[service])]));
+  const internal = { signer: service => signers[service], pemOf: service => pems[service], jwksFile };
+  const internalToken = caller => caller === 'bff' ? internal.signer('gateway').token('identity', { scope: ['auth'] }) :
+    caller === 'notification' ? internal.signer('notification').token('identity', { scope: ['contacts.read', 'deliveries.read'] }) :
+    internal.signer('intruder').token('identity');
+  const config = { keys, verifier: new InternalVerifier('identity', IDENTITY_CALLERS, staticKeys(jwks)), tls: { ...tls.clients.server, ca: tls.ca }, webOrigin: 'https://web.test' };
   const { app, identity } = await createApp(database, config, () => new Date(time));
   await app.listen(0, '127.0.0.1'); t.after(() => app.close());
   const port = app.getHttpServer().address().port;
@@ -47,7 +62,8 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     return new Promise((resolve, reject) => {
       const client = caller ? tls.clients[caller] : {};
       const request = https.request({ hostname:'127.0.0.1', port:targetPort, path, method, ca:tls.ca, ...client, agent:false,
-        headers: { 'content-type':'application/json', origin:config.webOrigin, 'x-smartgym-csrf':'1','x-smartgym-client-ip':'192.0.2.1', ...headers }, timeout:5000 }, response => {
+        headers: { 'content-type':'application/json', origin:config.webOrigin, 'x-smartgym-csrf':'1','x-smartgym-client-ip':'192.0.2.1',
+          ...(caller ? { authorization:'Bearer '+internalToken(caller) } : {}), ...headers }, timeout:5000 }, response => {
         let text=''; response.setEncoding('utf8'); response.on('data',chunk => text+=chunk);
         response.on('end',() => resolve({ status:response.statusCode, headers:response.headers, text, body:text ? JSON.parse(text) : undefined }));
       });
@@ -86,7 +102,10 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     await assert.rejects(call('/health/live',{caller:null}));
     await error('/health/live',{caller:'unknown'},403,'SERVICE_FORBIDDEN');
     await success('/health/ready',{},200);
-    await error('/internal/v1/identity/email-deliveries/00000000-0000-4000-8000-000000000001',{},403,'SERVICE_FORBIDDEN');
+    await error('/internal/v1/identity/email-deliveries/00000000-0000-4000-8000-000000000001',{},403,'INSUFFICIENT_SCOPE');
+    await error('/health/ready',{headers:{authorization:''}},401,'UNAUTHENTICATED');
+    await error('/health/ready',{headers:{authorization:'Bearer '+internal.signer('gateway').token('workout',{scope:['auth']})}},401,'UNAUTHENTICATED');
+    await error('/health/ready',{headers:{authorization:'Bearer '+signJwt({privateKeyPem:internal.pemOf('gateway'),kid:'gateway',issuer:INTERNAL_ISSUER,audience:'identity',subject:'gateway',ttlSeconds:60,scope:['auth'],now:()=>Date.now()-120000})}},401,'UNAUTHENTICATED');
     await error('/internal/v1/identity/sessions/introspect',{caller:'notification',method:'POST',body:{accessToken:'a'.repeat(43)}},403);
     await error('/api/v1/auth/register',{caller:'catalog',method:'POST',body:{}},403);
     await error('/internal/v1/identity/jwks',{caller:'catalog',method:'POST',body:{}},404);
@@ -132,7 +151,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     assert.equal((await success('/api/v1/me',{headers:{cookie:b.cookie}},200)).body.displayName,'Người tập');
     await error('/api/v1/me',{headers:{'x-user-id':a.profile.id,'x-user-role':'ADMIN'}},401);
     const assertion=(await success('/internal/v1/identity/sessions/introspect',{method:'POST',body:{accessToken:a.handle}},200,'IdentityAssertion')).body;
-    const jwks=(await success('/internal/v1/identity/jwks',{caller:'catalog'},200,'Jwks')).body; assert.equal(jwks.keys.length,2);
+    const jwks=(await success('/internal/v1/identity/jwks',{},200,'Jwks')).body; assert.equal(jwks.keys.length,2);
     const [head,payload,signature]=assertion.accessToken.split('.'), claims=JSON.parse(Buffer.from(payload,'base64url'));
     assert.equal(claims.iss,'https://identity.test'); assert.equal(claims.aud,'smartgym-api'); assert.equal(claims.sub,a.profile.id); assert.deepEqual(claims.roles,['USER']); assert.equal(claims.exp-claims.iat,300);
     assert.equal(verify('RSA-SHA256',Buffer.from(head+'.'+payload),createPublicKey({key:jwks.keys[0],format:'jwk'}),Buffer.from(signature,'base64url')),true);
@@ -272,7 +291,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
       IDENTITY_WEB_ORIGIN:config.webOrigin,IDENTITY_ISSUER:'https://identity.test',IDENTITY_SIGNING_KID:'entrypoint-test',
       IDENTITY_SIGNING_KEY_FILE:signingPath,IDENTITY_DELIVERY_KEY_FILE:deliveryPath,IDENTITY_LIMITER_KEY_FILE:limiterPath,
       IDENTITY_TLS_KEY_FILE:join(tls.directory,'server.key'),IDENTITY_TLS_CERT_FILE:join(tls.directory,'server.crt'),IDENTITY_TLS_CA_FILE:join(tls.directory,'ca.crt'),
-      IDENTITY_CALLER_FINGERPRINTS:JSON.stringify(tls.callers)};
+      SMARTGYM_INTERNAL_JWKS_FILE:internal.jwksFile};
     delete env.IDENTITY_PREVIOUS_JWKS_FILE;
     await promisify(execFile)(process.execPath,['dist/migrate.js'],{cwd:join(__dirname,'..'),env,windowsHide:true,timeout:10000});
     const child=spawn(process.execPath,['dist/main.js'],{cwd:join(__dirname,'..'),env,windowsHide:true,stdio:'ignore'});
@@ -284,7 +303,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
         await new Promise(resolve=>setTimeout(resolve,100));
       }
       assert.equal(ready,true,'Independent configured Identity process did not become ready');
-      const jwks=await call('/internal/v1/identity/jwks',{caller:'catalog',targetPort}); assert.equal(jwks.status,200); assert.equal(jwks.body.keys[0].kid,'entrypoint-test');
+      const jwks=await call('/internal/v1/identity/jwks',{targetPort}); assert.equal(jwks.status,200); assert.equal(jwks.body.keys[0].kid,'entrypoint-test');
     } finally { if(child.exitCode===null && child.signalCode===null)child.kill(); await exited; }
   });
   await t.test('Google links an existing verified account while preserving its identity and privileges', async () => {

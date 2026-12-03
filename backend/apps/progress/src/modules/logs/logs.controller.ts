@@ -17,7 +17,7 @@ export function createProgressLogsControllers(logs: Logs, OwnerGuard: Type<CanAc
     @Post() @HttpCode(201)
     async create(@Req()req:ProgressRequest,@Headers('idempotency-key')key:unknown,@Body()body:unknown,@Res({passthrough:true})res:Response){
       if(typeof key!=='string'||!/^[A-Za-z0-9._-]{16,128}$/.test(key))reject(400,'INVALID_IDEMPOTENCY_KEY');
-      const result=await logs.create(req.actor!,key,validateInput(body),String(req.headers.authorization));
+      const result=await logs.create(req.actor!,key,validateInput(body));
       res.setHeader('ETag','"v'+result.version+'"');res.setHeader('Location','/api/v1/progress/logs/'+result.id);return result;
     }
     @Put(':id')async update(@Req()req:ProgressRequest,@Param('id')value:string,@Headers('if-match')etag:unknown,@Body()body:unknown,@Res({passthrough:true})res:Response){
@@ -39,7 +39,7 @@ export function createProgressLogsControllers(logs: Logs, OwnerGuard: Type<CanAc
     @Post('pose-imports') @HttpCode(201)
     async importPose(@Req()req:ProgressRequest,@Headers('idempotency-key')key:unknown,@Body()body:unknown,@Res({passthrough:true})res:Response){
       if(typeof key!=='string'||!/^[A-Za-z0-9._-]{16,128}$/.test(key))reject(400,'INVALID_IDEMPOTENCY_KEY');
-      const result=await logs.importPose(req.actor!,key,validatePoseImport(body),String(req.headers.authorization));
+      const result=await logs.importPose(req.actor!,key,validatePoseImport(body));
       res.setHeader('ETag','"v'+result.version+'"');res.setHeader('Location','/api/v1/progress/logs/'+result.id);return result;
     }
   }

@@ -1,8 +1,9 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {createServer,request} from 'node:https';import {randomUUID} from 'node:crypto';import {join} from 'node:path';
 import {createTestTls} from '../../backend/apps/identity/test/tls.cjs';import {handleNotifications} from '../../backend/apps/gateway/src/bff/notifications.mjs';
+import {useGatewayKey,internalClaims} from '../helpers/internal-keys.mjs';
 test('Notification BFF uses explicit mTLS upstream fixtures and validates four contracts',{timeout:30000},async t=>{
-  const tls=await createTestTls(),cleanup=[tls.stop];t.after(async()=>{for(const close of cleanup.reverse())await close();});
+  const tls=await createTestTls(),cleanup=[tls.stop];await useGatewayKey(close=>cleanup.push(close));t.after(async()=>{for(const close of cleanup.reverse())await close();});
   let mode='valid',calls=0,last,revoked=false;const token='server-only-fixture-assertion',handle='h.'+'s'.repeat(40)+'.x',id=randomUUID(),occurrenceId=randomUUID();
   const prefs={reminderInAppEnabled:true,reminderEmailEnabled:false,leadMinutes:60,version:1},input={reminderInAppEnabled:false,reminderEmailEnabled:true,leadMinutes:15};
   const page={items:[{id,kind:'WORKOUT_REMINDER',title:'Giờ tập',message:'Đã tới giờ tập',occurrenceId,createdAt:new Date().toISOString(),readAt:null}],unreadCount:1,nextCursor:null};
@@ -24,7 +25,7 @@ test('Notification BFF uses explicit mTLS upstream fixtures and validates four c
   function call(path='/api/v1/notifications',{method='GET',body,raw,headers={}}={}){return new Promise((resolve,reject)=>{const req=request({hostname:'127.0.0.1',servername:'localhost',port:bff.address().port,path,method,ca:tls.ca,agent:false,signal:AbortSignal.timeout(10000),headers:{host:'web.test',origin:'https://web.test','x-smartgym-csrf':'1','content-type':'application/json',cookie:'__Host-sg_at='+handle,...headers}},res=>{let text='';res.on('data',c=>text+=c);res.on('end',()=>resolve({status:res.statusCode,body:text?JSON.parse(text):null,text,headers:res.headers}));});req.on('error',reject);req.end(raw??(body===undefined?undefined:JSON.stringify(body)));});}
   await t.test('only fresh server assertion goes upstream; strips spoofed headers/cookies and private response headers',async()=>{
     const response=await call('/api/v1/notifications?unreadOnly=false&limit=10',{headers:{authorization:'Bearer forged','x-user-id':randomUUID(),'x-user-role':'ADMIN'}});
-    assert.equal(response.status,200);assert.equal(last.headers.authorization,'Bearer '+token);for(const key of ['cookie','x-user-id','x-user-role','origin','x-smartgym-csrf'])assert.equal(last.headers[key],undefined);assert.equal(response.headers['set-cookie'],undefined);assert.equal(response.text.includes(token),false);assert.equal(response.headers['cache-control'],'no-store');
+    assert.equal(response.status,200);{const c=internalClaims(last.headers.authorization);assert.equal(c.aud,'notification');assert.equal(c.sub,'gateway');assert.ok(c.act.sub);assert.equal(c.scope,'user');}for(const key of ['cookie','x-user-id','x-user-role','origin','x-smartgym-csrf'])assert.equal(last.headers[key],undefined);assert.equal(response.headers['set-cookie'],undefined);assert.equal(response.text.includes(token),false);assert.equal(response.headers['cache-control'],'no-store');
   });
   await t.test('allowlist rejects internal routes, wrong methods, malformed UUID and missing/revoked session',async()=>{
     const before=calls;for(const [path,method]of [['/internal/v1/identity/jwks','GET'],['/api/v1/notifications','POST'],['/api/v1/notifications/bad/read','PUT']])assert.equal((await call(path,{method})).status,404);

@@ -6,8 +6,9 @@ import { join } from 'node:path';
 import { createTestTls } from '../../backend/apps/identity/test/tls.cjs';
 import { handleWorkout } from '../../backend/apps/gateway/src/bff/workout.mjs';
 
+import {useGatewayKey,internalClaims} from '../helpers/internal-keys.mjs';
 test('Workout BFF transport and schema boundary with explicit TLS upstream fixtures',{timeout:30000},async t=>{
-  const tls=await createTestTls(),cleanup=[tls.stop];t.after(async()=>{for(const stop of cleanup.reverse())await stop();});
+  const tls=await createTestTls(),cleanup=[tls.stop];await useGatewayKey(close=>cleanup.push(close));t.after(async()=>{for(const stop of cleanup.reverse())await stop();});
   let mode='valid',workoutCalls=0,last,authCalls=0,revoked=false;
   const token='fixture-assertion-kept-only-on-server',handle='h.'+'s'.repeat(40)+'.x',id=randomUUID();
   const plan={id,name:'Fixture plan',exercises:[{exerciseId:'bodyweight_squat',exerciseNameVi:'Squat',sets:3,targetReps:12}],status:'ACTIVE',version:1,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
@@ -44,7 +45,7 @@ test('Workout BFF transport and schema boundary with explicit TLS upstream fixtu
   await t.test('only server assertion is forwarded; caller cookies and spoofed headers are removed',async()=>{
     const r=await call(path,{headers:{authorization:'Bearer evil','x-user-role':'ADMIN','x-forwarded-for':'203.0.113.1'}});
     assert.equal(r.status,200);assert.deepEqual(r.body,plan);assert.equal(r.headers['set-cookie'],undefined);assert.equal(r.headers['cache-control'],'no-store');
-    assert.equal(last.headers.authorization,'Bearer '+token);for(const key of ['cookie','x-user-role','x-forwarded-for'])assert.equal(last.headers[key],undefined);
+    {const c=internalClaims(last.headers.authorization);assert.equal(c.aud,'workout');assert.equal(c.sub,'gateway');assert.ok(c.act.sub);assert.equal(c.scope,'user');}for(const key of ['cookie','x-user-role','x-forwarded-for'])assert.equal(last.headers[key],undefined);
     assert.ok(!r.text.includes(token));
   });
   await t.test('Origin, CSRF, query/header/body validation stop before Workout',async()=>{

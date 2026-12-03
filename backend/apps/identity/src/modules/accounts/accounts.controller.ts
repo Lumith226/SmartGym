@@ -18,12 +18,8 @@ function cookie(request: Request, name: string): string | undefined {
   if (values.length > 1) denied('UNAUTHENTICATED', 401);
   return values[0]?.slice(name.length + 1) || undefined;
 }
-/** The access token comes from the Gateway as a cookie (browser) or bearer header. */
-function access(request: Request): string | undefined {
-  const header = request.headers.authorization;
-  if (typeof header === 'string' && header.startsWith('Bearer ')) return header.slice(7);
-  return cookie(request, ACCESS);
-}
+/** The user's access token arrives in the forwarded cookie; `Authorization` carries the Gateway's internal JWT. */
+const access = (request: Request) => cookie(request, ACCESS);
 const refresh = (request: Request) => cookie(request, REFRESH);
 const cookieHeader = (name: string, value: string, age: number) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
 const tokenCookies = (pair: TokenPair) => [cookieHeader(ACCESS, pair.accessToken, 900), cookieHeader(REFRESH, pair.refreshToken, 604800)];

@@ -3,7 +3,7 @@ import { request } from 'node:https';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import contract from '../../data/workout-contracts.json' with { type: 'json' };
-import { AuthError, assertionForSession } from './identity-client.mjs';
+import { AuthError, assertionForSession, serviceToken } from './identity-client.mjs';
 import { problem, readJson, requireSameOrigin } from './auth.mjs';
 
 const ajv = new Ajv2020({ strict: false }); addFormats(ajv);
@@ -66,7 +66,7 @@ export async function handleWorkout(req,res,webOrigin) {
     const op=operations.find(op=>op.method===req.method && op.pattern.test(url.pathname) && op.pathValid(op.pattern.exec(url.pathname).groups??{}));
     if(!op)throw new AuthError(404,'NOT_FOUND');
     if(!webOrigin)throw unavailable();
-    const token=(await assertionForSession(req.headers.cookie??'')).accessToken;
+    const token=serviceToken(await assertionForSession(req.headers.cookie??''),'workout');
     const queries=Object.create(null);
     for(const [key,value] of url.searchParams){
       if(!Object.hasOwn(op.queries,key)||Object.hasOwn(queries,key))throw new AuthError(400,'BAD_REQUEST');

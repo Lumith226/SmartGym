@@ -1,7 +1,8 @@
 ## ADR 0031 — 2026-12-04
 
 - Người dùng chốt: Gateway mỏng, bỏ lớp BFF và bỏ Passport. ADR 0031 ACCEPTED; ADR 0028/0029 ghi thay một phần; plan và TASKS thêm T80–T83 (R5b), T67 phụ thuộc T80 T83.
-- Thứ tự kế tiếp: T68 Internal JWT → T80 auth guard + Google `openid-client` 6.9.0 → T81 bảng định tuyến → T82 service Chat → T83 Pose WS/thống kê admin/xóa `bff/` → T67.
+- T68 DONE (2026-12-04): Internal JWT cho 6 service và Gateway; bằng chứng ở TASKS mục T68. Test legacy chưa sửa và lỗi `Pose links` có sẵn chuyển T79.
+- Thứ tự kế tiếp: T80 auth guard + Google `openid-client` 6.9.0 → T81 bảng định tuyến → T82 service Chat → T83 Pose WS/thống kê admin/xóa `bff/` → T67.
 
 ## T66 DONE — 2026-12-04
 

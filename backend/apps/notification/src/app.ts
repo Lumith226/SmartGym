@@ -20,7 +20,7 @@ type Response={status(code:number):Response;json(value:unknown):void;setHeader(n
   }
 }
 
-export async function createApp(db:Database,config:Pick<NotificationConfig,'tls'|'probeFingerprints'|'auth'>,consumerReady:()=>boolean,now=()=>new Date()){
+export async function createApp(db:Database,config:Pick<NotificationConfig,'tls'|'verifier'|'auth'>,consumerReady:()=>boolean,now=()=>new Date()){
   const notifications=new Notifications(db,now);
   class OwnerGuard implements CanActivate{async canActivate(c:ExecutionContext){if(!config.auth)reject(503,'NOTIFICATION_API_DISABLED');const req=c.switchToHttp().getRequest<NotificationRequest>();req.actor=await authenticate(req,config.auth);return true;}}
 

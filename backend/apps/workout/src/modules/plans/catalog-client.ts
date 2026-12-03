@@ -1,10 +1,11 @@
 import { request } from 'node:https';
 import { readFile } from 'node:fs/promises';
+import type { InternalSigner } from '@smartgym/common';
 import { reject, valid } from '../../contract.js';
 
 export type ExerciseRef = { exerciseId: string; available: boolean; nameVi?: string };
 export type CatalogClient = (ids: string[]) => Promise<ExerciseRef[]>;
-export async function loadCatalogClient(): Promise<CatalogClient> {
+export async function loadCatalogClient(signer: InternalSigner): Promise<CatalogClient> {
   const origin = process.env.WORKOUT_CATALOG_ORIGIN;
   if (!origin || new URL(origin).origin !== origin || new URL(origin).protocol !== 'https:') throw new Error('Catalog HTTPS origin required');
   const [key, cert, ca] = await Promise.all(['KEY', 'CERT', 'CA'].map(field => {
@@ -19,7 +20,8 @@ export async function loadCatalogClient(): Promise<CatalogClient> {
       const result: unknown = await new Promise((resolve, fail) => {
         const req = request(new URL('/internal/v1/catalog/exercise-refs', origin), {
           key, cert, ca, method: 'POST', agent: false, signal: AbortSignal.timeout(3000),
-          headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) },
+          headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload),
+            authorization: 'Bearer ' + signer.token('catalog', { scope: ['refs.read'] }) },
         }, res => {
           const chunks: Buffer[] = [];
           let size = 0;

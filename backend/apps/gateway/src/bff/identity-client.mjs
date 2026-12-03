@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {request} from 'node:https';
+import {InternalSigner} from '@smartgym/common';
 import {valid} from './contracts.mjs';
 import {getCachedSession,setCachedSession,invalidateCachedSession,invalidateUserSessionCache} from './resilience.mjs';
 export {invalidateCachedSession,invalidateUserSessionCache};
@@ -47,13 +48,18 @@ export function sessionCookie(header=''){
 export const accessTokenOf=cookie=>cookie?cookieValue(cookie,ACCESS):undefined;
 export const hasLegacySessionCookie = (header = '') => header.split(';').some(part => part.trim().startsWith('sg_session='));
 export const clearLegacySessionCookie = 'sg_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+let signer;
+/** Signs the Gateway's internal JWTs (ADR 0029, T68) with SMARTGYM_INTERNAL_KEY_FILE. */
+export const gatewaySigner=()=>signer??=InternalSigner.fromEnv('gateway');
+/** Internal JWT for a call to `audience` made on behalf of the user in `assertion`. */
+export const serviceToken=(assertion,audience)=>gatewaySigner().forUser(audience,assertion.userId,assertion.roles);
 export async function identityRequest(config,path,{method='GET',body,cookie,ip,origin,csrf,ifMatch}={}){
   const pathname=path.split('?')[0];
   const allowed=['/api/v1/me','/api/v1/me/password','/api/v1/admin/users','/api/v1/admin/stats','/api/v1/admin/identity-audit','/internal/v1/identity/sessions/introspect','/internal/v1/identity/google-login'].includes(pathname)||
     /^\/api\/v1\/auth\/[a-z-]+$/.test(pathname)||/^\/api\/v1\/admin\/users\/[^/]+(?:\/(status|role|restore))?$/.test(pathname);
   if(!allowed)throw new AuthError();
   const payload=body===undefined?undefined:JSON.stringify(body);
-  const headers={accept:'application/json',...(payload===undefined?{}:{'content-type':'application/json','content-length':String(Buffer.byteLength(payload))}),
+  const headers={accept:'application/json',authorization:'Bearer '+gatewaySigner().token('identity',{scope:['auth']}),...(payload===undefined?{}:{'content-type':'application/json','content-length':String(Buffer.byteLength(payload))}),
     ...(cookie?{cookie}:{}),...(ip?{'x-smartgym-client-ip':ip}:{}),...(origin?{origin}:{}),...(csrf?{'x-smartgym-csrf':csrf}:{}),...(ifMatch?{'if-match':ifMatch}:{})};
   return new Promise((resolve,reject)=>{
     const req=request(new URL(path,config.identityOrigin),{...config.tls,method,headers,agent:false,signal:AbortSignal.timeout(5000)},res=>{
@@ -87,7 +93,7 @@ export async function adminAssertionForSession(rawCookie){
   if(process.env.BFF_AUTH_ENABLED!=='true')throw new AuthError();
   const {assertion}=await verifiedSession(rawCookie);
   if(!assertion.roles.includes('ADMIN'))throw new AuthError(403,'ADMIN_REQUIRED');
-  return assertion.accessToken;
+  return assertion;
 }
 export async function profileForSession(rawCookie){
   const {config,cookie,assertion}=await verifiedSession(rawCookie);

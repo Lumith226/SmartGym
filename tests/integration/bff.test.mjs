@@ -2,9 +2,10 @@ import {test} from 'node:test';import assert from 'node:assert/strict';
 import {createServer,request} from 'node:https';import {randomBytes,randomUUID} from 'node:crypto';
 import {createTestTls} from '../../backend/apps/identity/test/tls.cjs';
 import {handleAuth} from '../../backend/apps/gateway/src/bff/auth.mjs';
+import {useGatewayKey,internalClaims} from '../helpers/internal-keys.mjs';
 test('BFF trust boundary, response filtering and secure cookie policy',{timeout:30000},async t=>{
   process.env.AUTH_SECRET=randomBytes(32).toString('base64url');
-  const tls=await createTestTls(),cleanup=[];cleanup.push(tls.stop);
+  const tls=await createTestTls(),cleanup=[];cleanup.push(tls.stop);await useGatewayKey(close=>cleanup.push(close));
   t.after(async()=>{for(const close of cleanup.reverse())await close();});
   let count=0,last,mode='valid';
   const profile={id:randomUUID(),email:'bff@example.test',displayName:'Người tập',emailVerified:true,roles:['USER'],timeZone:'Asia/Bangkok',createdAt:new Date().toISOString()};
@@ -33,7 +34,7 @@ test('BFF trust boundary, response filtering and secure cookie policy',{timeout:
   });
   await t.test('spoofed IP/role/auth headers and unrelated cookies never reach Identity',async()=>{
     await call('/api/v1/auth/login',{headers:{'x-smartgym-client-ip':'203.0.113.8','x-forwarded-for':'203.0.113.9','x-user-role':'ADMIN',authorization:'Bearer evil',cookie:'tracking=secret; __Host-sg_at='+handle}});
-    assert.equal(last.headers['x-smartgym-client-ip'],'127.0.0.1');assert.equal(last.headers['x-forwarded-for'],undefined);assert.equal(last.headers['x-user-role'],undefined);assert.equal(last.headers.authorization,undefined);assert.equal(last.headers.cookie,'__Host-sg_at='+handle);
+    assert.equal(last.headers['x-smartgym-client-ip'],'127.0.0.1');assert.equal(last.headers['x-forwarded-for'],undefined);assert.equal(last.headers['x-user-role'],undefined);assert.equal(internalClaims(last.headers.authorization).aud,'identity');assert.equal(internalClaims(last.headers.authorization).scope,'auth');assert.equal(last.headers.cookie,'__Host-sg_at='+handle);
   });
   await t.test('Origin/CSRF/Host/site, JSON validation and request cap reject before upstream',async()=>{
     const before=count;

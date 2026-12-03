@@ -5,18 +5,20 @@ import {startPostgres} from '../helpers/postgres.mjs';import {createTestTls} fro
 import {connectDatabase} from '../../backend/apps/notification/dist/database.js';import {migrate} from '../../backend/apps/notification/dist/migrate.js';
 import {createApp} from '../../backend/apps/notification/dist/app.js';import {ReminderInbox,ReminderWorker} from '../../backend/apps/notification/dist/modules/inbox/reminders.js';
 import {Inbox,DeliveryWorker} from '../../backend/apps/notification/dist/modules/delivery/jobs.js';
-import {createApp as createIdentity} from '../../backend/apps/identity/dist/app.js';import {migrate as migrateIdentity} from '../../backend/apps/identity/dist/migrate.js';import {IdentityKeys} from '../../backend/apps/identity/dist/modules/accounts/crypto.js';
-test('T20 owner Notification APIs over PostgreSQL and Identity mTLS/JWKS',{timeout:120000},async t=>{
+import {migrate as migrateIdentity} from '../../backend/apps/identity/dist/migrate.js';
+import {createInternalKeys} from '../helpers/internal-keys.mjs';import {InternalVerifier,loadInternalKeys,signJwt,INTERNAL_ISSUER} from '../../backend/libs/common/dist/index.js';import {NOTIFICATION_CALLERS} from '../../backend/apps/notification/dist/auth.js';
+test('T20 owner Notification APIs over PostgreSQL with internal JWT',{timeout:120000},async t=>{
   const cleanup=[];t.after(async()=>{for(const close of cleanup.reverse())await close();});const pg=await startPostgres();cleanup.push(pg.stop);
   const admin=connectDatabase(pg.connectionString),urls={};try{for(const name of ['inbox_identity','inbox_notification']){const password=randomBytes(24).toString('hex');await admin.query("CREATE ROLE "+name+" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '"+password+"'");await admin.query('CREATE DATABASE '+name+' OWNER '+name);await admin.query('REVOKE CONNECT ON DATABASE '+name+' FROM PUBLIC');const u=new URL(pg.connectionString);u.username=name;u.password=password;u.pathname='/'+name;urls[name]=u.href;}}finally{await admin.close();}
   const db=connectDatabase(urls.inbox_notification),idb=connectDatabase(urls.inbox_identity);cleanup.push(()=>db.close(),()=>idb.close());await migrate(db);await migrateIdentity(idb);
-  const tls=await createTestTls();cleanup.push(tls.stop);const pair=generateKeyPairSync('rsa',{modulusLength:2048});const keys=new IdentityKeys(pair.privateKey.export({type:'pkcs8',format:'pem'}),'inbox-test','https://identity.test',randomBytes(32),randomBytes(32));
-  const {app:identity}=await createIdentity(idb,{keys,callers:tls.callers,webOrigin:'https://web.test',tls:{...tls.clients.server,ca:tls.ca}});await identity.listen(0,'127.0.0.1');cleanup.push(()=>identity.close());
-  const config={tls:{...tls.clients.server,ca:tls.ca},probeFingerprints:tls.callers.bff,auth:{tls:{...tls.clients.server,ca:tls.ca},bffFingerprints:tls.callers.bff,identity:{...tls.clients.notification,ca:tls.ca,origin:'https://127.0.0.1:'+identity.getHttpServer().address().port,issuer:'https://identity.test'}}};
+  const tls=await createTestTls();cleanup.push(tls.stop);const internal=await createInternalKeys();cleanup.push(internal.stop);
+  // Internal JWT (ADR 0029, T68): the Gateway acts for the user; TLS only protects the channel.
+  const verifier=new InternalVerifier('notification',NOTIFICATION_CALLERS,loadInternalKeys(internal.jwksFile));
+  const config={tls:{...tls.clients.server,ca:tls.ca},verifier,auth:{verifier}};
   const time=new Date(),now=()=>new Date(time);let ready=true,dbFailure=false;
   const wrapped={...db,query:(...args)=>{if(dbFailure)throw Error('PRIVATE SQL password=secret');return db.query(...args);},transaction:(...args)=>{if(dbFailure)throw Error('PRIVATE SQL');return db.transaction(...args);}};
   const app=await createApp(wrapped,config,()=>ready,now);await app.listen(0,'127.0.0.1');cleanup.push(()=>app.close());const port=app.getHttpServer().address().port,owner=randomUUID(),other=randomUUID();
-  const token=(user=owner,role='USER',expired=false)=>keys.assertion(user,role,new Date(Date.now()-10000),new Date(Date.now()+(expired?-1000:290000))).accessToken;
+  const token=(user=owner,role='USER',expired=false)=>expired?signJwt({privateKeyPem:internal.pemOf('gateway'),kid:'gateway',issuer:INTERNAL_ISSUER,audience:'notification',subject:'gateway',ttlSeconds:60,scope:['user'],actor:user,now:()=>Date.now()-120000}):internal.user('notification',user,role);
   function call(path='/api/v1/notifications',{method='GET',body,headers={},actor=owner,role='USER',cert=tls.clients.bff,bearer=token(actor,role),target=port,raw}={}){return new Promise((resolve,reject)=>{const req=request({hostname:'127.0.0.1',port:target,path,method,...cert,ca:tls.ca,agent:false,signal:AbortSignal.timeout(6000),headers:{authorization:'Bearer '+bearer,'content-type':'application/json',...headers}},res=>{let text='';res.on('data',v=>text+=v);res.on('end',()=>resolve({status:res.statusCode,body:text?JSON.parse(text):null,headers:res.headers,text}));});req.on('error',reject);req.end(raw??(body===undefined?undefined:JSON.stringify(body)));});}
   const inbox=new ReminderInbox(db,now),worker=new ReminderWorker(db,{contact:async()=>{throw Error('In-app must not resolve');}},{sendReminder:async()=>{throw Error('Default email disabled');}},now);
   const event=(user=owner)=>{const id=randomUUID();return{id:randomUUID(),type:'workout.occurrence.changed.v1',producer:'workout',schemaVersion:1,occurredAt:now().toISOString(),aggregateId:id,aggregateVersion:1,correlationId:randomUUID(),data:{occurrenceId:id,userId:user,status:'SCHEDULED',startAt:new Date(time.getTime()+1800000).toISOString(),endAt:new Date(time.getTime()+5400000).toISOString(),timeZone:'Asia/Bangkok'}};};
@@ -64,31 +66,29 @@ test('T20 owner Notification APIs over PostgreSQL and Identity mTLS/JWKS',{timeo
     await new Inbox(db,now).accept(Buffer.from(JSON.stringify(authEvent)));let sent=0;await new DeliveryWorker(db,{resolve:async()=>({deliveryRef:ref,purpose:'VERIFY_EMAIL',recipient:'sandbox@example.test',actionUrl:'https://web.test/xac-minh-email#token='+'a'.repeat(43),expiresAt:authEvent.data.expiresAt})},{send:async()=>sent++},now).tick();assert.equal(sent,1);
     r=await update(input,r.headers.etag);assert.equal(r.status,200);assert.equal(await worker.tick(),true);assert.equal((await db.query('SELECT * FROM notifications WHERE occurrence_id=$1',[e.aggregateId])).rows.length,1);
   });
-  await t.test('mTLS allowlist, JWT validity and verified role are enforced independently of headers',async()=>{
-    assert.equal((await call(undefined,{cert:tls.clients.unknown})).status,403);assert.equal((await call(undefined,{headers:{authorization:''}})).status,401);assert.equal((await call(undefined,{bearer:token(owner,'USER',true)})).status,401);
+  await t.test('internal JWT caller, audience, scope, expiry and signature are enforced independently of headers',async()=>{
+    assert.equal((await call(undefined,{bearer:internal.signer('intruder').forUser('notification',owner,['USER'])})).status,403);assert.equal((await call(undefined,{headers:{authorization:''}})).status,401);assert.equal((await call(undefined,{bearer:token(owner,'USER',true)})).status,401);
     const validToken=token();const parts=validToken.split('.');parts[1]=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(parts[1],'base64url')),sub:other})).toString('base64url');assert.equal((await call(undefined,{bearer:parts.join('.')})).status,401);
-    for(const [patch,status]of [[{emailVerified:false},403],[{roles:['ROOT']},401],[{aud:'wrong-audience'},401]]){
-      const [h,p]=token().split('.'),payload=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(p,'base64url')), ...patch})).toString('base64url'),input=h+'.'+payload;
-      const bearer=input+'.'+sign('RSA-SHA256',Buffer.from(input),pair.privateKey).toString('base64url');assert.equal((await call(undefined,{bearer})).status,status);
-    }
+    for(const [bearer,status]of [[internal.user('workout',owner),401],[internal.signer('progress').forUser('notification',owner,['USER']),403],[internal.signer('gateway').token('notification',{scope:['admin']}),403]])
+      assert.equal((await call(undefined,{bearer})).status,status);
     const foreignIds=new Set((await db.query('SELECT id FROM notifications WHERE user_id=$1',[other])).rows.map(n=>n.id));
     const spoofed=await call(undefined,{headers:{'x-user-id':other,'x-user-role':'ADMIN'}});assert.equal(spoofed.status,200);assert.ok(spoofed.body.items.length);assert.ok(spoofed.body.items.every(n=>!foreignIds.has(n.id)));
   });
-  await t.test('API enablement requires valid BFF fingerprints and Identity issuer; worker-only config stays compatible',async()=>{
+  await t.test('API enablement needs the internal JWKS and signing key; worker-only config stays compatible',async()=>{
     const {loadConfig}=await import('../../backend/apps/notification/dist/config.js');const previous={...process.env};
     try{
-      for(const [key,value]of Object.entries({NOTIFICATION_DATABASE_URL:urls.inbox_notification,NOTIFICATION_IDENTITY_ORIGIN:config.auth.identity.origin,NOTIFICATION_WEB_ORIGIN:'https://web.test',NOTIFICATION_AMQP_URL:'amqp://127.0.0.1:5672/test',NOTIFICATION_ALLOW_LOOPBACK_PLAINTEXT:'true',NOTIFICATION_PROBE_FINGERPRINTS:JSON.stringify(tls.callers.bff),SMTP_HOST:'127.0.0.1',SMTP_PORT:'2525',SMTP_FROM:'noreply@smartgym.test'}))process.env[key]=value;
+      for(const [key,value]of Object.entries({NOTIFICATION_DATABASE_URL:urls.inbox_notification,NOTIFICATION_IDENTITY_ORIGIN:'https://127.0.0.1:1',NOTIFICATION_WEB_ORIGIN:'https://web.test',NOTIFICATION_AMQP_URL:'amqp://127.0.0.1:5672/test',NOTIFICATION_ALLOW_LOOPBACK_PLAINTEXT:'true',...internal.env('notification'),SMTP_HOST:'127.0.0.1',SMTP_PORT:'2525',SMTP_FROM:'noreply@smartgym.test'}))process.env[key]=value;
       delete process.env.SMTP_USER;
       for(const prefix of ['NOTIFICATION_TLS','NOTIFICATION_IDENTITY'])for(const [key,file]of Object.entries({KEY:prefix==='NOTIFICATION_TLS'?'server.key':'notification.key',CERT:prefix==='NOTIFICATION_TLS'?'server.crt':'notification.crt',CA:'ca.crt'}))process.env[prefix+'_'+key+'_FILE']=join(tls.directory,file);
       process.env.NOTIFICATION_API_ENABLED='false';assert.equal((await loadConfig()).auth,undefined);
-      process.env.NOTIFICATION_API_ENABLED='true';process.env.NOTIFICATION_BFF_FINGERPRINTS='[]';await assert.rejects(loadConfig());
-      process.env.NOTIFICATION_BFF_FINGERPRINTS=JSON.stringify(tls.callers.bff);delete process.env.NOTIFICATION_IDENTITY_ISSUER;await assert.rejects(loadConfig());
-      process.env.NOTIFICATION_IDENTITY_ISSUER='http://invalid.test';await assert.rejects(loadConfig());process.env.NOTIFICATION_IDENTITY_ISSUER='https://identity.test';assert.deepEqual((await loadConfig()).auth.bffFingerprints,tls.callers.bff);
+      process.env.NOTIFICATION_API_ENABLED='true';assert.ok((await loadConfig()).auth.verifier);
+      delete process.env.SMARTGYM_INTERNAL_KEY_FILE;await assert.rejects(loadConfig());process.env.SMARTGYM_INTERNAL_KEY_FILE=internal.keyFile('notification');
+      delete process.env.SMARTGYM_INTERNAL_JWKS_FILE;await assert.rejects(loadConfig());
     }finally{for(const key of Object.keys(process.env))if(!Object.hasOwn(previous,key))delete process.env[key];Object.assign(process.env,previous);}
   });
   await t.test('broker outage only affects ready; API disabled exposes no owner routes; DB errors are sanitized',async()=>{
     ready=false;assert.equal((await call('/health/ready')).status,503);assert.equal((await call('/health/live')).status,200);assert.equal((await call()).status,200);ready=true;
-    const disabled=await createApp(db,{tls:config.tls,probeFingerprints:config.probeFingerprints},()=>true);await disabled.listen(0,'127.0.0.1');try{assert.equal((await call(undefined,{target:disabled.getHttpServer().address().port})).status,404);}finally{await disabled.close();}
+    const disabled=await createApp(db,{tls:config.tls,verifier},()=>true);await disabled.listen(0,'127.0.0.1');try{assert.equal((await call(undefined,{target:disabled.getHttpServer().address().port})).status,404);}finally{await disabled.close();}
     dbFailure=true;const failure=await call();dbFailure=false;assert.equal(failure.status,503);assert.equal(failure.body.code,'NOTIFICATION_UNAVAILABLE');assert.equal(failure.text.includes('password'),false);
   });
 });

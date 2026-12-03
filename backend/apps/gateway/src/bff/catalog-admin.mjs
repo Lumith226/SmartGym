@@ -3,7 +3,7 @@ import { request } from 'node:https';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import contract from '../../data/admin-contracts.json' with { type: 'json' };
-import { AuthError, adminAssertionForSession } from './identity-client.mjs';
+import { AuthError, adminAssertionForSession, serviceToken } from './identity-client.mjs';
 import { problem, readJson, requireSameOrigin } from './auth.mjs';
 import { readPoseCapabilities } from './pose-capabilities.mjs';
 import { addRagTombstone, removeRagTombstone } from './resilience.mjs';
@@ -120,7 +120,7 @@ export async function handleCatalogAdmin(req, res, webOrigin) {
     const url = new URL(req.url, webOrigin);
     const operation = operations.find(candidate => candidate.method === req.method && matchesPath(candidate, url.pathname));
     if (!operation) throw new AuthError(404, 'NOT_FOUND');
-    const token = await adminAssertionForSession(req.headers.cookie ?? '');
+    const token = serviceToken(await adminAssertionForSession(req.headers.cookie ?? ''), 'catalog');
     const media = operation.output === 'CmsMediaGrant' || operation.output === 'CmsMediaPreview' ? mediaOrigin() : undefined;
     const query = queryFor(operation, url.searchParams);
     const headers = Object.fromEntries(Object.keys(operation.headers).filter(name => req.headers[name] !== undefined).map(name => [name, req.headers[name]]));

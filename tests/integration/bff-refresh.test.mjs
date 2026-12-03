@@ -3,8 +3,9 @@ import {createServer} from 'node:https';
 import {createTestTls} from '../../backend/apps/identity/test/tls.cjs';
 import {refreshBeforeRouting} from '../../backend/apps/gateway/src/bff/router.mjs';
 // T66 (ADR 0029): the Gateway rotates the refresh token before routing when the access token is missing or expiring.
+import {useGatewayKey,internalClaims} from '../helpers/internal-keys.mjs';
 test('Gateway refreshes expiring access tokens once per refresh token',{timeout:30000},async t=>{
-  const tls=await createTestTls();t.after(()=>tls.stop());
+  const tls=await createTestTls();t.after(()=>tls.stop());await useGatewayKey(close=>t.after(close));
   const jwt=exp=>'h.'+Buffer.from(JSON.stringify({exp})).toString('base64url')+'.x';
   const fresh=jwt(Math.floor(Date.now()/1000)+600),next=jwt(Math.floor(Date.now()/1000)+900),rotated='n'.repeat(43);
   const attrs='; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=';
