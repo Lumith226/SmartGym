@@ -8,17 +8,20 @@ import { UpstreamProxy, problem } from './proxy.js';
 import { guardAdminPage, handleAuth, isAuthRoute, refreshBeforeRouting } from './auth/auth.handler.js';
 import { handleGoogleAuth } from './auth/google.js';
 import { authEnabled, loadAuthConfig } from './auth/identity.js';
+import { ServiceRouter } from './routing/service-proxy.js';
 
 export const GATEWAY_TLS = Symbol('SMARTGYM_GATEWAY_TLS');
 const OWN_ROUTES = new Set(['/health/live', '/health/ready']);
 
 /**
- * Order: health → refresh (T66) → Gateway auth routes and Google (T80) → remaining BFF handlers
+ * Order: health → refresh (T66) → Gateway auth routes and Google (T80) → routing table (T81)
+ * → remaining BFF handlers
  * → /admin page guard → Web.
  */
 @Injectable()
 export class ProxyMiddleware implements NestMiddleware {
-  constructor(@Inject(UpstreamProxy) private readonly proxy: UpstreamProxy, @Inject(BFF) private readonly bff: Bff) {}
+  constructor(@Inject(UpstreamProxy) private readonly proxy: UpstreamProxy, @Inject(BFF) private readonly bff: Bff,
+    @Inject(ServiceRouter) private readonly router: ServiceRouter) {}
 
   async use(req: IncomingMessage, res: ServerResponse, next: () => void): Promise<void> {
     const path = (req.url ?? '').split('?')[0];
@@ -34,6 +37,7 @@ export class ProxyMiddleware implements NestMiddleware {
         return;
       }
       if (isAuthRoute(path)) { await handleAuth(req, res, config); return; }
+      if (await this.router.http(req, res)) return;
       if (await this.bff.http(req, res)) return;
       if (config && await guardAdminPage(req, res, path)) return;
     } catch {
@@ -56,6 +60,7 @@ export function appModule(config: GatewayConfig, tls: GatewayTls, bff: Bff) {
       { provide: UpstreamProxy, useValue: proxy },
       { provide: GATEWAY_CONFIG, useValue: config },
       { provide: BFF, useValue: bff },
+      { provide: ServiceRouter, useValue: new ServiceRouter(process.env.BFF_WEB_ORIGIN) },
       ProxyMiddleware,
     ],
     exports: [UpstreamProxy],
