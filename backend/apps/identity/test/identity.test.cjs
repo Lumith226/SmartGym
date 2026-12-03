@@ -70,12 +70,16 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     return { id:row.id, token:new URLSearchParams(new URL(response.body.actionUrl).hash.slice(1)).get('token'), delivery:response.body };
   }
   async function verifyEmail(email) { const a=await action(email); await success('/api/v1/auth/verify-email',{method:'POST',body:{token:a.token}},204); return a; }
+  // T66: access cookie (15 min JWT) then rotating refresh cookie (7 days).
+  const tokenCookie = headers => headers['set-cookie'].map(value => value.split(';')[0]).join('; ');
   async function login(email, pwd=password, headers={}) {
     const result=await success('/api/v1/auth/login',{method:'POST',body:{email,password:pwd},headers},200,'Profile');
-    const value=result.headers['set-cookie'][0];
-    assert.match(value,/^__Host-sg_session=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800$/);
+    const [access,refresh]=result.headers['set-cookie'];
+    assert.equal(result.headers['set-cookie'].length,2);
+    assert.match(access,/^__Host-sg_at=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=900$/);
+    assert.match(refresh,/^__Host-sg_rt=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800$/);
     assert.equal(JSON.stringify(result.body).includes('accessToken'),false);
-    return { cookie:value.split(';')[0], handle:value.split(';')[0].split('=')[1], profile:result.body };
+    return { cookie:tokenCookie(result.headers), handle:access.split(';')[0].split('=')[1], profile:result.body };
   }
   let a,b;
   await t.test('mTLS rejects missing/unknown certificates and enforces operation ACL',async () => {
@@ -83,7 +87,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     await error('/health/live',{caller:'unknown'},403,'SERVICE_FORBIDDEN');
     await success('/health/ready',{},200);
     await error('/internal/v1/identity/email-deliveries/00000000-0000-4000-8000-000000000001',{},403,'SERVICE_FORBIDDEN');
-    await error('/internal/v1/identity/sessions/introspect',{caller:'notification',method:'POST',body:{sessionHandle:'a'.repeat(43)}},403);
+    await error('/internal/v1/identity/sessions/introspect',{caller:'notification',method:'POST',body:{accessToken:'a'.repeat(43)}},403);
     await error('/api/v1/auth/register',{caller:'catalog',method:'POST',body:{}},403);
     await error('/internal/v1/identity/jwks',{caller:'catalog',method:'POST',body:{}},404);
     await error('/api/v1/auth/register',{method:'POST',body:{},headers:{origin:'https://evil.test'}},403,'CSRF_REJECTED');
@@ -127,7 +131,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     await success('/api/v1/me',{method:'PATCH',headers:{cookie:a.cookie},body:{displayName:'Tên mới',timeZone:'Asia/Ho_Chi_Minh'}},200,'Profile');
     assert.equal((await success('/api/v1/me',{headers:{cookie:b.cookie}},200)).body.displayName,'Người tập');
     await error('/api/v1/me',{headers:{'x-user-id':a.profile.id,'x-user-role':'ADMIN'}},401);
-    const assertion=(await success('/internal/v1/identity/sessions/introspect',{method:'POST',body:{sessionHandle:a.handle}},200,'IdentityAssertion')).body;
+    const assertion=(await success('/internal/v1/identity/sessions/introspect',{method:'POST',body:{accessToken:a.handle}},200,'IdentityAssertion')).body;
     const jwks=(await success('/internal/v1/identity/jwks',{caller:'catalog'},200,'Jwks')).body; assert.equal(jwks.keys.length,2);
     const [head,payload,signature]=assertion.accessToken.split('.'), claims=JSON.parse(Buffer.from(payload,'base64url'));
     assert.equal(claims.iss,'https://identity.test'); assert.equal(claims.aud,'smartgym-api'); assert.equal(claims.sub,a.profile.id); assert.deepEqual(claims.roles,['USER']); assert.equal(claims.exp-claims.iat,300);
@@ -161,7 +165,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     const result=responses.find(r=>r.status===204);
     assert.match(result.headers['set-cookie'][0],/Max-Age=0/);
     await error('/api/v1/me',{headers:{cookie:a.cookie}},401);
-    await error('/internal/v1/identity/sessions/introspect',{method:'POST',body:{sessionHandle:a.handle}},401);
+    await error('/internal/v1/identity/sessions/introspect',{method:'POST',body:{accessToken:a.handle}},401);
     await error('/api/v1/auth/login',{method:'POST',body:{email:'a@example.test',password}},401);
     await error('/api/v1/auth/password-reset',{method:'POST',body:{token:reset.token,newPassword:password}},410);
     a=await login('a@example.test','New secure password 456!');
@@ -183,7 +187,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
       call('/api/v1/auth/password-reset',{method:'POST',body:{token:reset.token,newPassword:'Race new password 789!'}}),
     ]);
     assert.equal(resetResult.status,204,resetResult.text); assert.ok([200,401].includes(loginResult.status),loginResult.text);
-    if(loginResult.status===200) await error('/api/v1/me',{headers:{cookie:loginResult.headers['set-cookie'][0].split(';')[0]}},401);
+    if(loginResult.status===200) await error('/api/v1/me',{headers:{cookie:tokenCookie(loginResult.headers)}},401);
     await login('race@example.test','Race new password 789!');
   });
   await t.test('role changes revoke sessions; last ADMIN cannot be demoted',async () => {
@@ -192,7 +196,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     b=await login('b@example.test'); assert.deepEqual(b.profile.roles,['ADMIN']);
     await assert.rejects(identity.setRole(b.profile.id,'USER',null),e=>e.getStatus()===409);
     await identity.setRole(a.profile.id,'ADMIN',b.profile.id); a=await login('a@example.test','New secure password 456!');
-    const changed=await success('/internal/v1/identity/sessions/introspect',{method:'POST',body:{sessionHandle:a.handle}},200); assert.deepEqual(changed.body.roles,['ADMIN']);
+    const changed=await success('/internal/v1/identity/sessions/introspect',{method:'POST',body:{accessToken:a.handle}},200); assert.deepEqual(changed.body.roles,['ADMIN']);
     await identity.setRole(b.profile.id,'USER',a.profile.id);
     const audits=(await database.query("SELECT action FROM identity_audit WHERE action LIKE 'ROLE_%'")).rows; assert.equal(audits.length,3);
   });
@@ -203,9 +207,19 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     await error('/api/v1/auth/verify-email',{method:'POST',body:{token:pending.token}},410);
     await identity.cleanup(); assert.equal((await database.query('SELECT encrypted_delivery_secret FROM email_actions WHERE id=$1',[pending.id])).rows[0].encrypted_delivery_secret,null);
     a=await login('a@example.test','New secure password 456!');
-    // Keep idle time fresh; absolute expiry remains enforced.
-    for(let i=0;i<7;i++) { time=new Date(time.getTime()+DAY()-1000); await success('/api/v1/me',{headers:{cookie:a.cookie}},200); }
-    time=new Date(time.getTime()+10000); await error('/api/v1/me',{headers:{cookie:a.cookie}},401);
+    // Access tokens last 15 minutes; the refresh token rotates and its replay revokes the family.
+    time=new Date(time.getTime()+16*60000); await error('/api/v1/me',{headers:{cookie:a.cookie}},401);
+    const next=tokenCookie((await success('/api/v1/auth/refresh',{method:'POST',headers:{cookie:a.cookie}},204)).headers);
+    await success('/api/v1/me',{headers:{cookie:next}},200);
+    await error('/api/v1/auth/refresh',{method:'POST',headers:{cookie:a.cookie}},401);
+    await success('/api/v1/me',{headers:{cookie:next}},200);
+    time=new Date(time.getTime()+11000);
+    await error('/api/v1/auth/refresh',{method:'POST',headers:{cookie:a.cookie}},401,'REFRESH_REUSED');
+    await error('/api/v1/me',{headers:{cookie:next}},401);
+    await error('/api/v1/auth/refresh',{method:'POST',headers:{cookie:next}},401);
+    assert.equal((await database.query("SELECT 1 FROM identity_audit WHERE action='REFRESH_REUSED'")).rows.length,1);
+    a=await login('a@example.test','New secure password 456!');
+    time=new Date(time.getTime()+7*DAY()); await error('/api/v1/auth/refresh',{method:'POST',headers:{cookie:a.cookie}},401);
     function DAY(){return 86400000;}
   });
   await t.test('shared limiter is atomic across replicas and logout is replay-safe',async () => {
@@ -232,7 +246,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     await database.query("UPDATE users SET status='DISABLED' WHERE id=$1",[active.profile.id]);
     await error('/api/v1/auth/login',{method:'POST',body:{email:'race@example.test',password:'Race new password 789!'}},401);
     await error('/api/v1/me',{headers:{cookie:active.cookie}},401);
-    await error('/internal/v1/identity/sessions/introspect',{method:'POST',body:{sessionHandle:active.handle}},401);
+    await error('/internal/v1/identity/sessions/introspect',{method:'POST',body:{accessToken:active.handle}},401);
   });
   await t.test('migration history rejects changed checksum and readiness requires schema',async () => {
     const checksum=(await database.query('SELECT checksum FROM identity_migrations WHERE version=1')).rows[0].checksum;
@@ -280,7 +294,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     const first = await success(path, { method: 'POST', body }, 200, 'Profile');
     assert.deepEqual(first.body.roles, ['USER']);
     assert.equal(first.body.emailVerified, true);
-    const cookie = first.headers['set-cookie'][0].split(';')[0];
+    const cookie = tokenCookie(first.headers);
     await success('/api/v1/me', { headers: { cookie } }, 200, 'Profile');
     const second = await success(path, { method: 'POST', body, headers: { cookie } }, 200, 'Profile');
     assert.equal(second.body.id, first.body.id);
@@ -297,7 +311,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     const linked = await success(path, { method: 'POST', body: linkedBody }, 200, 'Profile');
     assert.deepEqual(linked.body, existing.profile);
     assert.deepEqual(linked.body.roles, ['ADMIN']);
-    const linkedCookie = linked.headers['set-cookie'][0].split(';')[0];
+    const linkedCookie = tokenCookie(linked.headers);
     const me = await success('/api/v1/me', { headers: { cookie: linkedCookie } }, 200, 'Profile');
     assert.deepEqual(me.body, existing.profile);
     await error(path, { method: 'POST', body: { ...linkedBody, subject: 'replacement-subject' } }, 409, 'GOOGLE_EMAIL_EXISTS');
@@ -323,7 +337,7 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     // Change password rotates session and invalidates old session + old password
     await error('/api/v1/me/password', { method: 'POST', body: { currentPassword: 'wrong-password', newPassword: 'BrandNewPassword123!' }, headers: { cookie: userSession.cookie } }, 401, 'INVALID_CREDENTIALS');
     const changed = await success('/api/v1/me/password', { method: 'POST', body: { currentPassword: password, newPassword: 'BrandNewPassword123!' }, headers: { cookie: userSession.cookie } }, 200, 'Profile');
-    const newCookie = changed.headers['set-cookie'][0].split(';')[0];
+    const newCookie = tokenCookie(changed.headers);
     assert.notEqual(newCookie, userSession.cookie);
     await error('/api/v1/me', { headers: { cookie: userSession.cookie } }, 401, 'UNAUTHENTICATED');
     await success('/api/v1/me', { headers: { cookie: newCookie } }, 200, 'Profile');

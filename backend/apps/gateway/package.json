@@ -9,7 +9,7 @@
   "scripts": {
     "build": "pnpm --filter @smartgym/common build && pnpm --filter @smartgym/backend exec nest build gateway",
     "start": "node dist/main.js",
-    "test": "node --test ../../../tests/integration/bff.test.mjs ../../../tests/integration/google-auth.test.mjs ../../../tests/integration/client-ip.test.mjs"
+    "test": "node --test ../../../tests/integration/bff.test.mjs ../../../tests/integration/google-auth.test.mjs ../../../tests/integration/client-ip.test.mjs ../../../tests/integration/bff-refresh.test.mjs"
   },
   "dependencies": {
     "@auth/core": "0.41.3",

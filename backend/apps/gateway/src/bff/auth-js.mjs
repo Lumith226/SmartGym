@@ -5,7 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { readFile } from 'node:fs/promises';
 import { isIP } from 'node:net';
 import { valid } from './contracts.mjs';
-import { AuthError, clearLegacySessionCookie, hasLegacySessionCookie, identityRequest, identitySessionCookie, sessionCookie } from './identity-client.mjs';
+import { AuthError, clearLegacySessionCookie, hasLegacySessionCookie, identityRequest, validTokenCookies, sessionCookie } from './identity-client.mjs';
 
 const googleIssuer = 'https://accounts.google.com';
 const googleKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'), { timeoutDuration: 6000 });
@@ -122,8 +122,8 @@ export function createGoogleHandler({
           }
           if (result.status === 403 && result.body?.code === 'EMAIL_UNVERIFIED') return loginPage + '?google=verify-email';
           if (result.status !== 200 || !valid('Profile', result.body) || !result.body.emailVerified ||
-              result.cookies.length !== 1 || !identitySessionCookie.test(result.cookies[0])) return loginFailed;
-          identityCookie = result.cookies[0];
+              !validTokenCookies(result.cookies)) return loginFailed;
+          identityCookie = result.cookies;
           // Returning a redirect ends the Auth.js callback before issuing its JWT.
           return '/app';
         } catch {
@@ -139,7 +139,7 @@ export function createGoogleHandler({
       if (target.pathname !== loginPage || !target.searchParams.has('google')) headers.set('location', origin + loginFailed);
     }
     if (identityCookie && location === origin + '/app') {
-      headers.append('set-cookie', identityCookie);
+      for (const value of identityCookie) headers.append('set-cookie', value);
       if (hasLegacySessionCookie(request.headers.get('cookie') ?? '')) headers.append('set-cookie', clearLegacySessionCookie);
     }
     headers.set('cache-control', 'no-store');

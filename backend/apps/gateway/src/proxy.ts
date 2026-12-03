@@ -67,7 +67,14 @@ export class UpstreamProxy {
     res.setHeader('x-request-id', requestId);
     const headers = forwardRequestHeaders(req.headers, { clientIp: normalizeAddress(req.socket.remoteAddress), requestId });
     const upstream = httpsRequest(this.options(req, headers, this.agent), upstreamRes => {
-      res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.statusMessage, forwardResponseHeaders(upstreamRes.headers));
+      const outgoing = forwardResponseHeaders(upstreamRes.headers);
+      // Cookies the BFF refresh step already set (T66) must survive the upstream's own Set-Cookie.
+      const preset = res.getHeader('set-cookie');
+      if (preset !== undefined) {
+        const own = outgoing['set-cookie'];
+        outgoing['set-cookie'] = [...[preset].flat().map(String), ...(own === undefined ? [] : [own].flat().map(String))];
+      }
+      res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.statusMessage, outgoing);
       pipeline(upstreamRes, res, () => undefined);
     });
     upstream.setTimeout(this.idleTimeoutMs, () => upstream.destroy(new Error('upstream idle timeout')));

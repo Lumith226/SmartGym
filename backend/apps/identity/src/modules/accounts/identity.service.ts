@@ -4,9 +4,13 @@ import { HttpException } from '@nestjs/common';
 import { Database, SqlClient } from '../../database.js';
 import { hashPassword, verifyPassword, isLegacyPasswordHash, hashSecret, opaqueSecret, IdentityKeys } from './crypto.js';
 import { correlationId } from '../../request-context.js';
-import { findSessionOwner, rememberSessionOwner } from './session-index.js';
 
 const DAY = 86400000;
+const REFRESH_TTL = 7 * DAY;
+// A token rotated this recently is a concurrent refresh, not a replay: deny without revoking the family.
+const ROTATION_GRACE_MS = 10000;
+const REFRESH_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+export interface TokenPair { profile: ReturnType<Identity['profileOf']>; accessToken: string; refreshToken: string }
 export function denied(code: string, status: number): never { throw new HttpException({ code }, status); }
 type User = Record<string, unknown> & { id: string; email: string; display_name: string; time_zone: string;
   role: string; status: string; email_normalized: string; google_subject: string | null;
@@ -23,6 +27,7 @@ export class Identity {
     this.dummy = hashPassword(opaqueSecret());
   }
   async initialize() { await this.dummy; }
+  profileOf(user: User) { return this.profile(user); }
   private profile(user: User) {
     return { id: user.id, email: user.email, displayName: user.display_name, timeZone: user.time_zone,
       roles: [user.role], emailVerified: !!user.email_verified_at, createdAt: new Date(user.created_at).toISOString() };
@@ -104,7 +109,7 @@ export class Identity {
         await client.query("UPDATE users SET status='ACTIVE',email_verified_at=$2,updated_at=$2,version=version+1 WHERE id=$1", [user.id, now]);
       } else {
         await client.query('UPDATE credentials SET password_hash=$2,password_changed_at=$3,credential_version=credential_version+1 WHERE user_id=$1', [user.id, encoded, now]);
-        await client.query('UPDATE sessions SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [user.id, now]);
+        await client.query('UPDATE refresh_tokens SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [user.id, now]);
         await client.query('UPDATE users SET updated_at=$2,version=version+1 WHERE id=$1', [user.id, now]);
       }
       user.version++;
@@ -160,36 +165,70 @@ export class Identity {
       throw error;
     });
   }
-  private async openSession(client: SqlClient, user: User, version: number, action: string, previous?: string) {
-    const now = this.now(), handle = opaqueSecret(), expires = new Date(now.getTime() + 7 * DAY);
-    if (previous) await client.query('UPDATE sessions SET revoked_at=$3 WHERE user_id=$1 AND secret_hash=$2 AND revoked_at IS NULL', [user.id, hashSecret(previous), now]);
-    await client.query(`INSERT INTO sessions(id,user_id,secret_hash,expires_at,last_seen_at,created_at,credential_version)
-      VALUES($1,$2,$3,$4,$5,$5,$6)`, [randomUUID(), user.id, hashSecret(handle), expires, now, version]);
+  private async openSession(client: SqlClient, user: User, version: number, action: string, previous?: string): Promise<TokenPair> {
+    const now = this.now();
+    // Signing in again from the same browser retires the family that browser held.
+    if (previous && REFRESH_TOKEN.test(previous)) {
+      await client.query(`UPDATE refresh_tokens SET revoked_at=$3 WHERE user_id=$1 AND revoked_at IS NULL
+        AND family_id=(SELECT family_id FROM refresh_tokens WHERE token_hash=$2 AND user_id=$1)`, [user.id, hashSecret(previous), now]);
+    }
+    const pair = await this.issueTokens(client, user, version, randomUUID(), now);
     await this.audit(client, user, action, now);
-    return { profile: this.profile(user), handle };
+    return pair;
   }
-  private async session<T>(handle: string | undefined, action: (client: SqlClient, user: User, expires: Date) => Promise<T>): Promise<T> {
-    if (!handle || !/^[A-Za-z0-9_-]{43}$/.test(handle)) denied('UNAUTHENTICATED', 401);
-    const hash = hashSecret(handle);
-    const cachedOwner = await findSessionOwner(hash);
-    let owner;
+  private async issueTokens(client: SqlClient, user: User, version: number, familyId: string, now: Date) {
+    const refreshToken = opaqueSecret(), id = randomUUID();
+    await client.query(`INSERT INTO refresh_tokens(id,user_id,family_id,token_hash,credential_version,expires_at,created_at)
+      VALUES($1,$2,$3,$4,$5,$6,$7)`, [id, user.id, familyId, hashSecret(refreshToken), version, new Date(now.getTime() + REFRESH_TTL), now]);
+    const access = this.options.keys.accessToken(user.id, user.role, version, familyId, now);
+    return { id, profile: this.profile(user), accessToken: access.token, refreshToken };
+  }
+  /** Rotates a refresh token. A replayed, already-rotated token revokes its whole family (ADR 0029). */
+  async refresh(raw: string | undefined): Promise<TokenPair> {
+    if (!raw || !REFRESH_TOKEN.test(raw)) denied('UNAUTHENTICATED', 401);
+    const hash = hashSecret(raw);
+    const candidate = (await this.database.query<{ user_id: string }>('SELECT user_id FROM refresh_tokens WHERE token_hash=$1', [hash])).rows[0];
+    if (!candidate) denied('UNAUTHENTICATED', 401);
+    let reused = false;
     const result = await this.database.transaction(async client => {
-      const candidate = cachedOwner ? { user_id: cachedOwner }
-        : (await client.query<{ user_id: string }>('SELECT user_id FROM sessions WHERE secret_hash=$1', [hash])).rows[0];
-      if (!candidate) denied('UNAUTHENTICATED', 401);
-      owner = candidate.user_id;
       const user = (await client.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [candidate.user_id])).rows[0];
-      const session = (await client.query<{ id: string; expires_at: Date; last_seen_at: Date; revoked_at: Date | null; credential_version: number; current_version: number }>(
-        'SELECT s.*,c.credential_version AS current_version FROM sessions s JOIN credentials c ON c.user_id=s.user_id WHERE s.secret_hash=$1 AND s.user_id=$2 FOR UPDATE OF s', [hash, candidate.user_id])).rows[0];
+      const token = (await client.query<{ id: string; family_id: string; credential_version: number; expires_at: Date; revoked_at: Date | null; replaced_by: string | null }>(
+        'SELECT * FROM refresh_tokens WHERE token_hash=$1 AND user_id=$2 FOR UPDATE', [hash, candidate.user_id])).rows[0];
       const now = this.now();
-      if (!user || user.status !== 'ACTIVE' || !user.email_verified_at || !session || session.revoked_at ||
-        new Date(session.expires_at) <= now || new Date(session.last_seen_at).getTime() + DAY <= now.getTime() ||
-        session.credential_version !== session.current_version) denied('UNAUTHENTICATED', 401);
-      await client.query('UPDATE sessions SET last_seen_at=$2 WHERE id=$1', [session.id, now]);
-      return action(client, user, new Date(session.expires_at));
+      if (!user || !token) return null;
+      if (token.revoked_at) {
+        // Only a rotated token proves theft on replay; a token revoked by logout/family revoke just fails.
+        const concurrent = now.getTime() - new Date(token.revoked_at).getTime() < ROTATION_GRACE_MS;
+        if (token.replaced_by && !concurrent) {
+          await client.query('UPDATE refresh_tokens SET revoked_at=$2 WHERE family_id=$1 AND revoked_at IS NULL', [token.family_id, now]);
+          await this.audit(client, user, 'REFRESH_REUSED', now, null);
+          reused = true;
+        }
+        return null;
+      }
+      const current = (await client.query<{ credential_version: number }>('SELECT credential_version FROM credentials WHERE user_id=$1', [user.id])).rows[0];
+      if (new Date(token.expires_at) <= now || user.status !== 'ACTIVE' || !user.email_verified_at ||
+        !current || current.credential_version !== token.credential_version) return null;
+      const next = await this.issueTokens(client, user, token.credential_version, token.family_id, now);
+      await client.query('UPDATE refresh_tokens SET revoked_at=$2,replaced_by=$3 WHERE id=$1', [token.id, now, next.id]);
+      return next;
     });
-    if (owner && !cachedOwner) rememberSessionOwner(hash, owner);
+    if (!result) denied(reused ? 'REFRESH_REUSED' : 'UNAUTHENTICATED', 401);
     return result;
+  }
+  private async session<T>(token: string | undefined, action: (client: SqlClient, user: User, expires: Date) => Promise<T>): Promise<T> {
+    const claims = token ? this.options.keys.verifyAccess(token, this.now()) : undefined;
+    if (!claims) denied('UNAUTHENTICATED', 401);
+    return this.database.transaction(async client => {
+      const user = (await client.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [claims.sub])).rows[0];
+      const current = (await client.query<{ credential_version: number }>('SELECT credential_version FROM credentials WHERE user_id=$1', [claims.sub])).rows[0];
+      // The family must still hold an unrevoked token, so logout, password change and role change take effect at once.
+      const alive = (await client.query('SELECT 1 FROM refresh_tokens WHERE family_id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>$3 LIMIT 1',
+        [claims.sid, claims.sub, this.now()])).rows.length > 0;
+      if (!user || user.status !== 'ACTIVE' || !user.email_verified_at || !current || current.credential_version !== claims.cv ||
+        user.role !== claims.roles[0] || !alive) denied('UNAUTHENTICATED', 401);
+      return action(client, user, new Date(claims.exp * 1000));
+    });
   }
   getMe(handle?: string) { return this.session(handle, async (_client, user) => this.profile(user)); }
   introspect(handle: string) { return this.session(handle, async (_client, user, expires) => this.options.keys.assertion(user.id, user.role, this.now(), expires)); }
@@ -220,7 +259,7 @@ export class Identity {
       const nextCredVersion = current.credential_version + 1;
       await client.query('UPDATE credentials SET password_hash=$2,password_changed_at=$3,credential_version=$4 WHERE user_id=$1',
         [user.id, encoded, now, nextCredVersion]);
-      await client.query('UPDATE sessions SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [user.id, now]);
+      await client.query('UPDATE refresh_tokens SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [user.id, now]);
       const updated = (await client.query<User>('UPDATE users SET updated_at=$2,version=version+1 WHERE id=$1 RETURNING *', [user.id, now])).rows[0];
       return this.openSession(client, updated, nextCredVersion, 'PASSWORD_CHANGED');
     });
@@ -306,7 +345,7 @@ export class Identity {
       const updated = (await client.query<User>(
         "UPDATE users SET deleted_at=$2,status='DISABLED',version=version+1,updated_at=$2 WHERE id=$1 RETURNING *",
         [targetUserId, now])).rows[0];
-      await client.query('UPDATE sessions SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [targetUserId, now]);
+      await client.query('UPDATE refresh_tokens SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [targetUserId, now]);
       await this.audit(client, updated, 'ADMIN_USER_DELETED', now, actor.id);
       return this.adminUserView(updated);
     });
@@ -395,7 +434,7 @@ export class Identity {
       const updated = (await client.query<User>(
         'UPDATE users SET status=$2,version=version+1,updated_at=$3 WHERE id=$1 RETURNING *', [targetUserId, status, now])).rows[0];
       if (status === 'DISABLED') {
-        await client.query('UPDATE sessions SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [targetUserId, now]);
+        await client.query('UPDATE refresh_tokens SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [targetUserId, now]);
       }
       await this.audit(client, updated, status === 'DISABLED' ? 'USER_LOCKED' : 'USER_UNLOCKED', now, actor.id);
       return this.adminUserView(updated);
@@ -418,7 +457,7 @@ export class Identity {
       const now = this.now();
       const updated = (await client.query<User>(
         'UPDATE users SET role=$2,version=version+1,updated_at=$3 WHERE id=$1 RETURNING *', [targetUserId, role, now])).rows[0];
-      await client.query('UPDATE sessions SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [targetUserId, now]);
+      await client.query('UPDATE refresh_tokens SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [targetUserId, now]);
       await this.audit(client, updated, 'ROLE_' + role, now, actor.id);
       return this.adminUserView(updated);
     });
@@ -450,8 +489,11 @@ export class Identity {
       };
     });
   }
-  async logout(handle?: string) {
-    if (handle && /^[A-Za-z0-9_-]{43}$/.test(handle)) await this.database.query('UPDATE sessions SET revoked_at=$2 WHERE secret_hash=$1 AND revoked_at IS NULL', [hashSecret(handle), this.now()]);
+  /** Logout revokes every refresh-token family of the user (ADR 0029). */
+  async logout(refreshToken?: string) {
+    if (!refreshToken || !REFRESH_TOKEN.test(refreshToken)) return;
+    await this.database.query(`UPDATE refresh_tokens SET revoked_at=$2 WHERE revoked_at IS NULL
+      AND user_id=(SELECT user_id FROM refresh_tokens WHERE token_hash=$1)`, [hashSecret(refreshToken), this.now()]);
   }
   async resolveDelivery(id: string) {
     return this.database.transaction(async client => {
@@ -475,7 +517,8 @@ export class Identity {
     const now = this.now();
     await this.database.query('UPDATE email_actions SET encrypted_delivery_secret=NULL WHERE expires_at<=$1 AND encrypted_delivery_secret IS NOT NULL', [now]);
     await this.database.query("DELETE FROM email_actions WHERE expires_at<=$1::timestamptz-interval '7 days'", [now]);
-    await this.database.query("DELETE FROM sessions WHERE expires_at<=$1::timestamptz-interval '1 day' OR (revoked_at IS NOT NULL AND revoked_at<=$1::timestamptz-interval '1 day')", [now]);
+    // Revoked tokens stay until they expire so a late replay is still recognised.
+    await this.database.query("DELETE FROM refresh_tokens WHERE expires_at<=$1::timestamptz-interval '1 day'", [now]);
     await this.database.query("DELETE FROM identity_rate_limits WHERE window_started_at<$1::timestamptz-interval '1 day'", [now]);
   }
   async setRole(id: string, role: 'USER' | 'ADMIN', actorId: string | null) {
@@ -490,7 +533,7 @@ export class Identity {
       }
       const now = this.now();
       await client.query('UPDATE users SET role=$2,version=version+1,updated_at=$3 WHERE id=$1', [id, role, now]);
-      await client.query('UPDATE sessions SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [id, now]);
+      await client.query('UPDATE refresh_tokens SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [id, now]);
       user.version++;
       await this.audit(client, user, 'ROLE_' + role, now, actorId);
     });

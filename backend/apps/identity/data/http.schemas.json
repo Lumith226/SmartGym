@@ -126,16 +126,17 @@
     "type": "object",
     "additionalProperties": false,
     "required": [
-      "sessionHandle"
+      "accessToken"
     ],
     "properties": {
-      "sessionHandle": {
+      "accessToken": {
         "type": "string",
         "minLength": 32,
-        "maxLength": 256
+        "maxLength": 4096,
+        "pattern": "^[A-Za-z0-9_-]+.[A-Za-z0-9_-]+.[A-Za-z0-9_-]+$"
       }
     },
-    "description": "Lược đồ dữ liệu IdentityIntrospection của SmartGym Web."
+    "description": "Access token (JWT RS256, aud smartgym-web) Gateway đổi lấy assertion 5 phút cho service."
   },
   "GoogleLoginIdentity": {
     "type": "object",

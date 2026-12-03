@@ -26,11 +26,11 @@ test('signup, explicit verification, secure session, profile update and logout',
   const email='browser-signup@example.test',shortPassword='GymDemo8';await page.goto(stack.url+'/dang-ky');
   await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill(shortPassword);await page.getByLabel('Họ và tên').fill('Người tập mới');
   await page.getByRole('button',{name:'Tạo tài khoản',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Nếu địa chỉ hợp lệ'})).toBeVisible();
-  await login(page,email,'',shortPassword);await expect(page.getByRole('button',{name:'Tiếp tục với Google'})).toBeDisabled();await expect(page.getByRole('alert',{name:'Lỗi biểu mẫu'})).toContainText('Email chưa được xác minh');expect((await context.cookies()).find(c=>c.name==='__Host-sg_session')).toBeUndefined();
+  await login(page,email,'',shortPassword);await expect(page.getByRole('button',{name:'Tiếp tục với Google'})).toBeDisabled();await expect(page.getByRole('alert',{name:'Lỗi biểu mẫu'})).toContainText('Email chưa được xác minh');expect((await context.cookies()).find(c=>c.name==='__Host-sg_at')).toBeUndefined();
   const link=await stack.mailLink(email,'verify');await page.goto(link);await expect.poll(()=>new URL(page.url()).hash).toBe('');
   expect((await stack.identityDb.query('SELECT status FROM users WHERE email_normalized=$1',[email])).rows[0].status).toBe('PENDING');
   await page.getByRole('button',{name:'Xác nhận địa chỉ email'}).click();await expect(page.getByRole('status').filter({hasText:'Email đã được xác minh'})).toBeVisible();
-  expect((await context.cookies()).find(c=>c.name==='__Host-sg_session')).toBeUndefined();
+  expect((await context.cookies()).find(c=>c.name==='__Host-sg_at')).toBeUndefined();
   await page.getByRole('link',{name:'Đăng nhập để tiếp tục'}).click();
   await expect(page).toHaveURL(stack.url+'/dang-nhap');
   await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill(shortPassword);
@@ -39,8 +39,8 @@ test('signup, explicit verification, secure session, profile update and logout',
   await expect(page).toHaveURL(stack.url+'/app/bat-dau');
   await page.getByRole('button',{name:'Bỏ qua',exact:true}).click();
   await expect(page).toHaveURL(stack.url+'/app');await expect(page.getByRole('heading',{name:'Xin chào, Người tập mới'})).toBeVisible();
-  const cookie=(await context.cookies()).find(c=>c.name==='__Host-sg_session');expect(cookie).toMatchObject({secure:true,httpOnly:true,sameSite:'Lax',path:'/'});
-  expect(await page.evaluate(()=>document.cookie)).not.toContain('__Host-sg_session');
+  const cookie=(await context.cookies()).find(c=>c.name==='__Host-sg_at');expect(cookie).toMatchObject({secure:true,httpOnly:true,sameSite:'Lax',path:'/'});
+  expect(await page.evaluate(()=>document.cookie)).not.toContain('__Host-sg_at');
   const response=await context.request.get(stack.url+'/api/v1/me');expect(response.status()).toBe(200);expect(response.headers()['cache-control']).toBe('no-store');expect(JSON.stringify(await response.json())).not.toContain('accessToken');
   const document=await page.reload();expect(document.headers()['cache-control']).toContain('no-store');expect(await document.text()).not.toContain('accessToken');
   await page.setViewportSize({width:320,height:740});
@@ -64,7 +64,7 @@ test('signup, explicit verification, secure session, profile update and logout',
   await expect(page.getByRole('button',{name:'Lưu hồ sơ'})).toBeEnabled();
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:'.local/browser-results/auth-profile.png',fullPage:true});
-  await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await expect(page).toHaveURL(stack.url+'/dang-nhap');expect((await context.cookies()).find(c=>c.name==='__Host-sg_session')).toBeUndefined();
+  await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await expect(page).toHaveURL(stack.url+'/dang-nhap');expect((await context.cookies()).find(c=>c.name==='__Host-sg_at')).toBeUndefined();
   await page.goto(stack.url+'/app/ho-so');await expect(page).toHaveURL(/\/dang-nhap\?next=/);
 });
 test('reset link updates password and revokes an existing browser session',async({page,context,browser})=>{
@@ -74,7 +74,7 @@ test('reset link updates password and revokes an existing browser session',async
     await resetPage.goto(await stack.mailLink(email,'reset'));await expect.poll(()=>new URL(resetPage.url()).hash).toBe('');
     await resetPage.getByLabel('Mật khẩu mới',{exact:true}).fill('New SmartGym password 456!');await resetPage.getByLabel('Nhập lại mật khẩu mới').fill('Does not match password');await resetPage.getByRole('button',{name:'Đặt lại mật khẩu',exact:true}).click();await expect(resetPage.getByRole('alert',{name:'Lỗi biểu mẫu'})).toContainText('chưa khớp');
     await resetPage.getByLabel('Nhập lại mật khẩu mới').fill('New SmartGym password 456!');await resetPage.getByRole('button',{name:'Đặt lại mật khẩu',exact:true}).click();await expect(resetPage.getByRole('status').filter({hasText:'Các phiên cũ đã kết thúc'})).toBeVisible();
-    expect((await second.cookies()).find(c=>c.name==='__Host-sg_session')).toBeUndefined();await page.goto(stack.url+'/app');await expect(page).toHaveURL(/\/dang-nhap/);
+    expect((await second.cookies()).find(c=>c.name==='__Host-sg_at')).toBeUndefined();await page.goto(stack.url+'/app');await expect(page).toHaveURL(/\/dang-nhap/);
     await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill('New SmartGym password 456!');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page).toHaveURL(stack.url+'/app');
   }finally{await second.close();}
 });
@@ -97,7 +97,7 @@ test('CSRF, spoofed identity/IP and admin gate are enforced by servers',async({p
   expect((await context.request.get(stack.url+'/admin',{headers:{'x-user-role':'ADMIN'}})).status()).toBe(403);
   const user=(await stack.identityDb.query('SELECT id FROM users WHERE email_normalized=$1',[email])).rows[0];await stack.identity.setRole(user.id,'ADMIN',null);
   await page.goto(stack.url+'/admin');await expect(page).toHaveURL(/\/dang-nhap/);await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill(password);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page).toHaveURL(stack.url+'/admin');await expect(page.getByRole('heading',{name:'Tổng quan nội dung'})).toBeVisible();
-  expect((await context.request.post(stack.url+'/internal/v1/identity/sessions/introspect',{headers:headers(),data:{sessionHandle:'a'.repeat(43)}})).status()).toBe(404);
+  expect((await context.request.post(stack.url+'/internal/v1/identity/sessions/introspect',{headers:headers(),data:{accessToken:'h.'+'a'.repeat(40)+'.x'}})).status()).toBe(404);
   const spoofed=await context.request.post(stack.url+'/api/v1/auth/login',{headers:{...headers(),'X-SmartGym-Client-IP':'203.0.113.77','X-Forwarded-For':'203.0.113.88'},data:{email,password}});expect(spoofed.status()).toBe(200);
   expect((await stack.identityDb.query('SELECT hits FROM identity_rate_limits WHERE bucket_hash=$1',[stack.keys.bucket('ip:login:203.0.113.77')])).rows.length).toBe(0);
 });

@@ -3,9 +3,16 @@ import {request} from 'node:https';
 import {valid} from './contracts.mjs';
 import {getCachedSession,setCachedSession,invalidateCachedSession,invalidateUserSessionCache} from './resilience.mjs';
 export {invalidateCachedSession,invalidateUserSessionCache};
-export const SESSION='__Host-sg_session';
-export const clearSessionCookie='__Host-sg_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
-export const identitySessionCookie=/^__Host-sg_session=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800$/;
+// ADR 0029 / T66: short-lived access token plus rotating refresh token, both host-only cookies.
+export const ACCESS='__Host-sg_at',REFRESH='__Host-sg_rt',SESSION=ACCESS;
+const ACCESS_VALUE=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/,REFRESH_VALUE=/^[A-Za-z0-9_-]{43}$/;
+const attributes='; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=';
+export const clearSessionCookie=[ACCESS+'='+attributes+'0',REFRESH+'='+attributes+'0'];
+const accessCookie=/^__Host-sg_at=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=900$/;
+const refreshCookie=/^__Host-sg_rt=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800$/;
+/** True when Identity answered with exactly the access cookie followed by the refresh cookie. */
+export const validTokenCookies=cookies=>cookies.length===2&&accessCookie.test(cookies[0])&&refreshCookie.test(cookies[1])&&cookies[0].length<=4200;
+export const validClearCookies=cookies=>cookies.length===2&&cookies[0]===clearSessionCookie[0]&&cookies[1]===clearSessionCookie[1];
 export class AuthError extends Error{
   constructor(status=503,code='AUTH_UNAVAILABLE'){super(code);this.status=status;this.code=code;}
 }
@@ -21,15 +28,23 @@ async function readConfig(){
   const [key,cert,ca]=await Promise.all(['BFF_IDENTITY_KEY_FILE','BFF_IDENTITY_CERT_FILE','BFF_IDENTITY_CA_FILE'].map(name=>readFile(required(name),'utf8')));
   return{webOrigin,identityOrigin,tls:{key,cert,ca}};
 }
-export function sessionCookie(header=''){
-  const matches=header.split(';').map(part=>part.trim()).filter(part=>part.startsWith(SESSION+'='));
+/** Reads one auth cookie; duplicates or malformed values are treated as unauthenticated. */
+export function cookieValue(header,name){
+  const matches=String(header??'').split(';').map(part=>part.trim()).filter(part=>part.startsWith(name+'='));
   if(matches.length>1)throw new AuthError(401,'UNAUTHENTICATED');
-  const matched=matches[0];
-  if(!matched)return undefined;
-  const handle=matched.slice(SESSION.length+1);
-  if(handle&&!/^[A-Za-z0-9_-]{43}$/.test(handle))throw new AuthError(401,'UNAUTHENTICATED');
-  return handle?matched:undefined;
+  const value=matches[0]?.slice(name.length+1);
+  if(!value)return undefined;
+  if(!(name===ACCESS?ACCESS_VALUE.test(value)&&value.length<=4096:REFRESH_VALUE.test(value)))throw new AuthError(401,'UNAUTHENTICATED');
+  return value;
 }
+/** The auth cookies to forward to Identity, or undefined when the browser has none. */
+export function sessionCookie(header=''){
+  const access=cookieValue(header,ACCESS),refresh=cookieValue(header,REFRESH);
+  const parts=[access&&ACCESS+'='+access,refresh&&REFRESH+'='+refresh].filter(Boolean);
+  return parts.length?parts.join('; '):undefined;
+}
+/** Access token inside a forwarded cookie string (cache key for the introspected assertion). */
+export const accessTokenOf=cookie=>cookie?cookieValue(cookie,ACCESS):undefined;
 export const hasLegacySessionCookie = (header = '') => header.split(';').some(part => part.trim().startsWith('sg_session='));
 export const clearLegacySessionCookie = 'sg_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
 export async function identityRequest(config,path,{method='GET',body,cookie,ip,origin,csrf,ifMatch}={}){
@@ -53,11 +68,11 @@ export async function identityRequest(config,path,{method='GET',body,cookie,ip,o
   });
 }
 async function verifiedSession(rawCookie){
-  const cookie=sessionCookie(rawCookie);if(!cookie)throw new AuthError(401,'UNAUTHENTICATED');
-  const config=await loadAuthConfig(),handle=cookie.slice(SESSION.length+1);
+  const cookie=sessionCookie(rawCookie),handle=accessTokenOf(cookie);if(!handle)throw new AuthError(401,'UNAUTHENTICATED');
+  const config=await loadAuthConfig();
   const cached=await getCachedSession(handle);
   if(cached)return {config,cookie,assertion:cached};
-  const assertion=await identityRequest(config,'/internal/v1/identity/sessions/introspect',{method:'POST',body:{sessionHandle:handle}});
+  const assertion=await identityRequest(config,'/internal/v1/identity/sessions/introspect',{method:'POST',body:{accessToken:handle}});
   if(assertion.status===401)throw new AuthError(401,'UNAUTHENTICATED');
   if(assertion.status!==200||!valid('IdentityAssertion',assertion.body)||!assertion.body.emailVerified||Date.parse(assertion.body.expiresAt)<=Date.now())throw new AuthError();
   await setCachedSession(handle,assertion.body);

@@ -25,6 +25,15 @@
 - Lớp trong: `@nestjs/throttler` lưu trên Redis tại Gateway. Khóa theo IP cho đăng nhập/đăng ký/quên mật khẩu, theo email đã chuẩn hóa (HMAC) cho gửi email, theo `userId` cho API đã đăng nhập.
 - Bảng `identity_rate_limits` bị xóa bằng migration mới. Không sửa migration cũ.
 
+## Triển khai bước 1 (T66, 2026-12-04)
+
+- Identity migration `007_refresh_tokens.sql` tạo `refresh_tokens` (thêm `credential_version`) và thu hồi mọi phiên opaque cũ trong `sessions`; người dùng phải đăng nhập lại một lần. Bảng `sessions` giữ lại cho dữ liệu cũ, không còn được ghi.
+- Access token mang `sub`, `roles`, `cv` (credential version) và `sid` (family). Identity vẫn kiểm `cv`, role, trạng thái user và family còn sống ở mỗi lần dùng nên đăng xuất, đổi mật khẩu, đổi role và khóa tài khoản có hiệu lực ngay, không đợi token hết 15 phút.
+- `POST /api/v1/auth/refresh` xoay vòng refresh token. Token đã xoay bị dùng lại sau 10 giây thì thu hồi cả family và ghi audit `REFRESH_REUSED`; trong 10 giây coi là hai request song song và chỉ trả 401. Token bị thu hồi do đăng xuất chỉ trả 401.
+- Gateway tự làm mới trước khi định tuyến khi access token thiếu hoặc còn dưới 30 giây mà có refresh token. Các request song song cùng refresh token dùng chung một lần xoay. Proxy gộp `Set-Cookie` của bước này với `Set-Cookie` từ Web.
+- Service vẫn nhận assertion 5 phút qua endpoint introspect, nay nhận `{accessToken}`. T68 thay bằng Internal JWT.
+- **Lệch so với quyết định:** chưa dùng `@nestjs/passport`. Đăng nhập local/Google vẫn qua handler BFF trong Gateway (Google dùng `@auth/core` tại Gateway). Lý do: giữ hành vi và contract đã kiểm thử, tập trung vào mô hình token. Chuyển sang Passport strategy được ghi lại làm việc còn lại của R4, xử lý cùng T67 khi bỏ `@auth/core`.
+
 ## Phương án đã xét
 
 | Phương án | Lý do không chọn |

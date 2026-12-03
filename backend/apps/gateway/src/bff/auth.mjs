@@ -2,13 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { clientIp } from './client-ip.mjs';
 import { isIP } from 'node:net';
 import { operations, valid } from './contracts.mjs';
-import { AuthError, SESSION, clearSessionCookie, sessionCookie, identitySessionCookie, identityRequest, hasLegacySessionCookie, clearLegacySessionCookie, invalidateCachedSession } from './identity-client.mjs';
+import { AuthError, ACCESS, REFRESH, clearSessionCookie, sessionCookie, accessTokenOf, validTokenCookies, validClearCookies, identityRequest, hasLegacySessionCookie, clearLegacySessionCookie, invalidateCachedSession } from './identity-client.mjs';
 import { authenticatePassword } from './auth-js.mjs';
 
-export const allowedCookies = {
-  session: identitySessionCookie,
-  clear: /^__Host-sg_session=; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=0$/,
-};
+export const allowedCookies = { session: validTokenCookies, clear: validClearCookies };
 
 const publicErrorCodes = new Set(['INVALID_CREDENTIALS', 'EMAIL_UNVERIFIED', 'ACTION_EXPIRED', 'VALIDATION_ERROR', 'RATE_LIMITED', 'UNAUTHENTICATED', 'CSRF_REJECTED', 'BAD_REQUEST', 'NOT_FOUND', 'SERVICE_UNAVAILABLE', 'VERSION_MISMATCH', 'FORBIDDEN', 'CANNOT_LOCK_SELF', 'CANNOT_DEMOTE_SELF', 'LAST_ADMIN', 'USER_NOT_ACTIVE']);
 
@@ -66,7 +63,7 @@ export async function handleAuth(req, res, config) {
       let ip = clientIp(req); if (!isIP(ip)) throw new AuthError();
       const cookie = sessionCookie(req.headers.cookie ?? '');
       if (!cookie) throw new AuthError(401, 'UNAUTHENTICATED');
-      const oldHandle = cookie.slice(SESSION.length + 1);
+      const oldHandle = accessTokenOf(cookie);
       const upstream = await identityRequest(config, '/api/v1/me/password', {
         method: 'POST', body: { currentPassword: body.currentPassword, newPassword: body.newPassword },
         cookie, ip, origin: req.headers.origin, csrf: req.headers['x-smartgym-csrf'],
@@ -77,8 +74,8 @@ export async function handleAuth(req, res, config) {
         throw new AuthError(upstream.status, code);
       }
       await invalidateCachedSession(oldHandle);
-      if (upstream.cookies.length !== 1 || !allowedCookies.session.test(upstream.cookies[0])) throw new AuthError();
-      res.setHeader('Set-Cookie', upstream.cookies[0]);
+      if (!allowedCookies.session(upstream.cookies)) throw new AuthError();
+      res.setHeader('Set-Cookie', upstream.cookies);
       res.writeHead(200, { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'content-type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(upstream.body));
       return;
@@ -96,17 +93,17 @@ export async function handleAuth(req, res, config) {
     }
     let ip = clientIp(req); if (!isIP(ip)) throw new AuthError();
     let cookie;
-    if (url.pathname === '/api/v1/me' || ['/api/v1/auth/login', '/api/v1/auth/logout'].includes(url.pathname)) {
+    if (url.pathname === '/api/v1/me' || ['/api/v1/auth/login', '/api/v1/auth/logout', '/api/v1/auth/refresh'].includes(url.pathname)) {
       try { cookie = sessionCookie(req.headers.cookie ?? ''); } catch (error) { throw operation.errors.includes(401) ? error : new AuthError(400, 'BAD_REQUEST'); }
     }
     const options = { method: req.method, body, cookie, ip, origin: req.headers.origin, csrf: req.headers['x-smartgym-csrf'], ifMatch: typeof req.headers['if-match'] === 'string' ? req.headers['if-match'] : undefined };
     const upstream = url.pathname === '/api/v1/auth/login'
       ? await authenticatePassword(config, options)
       : await identityRequest(config, url.pathname, options);
-    if (url.pathname === '/api/v1/auth/logout' && cookie) await invalidateCachedSession(cookie.slice(SESSION.length + 1));
+    if (['/api/v1/auth/logout', '/api/v1/auth/refresh'].includes(url.pathname) && cookie) await invalidateCachedSession(accessTokenOf(cookie));
     if (upstream.status !== operation.success) {
       if (upstream.status === 401 && cookie) {
-        await invalidateCachedSession(cookie.slice(SESSION.length + 1));
+        await invalidateCachedSession(accessTokenOf(cookie));
         res.setHeader('Set-Cookie', clearSessionCookie);
       }
       if (!operation.errors.includes(upstream.status) || !valid('Problem', upstream.body)) throw new AuthError();
@@ -116,15 +113,15 @@ export async function handleAuth(req, res, config) {
     if (operation.response ? !valid(operation.response, upstream.body) : upstream.body !== null) throw new AuthError();
     if (operation.response === 'Profile' && !upstream.body.emailVerified) throw new AuthError();
     if (operation.cookie) {
-      if (upstream.cookies.length !== 1 || !allowedCookies[operation.cookie].test(upstream.cookies[0])) throw new AuthError();
+      if (!allowedCookies[operation.cookie](upstream.cookies)) throw new AuthError();
       res.setHeader('Set-Cookie', hasLegacySessionCookie(req.headers.cookie)
-        ? [upstream.cookies[0], clearLegacySessionCookie] : upstream.cookies[0]);
+        ? [...upstream.cookies, clearLegacySessionCookie] : upstream.cookies);
     } else if (upstream.cookies.length) throw new AuthError();
     res.writeHead(upstream.status, { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', ...(operation.response ? { 'content-type': 'application/json; charset=utf-8' } : {}) });
     res.end(operation.response ? JSON.stringify(upstream.body) : undefined);
   } catch (error) {
     const known = error instanceof AuthError;
-    if (known && error.status === 401 && typeof req.headers.cookie === 'string' && req.headers.cookie.includes(SESSION + '=')) {
+    if (known && error.status === 401 && typeof req.headers.cookie === 'string' && (req.headers.cookie.includes(ACCESS + '=') || req.headers.cookie.includes(REFRESH + '='))) {
       res.setHeader('Set-Cookie', clearSessionCookie);
     }
     problem(res, known ? error.status : 503, known ? error.code : 'AUTH_UNAVAILABLE');

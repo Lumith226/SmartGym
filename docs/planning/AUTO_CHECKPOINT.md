@@ -1,3 +1,11 @@
+## T66 DONE — 2026-12-04
+
+- Identity: access JWT 15 phút (`__Host-sg_at`) + refresh xoay vòng 7 ngày (`__Host-sg_rt`, bảng `refresh_tokens`, migration 007), `POST /api/v1/auth/refresh`, phát hiện dùng lại (audit `REFRESH_REUSED`), introspect nhận `{accessToken}`. Xóa `session-index.ts`.
+- Gateway: BFF đọc hai cookie, tự refresh trước khi định tuyến (dedupe theo refresh token), proxy gộp `Set-Cookie`. Web giữ bản sao identity-client/resilience cho SSR.
+- Kiểm nhẹ: Identity 18/18, BFF + Gateway 66/66, `bff-refresh` 1/1, contracts/boundaries, lint/typecheck chat-bff. NOT RUN: Playwright auth và `pose.test.mjs` (T79), Docker build, CI.
+- Lệch ADR 0029: chưa dùng `@nestjs/passport`; Google vẫn qua `@auth/core` tại Gateway (xử lý cùng T67).
+- Tiếp theo: T67 bỏ custom server Next.js.
+
 ## T65 DONE — 2026-12-04
 
 - BFF chuyển vào Gateway (`backend/apps/gateway/src/bff`, `data/`); Web chỉ render UI + health, giữ bản sao identity-client cho SSR đến T66. Compose: Gateway nhận env BFF, mount secret Web tại /run/secrets và của mình tại /run/gateway; `scripts/prepare-compose-local.mjs` ghi lại gateway.env.

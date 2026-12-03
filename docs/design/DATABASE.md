@@ -37,7 +37,8 @@ Identity, Catalog và Workout dùng outbox. Notification dùng inbox. Inbox cho 
 |---|---|
 | `users` | id PK, email chuẩn hóa unique, email trình bày, display_name, time_zone IANA, role USER/ADMIN, status PENDING/ACTIVE/DISABLED, email_verified_at tùy chọn, version. Index status/role. |
 | `credentials` | user_id PK/FK users, password_hash, password_changed_at, credential_version. Hash Argon2id với tham số chốt sau đo tải. |
-| `sessions` | id PK, user_id, secret_hash unique, expires_at, last_seen_at, revoked_at tùy chọn, credential_version. Index active theo user và expiry. Rotate khi login, revoke khi logout/reset/disable. |
+| `sessions` | id PK, user_id, secret_hash unique, expires_at, last_seen_at, revoked_at tùy chọn, credential_version. Index active theo user và expiry. Không còn được ghi từ T66; migration 007 thu hồi toàn bộ. |
+| `refresh_tokens` | id PK, user_id FK, family_id, token_hash unique, credential_version, expires_at (7 ngày), revoked_at, replaced_by FK tự tham chiếu. Index active theo user, family và expiry. Xoay vòng mỗi lần refresh; dùng lại token đã xoay thu hồi cả family (ADR 0029, T66). |
 | `email_actions` | id PK làm delivery ref, user_id, purpose VERIFY_EMAIL/RESET_PASSWORD, token_hash unique, encrypted_delivery_secret, expires_at, used_at/superseded_at tùy chọn. Index user/purpose. |
 | `identity_audit` | id PK, actor_id, target_user_id, action, outcome, version, at, correlation_id. Dữ liệu audit tối thiểu. |
 | `identity_rate_limits` | bucket_hash PK là HMAC(scope, identifier), window_started_at, hits. Upsert nguyên tử cho cửa sổ 15 phút; xóa bucket cũ hơn một ngày. Không lưu IP/email thô. |

@@ -62,7 +62,7 @@ export function redactError(error) {
   const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error ?? 'Unknown error');
   return raw
     .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
-    .replace(/__Host-sg_session=[A-Za-z0-9_-]+/g, '__Host-sg_session=[REDACTED]')
+    .replace(/(__Host-sg_(?:at|rt|session))=[A-Za-z0-9._-]+/g, '$1=[REDACTED]')
     .replace(/(password|token|secret|authorization)["']?\s*[:=]\s*["']?[^\s,"'}]+/gi, '$1=[REDACTED]');
 }
 

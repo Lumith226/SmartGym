@@ -9,11 +9,11 @@ import { handleProgress } from '../../backend/apps/gateway/src/bff/progress.mjs'
 test('Progress BFF transport and schema boundary with explicit TLS upstream fixtures',{timeout:30000},async t=>{
   const tls=await createTestTls(),cleanup=[tls.stop];t.after(async()=>{for(const stop of cleanup.reverse())await stop();});
   let mode='valid',progressCalls=0,last,authCalls=0,revoked=false;
-  const token='fixture-assertion-kept-only-on-server',handle='s'.repeat(43),id=randomUUID();
+  const token='fixture-assertion-kept-only-on-server',handle='h.'+'s'.repeat(40)+'.x',id=randomUUID();
   const log={id,performedAt:'2020-01-01T12:00:00.000Z',sets:[{exerciseId:'bodyweight_squat',exerciseNameVi:'Squat',ordinal:1,repetitions:10,weightKg:20}],source:'MANUAL',version:1,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
   const identity=createServer({...tls.clients.server,ca:tls.ca,requestCert:true,rejectUnauthorized:true},async(req,res)=>{
     authCalls++;let body='';for await(const chunk of req)body+=chunk;
-    assert.equal(req.url,'/internal/v1/identity/sessions/introspect');assert.equal(JSON.parse(body).sessionHandle,handle);
+    assert.equal(req.url,'/internal/v1/identity/sessions/introspect');assert.equal(JSON.parse(body).accessToken,handle);
     res.writeHead(revoked?401:200,{'cache-control':'no-store','content-type':'application/json'});
     res.end(JSON.stringify(revoked?{}:{accessToken:token,expiresAt:new Date(Date.now()+60000).toISOString(),userId:randomUUID(),roles:['USER'],emailVerified:true}));
   });await new Promise(r=>identity.listen(0,'127.0.0.1',r));cleanup.push(()=>new Promise(r=>identity.close(r)));
@@ -38,7 +38,7 @@ test('Progress BFF transport and schema boundary with explicit TLS upstream fixt
   const path='/api/v1/progress/logs/'+id;
   function call(pathname=path,{method='GET',body,headers={},raw}={}){return new Promise((resolve,reject)=>{
     const req=request({hostname:'127.0.0.1',servername:'localhost',port:bff.address().port,path:pathname,method,agent:false,ca:tls.ca,signal:AbortSignal.timeout(10000),
-      headers:{host:'web.test',origin:'https://web.test','x-smartgym-csrf':'1','content-type':'application/json',cookie:'__Host-sg_session='+handle,...headers}},res=>{
+      headers:{host:'web.test',origin:'https://web.test','x-smartgym-csrf':'1','content-type':'application/json',cookie:'__Host-sg_at='+handle,...headers}},res=>{
         let text='';res.on('data',c=>text+=c);res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,text,body:text?JSON.parse(text):null}));
       });req.on('error',reject);req.end(raw??(body===undefined?undefined:JSON.stringify(body)));
   });}

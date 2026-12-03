@@ -118,7 +118,7 @@
           "X-SmartGym-CSRF",
           "X-SmartGym-Client-IP"
         ],
-        "x-bff-implementation": "frontend/server/auth.mjs",
+        "x-bff-implementation": "backend/apps/gateway/src/bff/auth.mjs",
         "description": "Đăng ký tài khoản (POST /api/v1/auth/register)."
       }
     },
@@ -193,7 +193,7 @@
           "X-SmartGym-CSRF",
           "X-SmartGym-Client-IP"
         ],
-        "x-bff-implementation": "frontend/server/auth.mjs",
+        "x-bff-implementation": "backend/apps/gateway/src/bff/auth.mjs",
         "description": "Xác minh email bằng token một lần (POST /api/v1/auth/verify-email)."
       }
     },
@@ -265,7 +265,7 @@
           "X-SmartGym-CSRF",
           "X-SmartGym-Client-IP"
         ],
-        "x-bff-implementation": "frontend/server/auth.mjs",
+        "x-bff-implementation": "backend/apps/gateway/src/bff/auth.mjs",
         "description": "Yêu cầu gửi lại email xác minh (POST /api/v1/auth/verification-requests)."
       }
     },
@@ -319,7 +319,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "BFF đặt hoặc xóa __Host-sg_session. HttpOnly, Secure, SameSite=Lax, Path=/, không Domain."
+                "description": "Identity đặt hoặc xóa __Host-sg_at (access token 15 phút) và __Host-sg_rt (refresh token 7 ngày). HttpOnly, Secure, SameSite=Lax, Path=/, không Domain."
               },
               "Cache-Control": {
                 "schema": {
@@ -369,7 +369,7 @@
           "X-SmartGym-CSRF",
           "X-SmartGym-Client-IP"
         ],
-        "x-bff-implementation": "frontend/server/auth.mjs"
+        "x-bff-implementation": "backend/apps/gateway/src/bff/auth.mjs"
       }
     },
     "/api/v1/auth/logout": {
@@ -404,7 +404,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "BFF đặt hoặc xóa __Host-sg_session. HttpOnly, Secure, SameSite=Lax, Path=/, không Domain."
+                "description": "Identity đặt hoặc xóa __Host-sg_at (access token 15 phút) và __Host-sg_rt (refresh token 7 ngày). HttpOnly, Secure, SameSite=Lax, Path=/, không Domain."
               }
             }
           },
@@ -438,7 +438,7 @@
           "X-SmartGym-CSRF",
           "X-SmartGym-Client-IP"
         ],
-        "x-bff-implementation": "frontend/server/auth.mjs",
+        "x-bff-implementation": "backend/apps/gateway/src/bff/auth.mjs",
         "description": "Thu hồi phiên hiện tại và xóa cookie (POST /api/v1/auth/logout)."
       }
     },
@@ -510,7 +510,7 @@
           "X-SmartGym-CSRF",
           "X-SmartGym-Client-IP"
         ],
-        "x-bff-implementation": "frontend/server/auth.mjs",
+        "x-bff-implementation": "backend/apps/gateway/src/bff/auth.mjs",
         "description": "Yêu cầu đặt lại mật khẩu (POST /api/v1/auth/password-reset-requests)."
       }
     },
@@ -556,7 +556,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "BFF đặt hoặc xóa __Host-sg_session. HttpOnly, Secure, SameSite=Lax, Path=/, không Domain."
+                "description": "Identity đặt hoặc xóa __Host-sg_at (access token 15 phút) và __Host-sg_rt (refresh token 7 ngày). HttpOnly, Secure, SameSite=Lax, Path=/, không Domain."
               }
             }
           },
@@ -593,7 +593,7 @@
           "X-SmartGym-CSRF",
           "X-SmartGym-Client-IP"
         ],
-        "x-bff-implementation": "frontend/server/auth.mjs",
+        "x-bff-implementation": "backend/apps/gateway/src/bff/auth.mjs",
         "description": "Đặt mật khẩu mới và thu hồi mọi phiên (POST /api/v1/auth/password-reset)."
       }
     },
@@ -659,7 +659,7 @@
         "x-backend-allowed-callers": [
           "bff"
         ],
-        "x-bff-implementation": "frontend/server/auth.mjs",
+        "x-bff-implementation": "backend/apps/gateway/src/bff/auth.mjs",
         "description": "Lấy hồ sơ phiên hiện tại (GET /api/v1/me)."
       },
       "patch": {
@@ -752,7 +752,7 @@
           "X-SmartGym-CSRF",
           "X-SmartGym-Client-IP"
         ],
-        "x-bff-implementation": "frontend/server/auth.mjs",
+        "x-bff-implementation": "backend/apps/gateway/src/bff/auth.mjs",
         "description": "Cập nhật tên hiển thị hoặc múi giờ (PATCH /api/v1/me)."
       }
     },
@@ -10795,6 +10795,80 @@
           }
         }
       }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "refreshSession",
+        "summary": "Xoay vòng refresh token và cấp access token mới",
+        "x-requirements": [
+          "IDN-002",
+          "SEC-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin chính xác tại BFF cho request trình duyệt làm thay đổi trạng thái."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Thao tác thành công.",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Identity đặt hoặc xóa __Host-sg_at (access token 15 phút) và __Host-sg_rt (refresh token 7 ngày). HttpOnly, Secure, SameSite=Lax, Path=/, không Domain."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-backend-service": "identity",
+        "x-backend-security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "x-backend-allowed-callers": [
+          "bff"
+        ],
+        "x-backend-required-headers": [
+          "Origin",
+          "X-SmartGym-CSRF",
+          "X-SmartGym-Client-IP"
+        ],
+        "x-bff-implementation": "backend/apps/gateway/src/bff/auth.mjs",
+        "description": "Đổi refresh token trong cookie __Host-sg_rt lấy cặp token mới; token cũ bị thu hồi. Dùng lại token đã thu hồi sẽ thu hồi cả family (POST /api/v1/auth/refresh)."
+      }
     }
   },
   "components": {
@@ -11425,16 +11499,17 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "sessionHandle"
+          "accessToken"
         ],
         "properties": {
-          "sessionHandle": {
+          "accessToken": {
             "type": "string",
             "minLength": 32,
-            "maxLength": 256
+            "maxLength": 4096,
+            "pattern": "^[A-Za-z0-9_-]+.[A-Za-z0-9_-]+.[A-Za-z0-9_-]+$"
           }
         },
-        "description": "Lược đồ dữ liệu IdentityIntrospection của SmartGym Web."
+        "description": "Access token (JWT RS256, aud smartgym-web) Gateway đổi lấy assertion 5 phút cho service."
       },
       "IdentityAssertion": {
         "type": "object",

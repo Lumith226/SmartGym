@@ -48,7 +48,7 @@ class ServiceGuard implements CanActivate {
     const path = request.path, operation = request.method + ' ' + path;
     const bffOperations = [
       'POST /api/v1/auth/register', 'POST /api/v1/auth/verification-requests', 'POST /api/v1/auth/password-reset-requests',
-      'POST /api/v1/auth/verify-email', 'POST /api/v1/auth/password-reset', 'POST /api/v1/auth/login', 'POST /api/v1/auth/logout',
+      'POST /api/v1/auth/verify-email', 'POST /api/v1/auth/password-reset', 'POST /api/v1/auth/login', 'POST /api/v1/auth/logout', 'POST /api/v1/auth/refresh',
       'GET /api/v1/me', 'PATCH /api/v1/me', 'POST /api/v1/me/password',
       'GET /api/v1/admin/users', 'POST /api/v1/admin/users', 'GET /api/v1/admin/stats', 'GET /api/v1/admin/identity-audit',
       'POST /internal/v1/identity/sessions/introspect', 'POST /internal/v1/identity/google-login',

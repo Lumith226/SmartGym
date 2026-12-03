@@ -1,5 +1,9 @@
 import { argon2, scrypt, randomBytes, timingSafeEqual, createHash, createHmac, createCipheriv,
-  createDecipheriv, createPrivateKey, createPublicKey, sign, KeyObject } from 'node:crypto';
+  createDecipheriv, createPrivateKey, createPublicKey, sign, verify, KeyObject } from 'node:crypto';
+
+export const ACCESS_TOKEN_SECONDS = 900;
+export const ACCESS_AUDIENCE = 'smartgym-web';
+export interface AccessClaims { iss: string; aud: string; sub: string; iat: number; exp: number; roles: string[]; cv: number; sid: string }
 
 export const hashSecret = (value: string) => createHash('sha256').update(value).digest('hex');
 export const opaqueSecret = () => randomBytes(32).toString('base64url');
@@ -40,6 +44,7 @@ export async function verifyPassword(password: string, encoded: string): Promise
 }
 export class IdentityKeys {
   private readonly signing: KeyObject;
+  private readonly publicKeys = new Map<string, KeyObject>();
   readonly jwks: { keys: Record<string, unknown>[] };
   constructor(privateKey: string, readonly kid: string, readonly issuer: string,
     private readonly deliveryKey: Buffer, private readonly limiterKey: Buffer,
@@ -57,6 +62,7 @@ export class IdentityKeys {
     }
     if (new Set(oldPublicKeys.map(key => key.kid)).size !== oldPublicKeys.length) throw new Error('Duplicate previous key IDs');
     this.jwks = { keys: [current, ...oldPublicKeys] };
+    for (const key of this.jwks.keys) this.publicKeys.set(String(key.kid), createPublicKey({ key: key as never, format: 'jwk' }));
   }
   bucket(value: string): string { return createHmac('sha256', this.limiterKey).update(value).digest('hex'); }
   encrypt(token: string, aad: string): string {
@@ -69,6 +75,34 @@ export class IdentityKeys {
     const decipher = createDecipheriv('aes-256-gcm', this.deliveryKey, value.subarray(0, 12));
     decipher.setAAD(Buffer.from(aad)); decipher.setAuthTag(value.subarray(-16));
     return Buffer.concat([decipher.update(value.subarray(12, -16)), decipher.final()]).toString('utf8');
+  }
+  private sign(claims: Record<string, unknown>): string {
+    const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: this.kid })).toString('base64url');
+    const input = header + '.' + Buffer.from(JSON.stringify(claims)).toString('base64url');
+    return input + '.' + sign('RSA-SHA256', Buffer.from(input), this.signing).toString('base64url');
+  }
+  /** Browser access token (ADR 0029): 15 minutes, audience `smartgym-web`, bound to a refresh-token family. */
+  accessToken(userId: string, role: string, credentialVersion: number, familyId: string, now: Date) {
+    const issued = Math.floor(now.getTime() / 1000), expires = issued + ACCESS_TOKEN_SECONDS;
+    return { token: this.sign({ iss: this.issuer, aud: ACCESS_AUDIENCE, sub: userId, iat: issued, exp: expires,
+      roles: [role], cv: credentialVersion, sid: familyId }), expiresAt: new Date(expires * 1000) };
+  }
+  /** Returns the claims of a valid, unexpired access token signed by a published key, or undefined. */
+  verifyAccess(token: string, now: Date): AccessClaims | undefined {
+    const parts = token.split('.');
+    if (parts.length !== 3 || token.length > 4096) return;
+    try {
+      const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+      const key = header?.alg === 'RS256' && typeof header.kid === 'string' ? this.publicKeys.get(header.kid) : undefined;
+      if (!key || !verify('RSA-SHA256', Buffer.from(parts[0] + '.' + parts[1]), key, Buffer.from(parts[2], 'base64url'))) return;
+      const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+      const seconds = Math.floor(now.getTime() / 1000);
+      if (claims?.iss !== this.issuer || claims.aud !== ACCESS_AUDIENCE || typeof claims.sub !== 'string' ||
+        !Number.isSafeInteger(claims.exp) || !Number.isSafeInteger(claims.iat) || claims.exp <= seconds || claims.iat > seconds + 5 ||
+        claims.exp - claims.iat > ACCESS_TOKEN_SECONDS || !Array.isArray(claims.roles) || claims.roles.length !== 1 ||
+        !Number.isSafeInteger(claims.cv) || typeof claims.sid !== 'string') return;
+      return claims as AccessClaims;
+    } catch { return; }
   }
   assertion(userId: string, role: string, now: Date, sessionExpiresAt: Date) {
     const issued = Math.floor(now.getTime() / 1000), expires = Math.min(issued + 300, Math.floor(sessionExpiresAt.getTime() / 1000));

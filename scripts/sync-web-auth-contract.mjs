@@ -8,7 +8,7 @@ for(const[path,item]of Object.entries(api.paths))if(path.startsWith('/api/v1/aut
   const success=Object.entries(operation.responses).find(([code])=>code.startsWith('2'));
   const response=success[1].content?.['application/json']?.schema?.$ref?.split('/').at(-1)??null;
   if(request)names.add(request);if(response)names.add(response);
-  operations[method.toUpperCase()+' '+path]={request,response,success:Number(success[0]),errors:Object.keys(operation.responses).filter(code=>!code.startsWith('2')).map(Number),cookie:operation.operationId==='login'?'session':['logout','resetPassword'].includes(operation.operationId)?'clear':null};
+  operations[method.toUpperCase()+' '+path]={request,response,success:Number(success[0]),errors:Object.keys(operation.responses).filter(code=>!code.startsWith('2')).map(Number),cookie:['login','refreshSession'].includes(operation.operationId)?'session':['logout','resetPassword'].includes(operation.operationId)?'clear':null};
 }
 const output=JSON.stringify({schemas:Object.fromEntries([...names].map(name=>[name,api.components.schemas[name]])),operations},null,2)+'\n';
 // The Gateway BFF validates auth traffic; Web keeps a copy for SSR session lookups until T66.
