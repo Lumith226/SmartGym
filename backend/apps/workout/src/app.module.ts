@@ -1,11 +1,11 @@
 import { Module, type CanActivate, type DynamicModule, type Type } from '@nestjs/common';
+import { HealthModule, loggerModule } from '@smartgym/common';
 import type { Database } from './database.js';
 import type { Plans } from './modules/plans/plans.service.js';
 import type { Schedules } from './modules/scheduling/schedules.service.js';
 import type { ScheduleChanges } from './modules/scheduling/schedule-changes.service.js';
 import { createWorkoutPlansModule } from './modules/plans/plans.module.js';
 import { createWorkoutSchedulingModule } from './modules/scheduling/scheduling.module.js';
-import { createWorkoutHealthModule } from './modules/workout-health.module.js';
 import { Sessions } from './modules/sessions/sessions.service.js';
 import { createWorkoutSessionsModule } from './modules/sessions/sessions.module.js';
 
@@ -18,7 +18,11 @@ export class WorkoutModule {
         createWorkoutPlansModule(plans, OwnerGuard),
         createWorkoutSchedulingModule(schedules, changes, OwnerGuard, ProgressGuard),
         createWorkoutSessionsModule(new Sessions(db), OwnerGuard),
-        createWorkoutHealthModule(db, ProbeGuard),
+        loggerModule({ service: 'workout' }),
+        // Terminus readiness (T70): the database answers and the schema is at the expected migration.
+        HealthModule.forRoot({ guards: [ProbeGuard], checks: { postgres: async () => {
+          if (!(await db.query('SELECT 1 FROM workout_migrations WHERE version=6')).rows.length) throw new Error('Migration required');
+        } } }),
       ],
     };
   }

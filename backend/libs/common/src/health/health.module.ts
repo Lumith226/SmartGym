@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Module, type DynamicModule } from '@nestjs/common';
+import { Controller, Get, Inject, Module, UseGuards, type CanActivate, type DynamicModule, type Type } from '@nestjs/common';
 import { HealthCheck, HealthCheckService, HealthIndicatorService, TerminusModule } from '@nestjs/terminus';
 
 /** A readiness probe: resolve when the dependency works, throw (or time out) when it does not. */
@@ -8,6 +8,8 @@ export interface HealthOptions {
   /** Dependencies that must work before the service takes traffic, e.g. `{ postgres, redis }`. */
   checks: Record<string, ReadinessCheck>;
   timeoutMs?: number;
+  /** Guards for both endpoints, e.g. a service that only answers probes from mTLS callers (T70). */
+  guards?: Type<CanActivate>[];
 }
 
 export const HEALTH_OPTIONS = Symbol('SMARTGYM_HEALTH_OPTIONS');
@@ -55,11 +57,19 @@ export class HealthController {
 @Module({})
 export class HealthModule {
   static forRoot(options: HealthOptions): DynamicModule {
+    let controller: Type = HealthController;
+    if (options.guards?.length) {
+      // A subclass carries the guards so the shared controller class stays unguarded.
+      @Controller('health')
+      class GuardedHealthController extends HealthController {}
+      UseGuards(...options.guards)(GuardedHealthController);
+      controller = GuardedHealthController;
+    }
     return {
       module: HealthModule,
       imports: [TerminusModule.forRoot({ errorLogStyle: 'json', logger: false })],
-      controllers: [HealthController],
-      providers: [{ provide: HEALTH_OPTIONS, useValue: options }],
+      controllers: [controller],
+      providers: [{ provide: HEALTH_OPTIONS, useValue: options }, ...(options.guards ?? [])],
     };
   }
 }

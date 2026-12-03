@@ -4,6 +4,7 @@ import 'reflect-metadata';
 import { CanActivate, Catch, ExceptionFilter, ExecutionContext, HttpException, type ArgumentsHost } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Logger } from '@smartgym/common';
 import { randomUUID } from 'node:crypto';
 import { authenticate, verifyCaller, type AuthConfig, type WorkoutRequest } from './auth.js';
 import type { Database } from './database.js';
@@ -56,7 +57,8 @@ export async function createWorkoutApp(db: Database, auth: AuthConfig, catalog: 
   const appModule = WorkoutModule.register(db, plans, schedules, changes, OwnerGuard, ProgressGuard, ProbeGuard);
 
   const httpsOptions = { ...auth.tls, requestCert: true, rejectUnauthorized: true, minVersion: 'TLSv1.2' as const };
-  const app = await NestFactory.create<NestExpressApplication>(appModule, { logger: false, bodyParser: false, httpsOptions });
+  const app = await NestFactory.create<NestExpressApplication>(appModule, { bufferLogs: true, bodyParser: false, httpsOptions });
+  app.useLogger(app.get(Logger));
   app.use((_req: unknown, res: Response, next: () => void) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
   app.useBodyParser('json', { limit: '64kb' });
   app.useGlobalFilters(new Problems());

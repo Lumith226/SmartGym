@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { and, eq, gt, lte, sql } from 'drizzle-orm';
 import { reject, uuid } from '../../contract.js';
-import type { Database, SqlClient } from '../../database.js';
+import type { Database, Orm, SqlClient } from '../../database.js';
+import { workoutIdempotency, workoutPlanItems, workoutPlans, workoutSchedules } from '../../schema.js';
 import type { CatalogClient } from './catalog-client.js';
 
 export type ItemInput = { exerciseId: string; sets: number; targetReps?: number; targetDurationSeconds?: number; restSeconds?: number };
@@ -28,12 +30,17 @@ export async function getOwnedPlan(db: SqlClient, owner: string, id: string, loc
   return document(row);
 }
 
-async function saveItems(db: SqlClient, id: string, items: Item[]) {
-  for (const [index, item] of items.entries()) await db.query(`INSERT INTO workout_plan_items
-    (id,plan_id,sort_order,exercise_id,title_snapshot,target_sets,target_reps,target_duration_seconds,rest_seconds)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [randomUUID(), id, index, item.exerciseId, item.exerciseNameVi, item.sets,
-    item.targetReps ?? null, item.targetDurationSeconds ?? null, item.restSeconds ?? null]);
+async function saveItems(orm: Orm, id: string, items: Item[]) {
+  if (!items.length) return;
+  await orm.insert(workoutPlanItems).values(items.map((item, index) => ({
+    id: randomUUID(), planId: id, sortOrder: index, exerciseId: item.exerciseId, titleSnapshot: item.exerciseNameVi, targetSets: item.sets,
+    targetReps: item.targetReps ?? null, targetDurationSeconds: item.targetDurationSeconds ?? null, restSeconds: item.restSeconds ?? null,
+  })));
 }
+
+const CREATE = 'plan:create';
+const idempotencyOf = (owner: string, key: string) =>
+  and(eq(workoutIdempotency.ownerUserId, owner), eq(workoutIdempotency.key, key), eq(workoutIdempotency.operation, CREATE));
 
 export class Plans {
   constructor(private readonly db: Database, private readonly catalog: CatalogClient) {}
@@ -72,30 +79,31 @@ export class Plans {
     });
   }
 
-  private async replay(db: SqlClient, owner: string, key: string, fingerprint: string) {
-    const row = (await db.query<{ fingerprint: string; response: Plan }>(
-      "SELECT fingerprint,response FROM workout_idempotency WHERE owner_user_id=$1 AND key=$2 AND operation='plan:create' AND expires_at>now()", [owner, key])).rows[0];
+  private async replay(orm: Orm, owner: string, key: string, fingerprint: string) {
+    const [row] = await orm.select({ fingerprint: workoutIdempotency.fingerprint, response: workoutIdempotency.response })
+      .from(workoutIdempotency).where(and(idempotencyOf(owner, key), gt(workoutIdempotency.expiresAt, sql`now()`)));
     if (!row) return;
     if (row.fingerprint !== fingerprint) reject(409, 'IDEMPOTENCY_CONFLICT');
     if (!row.response) reject(409, 'REQUEST_IN_PROGRESS');
-    return row.response;
+    return row.response as Plan;
   }
 
   async create(owner: string, key: string, input: PlanInput) {
     const digest = fingerprint(input);
-    const prior = await this.replay(this.db, owner, key, digest);
+    const prior = await this.replay(this.db.orm, owner, key, digest);
     if (prior) return prior;
     const items = await this.snapshots(input);
     return this.db.transaction(async db => {
-      await db.query("DELETE FROM workout_idempotency WHERE owner_user_id=$1 AND key=$2 AND operation='plan:create' AND expires_at<=now()", [owner, key]);
-      const claim = await db.query(`INSERT INTO workout_idempotency(owner_user_id,key,fingerprint) VALUES($1,$2,$3)
-        ON CONFLICT DO NOTHING RETURNING key`, [owner, key, digest]);
-      if (!claim.rows.length) return (await this.replay(db, owner, key, digest))!;
+      const { orm } = db;
+      await orm.delete(workoutIdempotency).where(and(idempotencyOf(owner, key), lte(workoutIdempotency.expiresAt, sql`now()`)));
+      const claim = await orm.insert(workoutIdempotency).values({ ownerUserId: owner, key, fingerprint: digest })
+        .onConflictDoNothing().returning({ key: workoutIdempotency.key });
+      if (!claim.length) return (await this.replay(orm, owner, key, digest))!;
       const id = randomUUID();
-      await db.query('INSERT INTO workout_plans(id,owner_user_id,title,description) VALUES($1,$2,$3,$4)', [id, owner, input.name, input.description ?? null]);
-      await saveItems(db, id, items);
+      await orm.insert(workoutPlans).values({ id, ownerUserId: owner, title: input.name, description: input.description ?? null });
+      await saveItems(orm, id, items);
       const result = await getOwnedPlan(db, owner, id);
-      await db.query("UPDATE workout_idempotency SET response=$3 WHERE owner_user_id=$1 AND key=$2 AND operation='plan:create'", [owner, key, JSON.stringify(result)]);
+      await orm.update(workoutIdempotency).set({ response: result }).where(idempotencyOf(owner, key));
       return result;
     });
   }
@@ -109,21 +117,25 @@ export class Plans {
       const current = await getOwnedPlan(db, owner, id, true);
       if (current.version !== expected) reject(412, 'VERSION_MISMATCH');
       if (current.status === 'ARCHIVED') reject(409, 'PLAN_ARCHIVED');
-      await db.query('UPDATE workout_plans SET title=$3,description=$4,version=version+1,updated_at=now() WHERE owner_user_id=$1 AND id=$2',
-        [owner, id, input.name, input.description ?? null]);
-      await db.query('DELETE FROM workout_plan_items WHERE plan_id=$1', [id]);
-      await saveItems(db, id, items);
+      await db.orm.update(workoutPlans).set({ title: input.name, description: input.description ?? null, version: sql`${workoutPlans.version}+1`, updatedAt: sql`now()` })
+        .where(and(eq(workoutPlans.ownerUserId, owner), eq(workoutPlans.id, id)));
+      await db.orm.delete(workoutPlanItems).where(eq(workoutPlanItems.planId, id));
+      await saveItems(db.orm, id, items);
       return getOwnedPlan(db, owner, id);
     });
   }
 
   archive(owner: string, id: string, expected: number) {
     return this.db.transaction(async db => {
-      await db.query('SELECT pg_advisory_xact_lock(73021,hashtext($1))', [owner]);
+      await db.orm.execute(sql`SELECT pg_advisory_xact_lock(73021, hashtext(${owner}))`);
       const current = await getOwnedPlan(db, owner, id, true);
       if (current.version !== expected) reject(412, 'VERSION_MISMATCH');
-      if ((await db.query("SELECT 1 FROM workout_schedules WHERE plan_id=$1 AND status='ACTIVE' LIMIT 1", [id])).rows.length) reject(409, 'ACTIVE_SCHEDULE_EXISTS');
-      if (current.status !== 'ARCHIVED') await db.query("UPDATE workout_plans SET status='ARCHIVED',version=version+1,updated_at=now() WHERE id=$1", [id]);
+      const active = await db.orm.select({ id: workoutSchedules.id }).from(workoutSchedules)
+        .where(and(eq(workoutSchedules.planId, id), eq(workoutSchedules.status, 'ACTIVE'))).limit(1);
+      if (active.length) reject(409, 'ACTIVE_SCHEDULE_EXISTS');
+      if (current.status !== 'ARCHIVED') {
+        await db.orm.update(workoutPlans).set({ status: 'ARCHIVED', version: sql`${workoutPlans.version}+1`, updatedAt: sql`now()` }).where(eq(workoutPlans.id, id));
+      }
     });
   }
 }
