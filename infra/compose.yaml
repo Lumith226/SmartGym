@@ -857,7 +857,7 @@ services:
 
   web:
     restart: unless-stopped
-    networks: [default, redis-private]
+    networks: [default]
     mem_limit: ${SMARTGYM_WEB_MEMORY:-1g}
     cpus: ${SMARTGYM_WEB_CPUS:-2.0}
     pids_limit: 384
@@ -867,7 +867,6 @@ services:
       context: ..
       dockerfile: infra/docker/Dockerfile.web
     env_file:
-      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.rag.env
       - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.env
     volumes:
       - ./ops:/app/infra/ops:ro
@@ -881,55 +880,29 @@ services:
       OTEL_LOGS_EXPORTER: none
       OTEL_METRIC_EXPORT_INTERVAL: "10000"
       OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,express,nestjs-core,undici,pg,amqplib
-      SMARTGYM_REDIS_URL: redis://redis:6379
       HOST: 0.0.0.0
       PORT: "3100"
       CATALOG_URL: http://catalog:3001
       BFF_AUTH_ENABLED: "true"
-      BFF_AUTHJS_SECRET_FILE: /run/secrets/authjs-secret
-      # Server Components read the profile through the Gateway (ADR 0031, T68).
+      # `next start` (T67): Server Components read the profile through the Gateway (ADR 0031).
       WEB_GATEWAY_ORIGIN: https://gateway:3100
       WEB_GATEWAY_CA_FILE: /run/secrets/ca.crt
-      BFF_WEB_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
-      BFF_CATALOG_MEDIA_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
-      BFF_POSE_UPLOAD_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
       WEB_CATALOG_MEDIA_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
-      WEB_CATALOG_OBJECT_ORIGIN: https://catalog-objects:9000
-      WEB_POSE_OBJECT_ORIGIN: https://pose-objects:9000
-      WEB_OBJECT_STORAGE_CA_FILE: /run/secrets/ca.crt
-      BFF_POSE_LIVE_ENABLED: ${SMARTGYM_WEB_POSE_LIVE_ENABLED:-true}
       BFF_POSE_STUDIO_ENGINE_ORIGIN: ${SMARTGYM_POSE_ENGINE_ORIGIN:-https://pose-engine:8001}
       BFF_POSE_STUDIO_TLS_KEY_FILE: /run/secrets/pose-studio-client.key
       BFF_POSE_STUDIO_TLS_CERT_FILE: /run/secrets/pose-studio-client.crt
       BFF_POSE_STUDIO_TLS_CA_FILE: /run/secrets/pose-studio-ca.crt
-      BFF_POSE_STUDIO_STARTUP_FILE: /run/secrets/pose-startup.json
-      BFF_RAG_ENABLED: ${SMARTGYM_WEB_RAG_ENABLED:-true}
       SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
       SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
-    # Not published: browsers reach Web only through the Gateway (ADR 0028).
+    # Not published: browsers reach Web only through the Gateway (ADR 0028), over plain HTTP on
+    # the private network because Next.js does not serve TLS (T67).
     expose: ["3100"]
     depends_on:
-      redis:
-        condition: service_started
       catalog:
         condition: service_healthy
-      identity:
-        condition: service_started
-      notification:
-        condition: service_started
-      workout:
-        condition: service_started
-      progress:
-        condition: service_started
-      pose:
-        condition: service_started
-        required: false
-      rag:
-        condition: service_started
-        required: false
 
     healthcheck:
-      test: ["CMD","node","/app/infra/ops/healthcheck.cjs","http","https://localhost:3100/health/ready","webserver"]
+      test: ["CMD","node","/app/infra/ops/healthcheck.cjs","http","http://localhost:3100/health/ready"]
       interval: 15s
       timeout: 5s
       start_period: 45s

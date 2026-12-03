@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Agent, request as httpsRequest, type RequestOptions } from 'node:https';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import { Agent as HttpAgent, request as httpRequest, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { pipeline } from 'node:stream';
 import type { GatewayConfig, GatewayTls } from './config.js';
@@ -21,13 +21,15 @@ export function problem(res: ServerResponse, status: number, code: string, reque
 }
 
 /**
- * Streams HTTP requests and WebSocket upgrades to one upstream over mutual TLS.
+ * Streams HTTP requests and WebSocket upgrades to Web: plain HTTP on the private network
+ * (`next start`, T67) or mutual TLS when the origin is https.
  * Bodies are never buffered or parsed, so uploads and SSE chat behave as before.
  * Routing rules and policies (auth, rate limit) are added in front of this, route by route.
  */
 export class UpstreamProxy {
   private readonly origin: URL;
-  private readonly agent: Agent;
+  private readonly agent: Agent | HttpAgent;
+  private readonly send: typeof httpsRequest;
   private readonly tls: GatewayTls['upstream'];
   private readonly idleTimeoutMs: number;
 
@@ -35,20 +37,22 @@ export class UpstreamProxy {
     this.origin = new URL(config.GATEWAY_UPSTREAM_ORIGIN);
     this.tls = tls.upstream;
     this.idleTimeoutMs = config.GATEWAY_UPSTREAM_IDLE_TIMEOUT_MS;
-    this.agent = new Agent({ keepAlive: true, maxSockets: 256, ...this.tls, minVersion: 'TLSv1.2' });
+    const secure = this.origin.protocol === 'https:';
+    this.agent = secure ? new Agent({ keepAlive: true, maxSockets: 256, ...this.tls, minVersion: 'TLSv1.2' }) : new HttpAgent({ keepAlive: true, maxSockets: 256 });
+    this.send = secure ? httpsRequest : httpRequest as unknown as typeof httpsRequest;
   }
 
-  private options(req: IncomingMessage, headers: ReturnType<typeof forwardRequestHeaders>, agent: Agent | false): RequestOptions {
+  private options(req: IncomingMessage, headers: ReturnType<typeof forwardRequestHeaders>, agent: Agent | HttpAgent | false): RequestOptions {
+    const secure = this.origin.protocol === 'https:';
     return {
       protocol: this.origin.protocol,
       hostname: this.origin.hostname,
-      port: this.origin.port || 443,
+      port: this.origin.port || (secure ? 443 : 80),
       method: req.method,
       path: req.url,
       headers,
-      agent,
-      ...this.tls,
-      minVersion: 'TLSv1.2',
+      agent: agent as Agent | false,
+      ...(secure ? { ...this.tls, minVersion: 'TLSv1.2' as const } : {}),
     };
   }
 
@@ -66,7 +70,7 @@ export class UpstreamProxy {
     const requestId = UpstreamProxy.requestId(req);
     res.setHeader('x-request-id', requestId);
     const headers = forwardRequestHeaders(req.headers, { clientIp: normalizeAddress(req.socket.remoteAddress), requestId });
-    const upstream = httpsRequest(this.options(req, headers, this.agent), upstreamRes => {
+    const upstream = this.send(this.options(req, headers, this.agent), upstreamRes => {
       const outgoing = forwardResponseHeaders(upstreamRes.headers);
       // Cookies the BFF refresh step already set (T66) must survive the upstream's own Set-Cookie.
       const preset = res.getHeader('set-cookie');
@@ -89,7 +93,7 @@ export class UpstreamProxy {
     const kind = req.headers.upgrade;
     if (typeof kind !== 'string' || kind.toLowerCase() !== 'websocket') { socket.destroy(); return; }
     const headers = forwardRequestHeaders(req.headers, { clientIp: normalizeAddress((req.socket as { remoteAddress?: string }).remoteAddress), requestId, upgrade: kind });
-    const upstream = httpsRequest(this.options(req, headers, false));
+    const upstream = this.send(this.options(req, headers, false));
     const refuse = (status: number, text: string) => {
       if (socket.writable) socket.end('HTTP/1.1 ' + status + ' ' + text + '\r\nconnection: close\r\ncontent-length: 0\r\n\r\n');
     };
@@ -135,9 +139,10 @@ export class UpstreamProxy {
   /** Readiness probe: the upstream answers its own readiness endpoint over mutual TLS. */
   async probeUpstream(signal: AbortSignal): Promise<void> {
     await new Promise<void>((resolve, reject) => {
-      const probe = httpsRequest({
-        protocol: this.origin.protocol, hostname: this.origin.hostname, port: this.origin.port || 443,
-        path: '/health/ready', method: 'GET', agent: false, signal, ...this.tls,
+      const secure = this.origin.protocol === 'https:';
+      const probe = this.send({
+        protocol: this.origin.protocol, hostname: this.origin.hostname, port: this.origin.port || (secure ? 443 : 80),
+        path: '/health/ready', method: 'GET', agent: false, signal, ...(secure ? this.tls : {}),
       }, res => {
         res.resume();
         res.statusCode === 200 ? resolve() : reject(new Error('upstream not ready'));

@@ -127,13 +127,12 @@ const environments = {
 };
 const envText = values => Object.entries(values).map(([name, value]) => name + '=' + value).join('\n') + '\n';
 for (const [role, values] of Object.entries(environments)) await saveIfMissing(join(directory, role + '.env'), envText(values));
-// ADR 0028: the Gateway owns the public port and forwards to Web over mutual TLS. Since T65 it also
-// hosts the BFF routes, so it mounts the Web secrets at /run/secrets and its own at /run/gateway.
-// Paths only (no secrets), so the file is rewritten to follow layout changes.
+// ADR 0028: the Gateway owns the public port. Web runs `next start` (T67) and is reached over plain
+// HTTP on the private network; the Gateway mounts the service client secrets at /run/secrets and
+// its own at /run/gateway. Paths only (no secrets), so the file is rewritten to follow layout changes.
 await writeFile(join(directory, 'gateway.env'), envText({
   GATEWAY_TLS_KEY_FILE: '/run/gateway/server.key', GATEWAY_TLS_CERT_FILE: '/run/gateway/server.crt',
-  GATEWAY_UPSTREAM_ORIGIN: 'https://web:3100', GATEWAY_UPSTREAM_KEY_FILE: '/run/gateway/client.key',
-  GATEWAY_UPSTREAM_CERT_FILE: '/run/gateway/client.crt', GATEWAY_UPSTREAM_CA_FILE: '/run/gateway/ca.crt',
+  GATEWAY_UPSTREAM_ORIGIN: 'http://web:3100',
 }), { mode: 0o600 });
 const engineAuthority = { key: join(caDir, 'pose-engine.key'), cert: join(caDir, 'pose-engine.crt') };
 if (!await exists(engineAuthority.key) && !await exists(engineAuthority.cert)) {

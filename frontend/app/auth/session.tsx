@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { AuthError, profileForSession } from '../../server/identity-client.mjs';
+import { AuthError, profileForSession } from '../../lib/server/gateway-profile';
 import { safeReturnPath } from './navigation';
 
 export interface Profile {
@@ -9,7 +9,7 @@ export interface Profile {
 }
 export async function requireProfile(destination: string): Promise<Profile | null> {
   try {
-    return await profileForSession((await headers()).get('cookie') ?? '') as Profile;
+    return await profileForSession((await headers()).get('cookie') ?? '');
   } catch (error) {
     if (error instanceof AuthError && error.status === 401) {
       redirect('/dang-nhap?next=' + encodeURIComponent(safeReturnPath(destination)));
@@ -20,7 +20,7 @@ export async function requireProfile(destination: string): Promise<Profile | nul
 }
 export async function optionalProfile(): Promise<Profile | null> {
   try {
-    return await profileForSession((await headers()).get('cookie') ?? '') as Profile;
+    return await profileForSession((await headers()).get('cookie') ?? '');
   } catch {
     return null;
   }

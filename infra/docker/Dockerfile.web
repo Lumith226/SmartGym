@@ -20,5 +20,6 @@ RUN pnpm --filter @smartgym/web build
 WORKDIR /app/frontend
 USER node
 ENV NODE_ENV=production HOST=0.0.0.0
-EXPOSE 3000
-CMD ["node", "server.mjs"]
+EXPOSE 3100
+# `next start` (T67): no custom server; Next.js reads PORT; -H binds every interface.
+CMD ["node", "node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0"]

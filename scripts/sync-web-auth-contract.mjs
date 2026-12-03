@@ -12,7 +12,7 @@ for(const[path,item]of Object.entries(api.paths))if(path.startsWith('/api/v1/aut
 }
 const output=JSON.stringify({schemas:Object.fromEntries([...names].map(name=>[name,api.components.schemas[name]])),operations},null,2)+'\n';
 // The Gateway BFF validates auth traffic; Web keeps a copy for SSR session lookups until T66.
-const targets=['backend/apps/gateway/data/auth-contracts.json','frontend/data/auth-contracts.json'].map(path=>new URL(path,root));
+const targets=['backend/apps/gateway/data/auth-contracts.json'].map(path=>new URL(path,root));
 if(process.argv.includes('--check')){
   for(const target of targets)if((await readFile(target,'utf8')).replaceAll('\r\n','\n')!==output)throw new Error('Stale Web auth contracts: '+target.pathname);
   console.log('Web auth schemas and operations match OpenAPI');

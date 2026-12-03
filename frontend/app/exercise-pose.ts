@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { readPoseCapabilities } from '../server/pose-capabilities.mjs';
+import { readPoseCapabilities } from '../lib/server/pose-capabilities.mjs';
 import { catalog } from './catalog';
 
 export const poseCapabilities = cache(readPoseCapabilities);
