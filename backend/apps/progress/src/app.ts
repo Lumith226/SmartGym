@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import 'reflect-metadata';
 import { CanActivate, Catch, ExceptionFilter, ExecutionContext, HttpException, type ArgumentsHost } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { Logger, withServiceLogging } from '@smartgym/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import { authenticatePrincipal, verifyCaller, type AuthConfig, type ProgressRequest } from './auth.js';
@@ -42,7 +43,8 @@ export async function createProgressApp(db:Database,auth:AuthConfig,catalog:Cata
   const appModule = ProgressModule.register(db, logs, summaries, OwnerGuard, ProbeGuard, AdminGuard);
 
   const httpsOptions={...auth.tls,requestCert:true,rejectUnauthorized:true,minVersion:'TLSv1.2' as const};
-  const app=await NestFactory.create<NestExpressApplication>(appModule,{logger:false,bodyParser:false,httpsOptions});
+  const app = await NestFactory.create<NestExpressApplication>(withServiceLogging(appModule, 'progress'), { bufferLogs: true, bodyParser:false,httpsOptions});
+  app.useLogger(app.get(Logger));
   app.use((_req:unknown,res:Response,next:()=>void)=>{res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');next();});
   app.useBodyParser('json',{limit:'64kb'});app.useGlobalFilters(new Problems());return app;
 }

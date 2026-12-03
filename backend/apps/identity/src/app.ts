@@ -6,7 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { TLSSocket } from 'node:tls';
 import { randomUUID } from 'node:crypto';
-import { InternalAuthError, RedisRateLimiter, createRedisClient, type RateLimiter } from '@smartgym/common';
+import { InternalAuthError, Logger, RedisRateLimiter, withServiceLogging, createRedisClient, type RateLimiter } from '@smartgym/common';
 import { Config, validateConfig } from './config.js';
 import { Database } from './database.js';
 import { Identity, denied } from './modules/accounts/identity.service.js';
@@ -88,7 +88,8 @@ export async function createApp(database: Database, supplied: Config, now?: () =
   const appModule = IdentityModule.register(identity);
 
   const httpsOptions = { ...config.tls, requestCert: true, rejectUnauthorized: true, minVersion: 'TLSv1.2' as const };
-  const app = await NestFactory.create<NestExpressApplication>(appModule, { logger: false, bodyParser: false, httpsOptions });
+  const app = await NestFactory.create<NestExpressApplication>(withServiceLogging(appModule, 'identity'), { bufferLogs: true, bodyParser: false, httpsOptions });
+  app.useLogger(app.get(Logger));
   app.use((_req: unknown, res: Response, next: () => void) => {
     const id = String(res.getHeader?.('X-Request-ID') ?? randomUUID()); res.setHeader('X-Request-ID', id); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff');
     requestContext.run(id, next);

@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { CanActivate, ExecutionContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { Logger, withServiceLogging } from '@smartgym/common';
 import type { Database } from './database.js';
 import type { MediaStorage } from './modules/media/media-types.js';
 import { ProblemFilter } from './catalog-problem-filter.js';
@@ -25,7 +26,9 @@ export async function createApp(database: Database, storage?: MediaStorage, auth
   const httpsOptions = authConfig
     ? { ...authConfig.tls, requestCert: true, rejectUnauthorized: true, minVersion: 'TLSv1.2' as const }
     : undefined;
-  const app = await NestFactory.create(appModule, httpsOptions ? { logger: false, httpsOptions } : { logger: false });
+  const root = withServiceLogging(appModule, 'catalog');
+  const app = await NestFactory.create(root, httpsOptions ? { bufferLogs: true, httpsOptions } : { bufferLogs: true });
+  app.useLogger(app.get(Logger));
   if (authConfig) app.useGlobalGuards(new CatalogUserGuard(authConfig));
   app.useGlobalFilters(new ProblemFilter());
   return app;

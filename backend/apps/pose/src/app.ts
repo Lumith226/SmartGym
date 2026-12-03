@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import 'reflect-metadata';
 import { CanActivate, Catch, ExceptionFilter, ExecutionContext, HttpException, type ArgumentsHost } from '@nestjs/common';
 import { NestFactory, Reflector } from '@nestjs/core';
+import { Logger, withServiceLogging } from '@smartgym/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Database } from './database.js';
 import type { Storage } from './modules/analysis/storage.js';
@@ -53,7 +54,8 @@ export async function createPoseApp(db: Database, storage: Storage, auth: AuthCo
   const appModule = PoseModule.register(db, storage, consent, enabled, engine, Guard, jobs, live);
 
   const httpsOptions = { ...auth.tls, requestCert: true, rejectUnauthorized: true, minVersion: 'TLSv1.2' as const };
-  const app = await NestFactory.create<NestExpressApplication>(appModule, { logger: false, bodyParser: false, httpsOptions });
+  const app = await NestFactory.create<NestExpressApplication>(withServiceLogging(appModule, 'pose'), { bufferLogs: true, bodyParser: false, httpsOptions });
+  app.useLogger(app.get(Logger));
   app.use((_req: unknown, res: Response, next: () => void) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
   app.useBodyParser('json', { limit: '16kb' });
   app.useGlobalFilters(new Problems());

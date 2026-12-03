@@ -1,3 +1,4 @@
+import { Logger, listenAddress } from '@smartgym/common';
 import { createApp } from './app.js';
 import { connectDatabase } from './database.js';
 import { loadAdminConfig } from './modules/admin/admin-auth.js';
@@ -15,15 +16,14 @@ async function main() {
     if (requireAuth && !config) throw new Error('CATALOG_REQUIRE_AUTH requires CATALOG_ADMIN_ENABLED=true and mTLS config');
     const app = await createApp(database, media?.storage, requireAuth ? config : undefined);
     apps.push(app);
-    const port = Number(process.env.PORT ?? 3001);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
-    await app.listen(port, process.env.HOST ?? '127.0.0.1');
+    const { port, host } = listenAddress('PORT', 'HOST', 3001);
+    await app.listen(port, host);
     if (config) {
-      const adminPort = Number(process.env.CATALOG_ADMIN_PORT ?? 3101);
-      if (!Number.isInteger(adminPort) || adminPort < 1 || adminPort > 65535 || adminPort === port) throw new Error('Invalid admin port');
+      const { port: adminPort, host: adminHost } = listenAddress('CATALOG_ADMIN_PORT', 'CATALOG_ADMIN_HOST', 3101);
+      if (adminPort === port) throw new Error('Invalid admin port');
       const admin = await createAdminApp(database, config, media);
       apps.push(admin);
-      await admin.listen(adminPort, process.env.CATALOG_ADMIN_HOST ?? '127.0.0.1');
+      await admin.listen(adminPort, adminHost);
     }
     let stopping = false;
     for (const signal of ['SIGTERM', 'SIGINT'] as const) {
@@ -33,7 +33,7 @@ async function main() {
         void Promise.allSettled(apps.map(item => item.close())).then(() => { media?.close(); return database.close(); });
       });
     }
-    console.log('Catalog listening on port ' + port);
+    app.get(Logger).log('Catalog listening on port ' + port);
   } catch (error) {
     await Promise.allSettled(apps.map(item => item.close()));
     media?.close();
