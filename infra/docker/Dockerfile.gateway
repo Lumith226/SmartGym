@@ -1,0 +1,26 @@
+FROM node:24.22.1-bookworm-slim
+RUN corepack enable
+WORKDIR /app
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY backend/apps/catalog/package.json backend/apps/catalog/
+COPY backend/apps/identity/package.json backend/apps/identity/
+COPY backend/apps/notification/package.json backend/apps/notification/
+COPY backend/apps/pose/package.json backend/apps/pose/
+COPY backend/apps/workout/package.json backend/apps/workout/
+COPY backend/apps/progress/package.json backend/apps/progress/
+COPY backend/apps/gateway/package.json backend/apps/gateway/
+COPY frontend/package.json frontend/
+COPY backend/package.json backend/
+COPY backend/libs/common/package.json backend/libs/common/
+RUN pnpm install --frozen-lockfile --ignore-scripts
+COPY backend/libs/common/tsconfig.json backend/libs/common/tsconfig.build.json backend/libs/common/
+COPY backend/libs/common/src backend/libs/common/src
+COPY backend/apps/gateway/tsconfig.json backend/apps/gateway/
+COPY backend/apps/gateway/src backend/apps/gateway/src
+COPY backend/nest-cli.json backend/
+RUN pnpm --filter @smartgym/gateway build
+WORKDIR /app/backend/apps/gateway
+USER node
+ENV NODE_ENV=production GATEWAY_HOST=0.0.0.0
+EXPOSE 3100
+CMD ["node", "dist/main.js"]

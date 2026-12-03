@@ -9,6 +9,7 @@ COPY backend/apps/notification/package.json backend/apps/notification/
 COPY backend/apps/pose/package.json backend/apps/pose/
 COPY backend/apps/workout/package.json backend/apps/workout/
 COPY backend/apps/progress/package.json backend/apps/progress/
+COPY backend/apps/gateway/package.json backend/apps/gateway/
 COPY frontend/package.json frontend/
 COPY backend/package.json backend/
 COPY backend/libs/common/package.json backend/libs/common/

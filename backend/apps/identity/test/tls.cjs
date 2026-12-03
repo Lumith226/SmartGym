@@ -22,13 +22,14 @@ exports.createTestTls = async function createTestTls() {
   try {
     await run(['req','-x509','-newkey','rsa:2048','-nodes','-keyout','ca.key','-out','ca.crt','-subj','/CN=SmartGym-Ephemeral-Test-CA','-days','1','-addext','basicConstraints=critical,CA:TRUE']);
     const clients = {}, callers = {};
-    for (const name of ['server','bff','notification','catalog','unknown']) {
+    for (const name of ['server','bff','notification','catalog','gateway','unknown']) {
       await run(['req','-new','-newkey','rsa:2048','-nodes','-keyout',name+'.key','-out',name+'.csr','-subj','/CN=smartgym-test-'+name]);
       await writeFile(join(directory,name+'.ext'), 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage='+
         (name === 'server' ? 'serverAuth\nsubjectAltName=IP:127.0.0.1,DNS:localhost\n' : 'clientAuth\n'));
       await run(['x509','-req','-in',name+'.csr','-CA','ca.crt','-CAkey','ca.key','-CAcreateserial','-out',name+'.crt','-days','1','-extfile',name+'.ext']);
       clients[name] = { cert: await readFile(join(directory,name+'.crt'),'utf8'), key: await readFile(join(directory,name+'.key'),'utf8') };
-      if (!['server','unknown'].includes(name)) callers[name] = [new X509Certificate(clients[name].cert).fingerprint256];
+      // The gateway is not an Identity caller: its certificate only authenticates it to Web.
+      if (!['server','unknown','gateway'].includes(name)) callers[name] = [new X509Certificate(clients[name].cert).fingerprint256];
     }
     return { directory, ca: await readFile(join(directory,'ca.crt'),'utf8'), clients, callers, stop };
   } catch (error) { await stop(); throw error; }

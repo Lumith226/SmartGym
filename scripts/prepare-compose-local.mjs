@@ -9,7 +9,7 @@ import { prepareComposeRagIndex } from './prepare-compose-rag-index.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = resolve(root, '.local/compose');
 const services = ['catalog', 'identity', 'notification', 'workout', 'progress', 'pose'];
-const roles = [...services, 'web', 'broker', 'mail', 'rag', 'catalog-objects', 'pose-objects'];
+const roles = [...services, 'web', 'gateway', 'broker', 'mail', 'rag', 'catalog-objects', 'pose-objects'];
 const openssl = process.env.OPENSSL_BINARY || 'openssl';
 const exec = promisify(execFile);
 const caDir = join(directory, 'ca');
@@ -20,7 +20,10 @@ const exists = path => access(path).then(() => true, error => {
   throw error;
 });
 const secret = () => randomBytes(32).toString('base64url');
-const run = args => exec(openssl, args, { cwd: directory, windowsHide: true, timeout: 30000 });
+// A machine-wide OPENSSL_CONF pointing to a missing file (seen with some Windows installers) breaks every openssl call.
+const opensslEnv = { ...process.env };
+if (opensslEnv.OPENSSL_CONF && !await access(opensslEnv.OPENSSL_CONF).then(() => true, () => false)) delete opensslEnv.OPENSSL_CONF;
+const run = args => exec(openssl, args, { cwd: directory, env: opensslEnv, windowsHide: true, timeout: 30000 });
 const writeNew = (path, value) => writeFile(path, value, { flag: 'wx', mode: 0o600 });
 const saveIfMissing = async (path, value) => {
   if (!await exists(path)) await writeNew(path, value);
@@ -124,6 +127,15 @@ const environments = {
 };
 const envText = values => Object.entries(values).map(([name, value]) => name + '=' + value).join('\n') + '\n';
 for (const [role, values] of Object.entries(environments)) await saveIfMissing(join(directory, role + '.env'), envText(values));
+// ADR 0028: the Gateway owns the public port and forwards to Web over mutual TLS. Separate files so
+// existing installations pick them up without rewriting their web.env.
+await saveIfMissing(join(directory, 'gateway.env'), envText({
+  GATEWAY_TLS_KEY_FILE: '/run/secrets/server.key', GATEWAY_TLS_CERT_FILE: '/run/secrets/server.crt',
+  GATEWAY_UPSTREAM_ORIGIN: 'https://web:3100', ...certs('GATEWAY_UPSTREAM', 'client'),
+}));
+await saveIfMissing(join(directory, 'web.gateway.env'), envText({
+  BFF_TRUSTED_PROXY_FINGERPRINTS: allow('gateway'), BFF_TRUSTED_PROXY_CA_FILE: '/run/secrets/ca.crt',
+}));
 const engineAuthority = { key: join(caDir, 'pose-engine.key'), cert: join(caDir, 'pose-engine.crt') };
 if (!await exists(engineAuthority.key) && !await exists(engineAuthority.cert)) {
   await run(['req', '-x509', '-newkey', 'rsa:3072', '-nodes', '-keyout', engineAuthority.key, '-out', engineAuthority.cert,

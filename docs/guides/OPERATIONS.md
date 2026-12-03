@@ -1,5 +1,24 @@
 # Hạ tầng, triển khai và vận hành
 
+## Gateway trung chuyển (T64)
+
+Trong bước đầu của ADR 0028, trình duyệt gọi Gateway HTTPS tại cổng 3100; Gateway truyền nguyên body, cookie, SSE và WebSocket đến custom server Web qua mTLS. Web chỉ mở cổng trong mạng Compose. Nginx, chuyển route BFF và bỏ custom server thuộc T65–T69.
+
+Với cấu hình local đã chuẩn bị, chạy từ root:
+
+```powershell
+docker compose --env-file .env -f infra/compose.yaml build gateway web
+docker compose --env-file .env -f infra/compose.yaml up -d --no-deps --wait web gateway
+docker compose --env-file .env -f infra/compose.yaml ps web gateway
+pnpm run test:gateway
+```
+
+Các phụ thuộc của Web cần đang healthy trước lệnh `up --no-deps`. Khi tạo môi trường lần đầu hoặc bổ sung Gateway vào cấu hình local cũ, chạy quy trình chuẩn bị local hiện có (`scripts/prepare-compose-local.mjs`) trước. Script thêm certificate Gateway, `gateway.env` và `web.gateway.env` khi chưa có; không ghi đè secret cũ. Mẫu cấu hình service ở `backend/apps/gateway/.env.example`.
+
+Gateway cần CA và certificate client hợp lệ để gọi `GATEWAY_UPSTREAM_ORIGIN`; không tắt xác minh TLS. Web chỉ dùng `x-smartgym-client-ip` khi kết nối TLS đã được xác minh và fingerprint client thuộc `BFF_TRUSTED_PROXY_FINGERPRINTS`. Header do trình duyệt tự gửi không thay đổi IP dùng cho rate limit. Mã `x-request-id` được kiểm định, thống nhất với log pino/runtime và gửi nội bộ qua `x-smartgym-request-id`.
+
+`GET /health/live` chỉ kiểm Gateway; `/health/ready` kiểm thêm Web qua mTLS. HTTP/SSE dùng idle timeout mặc định 120 giây, cấu hình bằng `GATEWAY_UPSTREAM_IDLE_TIMEOUT_MS`; kết nối WebSocket đã upgrade giữ vòng đời của Pose. Lỗi kết nối upstream trả 502 `UPSTREAM_UNAVAILABLE`; readiness trả 503. Kiểm `docker compose ... logs gateway web`, certificate/CA, tên host trong SAN và allowlist khi có lỗi TLS hoặc mọi lượt đăng nhập cùng dùng IP Gateway. Không ghi cookie, token hay body vào log.
+
 ## Liên kết bài tập với Phòng tập
 
 Trong CMS, mở **Phòng tập**, chọn một động tác lấy từ Pose Engine và tìm bài tập đang công bố để liên kết. Mỗi động tác có một bài liên kết và mỗi bài liên kết với một động tác. Nút trên thư viện và trang chi tiết mở phòng tập với mã động tác đã chọn. Khi gỡ liên kết, gỡ công bố bài hoặc Pose Engine ngừng hỗ trợ động tác, nút được ẩn khi tải lại trang. CMS vẫn cho gỡ liên kết đã lưu khi Pose Engine gián đoạn.

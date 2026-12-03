@@ -33,7 +33,7 @@ export function ResultSummary({ result }: { result: Result }) {
         </div>
       </dl>
       {!!result.limitations.length && (
-        <ul className="list-disc pl-4 text-xs text-amber-500">
+        <ul className="list-disc pl-4 text-xs text-amber-800 dark:text-amber-400">
           {result.limitations.map((message, index) => (
             <li key={index}>{message}</li>
           ))}
@@ -43,7 +43,7 @@ export function ResultSummary({ result }: { result: Result }) {
       <p className="pt-2">
         <Link
           href={'/hoi-dap?resultId=' + result.id}
-          className="text-sm font-semibold text-primary hover:underline"
+          className="text-sm font-semibold text-[#856000] dark:text-[#fcc100] hover:underline"
         >
           Hỏi SmartGym về kết quả này
         </Link>
@@ -87,7 +87,7 @@ export function ResultView({ id }: { id: string }) {
         </p>
       )}
       <p>
-        <Link href="/app/tap-ai" className="text-sm font-semibold text-primary hover:underline">
+        <Link href="/app/tap-ai" className="text-sm font-semibold text-[#856000] dark:text-[#fcc100] hover:underline">
           Về phòng tập
         </Link>
       </p>

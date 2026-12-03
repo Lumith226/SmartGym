@@ -7,3 +7,4 @@ export * from './resilience/policy.js';
 export * from './health/health.module.js';
 export * from './auth/jwt.js';
 export * from './auth/internal-jwt.guard.js';
+export { Logger } from 'nestjs-pino';

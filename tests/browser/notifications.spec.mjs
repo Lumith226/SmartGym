@@ -6,7 +6,7 @@ test.beforeAll(async()=>{test.setTimeout(180000);stack=await startAuthStack({not
 const headers=()=>({Origin:stack.url,'X-SmartGym-CSRF':'1'});
 async function login(context,page){const email='inbox-'+randomUUID()+'@example.test';expect((await context.request.post(stack.url+'/api/v1/auth/register',{headers:headers(),data:{email,password,displayName:'Người nhận thông báo'}})).status()).toBe(202);
   const token=new URLSearchParams(new URL(await stack.mailLink(email,'verify')).hash.slice(1)).get('token');expect((await context.request.post(stack.url+'/api/v1/auth/verify-email',{headers:headers(),data:{token}})).status()).toBe(204);expect((await context.request.post(stack.url+'/api/v1/auth/login',{headers:headers(),data:{email,password}})).status()).toBe(200);
-  const me=await(await context.request.get(stack.url+'/api/v1/me')).json();await page.goto(stack.url+'/app');return {email,id:me.id??me.userId};}
+  const me=await(await context.request.get(stack.url+'/api/v1/me')).json();await page.goto(stack.url+'/app');await expect(page).toHaveURL(stack.url+'/app/bat-dau');await page.getByRole('button',{name:'Bỏ qua',exact:true}).click();await expect(page).toHaveURL(stack.url+'/app');return {email,id:me.id??me.userId};}
 function event(owner){const id=randomUUID();return{id:randomUUID(),type:'workout.occurrence.changed.v1',producer:'workout',schemaVersion:1,occurredAt:new Date().toISOString(),aggregateId:id,aggregateVersion:1,correlationId:randomUUID(),data:{occurrenceId:id,userId:owner,status:'SCHEDULED',startAt:new Date(Date.now()+30*60000).toISOString(),endAt:new Date(Date.now()+90*60000).toISOString(),timeZone:'Asia/Bangkok'}};}
 async function seed(owner,count=1){const inbox=new ReminderInbox(stack.notificationDb),worker=new ReminderWorker(stack.notificationDb,{contact:async()=>{throw Error('Not used for in-app fixture');}},{sendReminder:async()=>{throw Error('No email should be enabled');}});const events=[];
   for(let i=0;i<count;i++){const e=event(owner);await inbox.accept(Buffer.from(JSON.stringify(e)));events.push(e);}while(await worker.tick()){}
@@ -55,7 +55,7 @@ test('refresh keeps cached items on error and pauses while hidden; unmount remov
 test('expired session while marking read clears cached inbox immediately',async({context,page})=>{
   const owner=await login(context,page);await seed(owner.id,1);await page.goto(stack.url+'/app/thong-bao');await expect(rows(page)).toHaveCount(1);
   expect((await context.request.post(stack.url+'/api/v1/auth/logout',{headers:headers(),data:{}})).status()).toBe(204);
-  await page.getByRole('button',{name:/Đánh dấu đã đọc:/}).click();await expect(page.getByRole('alert',{name:'Lỗi thông báo'})).toContainText('Phiên đã hết hiệu lực');await expect(rows(page)).toHaveCount(0);await expect(page.getByRole('link',{name:'Đăng nhập lại ở tab mới'})).toBeVisible();
+  await page.getByRole('button',{name:/Đánh dấu đã đọc:/}).click();await expect(page.getByRole('alert',{name:'Lỗi thông báo'})).toContainText('Phiên đã hết hiệu lực');await expect(rows(page)).toHaveCount(0);await expect(page.getByRole('link',{name:'Đăng nhập lại',exact:true})).toBeVisible();
 });
 test('sent notification retains history and opens the current canceled Workout occurrence',async({context,page})=>{
   const owner=await login(context,page),start=new Date(Date.now()+30*60000).toISOString();

@@ -60,6 +60,6 @@ test('BFF trust boundary, response filtering and secure cookie policy',{timeout:
   await t.test('return destinations reject external, encoded, protocol-relative and login loops',async()=>{
     const {safeReturnPath}=await import('../../frontend/app/auth/navigation.ts');
     for(const value of ['https://evil.test','//evil.test','/\\evil.test','/%2f%2fevil.test','/app/../admin','/dang-nhap','javascript:alert(1)',null,['/admin']])assert.equal(safeReturnPath(value),'/app');
-    assert.equal(safeReturnPath('/app/ho-so'),'/app/ho-so');assert.equal(safeReturnPath('/admin'),'/admin');
+    assert.equal(safeReturnPath('/app/ho-so'),'/app/ho-so');assert.equal(safeReturnPath('/admin'),'/admin');assert.equal(safeReturnPath('/ban-do-co-the'),'/ban-do-co-the');
   });
 });

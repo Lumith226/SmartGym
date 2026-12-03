@@ -1,0 +1,142 @@
+import { randomUUID } from 'node:crypto';
+import { Agent, request as httpsRequest, type RequestOptions } from 'node:https';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
+import { pipeline } from 'node:stream';
+import type { GatewayConfig, GatewayTls } from './config.js';
+import { forwardRequestHeaders, forwardResponseHeaders, normalizeAddress } from './forward.js';
+
+const REQUEST_ID = /^[A-Za-z0-9._-]{8,128}$/;
+
+export function problem(res: ServerResponse, status: number, code: string, requestId: string): void {
+  if (res.headersSent) { res.destroy(); return; }
+  res.writeHead(status, {
+    'content-type': 'application/problem+json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    'x-request-id': requestId,
+    connection: 'close',
+  });
+  res.end(JSON.stringify({ type: 'about:blank', title: 'Không thể thực hiện yêu cầu', status, code, requestId }));
+}
+
+/**
+ * Streams HTTP requests and WebSocket upgrades to one upstream over mutual TLS.
+ * Bodies are never buffered or parsed, so uploads and SSE chat behave as before.
+ * Routing rules and policies (auth, rate limit) are added in front of this, route by route.
+ */
+export class UpstreamProxy {
+  private readonly origin: URL;
+  private readonly agent: Agent;
+  private readonly tls: GatewayTls['upstream'];
+  private readonly idleTimeoutMs: number;
+
+  constructor(config: GatewayConfig, tls: GatewayTls) {
+    this.origin = new URL(config.GATEWAY_UPSTREAM_ORIGIN);
+    this.tls = tls.upstream;
+    this.idleTimeoutMs = config.GATEWAY_UPSTREAM_IDLE_TIMEOUT_MS;
+    this.agent = new Agent({ keepAlive: true, maxSockets: 256, ...this.tls, minVersion: 'TLSv1.2' });
+  }
+
+  private options(req: IncomingMessage, headers: ReturnType<typeof forwardRequestHeaders>, agent: Agent | false): RequestOptions {
+    return {
+      protocol: this.origin.protocol,
+      hostname: this.origin.hostname,
+      port: this.origin.port || 443,
+      method: req.method,
+      path: req.url,
+      headers,
+      agent,
+      ...this.tls,
+      minVersion: 'TLSv1.2',
+    };
+  }
+
+  /** Request id for correlation: reuse a well-formed one, otherwise create it. */
+  static requestId(req: IncomingMessage): string {
+    // pino-http already assigned the id used in access logs. Reuse it so a
+    // generated id remains the same in logs, the upstream request and the response.
+    const loggedId = (req as IncomingMessage & { id?: unknown }).id;
+    if (typeof loggedId === 'string' && REQUEST_ID.test(loggedId)) return loggedId;
+    const header = req.headers['x-request-id'];
+    return typeof header === 'string' && REQUEST_ID.test(header) ? header : randomUUID();
+  }
+
+  http = (req: IncomingMessage, res: ServerResponse): void => {
+    const requestId = UpstreamProxy.requestId(req);
+    res.setHeader('x-request-id', requestId);
+    const headers = forwardRequestHeaders(req.headers, { clientIp: normalizeAddress(req.socket.remoteAddress), requestId });
+    const upstream = httpsRequest(this.options(req, headers, this.agent), upstreamRes => {
+      res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.statusMessage, forwardResponseHeaders(upstreamRes.headers));
+      pipeline(upstreamRes, res, () => undefined);
+    });
+    upstream.setTimeout(this.idleTimeoutMs, () => upstream.destroy(new Error('upstream idle timeout')));
+    upstream.on('error', () => problem(res, 502, 'UPSTREAM_UNAVAILABLE', requestId));
+    // A client that goes away must not leave the upstream request (e.g. an SSE stream) running.
+    res.on('close', () => { if (!res.writableFinished) upstream.destroy(); });
+    pipeline(req, upstream, () => undefined);
+  };
+
+  upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
+    const requestId = UpstreamProxy.requestId(req);
+    const kind = req.headers.upgrade;
+    if (typeof kind !== 'string' || kind.toLowerCase() !== 'websocket') { socket.destroy(); return; }
+    const headers = forwardRequestHeaders(req.headers, { clientIp: normalizeAddress((req.socket as { remoteAddress?: string }).remoteAddress), requestId, upgrade: kind });
+    const upstream = httpsRequest(this.options(req, headers, false));
+    const refuse = (status: number, text: string) => {
+      if (socket.writable) socket.end('HTTP/1.1 ' + status + ' ' + text + '\r\nconnection: close\r\ncontent-length: 0\r\n\r\n');
+    };
+    upstream.setTimeout(this.idleTimeoutMs, () => upstream.destroy(new Error('upstream idle timeout')));
+    upstream.on('upgrade', (upstreamRes, upstreamSocket, upstreamHead) => {
+      const lines = ['HTTP/1.1 101 Switching Protocols'];
+      for (let index = 0; index < upstreamRes.rawHeaders.length; index += 2) {
+        lines.push(upstreamRes.rawHeaders[index] + ': ' + upstreamRes.rawHeaders[index + 1]);
+      }
+      upstream.setTimeout(0);
+      upstreamSocket.setTimeout(0);
+      socket.write(lines.join('\r\n') + '\r\n\r\n');
+      if (upstreamHead.length) socket.write(upstreamHead);
+      if (head.length) upstreamSocket.write(head);
+      const close = () => { socket.destroy(); upstreamSocket.destroy(); };
+      socket.on('error', close);
+      upstreamSocket.on('error', close);
+      socket.on('close', close);
+      upstreamSocket.on('close', close);
+      socket.pipe(upstreamSocket);
+      upstreamSocket.pipe(socket);
+    });
+    // The upstream answered with a normal response (for example 401): relay it and close.
+    upstream.on('response', upstreamRes => {
+      const outgoing = forwardResponseHeaders(upstreamRes.headers);
+      outgoing.connection = 'close';
+      const lines = ['HTTP/1.1 ' + upstreamRes.statusCode + ' ' + (upstreamRes.statusMessage ?? '')];
+      for (const [name, value] of Object.entries(outgoing)) {
+        for (const item of Array.isArray(value) ? value : [value]) lines.push(name + ': ' + item);
+      }
+      socket.write(lines.join('\r\n') + '\r\n\r\n');
+      pipeline(upstreamRes, socket, () => undefined);
+    });
+    upstream.on('error', () => refuse(502, 'Bad Gateway'));
+    socket.on('error', () => upstream.destroy());
+    upstream.end();
+  };
+
+  onModuleDestroy(): void {
+    this.agent.destroy();
+  }
+
+  /** Readiness probe: the upstream answers its own readiness endpoint over mutual TLS. */
+  async probeUpstream(signal: AbortSignal): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+      const probe = httpsRequest({
+        protocol: this.origin.protocol, hostname: this.origin.hostname, port: this.origin.port || 443,
+        path: '/health/ready', method: 'GET', agent: false, signal, ...this.tls,
+      }, res => {
+        res.resume();
+        res.statusCode === 200 ? resolve() : reject(new Error('upstream not ready'));
+      });
+      probe.on('error', reject);
+      probe.end();
+    });
+  }
+}

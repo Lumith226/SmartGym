@@ -23,7 +23,7 @@ export default async function NotificationsPage({
         <div className="space-y-1">
           <Link
             href="/app"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#856000] dark:text-[#fcc100] hover:underline"
           >
             <ArrowLeft className="size-3.5" />
             Về tài khoản

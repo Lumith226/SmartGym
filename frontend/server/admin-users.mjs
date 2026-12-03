@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { clientIp } from './client-ip.mjs';
 import { request } from 'node:https';
 import { isIP } from 'node:net';
 import { AuthError, adminAssertionForSession, assertionForSession, identityRequest, invalidateUserSessionCache, loadAuthConfig, sessionCookie } from './identity-client.mjs';
@@ -71,7 +72,7 @@ export async function handleAdminUsers(req, res, webOrigin) {
     if (!cookie) throw new AuthError(401, 'UNAUTHENTICATED');
     const token = await adminAssertionForSession(req.headers.cookie ?? '');
     const authConfig = await loadAuthConfig();
-    let ip = req.socket.remoteAddress ?? ''; if (ip.startsWith('::ffff:')) ip = ip.slice(7);
+    let ip = clientIp(req);
 
     // 1. Operational Overview Stats (cached 30s in Redis)
     if (req.method === 'GET' && url.pathname === '/api/v1/admin/overview-stats') {

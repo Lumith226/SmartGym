@@ -79,6 +79,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
   const [onboardingDismissed, setOnboardingDismissed] = React.useState(false);
 
   React.useEffect(() => {
+    const controller = new AbortController();
     let skipped = false;
     try {
       skipped = window.localStorage.getItem('smartgym_onboarding_skipped') === '1';
@@ -86,17 +87,19 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
         setOnboardingDismissed(true);
       }
     } catch {}
-    fetch('/api/v1/progress/metrics/goal', { credentials: 'same-origin', cache: 'no-store' })
+    fetch('/api/v1/progress/metrics/goal', { credentials: 'same-origin', cache: 'no-store', signal: controller.signal })
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
+        if (controller.signal.aborted) return;
         if (data?.goal && typeof data.goal.bmi === 'number') {
           setBodyGoal(data.goal);
           return;
         }
         if (!isAdmin && !skipped) window.location.replace('/app/bat-dau');
       })
-      .catch(() => setGoalError(true))
-      .finally(() => setGoalLoaded(true));
+      .catch(() => { if (!controller.signal.aborted) setGoalError(true); })
+      .finally(() => { if (!controller.signal.aborted) setGoalLoaded(true); });
+    return () => controller.abort();
   }, [isAdmin]);
 
   const summary = summaryRes.data;
@@ -290,7 +293,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
         {/* LEFT COLUMN (7 cols): Weekly Activity Chart + Recent Workouts */}
         <div className="space-y-6 lg:col-span-7">
           {/* Weekly Activity Bar Chart */}
-          <section className="rounded-[10px] border border-border bg-card p-5 sm:p-6">
+          <section aria-label="Nhịp tập 7 ngày gần đây" className="rounded-[10px] border border-border bg-card p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-foreground">Nhịp tập 7 ngày gần đây</h2>
@@ -355,7 +358,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
           </section>
 
           {/* Recent Workout Logs */}
-          <section className="rounded-[10px] border border-border bg-card p-5 sm:p-6">
+          <section aria-label="Nhật ký tập gần đây" className="rounded-[10px] border border-border bg-card p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-foreground">Nhật ký tập gần đây</h2>
@@ -442,7 +445,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
         {/* RIGHT COLUMN (5 cols): Upcoming Sessions + Compact Quick Actions */}
         <div className="space-y-6 lg:col-span-5">
           {/* Upcoming Sessions */}
-          <section className="rounded-[10px] border border-border bg-card p-5 sm:p-6">
+          <section aria-label="Lịch tập sắp tới" className="rounded-[10px] border border-border bg-card p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-foreground">Lịch tập sắp tới</h2>

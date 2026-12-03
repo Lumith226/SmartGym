@@ -82,7 +82,7 @@ export function ThemeToggle({
       {withTooltip && (
         <span
           role="tooltip"
-          className="pointer-events-none absolute left-[calc(100%+12px)] z-50 whitespace-nowrap rounded-md bg-[#0f172a] px-2.5 py-1 text-[11.5px] font-semibold text-white opacity-0 shadow-xl transition-all duration-150 group-hover:opacity-100 border border-[#334155] dark:bg-[#161821] dark:border-[#333a4f]"
+          className="pointer-events-none absolute right-0 top-[calc(100%+8px)] z-50 whitespace-nowrap rounded-md bg-[#0f172a] px-2.5 py-1 text-[11.5px] font-semibold text-white opacity-0 shadow-xl transition-all duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 border border-[#334155] dark:bg-[#161821] dark:border-[#333a4f]"
         >
           {LABELS[mode]}
         </span>

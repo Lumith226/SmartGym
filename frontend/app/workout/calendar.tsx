@@ -224,7 +224,7 @@ function RuleForm({
             {plans.data && !plans.data.items.length && (
               <span className="block pt-1 text-[11px] font-normal text-muted-foreground">
                 Chưa có buổi tập nào. Hãy vào{' '}
-                <Link href="/ke-hoach-tap" className="font-semibold text-[#9c7200] underline dark:text-[#fcc100]">
+                <Link href="/ke-hoach-tap" className="font-semibold text-[#856000] underline dark:text-[#fcc100]">
                   Kế hoạch tập
                 </Link>{' '}
                 bấm &ldquo;Áp dụng cả tuần&rdquo; để tạo nhanh.
@@ -306,7 +306,7 @@ function RuleForm({
           <button
             type="button"
             onClick={() => setCursor(plans.data!.nextCursor!)}
-            className="text-xs font-semibold text-[#9c7200] underline dark:text-[#fcc100]"
+            className="text-xs font-semibold text-[#856000] underline dark:text-[#fcc100]"
           >
             Tải thêm buổi tập...
           </button>
@@ -412,7 +412,7 @@ function EditRule({ id, zone, date, onSaved }: { id: string; zone: string; date:
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <Link href="/app/lich" className="text-xs font-semibold text-[#9c7200] underline dark:text-[#fcc100]">
+        <Link href="/app/lich" className="text-xs font-semibold text-[#856000] underline dark:text-[#fcc100]">
           ← Quay lại lịch
         </Link>
         <Confirm
@@ -456,7 +456,7 @@ function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; on
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded bg-[#fcc100]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#9c7200] dark:text-[#fcc100]">
+                <span className="rounded bg-[#fcc100]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#856000] dark:text-[#fcc100]">
                   {rule.recurrence === 'WEEKLY' ? 'Hằng tuần' : 'Một lần'}
                 </span>
                 <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-foreground">
@@ -497,7 +497,7 @@ function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; on
               <div className="flex items-center gap-3 font-semibold">
                 <Link
                   href={'/app/lich?' + new URLSearchParams({ scheduleId: rule.id, zone })}
-                  className="text-[#9c7200] no-underline hover:underline dark:text-[#fcc100]"
+                  className="text-[#856000] no-underline hover:underline dark:text-[#fcc100]"
                 >
                   Chỉnh sửa
                 </Link>
@@ -581,7 +581,6 @@ export function Calendar({
     const canceled = item.status === 'CANCELED';
     return (
       <Link
-        role="listitem"
         key={item.id}
         href={'/app/lich/buoi/' + item.id}
         className={cn(
@@ -591,8 +590,8 @@ export function Calendar({
             : 'border-border bg-card hover:border-[#fcc100] hover:shadow-xs',
         )}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-xs font-bold text-foreground group-hover:text-[#9c7200] dark:group-hover:text-[#fcc100]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-xs font-bold text-foreground group-hover:text-[#856000] dark:group-hover:text-[#fcc100]">
             {formatTimeRange(item.startAt, item.endAt, zone)}
           </span>
           <span
@@ -606,6 +605,7 @@ export function Calendar({
             {canceled ? 'Đã hủy' : 'Đã lên lịch'}
           </span>
         </div>
+        <p className="mt-1 text-[10px] text-muted-foreground">{zone}</p>
         <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
           <Dumbbell size={12} className="shrink-0 text-[#fcc100]" />
           <span>{item.plannedExercises.length} bài tập</span>
@@ -747,7 +747,7 @@ export function Calendar({
                   </div>
 
                   {dayItems.length === 0 ? (
-                    <div className="flex flex-1 items-center justify-center text-[11px] text-muted-foreground/70">
+                    <div className="flex flex-1 items-center justify-center text-[11px] text-muted-foreground">
                       Trống
                     </div>
                   ) : (

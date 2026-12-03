@@ -53,7 +53,7 @@ export function WorkoutSetTracker({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-extrabold uppercase tracking-wider text-primary">
+        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#856000] dark:text-[#fcc100]">
           {restDuration > 0 ? 'Đếm hiệp và nghỉ' : 'Đếm hiệp'}
         </span>
         <div className="flex gap-1">

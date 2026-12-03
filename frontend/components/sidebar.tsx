@@ -251,7 +251,7 @@ export function Sidebar() {
                       setSearchOpen(false);
                       router.push('/bai-tap?q=' + encodeURIComponent(term));
                     }}
-                    className="cursor-pointer rounded-[4px] border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-[#fcc100] hover:text-[#b58400] dark:hover:text-[#fcc100]"
+                    className="cursor-pointer rounded-[4px] border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-[#fcc100] hover:text-[#856000] dark:hover:text-[#fcc100]"
                   >
                     {term}
                   </button>
@@ -287,17 +287,17 @@ export function Sidebar() {
           />
         )}
 
-        <div className="flex h-[72px] w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+        <div className="flex h-[72px] w-full items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-10">
           {/* Brand */}
           <Link
             href="/"
             aria-label="SmartGym Trang chủ"
-            className="inline-flex shrink-0 items-center gap-2.5 text-foreground no-underline dark:text-white"
+            className="inline-flex min-w-0 items-center gap-2.5 text-foreground no-underline dark:text-white"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-[#fcc100] font-display text-xs font-black tracking-tighter text-black">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#fcc100] font-display text-xs font-black tracking-tighter text-black">
               SG
             </span>
-            <span className="font-display text-base font-extrabold tracking-[0.08em] uppercase">
+            <span className="truncate font-display text-base font-extrabold tracking-[0.08em] uppercase">
               SMARTGYM
             </span>
           </Link>
@@ -314,7 +314,7 @@ export function Sidebar() {
               className={cn(
                 'relative inline-flex h-full items-center whitespace-nowrap px-3 text-[15px] font-semibold no-underline transition-colors duration-200',
                 isOverviewActive
-                  ? 'text-[#b58400] dark:text-[#fcc100]'
+                  ? 'text-[#856000] dark:text-[#fcc100]'
                   : 'text-muted-foreground hover:text-foreground dark:text-zinc-200 dark:hover:text-[#fcc100]',
               )}
             >
@@ -339,7 +339,7 @@ export function Sidebar() {
                     className={cn(
                       'inline-flex h-full cursor-pointer items-center gap-1.5 whitespace-nowrap px-3 text-[15px] font-semibold transition-colors duration-200',
                       active || isOpen
-                        ? 'text-[#b58400] dark:text-[#fcc100]'
+                        ? 'text-[#856000] dark:text-[#fcc100]'
                         : 'text-muted-foreground hover:text-foreground dark:text-zinc-200 dark:hover:text-[#fcc100]',
                     )}
                   >
@@ -391,7 +391,7 @@ export function Sidebar() {
                                 <span
                                   className={cn(
                                     'block text-[13.5px] font-semibold leading-snug',
-                                    itemActive && 'text-[#9c7200] dark:text-[#fcc100]',
+                                    itemActive && 'text-[#856000] dark:text-[#fcc100]',
                                   )}
                                 >
                                   {item.label}
@@ -416,7 +416,7 @@ export function Sidebar() {
               className={cn(
                 'relative inline-flex h-full items-center whitespace-nowrap px-3 text-[15px] font-semibold no-underline transition-colors duration-200',
                 isChatActive
-                  ? 'text-[#b58400] dark:text-[#fcc100]'
+                  ? 'text-[#856000] dark:text-[#fcc100]'
                   : 'text-muted-foreground hover:text-foreground dark:text-zinc-200 dark:hover:text-[#fcc100]',
               )}
             >
@@ -425,7 +425,7 @@ export function Sidebar() {
           </nav>
 
           {/* Right Controls + Boostcamp Signature Gold CTA */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -484,7 +484,7 @@ export function Sidebar() {
                 className={cn(
                   'flex items-center gap-3 rounded-[4px] px-3 py-2.5 text-sm font-semibold no-underline transition-colors',
                   isOverviewActive
-                    ? 'bg-muted text-[#b58400] dark:bg-[#1f1f1f] dark:text-[#fcc100]'
+                    ? 'bg-muted text-[#856000] dark:bg-[#1f1f1f] dark:text-[#fcc100]'
                     : 'text-foreground hover:bg-muted/60',
                 )}
               >
@@ -507,7 +507,7 @@ export function Sidebar() {
                         className={cn(
                           'flex items-center gap-3 rounded-[4px] px-3 py-2 text-sm font-semibold no-underline transition-colors',
                           active
-                            ? 'bg-muted text-[#b58400] dark:bg-[#1f1f1f] dark:text-[#fcc100]'
+                            ? 'bg-muted text-[#856000] dark:bg-[#1f1f1f] dark:text-[#fcc100]'
                             : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                         )}
                       >
@@ -525,7 +525,7 @@ export function Sidebar() {
                   className={cn(
                     'flex items-center gap-3 rounded-[4px] px-3 py-2.5 text-sm font-semibold no-underline transition-colors',
                     isChatActive
-                      ? 'bg-muted text-[#b58400] dark:bg-[#1f1f1f] dark:text-[#fcc100]'
+                      ? 'bg-muted text-[#856000] dark:bg-[#1f1f1f] dark:text-[#fcc100]'
                       : 'text-foreground hover:bg-muted/60',
                   )}
                 >

@@ -270,8 +270,9 @@ export function AccountForm({
         toast.success('Đăng nhập thành công!', 'Chào mừng bạn quay lại SmartGym.');
         window.location.replace(safeReturnPath(next));
       } else if (kind === 'register') {
-        toast.success('Đăng ký thành công!', 'Tài khoản của bạn đã được khởi tạo.');
-        window.location.replace(safeReturnPath(next));
+        toast.info('Đã gửi yêu cầu', 'Vui lòng kiểm tra email để xác minh tài khoản.');
+        setSuccess(true);
+        form.reset();
       } else {
         toast.info('Đã gửi yêu cầu', 'Vui lòng kiểm tra hộp thư email của bạn.');
         setSuccess(true);

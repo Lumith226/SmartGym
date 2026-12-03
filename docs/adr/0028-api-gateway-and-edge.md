@@ -13,6 +13,15 @@ BFF hiện nằm trong custom server Next.js (`frontend/server.mjs` và `fronten
 3. Next.js chỉ phục vụ UI bằng `next start`. Server Component gọi Gateway qua mạng nội bộ, không gọi thẳng Catalog hay service khác.
 4. Chuyển đổi theo strangler pattern: Gateway trung chuyển toàn bộ, chuyển từng nhóm route, rồi xóa custom server. Giữ nguyên path, cookie và hành vi CSRF để frontend và Playwright không đổi.
 
+## Triển khai bước 1 (T64, 2026-12-03)
+
+- `backend/apps/gateway` chiếm cổng công khai 3100 (HTTPS, cùng chứng chỉ server như Web trước đây) và chuyển **mọi** request HTTP lẫn WebSocket tới Web qua mTLS. Gateway không đọc hay parse body, nên upload, SSE chat và WebSocket Pose giữ nguyên hành vi. Path, cookie và CSRF không đổi.
+- Web không còn publish cổng ra máy chủ, chỉ lắng nghe trong mạng Compose.
+- Địa chỉ client: Gateway xóa `x-forwarded-for`, `x-real-ip`, `forwarded`, `x-smartgym-client-ip`, `x-request-id` do client gửi, rồi ghi địa chỉ socket thật vào `x-smartgym-client-ip`. Web chỉ tin header này khi peer trình chứng chỉ client có fingerprint nằm trong `BFF_TRUSTED_PROXY_FINGERPRINTS` (cùng cơ chế allowlist fingerprint của các service). Nhờ vậy rate limit theo IP của Identity vẫn thấy IP trình duyệt, không phải IP Gateway. Khi thêm Nginx (T69), Gateway sẽ nhận `X-Forwarded-For` từ địa chỉ Nginx đã cấu hình thay vì dùng địa chỉ socket.
+- `/health/live` và `/health/ready` thuộc Gateway; `ready` kiểm tra Web qua mTLS.
+- Cấu hình bằng Zod (`@smartgym/common`), log JSON có `x-request-id`; Gateway là service đầu tiên dùng thư viện này.
+- Chưa làm: Nginx, chuyển route sang Gateway, Passport và refresh token, xóa custom server (T65–T67, T69).
+
 ## Phương án đã xét
 
 | Phương án | Lý do không chọn |

@@ -155,7 +155,7 @@ export function MuscleMap({
     return false;
   }
 
-  function keyDown(event: KeyboardEvent<SVGGElement>, controls: typeof frontControls, index: number) {
+  function keyDown(event: KeyboardEvent<SVGGElement>, controls: typeof frontControls, index: number, side: BodySide) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
@@ -183,7 +183,7 @@ export function MuscleMap({
         return;
     }
     event.preventDefault();
-    nodes.current.get(controls[next].group.id)?.focus();
+    nodes.current.get(side + ':' + controls[next].group.id)?.focus();
   }
 
   function renderBodyFigure(side: BodySide, controls: typeof frontControls) {
@@ -265,7 +265,9 @@ export function MuscleMap({
                 aria-pressed={ready ? isSelected : undefined}
                 tabIndex={ready ? (activeId === group.id ? 0 : -1) : undefined}
                 ref={node => {
-                  if (node && side === 'front') nodes.current.set(group.id, node);
+                  const key = side + ':' + group.id;
+                  if (node) nodes.current.set(key, node);
+                  else nodes.current.delete(key);
                 }}
                 onMouseEnter={() => setHoveredGroup(group)}
                 onMouseLeave={() => setHoveredGroup(prev => (prev?.id === group.id ? null : prev))}
@@ -274,7 +276,7 @@ export function MuscleMap({
                   setHoveredGroup(group);
                 }}
                 onClick={() => choose(group.id)}
-                onKeyDown={event => keyDown(event, controls, index)}
+                onKeyDown={event => keyDown(event, controls, index, side)}
               >
                 <title>{group.labelVi}</title>
                 {regions.map(region => (
@@ -330,7 +332,7 @@ export function MuscleMap({
       <div className="w-full border-b border-border bg-card/80 dark:bg-[#1a1a1a]">
         <header className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pt-8 pb-8 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-10">
           <div>
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#9c7200] dark:text-[#fcc100]">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#856000] dark:text-[#fcc100]">
               GIẢI PHẪU TƯƠNG TÁC
             </span>
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -453,7 +455,7 @@ export function MuscleMap({
                         className={cn(
                           'group flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-[13px] transition-colors cursor-pointer',
                           checked
-                            ? 'bg-[#fcc100]/15 font-semibold text-[#9c7200] dark:text-[#fcc100]'
+                            ? 'bg-[#fcc100]/15 font-semibold text-[#856000] dark:text-[#fcc100]'
                             : 'font-medium text-foreground hover:bg-muted/70',
                         )}
                       >
@@ -471,7 +473,7 @@ export function MuscleMap({
                           size={15}
                           className={cn(
                             'shrink-0 transition-colors',
-                            checked ? 'text-[#9c7200] dark:text-[#fcc100]' : 'text-muted-foreground group-hover:text-foreground',
+                            checked ? 'text-[#856000] dark:text-[#fcc100]' : 'text-muted-foreground group-hover:text-foreground',
                           )}
                         />
                         <span className="truncate">{item.label}</span>
@@ -484,6 +486,13 @@ export function MuscleMap({
           </aside>
       </div>
     </div>
+    <nav aria-label="Danh sách nhóm cơ" className="mx-auto max-w-[1240px] px-4 pt-6 sm:px-6 lg:px-10">
+      <h2 className="mb-3 text-sm font-semibold">Chọn nhóm cơ bằng danh sách</h2>
+      <ul className="flex flex-wrap gap-2">
+        <li><a href={buildTargetHref()} className="inline-block rounded border border-border bg-card px-3 py-2 text-sm">Tất cả</a></li>
+        {groups.map(group => <li key={group.id}><a href={buildTargetHref(group.id)} aria-current={selectedId === group.id ? 'true' : undefined} className="inline-block rounded border border-border bg-card px-3 py-2 text-sm">{group.labelVi}</a></li>)}
+      </ul>
+    </nav>
   </section>
   );
 }

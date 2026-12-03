@@ -854,6 +854,7 @@ services:
     env_file:
       - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.rag.env
       - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.env
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.gateway.env
     volumes:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/web:/run/secrets:ro"
@@ -888,8 +889,8 @@ services:
       BFF_RAG_ENABLED: ${SMARTGYM_WEB_RAG_ENABLED:-true}
       SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
       SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
-    ports:
-      - "127.0.0.1:3100:3100"
+    # Not published: browsers reach Web only through the Gateway (ADR 0028).
+    expose: ["3100"]
     depends_on:
       redis:
         condition: service_started
@@ -915,6 +916,43 @@ services:
       interval: 15s
       timeout: 5s
       start_period: 45s
+      retries: 3
+
+  gateway:
+    restart: unless-stopped
+    mem_limit: ${SMARTGYM_GATEWAY_MEMORY:-256m}
+    cpus: ${SMARTGYM_GATEWAY_CPUS:-1.0}
+    pids_limit: 256
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+    image: smartgym/gateway:local
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.gateway
+    env_file: ${SMARTGYM_CONFIG_DIR:-../.local/compose}/gateway.env
+    volumes:
+      - ./ops:/app/infra/ops:ro
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/gateway:/run/secrets:ro"
+    environment:
+      NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
+      OTEL_SERVICE_NAME: gateway
+      OTEL_SDK_DISABLED: "${SMARTGYM_OTEL_DISABLED:-true}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://observability:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_LOGS_EXPORTER: none
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
+      OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,express,nestjs-core,undici
+      GATEWAY_HOST: 0.0.0.0
+      GATEWAY_PORT: "3100"
+    ports:
+      - "127.0.0.1:3100:3100"
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","node","/app/infra/ops/healthcheck.cjs","http","https://localhost:3100/health/ready","webserver"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
       retries: 3
 
 networks:

@@ -10,6 +10,7 @@
     "setup:pose-autostart": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-pose-autostart.ps1",
     "build": "pnpm --filter @smartgym/backend --filter @smartgym/web build",
     "test": "pnpm --filter @smartgym/catalog test && pnpm --filter @smartgym/identity test && pnpm --filter @smartgym/notification test",
+    "test:gateway": "pnpm --filter @smartgym/gateway build && node --test tests/integration/gateway.test.mjs",
     "test:common": "pnpm --filter @smartgym/common typecheck && pnpm --filter @smartgym/common test",
     "test:identity": "pnpm --filter @smartgym/identity test",
     "test:bff": "pnpm --filter @smartgym/web test",

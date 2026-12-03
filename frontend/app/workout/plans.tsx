@@ -53,7 +53,7 @@ export function PlanEditor({id}:{id?:string}){
   if(loadError)return <Feedback error={loadError} retry={()=>void load()}/>;
   if(!loaded)return <p role="status">Đang tải chương trình…</p>;
   return <><p><Link href="/app/chuong-trinh">Tất cả chương trình</Link></p>{archived&&<p className="workout-note">Chương trình đã lưu trữ, giữ lại để xem lịch sử.</p>}
-    {plan&&<div className="workout-actions"><Link href={'/app/chuong-trinh/'+plan.id}>Mở chương trình đã lưu</Link>{!archived&&<Link href={'/app/lich?planId='+plan.id}>Lên lịch chương trình này</Link>}</div>}
+    {plan&&<div className="workout-actions"><Link href={'/app/chuong-trinh/'+plan.id}>Mở chương trình đã lưu</Link>{!archived&&<Link href={'/app/lich?planId='+plan.id}>Lên lịch chương trình này</Link>}{archived&&<Link href="/app/chuong-trinh?status=ARCHIVED">Xem chương trình đã lưu trữ</Link>}</div>}
     {!!error&&<Feedback error={error}/>}{success&&<p role="status">{success}</p>}
     <form className="workout-form" aria-label="Chương trình tập" onSubmit={save}>
       <fieldset disabled={pending||archived}><legend>Thông tin chương trình</legend>

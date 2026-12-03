@@ -129,7 +129,7 @@ export default async function ExercisePage({ params }: Props) {
                 {workoutType && (
                   <Link
                     href={'/bai-tap?workoutType=' + workoutType}
-                    className="rounded-[4px] bg-[#fcc100]/15 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#9c7200] no-underline dark:text-[#fcc100]"
+                    className="rounded-[4px] bg-[#fcc100]/15 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#856000] no-underline dark:text-[#fcc100]"
                   >
                     {WORKOUT_TYPE_LABELS[workoutType]}
                   </Link>
@@ -300,7 +300,7 @@ export default async function ExercisePage({ params }: Props) {
                 <div className="grid max-w-xl grid-cols-2 gap-4 sm:grid-cols-3">
                   {images.map(item => (
                     <div key={item.url} className="aspect-square overflow-hidden rounded-[6px] border border-border bg-muted/50">
-                      <img src={item.url} alt={exercise.nameVi} className="h-full w-full object-cover" />
+                      <img src={item.url} alt={item.altText || exercise.nameVi} className="h-full w-full object-cover" />
                     </div>
                   ))}
                 </div>

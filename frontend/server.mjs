@@ -15,6 +15,7 @@ import {handleMediaGateway} from './server/media-gateway.mjs';
 import {attachPoseLiveBff,handlePoseLive,loadPoseLiveConfig} from './server/pose-live.mjs';
 import {loadPoseStudio} from './server/pose-studio.mjs';
 import {redactError} from './server/resilience.mjs';
+import {clientIp,trustedProxyTlsOptions} from './server/client-ip.mjs';
 // A process in an unknown state must not keep serving traffic: log, then exit so the
 // container restart policy brings up a clean instance.
 const fatal=(kind)=>(err)=>{console.error(kind,redactError(err));process.exit(1);};
@@ -28,7 +29,7 @@ async function main(){
   if(config)await loadAuthJsConfig();
   const pose=config?await loadPoseLiveConfig():null;
   const studio=config?await loadPoseStudio(config.webOrigin):null;
-  const webTls=enabled?{key:await readFile(process.env.BFF_WEB_KEY_FILE,'utf8'),cert:await readFile(process.env.BFF_WEB_CERT_FILE,'utf8'),minVersion:'TLSv1.2'}:null;
+  const webTls=enabled?{key:await readFile(process.env.BFF_WEB_KEY_FILE,'utf8'),cert:await readFile(process.env.BFF_WEB_CERT_FILE,'utf8'),minVersion:'TLSv1.2',...await trustedProxyTlsOptions()}:null;
   // Next registers its automatic upgrade listener on the provided server. When Pose
   // is enabled, keep that listener off the public server and route upgrades once below.
   const dev=process.env.NEXT_DEV==='true';
@@ -57,7 +58,7 @@ async function main(){
           if(headers.get('content-type')?.split(';')[0].trim()!=='application/x-www-form-urlencoded'){problem(res,400,'BAD_REQUEST');return;}
           try{body=await readBody(req,4096);}catch{problem(res,400,'BAD_REQUEST');return;}
         }
-        const response=await handleGoogleAuth(new Request(url,{method:req.method,headers,body}),config,req.socket.remoteAddress?.replace(/^::ffff:/,''));
+        const response=await handleGoogleAuth(new Request(url,{method:req.method,headers,body}),config,clientIp(req));
         const outgoing=Object.fromEntries(response.headers);
         const cookies=response.headers.getSetCookie();
         if(cookies.length)outgoing['set-cookie']=cookies;

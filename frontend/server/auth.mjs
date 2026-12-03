@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { clientIp } from './client-ip.mjs';
 import { isIP } from 'node:net';
 import { operations, valid } from './contracts.mjs';
 import { AuthError, SESSION, clearSessionCookie, sessionCookie, identitySessionCookie, identityRequest, hasLegacySessionCookie, clearLegacySessionCookie, invalidateCachedSession } from './identity-client.mjs';
@@ -62,7 +63,7 @@ export async function handleAuth(req, res, config) {
       if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw new AuthError(400, 'BAD_REQUEST');
       const body = await readJson(req);
       if (!body || typeof body.currentPassword !== 'string' || typeof body.newPassword !== 'string' || body.newPassword.length < 8) throw new AuthError(422, 'VALIDATION_ERROR');
-      let ip = req.socket.remoteAddress ?? ''; if (ip.startsWith('::ffff:')) ip = ip.slice(7); if (!isIP(ip)) throw new AuthError();
+      let ip = clientIp(req); if (!isIP(ip)) throw new AuthError();
       const cookie = sessionCookie(req.headers.cookie ?? '');
       if (!cookie) throw new AuthError(401, 'UNAUTHENTICATED');
       const oldHandle = cookie.slice(SESSION.length + 1);
@@ -93,7 +94,7 @@ export async function handleAuth(req, res, config) {
       body = await readJson(req);
       if (operation.request ? !valid(operation.request, body) : !body || Array.isArray(body) || typeof body !== 'object' || Object.keys(body).length) throw new AuthError(422, 'VALIDATION_ERROR');
     }
-    let ip = req.socket.remoteAddress ?? ''; if (ip.startsWith('::ffff:')) ip = ip.slice(7); if (!isIP(ip)) throw new AuthError();
+    let ip = clientIp(req); if (!isIP(ip)) throw new AuthError();
     let cookie;
     if (url.pathname === '/api/v1/me' || ['/api/v1/auth/login', '/api/v1/auth/logout'].includes(url.pathname)) {
       try { cookie = sessionCookie(req.headers.cookie ?? ''); } catch (error) { throw operation.errors.includes(401) ? error : new AuthError(400, 'BAD_REQUEST'); }

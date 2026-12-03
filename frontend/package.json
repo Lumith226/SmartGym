@@ -4,7 +4,7 @@
   "scripts": {
     "build": "next build",
     "start": "node server.mjs",
-    "test": "node --test ../tests/integration/bff.test.mjs ../tests/integration/google-auth.test.mjs"
+    "test": "node --test ../tests/integration/bff.test.mjs ../tests/integration/google-auth.test.mjs ../tests/integration/client-ip.test.mjs"
   },
   "dependencies": {
     "@auth/core": "0.41.3",

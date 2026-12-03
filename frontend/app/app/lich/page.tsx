@@ -41,7 +41,7 @@ export default async function CalendarPage({
       <header className="flex flex-col gap-2">
         <Link
           href="/app"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline self-start"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#856000] hover:underline self-start dark:text-[#fcc100]"
         >
           <ArrowLeft className="size-3.5" />
           Về tài khoản
@@ -62,6 +62,19 @@ export default async function CalendarPage({
       </header>
 
       <section className="workout space-y-6">
+        <form action="/app/lich" method="get" aria-label="Khoảng lịch hiển thị"
+          className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+          <label className="grid min-w-0 gap-1 text-xs font-semibold">
+            Ngày bắt đầu
+            <input type="date" name="date" required defaultValue={date} className="h-10 min-w-0 rounded-md border border-border bg-background px-3" />
+          </label>
+          <label className="grid min-w-0 gap-1 text-xs font-semibold">
+            Múi giờ hiển thị
+            <input name="zone" required maxLength={80} defaultValue={zone} className="h-10 min-w-0 rounded-md border border-border bg-background px-3" />
+          </label>
+          <input type="hidden" name="view" value={query.view === 'agenda' ? 'agenda' : 'week'} />
+          <button type="submit" className="h-10 rounded-md bg-[#fcc100] px-4 text-xs font-bold text-black hover:bg-[#ffd429]">Xem lịch</button>
+        </form>
         <Calendar
           zone={zone}
           date={date}

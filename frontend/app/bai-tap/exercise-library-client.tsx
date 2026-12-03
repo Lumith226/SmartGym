@@ -318,7 +318,11 @@ export function ExerciseLibraryClient({
                 searchTimer.current = setTimeout(() => navigate({}, value), 300);
               }}
               onKeyDown={event => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing) navigate({});
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  clearTimeout(searchTimer.current);
+                  navigate({});
+                }
               }}
               placeholder="Lọc theo tên bài..."
               className="h-9 w-full rounded-[4px] border border-border bg-input pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-[#fcc100] focus:outline-none"
@@ -421,7 +425,7 @@ export function ExerciseLibraryClient({
                     <button
                       type="button"
                       onClick={() => { navigate({ muscleGroupId: '' }); setOpenFilterMenu(null); }}
-                      className="cursor-pointer text-xs font-semibold text-[#9c7200] hover:underline dark:text-[#fcc100]"
+                      className="cursor-pointer text-xs font-semibold text-[#856000] hover:underline dark:text-[#fcc100]"
                     >
                       Tất cả
                     </button>
@@ -615,7 +619,7 @@ export function ExerciseLibraryClient({
             <button
               type="button"
               onClick={() => { resetAllFilters(); setOpenFilterMenu(null); }}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#9c7200] hover:underline dark:text-[#fcc100]"
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#856000] hover:underline dark:text-[#fcc100]"
             >
               <RotateCcw size={13} aria-hidden="true" />
               <span>Xóa bộ lọc ({activeFilterCount})</span>
@@ -721,13 +725,13 @@ export function ExerciseLibraryClient({
                             'inline-block rounded-[4px] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider',
                             isEasy
                               ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-                              : 'bg-[#fcc100]/15 text-[#9c7200] dark:text-[#fcc100]',
+                              : 'bg-[#fcc100]/15 text-[#856000] dark:text-[#fcc100]',
                           )}
                         >
                           {diffObj.label}
                         </span>
 
-                        <h3 className="mt-2 text-[15px] font-bold leading-snug text-foreground line-clamp-1 group-hover:text-[#9c7200] dark:group-hover:text-[#fcc100]">
+                        <h3 className="mt-2 text-[15px] font-bold leading-snug text-foreground line-clamp-1 group-hover:text-[#856000] dark:group-hover:text-[#fcc100]">
                           {exercise.nameVi}
                         </h3>
 
@@ -741,7 +745,7 @@ export function ExerciseLibraryClient({
                         <Link
                           href={`/bai-tap/${exercise.slug || exercise.id}`}
                           onClick={event => event.stopPropagation()}
-                          className="inline-flex items-center gap-1 font-sans text-xs font-semibold text-foreground/85 no-underline hover:text-[#9c7200] dark:hover:text-[#fcc100]"
+                          className="inline-flex items-center gap-1 font-sans text-xs font-semibold text-foreground/85 no-underline hover:text-[#856000] dark:hover:text-[#fcc100]"
                         >
                           <span>Chi tiết</span>
                           <ArrowRight size={12} aria-hidden="true" />

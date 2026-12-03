@@ -15,7 +15,7 @@ export default async function PreferencesPage() {
       <header className="flex flex-col gap-2">
         <Link
           href="/app/thong-bao"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline self-start"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#856000] dark:text-[#fcc100] hover:underline self-start"
         >
           <ArrowLeft className="size-3.5" />
           Về hộp thông báo

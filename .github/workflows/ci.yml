@@ -52,7 +52,9 @@ jobs:
   backend-and-bff-tests:
     name: Backend & Web BFF Tests
     needs: quality-and-contracts
-    runs-on: ubuntu-latest
+    # Workout/Progress use the Windows x64 portable PostgreSQL fixture.
+    # Move this job back to Linux when T74 introduces Testcontainers.
+    runs-on: windows-latest
     timeout-minutes: 20
     steps:
       - name: Checkout repository
@@ -84,6 +86,7 @@ jobs:
           pnpm --filter @smartgym/progress build
           pnpm --filter @smartgym/pose build
           pnpm --filter @smartgym/notification build
+          pnpm --filter @smartgym/gateway build
 
       - name: Run service tests (Identity, Catalog, Notification)
         run: |
@@ -95,6 +98,7 @@ jobs:
         run: |
           pnpm run test:workout
           pnpm run test:progress
+          pnpm run test:gateway
 
       - name: Run Web BFF tests
         run: |
@@ -145,6 +149,7 @@ jobs:
           - progress
           - pose
           - notification
+          - gateway
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

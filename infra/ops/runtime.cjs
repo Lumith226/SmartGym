@@ -65,8 +65,11 @@ for (const prototype of [Server.prototype, HttpsServer.prototype]) {
     if (event !== 'request') return emit.call(this, event, ...args);
     const [req, res] = args;
     const started = performance.now();
-    const incoming = req.socket.authorized && req.headers['x-smartgym-request-id'];
-    const requestId = typeof incoming === 'string' && /^[a-f0-9-]{36}$/.test(incoming) ? incoming : randomUUID();
+    // Gateway establishes the public correlation id. Other services accept it
+    // only on an authenticated internal TLS connection.
+    const incoming = service === 'gateway' ? req.headers['x-request-id'] : req.socket.authorized && req.headers['x-smartgym-request-id'];
+    const requestId = typeof incoming === 'string' && /^[A-Za-z0-9._-]{8,128}$/.test(incoming) ? incoming : randomUUID();
+    req.headers['x-request-id'] = requestId;
     const traceId = trace.getSpan(context.active())?.spanContext().traceId;
     const fields = { requestId, ...(traceId ? { traceId } : {}) };
     res.setHeader('x-request-id', requestId);
