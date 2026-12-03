@@ -935,6 +935,63 @@ services:
       start_period: 45s
       retries: 3
 
+  chat:
+    restart: unless-stopped
+    mem_limit: ${SMARTGYM_CHAT_MEMORY:-256m}
+    cpus: ${SMARTGYM_CHAT_CPUS:-1.0}
+    pids_limit: 256
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+    image: smartgym/chat:local
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.chat
+    networks: [default, redis-private]
+    # Chat moved out of the Gateway (ADR 0031, T82). It reuses the RAG and Pose client
+    # certificates of the former Web BFF (/run/secrets) and has its own server certificate
+    # and Internal JWT key in /run/chat.
+    env_file:
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.rag.env
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.env
+    volumes:
+      - ./ops:/app/infra/ops:ro
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/web:/run/secrets:ro"
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/chat:/run/chat:ro"
+    environment:
+      NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
+      OTEL_SERVICE_NAME: chat
+      OTEL_SDK_DISABLED: "${SMARTGYM_OTEL_DISABLED:-true}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://observability:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_LOGS_EXPORTER: none
+      OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,undici
+      HOST: 0.0.0.0
+      PORT: "3446"
+      CHAT_TLS_KEY_FILE: /run/chat/server.key
+      CHAT_TLS_CERT_FILE: /run/chat/server.crt
+      CHAT_TLS_CA_FILE: /run/chat/ca.crt
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/chat/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/chat/internal.key
+      SMARTGYM_REDIS_URL: redis://redis:6379
+      BFF_RAG_ENABLED: ${SMARTGYM_WEB_RAG_ENABLED:-true}
+      SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
+      SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
+    expose: ["3446"]
+    depends_on:
+      redis:
+        condition: service_started
+      pose:
+        condition: service_started
+        required: false
+      rag:
+        condition: service_started
+        required: false
+    healthcheck:
+      test: ["CMD","node","/app/infra/ops/healthcheck.cjs","http","https://127.0.0.1:3446/health/ready","self"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
   gateway:
     restart: unless-stopped
     mem_limit: ${SMARTGYM_GATEWAY_MEMORY:-256m}
@@ -960,6 +1017,10 @@ services:
       # Internal JWT (ADR 0029, T68): trusted public keys and this service's signing key.
       SMARTGYM_INTERNAL_JWKS_FILE: /run/gateway/internal-jwks.json
       SMARTGYM_INTERNAL_KEY_FILE: /run/gateway/internal.key
+      BFF_CHAT_ORIGIN: https://chat:3446
+      BFF_CHAT_KEY_FILE: /run/secrets/client.key
+      BFF_CHAT_CERT_FILE: /run/secrets/client.crt
+      BFF_CHAT_CA_FILE: /run/secrets/ca.crt
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: gateway
       OTEL_SDK_DISABLED: "${SMARTGYM_OTEL_DISABLED:-true}"

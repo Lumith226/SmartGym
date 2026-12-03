@@ -3,8 +3,9 @@ import type { TLSSocket } from 'node:tls';
 import { InternalAuthError, InternalVerifier, rolesOf, type CallerPolicy, type InternalCaller } from '@smartgym/common';
 import { reject } from './contract.js';
 
-/** Who may call Pose with an internal JWT (ADR 0029, T68). Progress reads results it imports for a user. */
-export const POSE_CALLERS: CallerPolicy = { gateway: ['user', 'admin'], progress: ['user', 'results.read'] };
+/** Who may call Pose with an internal JWT (ADR 0029, T68). Progress reads result summaries it imports and Chat reads raw results (T82) for a user. */
+export const POSE_CALLERS: CallerPolicy = { gateway: ['user', 'admin'], progress: ['user', 'results.read'], chat: ['user', 'results.read'] };
+export type PoseCaller = 'bff' | 'progress' | 'chat';
 
 type Certificates = { key: string; cert: string; ca: string };
 export interface AuthConfig {
@@ -32,13 +33,13 @@ export async function verifyCaller(req: PoseRequest, config: AuthConfig, require
   }
 }
 
-/** The user a call acts for. `bff` is the Gateway (user endpoints); `progress` may only read results. */
-export async function authenticatePrincipal(req: PoseRequest, config: AuthConfig, caller: 'bff' | 'progress' = 'bff'): Promise<{ sub: string; roles: string[] }> {
-  const verified = await verifyCaller(req, config, caller === 'progress' ? ['user', 'results.read'] : ['user']);
-  if (verified.service !== (caller === 'progress' ? 'progress' : 'gateway')) reject(403, 'SERVICE_FORBIDDEN');
+/** The user a call acts for. `bff` is the Gateway (user endpoints); `progress` and `chat` may only read results. */
+export async function authenticatePrincipal(req: PoseRequest, config: AuthConfig, caller: PoseCaller = 'bff'): Promise<{ sub: string; roles: string[] }> {
+  const verified = await verifyCaller(req, config, caller === 'bff' ? ['user'] : ['user', 'results.read']);
+  if (verified.service !== (caller === 'bff' ? 'gateway' : caller)) reject(403, 'SERVICE_FORBIDDEN');
   return { sub: verified.userId!, roles: rolesOf(verified) };
 }
 
-export async function authenticate(req: PoseRequest, config: AuthConfig, caller: 'bff' | 'progress' = 'bff'): Promise<string> {
+export async function authenticate(req: PoseRequest, config: AuthConfig, caller: PoseCaller = 'bff'): Promise<string> {
   return (await authenticatePrincipal(req, config, caller)).sub;
 }

@@ -1,0 +1,27 @@
+FROM node:24.22.1-bookworm-slim
+RUN corepack enable
+WORKDIR /app
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY backend/apps/catalog/package.json backend/apps/catalog/
+COPY backend/apps/identity/package.json backend/apps/identity/
+COPY backend/apps/chat/package.json backend/apps/chat/
+COPY backend/apps/pose/package.json backend/apps/pose/
+COPY backend/apps/workout/package.json backend/apps/workout/
+COPY backend/apps/progress/package.json backend/apps/progress/
+COPY backend/apps/gateway/package.json backend/apps/gateway/
+COPY frontend/package.json frontend/
+COPY backend/package.json backend/
+COPY backend/libs/common/package.json backend/libs/common/
+RUN pnpm install --frozen-lockfile --ignore-scripts
+COPY backend/libs/common/tsconfig.json backend/libs/common/tsconfig.build.json backend/libs/common/
+COPY backend/libs/common/src backend/libs/common/src
+COPY backend/apps/chat/tsconfig.json backend/apps/chat/
+COPY backend/apps/chat/src backend/apps/chat/src
+COPY backend/apps/chat/data backend/apps/chat/data
+COPY backend/nest-cli.json backend/
+RUN pnpm --filter @smartgym/chat build
+WORKDIR /app/backend/apps/chat
+USER node
+ENV NODE_ENV=production HOST=0.0.0.0
+EXPOSE 3446
+CMD ["node", "dist/main.js"]

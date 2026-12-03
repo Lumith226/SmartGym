@@ -1,18 +1,13 @@
 // @ts-check
+// Chat business logic moved from the Gateway into the Chat service (ADR 0031 §3, T82). The Gateway
+// checks the session and CSRF; this service receives the user from the Gateway's Internal JWT.
 import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';
 import { isIP } from 'node:net';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import contracts from '../../data/chat-contracts.json' with { type: 'json' };
-import {
-  AuthError,
-  assertionForSession,
-  serviceToken,
-} from './identity-client.mjs';
-import { problem, readJson, requireSameOrigin } from './identity-client.mjs';
-import { loadPoseLiveConfig } from './pose-live.mjs';
-import { claimSharedChat, createCircuitBreaker, getRagTombstones } from './resilience.mjs';
+import contracts from '../data/chat-contracts.json' with { type: 'json' };
+import { AuthError, claimSharedChat, createCircuitBreaker, loadPoseConfig, problem, readJson } from './support.mjs';
 
 /** @typedef {'knowledge' | 'score' | 'summary' | 'practice'} ChatTask */
 /** @typedef {{message: string, task: ChatTask, provider?: 'ollama' | 'qwen' | 'gemini', poseResultIds?: string[], videoState?: 'none' | 'selected' | 'analyzing', conversation?: {role: 'user' | 'assistant', content: string}[]}} ChatRequest */
@@ -21,6 +16,8 @@ import { claimSharedChat, createCircuitBreaker, getRagTombstones } from './resil
 /** @typedef {{method?: string, body?: object, authorization?: string, signal?: AbortSignal, limit?: number, timeout?: number | null, privateResponse?: boolean}} UpstreamOptions */
 /** @typedef {{status: number, body: unknown}} UpstreamResponse */
 /** @typedef {{userId: string, roles: string[]}} Principal */
+/** @typedef {(req: import('node:http').IncomingMessage) => Promise<Principal>} Authenticate */
+/** @typedef {(principal: Principal, audience: string) => string} PoseToken */
 /** @typedef {{result: {id: string, exerciseId: string, expiresAt: string, source: 'VIDEO' | 'LIVE'}, sourceId: string, modelSha256: string, rawModelResult: {exercise: string, schema_version: string, model_provenance: {model_sha256: string}, source: {video_sha256?: string, live_session_sha256?: string}}}} PoseRawResultEnvelope */
 
 const ajv = new Ajv2020({ strict: false });
@@ -432,11 +429,12 @@ export function clearCatalogExerciseTombstone(id) {
   if (id) tombstonedCatalogIds.delete(id.toLowerCase());
 }
 
-/** @param {{configuration?: () => Promise<ChatConfig>, assertion?: (cookie: string) => Promise<Principal>, poseConfiguration?: () => Promise<UpstreamConfig | null>, deadlineMs?: number, clock?: () => number}} [options] */
+/** @param {{authenticate: Authenticate, poseToken: PoseToken, configuration?: () => Promise<ChatConfig>, poseConfiguration?: () => Promise<UpstreamConfig | null>, deadlineMs?: number, clock?: () => number}} options */
 export function createChatHandler({
+  authenticate,
+  poseToken,
   configuration = loadChatConfig,
-  assertion = assertionForSession,
-  poseConfiguration = loadPoseLiveConfig,
+  poseConfiguration = loadPoseConfig,
   deadlineMs = 45000,
   clock = () => Date.now(),
 } = {}) {
@@ -467,8 +465,8 @@ export function createChatHandler({
       v.active = false;
     };
   }
-  /** @param {import('node:http').IncomingMessage} req @param {import('node:http').ServerResponse} res @param {string} webOrigin */
-  return async function handleChat(req, res, webOrigin) {
+  /** @param {import('node:http').IncomingMessage} req @param {import('node:http').ServerResponse} res */
+  return async function handleChat(req, res) {
     let release,
       slot = false;
     const controller = new AbortController(),
@@ -476,13 +474,12 @@ export function createChatHandler({
     const disconnected = () => controller.abort();
     res.once('close', disconnected);
     try {
-      requireSameOrigin(req, webOrigin);
       if (!req.url || req.url.length > 8192) throw fail(400, 'BAD_REQUEST');
-      const url = new URL(req.url, webOrigin);
+      const url = new URL(req.url, 'https://chat.invalid');
       if (url.pathname === '/api/v1/chat/ollama-runtime' &&
         (req.method === 'GET' || req.method === 'POST')) {
         if (url.search) throw fail(400, 'BAD_REQUEST');
-        await within(() => assertion(req.headers.cookie ?? ''), controller.signal);
+        await within(() => authenticate(req), controller.signal);
         const config = await within(configuration, controller.signal);
         const response = await call(config, '/internal/v1/ollama/runtime', {
           method: req.method,
@@ -499,7 +496,7 @@ export function createChatHandler({
       }
       if (url.pathname === '/api/v1/chat' && req.method === 'GET') {
         if (url.search) throw fail(400, 'BAD_REQUEST');
-        await within(() => assertion(req.headers.cookie ?? ''), controller.signal);
+        await within(() => authenticate(req), controller.signal);
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         res.end(
           JSON.stringify({
@@ -536,7 +533,7 @@ export function createChatHandler({
       slot = true;
       const ids = input.poseResultIds ?? [];
       const principal = await within(
-        () => assertion(req.headers.cookie ?? ''),
+        () => authenticate(req),
         controller.signal,
       );
       const key = 'owner:' + principal.userId;
@@ -574,7 +571,7 @@ export function createChatHandler({
             pose,
             '/internal/v1/pose/results/' + id + '/raw',
             {
-              authorization: 'Bearer ' + serviceToken(principal, 'pose'),
+              authorization: 'Bearer ' + poseToken(principal, 'pose'),
               signal,
               timeout: 5000,
               privateResponse: true,
@@ -684,18 +681,16 @@ export function createChatHandler({
         ? sourceInventoryAnswer(upstream.body, field(health.body, 'kb_version'), policy)
         : upstream.body;
       const result = project(answer, input.task, policy, cloud || 'ollama');
-      const remoteTombstones = await getRagTombstones();
-      if (remoteTombstones.length && Array.isArray(result.references)) {
-        const blocked = new Set(remoteTombstones);
+      if (tombstonedCatalogIds.size && Array.isArray(result.references)) {
         result.references = result.references.filter(
           (ref) =>
-            !blocked.has(String(ref.source_id ?? '').toLowerCase()) &&
-            !blocked.has(String(ref.chunk_id ?? '').toLowerCase()),
+            !tombstonedCatalogIds.has(String(ref.source_id ?? '').toLowerCase()) &&
+            !tombstonedCatalogIds.has(String(ref.chunk_id ?? '').toLowerCase()),
         );
       }
       if (principal) {
         const current = await within(
-          () => assertion(req.headers.cookie ?? ''),
+          () => authenticate(req),
           signal,
         );
         if (current.userId !== principal.userId)
@@ -728,4 +723,3 @@ export function createChatHandler({
     }
   };
 }
-export const handleChat = createChatHandler();

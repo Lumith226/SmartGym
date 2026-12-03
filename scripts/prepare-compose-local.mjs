@@ -9,7 +9,7 @@ import { prepareComposeRagIndex } from './prepare-compose-rag-index.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = resolve(root, '.local/compose');
 const services = ['catalog', 'identity', 'notification', 'workout', 'progress', 'pose'];
-const roles = [...services, 'web', 'gateway', 'broker', 'mail', 'rag', 'catalog-objects', 'pose-objects'];
+const roles = [...services, 'web', 'gateway', 'chat', 'broker', 'mail', 'rag', 'catalog-objects', 'pose-objects'];
 const openssl = process.env.OPENSSL_BINARY || 'openssl';
 const exec = promisify(execFile);
 const caDir = join(directory, 'ca');
@@ -61,7 +61,7 @@ for (const role of roles) {
 }
 // Internal JWT (ADR 0029, T68): each calling service signs with its own RSA key (kid = service name)
 // and every service trusts the public keys in internal-jwks.json. TLS stays for the channel only.
-const internalSigners = ['gateway', 'workout', 'progress', 'notification'];
+const internalSigners = ['gateway', 'workout', 'progress', 'notification', 'chat'];
 const internalKeys = [];
 for (const role of internalSigners) {
   const file = join(directory, role, 'internal.key');
@@ -71,7 +71,7 @@ for (const role of internalSigners) {
   internalKeys.push({ ...createPublicKey(await readFile(file, 'utf8')).export({ format: 'jwk' }), kid: role, alg: 'RS256', use: 'sig' });
 }
 // Public keys only, so the file is rewritten to follow key changes.
-for (const role of [...services, 'gateway']) {
+for (const role of [...services, 'gateway', 'chat']) {
   await writeFile(join(directory, role, 'internal-jwks.json'), JSON.stringify({ keys: internalKeys }) + '\n', { mode: 0o644 });
 }
 const identityDir = join(directory, 'identity');

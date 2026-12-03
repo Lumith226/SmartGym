@@ -43,6 +43,9 @@ export const ROUTES: Route[] = [
     match: prefix('/api/v1/progress') },
   { name: 'notifications', upstream: 'notification', access: 'user', audience: 'notification', sameOrigin: true, timeoutMs: 7000, maxBodyBytes: 64 * KB,
     match: path => /^\/api\/v1\/(notifications|notification-preferences)(\/|$)/.test(path) },
+  // Chat service (T82): JSON answers within 45 s; the Ollama runtime warm-up may take up to 70 s.
+  { name: 'chat', upstream: 'chat', access: 'user', audience: 'chat', sameOrigin: true, timeoutMs: 75000, maxBodyBytes: 128 * KB,
+    match: prefix('/api/v1/chat') },
   { name: 'exercise-summaries', upstream: 'catalog-public', access: 'public', sameOrigin: false, timeoutMs: 3000, maxBodyBytes: 0,
     match: (path, method) => method === 'GET' && path === '/api/v1/exercises' },
   { name: 'catalog-media', upstream: 'catalog-public', access: 'session', sameOrigin: true, timeoutMs: 120000, maxBodyBytes: 0,
@@ -76,6 +79,7 @@ export function loadUpstreams(env = process.env): Map<string, UpstreamConfig> {
     ['workout', mtls('BFF_WORKOUT', env.BFF_WORKOUT_ORIGIN, 'WORKOUT_UNAVAILABLE')],
     ['progress', mtls('BFF_PROGRESS', env.BFF_PROGRESS_ORIGIN, 'PROGRESS_UNAVAILABLE')],
     ['notification', mtls('BFF_NOTIFICATION', env.BFF_NOTIFICATION_ORIGIN, 'NOTIFICATION_UNAVAILABLE')],
+    ['chat', mtls('BFF_CHAT', env.BFF_CHAT_ORIGIN, 'RAG_UNAVAILABLE')],
     ['catalog-admin', mtls('BFF_CATALOG_ADMIN', env.BFF_CATALOG_ADMIN_ORIGIN, 'CATALOG_ADMIN_UNAVAILABLE')],
     ['pose-engine', mtls('BFF_POSE_STUDIO_TLS', env.BFF_POSE_STUDIO_ENGINE_ORIGIN, 'POSE_UNAVAILABLE')],
     ['catalog-public', { code: 'CATALOG_UNAVAILABLE', origin: env.CATALOG_URL ?? 'http://127.0.0.1:3001' }],

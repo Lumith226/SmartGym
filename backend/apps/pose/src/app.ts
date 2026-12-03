@@ -37,7 +37,7 @@ export async function createPoseApp(db: Database, storage: Storage, auth: AuthCo
   class Guard implements CanActivate {
     async canActivate(context: ExecutionContext) {
       const req = context.switchToHttp().getRequest<Request>();
-      const caller = reflector.get<'bff' | 'progress' | 'service' | 'admin'>('pose-caller', context.getHandler()) ?? 'bff';
+      const caller = reflector.get<'bff' | 'progress' | 'chat' | 'service' | 'admin'>('pose-caller', context.getHandler()) ?? 'bff';
       if (caller === 'service') {
         if (process.env.SMARTGYM_SELF_PROBE === 'true' && req.socket.authorized && req.socket.remoteAddress === '127.0.0.1' && req.socket.getPeerCertificate().fingerprint256 === selfProbeFingerprint && req.url?.startsWith('/health/')) return true;
         await verifyCaller(req, auth);
