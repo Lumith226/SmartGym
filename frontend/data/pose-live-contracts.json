@@ -21,7 +21,8 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9._-]{1,120}$"
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu PoseLiveCreate của SmartGym Web."
       },
       "PoseLiveSession": {
         "type": "object",
@@ -78,7 +79,8 @@
           "result": {
             "$ref": "#/components/schemas/PoseResult"
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu PoseLiveSession của SmartGym Web."
       },
       "PoseResult": {
         "type": "object",
@@ -232,7 +234,8 @@
               }
             }
           }
-        ]
+        ],
+        "description": "Lược đồ dữ liệu PoseResult của SmartGym Web."
       },
       "PoseRep": {
         "type": "object",
@@ -261,7 +264,8 @@
             "minimum": 0,
             "maximum": 1
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu PoseRep của SmartGym Web."
       },
       "PoseUploadRequest": {
         "type": "object",
@@ -293,7 +297,8 @@
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu PoseUploadRequest của SmartGym Web."
       },
       "PoseUpload": {
         "type": "object",
@@ -323,7 +328,8 @@
               "type": "string"
             }
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu PoseUpload của SmartGym Web."
       },
       "PoseJobCreate": {
         "type": "object",
@@ -349,7 +355,8 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9._-]{1,120}$"
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu PoseJobCreate của SmartGym Web."
       },
       "PoseJob": {
         "type": "object",
@@ -402,7 +409,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu PoseJob của SmartGym Web."
       },
       "PoseCapabilityList": {
         "type": "object",
@@ -422,7 +430,8 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9._-]{1,120}$"
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu PoseCapabilityList của SmartGym Web."
       },
       "PoseCapability": {
         "type": "object",
@@ -475,7 +484,8 @@
             "type": "boolean",
             "description": "True only after runtime acceptance for this exercise and live mode."
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu PoseCapability của SmartGym Web."
       }
     }
   }

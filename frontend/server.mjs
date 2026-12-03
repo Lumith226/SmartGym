@@ -6,6 +6,7 @@ import {loadAuthConfig,profileForSession,AuthError} from './server/identity-clie
 import {handleAuth,problem,readBody} from './server/auth.mjs';
 import {handleGoogleAuth,loadAuthJsConfig} from './server/auth-js.mjs';
 import {handleCatalogAdmin} from './server/catalog-admin.mjs';
+import {handleAdminUsers,handleProgramTemplates} from './server/admin-users.mjs';
 import {handleWorkout} from './server/workout.mjs';
 import {handleProgress} from './server/progress.mjs';
 import {handleNotifications} from './server/notifications.mjs';
@@ -13,17 +14,12 @@ import {handleChat} from './server/chat.mjs';
 import {handleMediaGateway} from './server/media-gateway.mjs';
 import {attachPoseLiveBff,handlePoseLive,loadPoseLiveConfig} from './server/pose-live.mjs';
 import {loadPoseStudio} from './server/pose-studio.mjs';
-process.on('uncaughtException', (err) => {
-  console.error('[UNCAUGHT EXCEPTION]', err);
-});
-process.on('unhandledRejection', (reason) => {
-  console.error('[UNHANDLED REJECTION]', reason);
-});
-process.on('exit', (code) => {
-  console.log('[PROCESS EXIT EVENT]', code, new Error().stack);
-});
-process.on('SIGINT', () => console.log('[SIGINT RECEIVED]'));
-process.on('SIGTERM', () => console.log('[SIGTERM RECEIVED]'));
+import {redactError} from './server/resilience.mjs';
+// A process in an unknown state must not keep serving traffic: log, then exit so the
+// container restart policy brings up a clean instance.
+const fatal=(kind)=>(err)=>{console.error(kind,redactError(err));process.exit(1);};
+process.on('uncaughtException',fatal('[UNCAUGHT EXCEPTION]'));
+process.on('unhandledRejection',fatal('[UNHANDLED REJECTION]'));
 
 async function main(){
   const port=Number(process.env.PORT??'3000'),hostname=process.env.HOST??'0.0.0.0';
@@ -81,9 +77,13 @@ async function main(){
         if(!config){problem(res,503,'PROGRESS_UNAVAILABLE');return;}
         await handleProgress(req,res,config.webOrigin);return;
       }
+      if(req.method==='GET'&&(path==='/api/v1/program-templates'||path==='/api/v1/program-categories')){
+        if(!config){problem(res,503,'CATALOG_UNAVAILABLE');return;}
+        await handleProgramTemplates(req,res,config.webOrigin);return;
+      }
       if(path==='/api/v1/exercises'||/^\/api\/v1\/workout-(plans|schedules|occurrences)(\/|$)/.test(path)){
-        if(!config && path !== '/api/v1/exercises'){problem(res,503,'WORKOUT_UNAVAILABLE');return;}
-        await handleWorkout(req,res,config?.webOrigin);return;
+        if(!config){problem(res,503,'WORKOUT_UNAVAILABLE');return;}
+        await handleWorkout(req,res,config.webOrigin);return;
       }
       if(path.startsWith('/api/v1/pose/')){
         if(!config){problem(res,503,'AUTH_UNAVAILABLE');return;}
@@ -93,11 +93,20 @@ async function main(){
         if(!studio){problem(res,503,'POSE_UNAVAILABLE');return;}
         await studio.http(req,res);return;
       }
+      if(path==='/api/v1/admin/overview-stats'||path==='/api/v1/admin/identity-audit'||
+        path==='/api/v1/admin/users'||path.startsWith('/api/v1/admin/users/')||
+        path.startsWith('/api/v1/admin/rag/')||
+        (req.method==='GET'&&path==='/api/v1/admin/media-uploads')||
+        path==='/api/v1/admin/program-templates'||path.startsWith('/api/v1/admin/program-templates/')||
+        path==='/api/v1/admin/program-categories'||path.startsWith('/api/v1/admin/program-categories/')){
+        if(!config){problem(res,503,'AUTH_UNAVAILABLE');return;}
+        await handleAdminUsers(req,res,config.webOrigin);return;
+      }
       if(path.startsWith('/api/v1/admin/')){
         if(!config){problem(res,503,'CATALOG_UNAVAILABLE');return;}
         await handleCatalogAdmin(req,res,config.webOrigin);return;
       }
-      if(path.startsWith('/api/v1/auth/')||path==='/api/v1/me'){
+      if(path.startsWith('/api/v1/auth/')||path==='/api/v1/me'||path==='/api/v1/me/password'){
         await handleAuth(req,res,config);return;
       }
       if(path==='/admin'||path.startsWith('/admin/')){
@@ -123,7 +132,7 @@ async function main(){
   const stopPose=pose?.live?attachPoseLiveBff(server,config.webOrigin,pose,{fallback:upgrade}):null;
   if(studio&&!stopPose)server.on('upgrade',upgrade);
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,hostname,resolve);});
-  const stop=()=>{stopPose?.();studio?.close();server.close(()=>{void app.close();});};process.once('SIGINT',stop);process.once('SIGTERM',stop);
+  const stop=()=>{stopPose?.();studio?.close();server.close(()=>{void app.close();});setTimeout(()=>process.exit(0),10000).unref();};process.once('SIGINT',stop);process.once('SIGTERM',stop);
   console.log('SmartGym Web ready');
 }
-main().catch((err)=>{console.error('Web startup failed; verify build, TLS and BFF config', err);process.exitCode=1;});
+main().catch((err)=>{console.error('Web startup failed; verify build, TLS and BFF config', redactError(err));process.exitCode=1;});

@@ -58,6 +58,114 @@ export async function claimSharedChat(key) {
   };
 }
 
+export function redactError(error) {
+  const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error ?? 'Unknown error');
+  return raw
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
+    .replace(/__Host-sg_session=[A-Za-z0-9_-]+/g, '__Host-sg_session=[REDACTED]')
+    .replace(/(password|token|secret|authorization)["']?\s*[:=]\s*["']?[^\s,"'}]+/gi, '$1=[REDACTED]');
+}
+
+const sessionKey = handle => 'smartgym:sess:' + createHash('sha256').update(handle).digest('hex');
+const userSessionsKey = userId => 'smartgym:user-sess:' + userId;
+
+export async function getCachedSession(handle) {
+  if (!process.env.SMARTGYM_REDIS_URL) return null;
+  try {
+    const client = await redis();
+    const raw = await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).get(sessionKey(handle));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || Date.parse(parsed.expiresAt) <= Date.now()) return null;
+    return parsed;
+  } catch { return null; }
+}
+
+export async function setCachedSession(handle, assertion, ttlSeconds = 30) {
+  if (!process.env.SMARTGYM_REDIS_URL) return;
+  try {
+    const remainingSec = Math.floor((Date.parse(assertion.expiresAt) - Date.now()) / 1000);
+    const ttl = Math.min(ttlSeconds, remainingSec);
+    if (ttl <= 1) return;
+    const key = sessionKey(handle);
+    const client = await redis();
+    await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).set(key, JSON.stringify(assertion), { EX: ttl });
+    await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).sAdd(userSessionsKey(assertion.userId), key);
+    await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).expire(userSessionsKey(assertion.userId), ttl + 60);
+  } catch {}
+}
+
+export async function invalidateCachedSession(handle) {
+  if (!process.env.SMARTGYM_REDIS_URL || !handle) return;
+  try {
+    const client = await redis();
+    await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).del(sessionKey(handle));
+  } catch {}
+}
+
+export async function invalidateUserSessionCache(userId) {
+  if (!process.env.SMARTGYM_REDIS_URL || !userId) return;
+  try {
+    const client = await redis();
+    const setKey = userSessionsKey(userId);
+    const keys = await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).sMembers(setKey);
+    if (keys.length) await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).del([...keys, setKey]);
+  } catch {}
+}
+
+export async function getCachedJson(key) {
+  if (!process.env.SMARTGYM_REDIS_URL) return null;
+  try {
+    const client = await redis();
+    const raw = await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).get(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+export async function setCachedJson(key, value, ttlSeconds = 30) {
+  if (!process.env.SMARTGYM_REDIS_URL) return;
+  try {
+    const client = await redis();
+    await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).set(key, JSON.stringify(value), { EX: ttlSeconds });
+  } catch {}
+}
+
+const RAG_TOMBSTONES_KEY = 'smartgym:rag:tombstones';
+const localTombstones = new Set();
+
+export async function addRagTombstone(id) {
+  const clean = String(id ?? '').trim().toLowerCase();
+  if (!clean) return;
+  localTombstones.add(clean);
+  if (!process.env.SMARTGYM_REDIS_URL) return;
+  try {
+    const client = await redis();
+    await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).sAdd(RAG_TOMBSTONES_KEY, clean);
+  } catch {}
+}
+
+export async function removeRagTombstone(id) {
+  const clean = String(id ?? '').trim().toLowerCase();
+  if (!clean) return;
+  localTombstones.delete(clean);
+  if (!process.env.SMARTGYM_REDIS_URL) return;
+  try {
+    const client = await redis();
+    await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).sRem(RAG_TOMBSTONES_KEY, clean);
+  } catch {}
+}
+
+export async function getRagTombstones() {
+  if (!process.env.SMARTGYM_REDIS_URL) return [...localTombstones];
+  try {
+    const client = await redis();
+    const members = await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).sMembers(RAG_TOMBSTONES_KEY);
+    return [...new Set([...localTombstones, ...members])];
+  } catch {
+    return [...localTombstones];
+  }
+}
+
 /** @param {{ threshold?: number, cooldownMs?: number, clock?: () => number }} [options] */
 export function createCircuitBreaker({ threshold = 3, cooldownMs = 15000, clock = Date.now } = {}) {
   let failures = 0;

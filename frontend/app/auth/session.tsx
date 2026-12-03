@@ -11,10 +11,17 @@ export async function requireProfile(destination: string): Promise<Profile | nul
   try {
     return await profileForSession((await headers()).get('cookie') ?? '') as Profile;
   } catch (error) {
-    console.error('[requireProfile error]:', error);
     if (error instanceof AuthError && error.status === 401) {
       redirect('/dang-nhap?next=' + encodeURIComponent(safeReturnPath(destination)));
     }
+    console.error('[requireProfile error]:', error instanceof Error ? error.message : 'AUTH_UNAVAILABLE');
+    return null;
+  }
+}
+export async function optionalProfile(): Promise<Profile | null> {
+  try {
+    return await profileForSession((await headers()).get('cookie') ?? '') as Profile;
+  } catch {
     return null;
   }
 }

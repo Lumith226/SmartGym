@@ -8,11 +8,10 @@ import contracts from '../data/chat-contracts.json' with { type: 'json' };
 import {
   AuthError,
   assertionForSession,
-  sessionCookie,
 } from './identity-client.mjs';
 import { problem, readJson, requireSameOrigin } from './auth.mjs';
 import { loadPoseLiveConfig } from './pose-live.mjs';
-import { claimSharedChat, createCircuitBreaker } from './resilience.mjs';
+import { claimSharedChat, createCircuitBreaker, getRagTombstones } from './resilience.mjs';
 
 /** @typedef {'knowledge' | 'score' | 'summary' | 'practice'} ChatTask */
 /** @typedef {{message: string, task: ChatTask, provider?: 'ollama' | 'qwen' | 'gemini', poseResultIds?: string[], videoState?: 'none' | 'selected' | 'analyzing', conversation?: {role: 'user' | 'assistant', content: string}[]}} ChatRequest */
@@ -350,13 +349,19 @@ function project(output, task, config, provider = 'ollama') {
     provider,
     model:
       provider === 'gemini'
-        ? 'Gemini 2.5 Flash'
+        ? (process.env.SMARTGYM_GEMINI_MODEL || 'Gemini API')
         : provider === 'qwen'
           ? 'Qwen 2.5'
           : text(output.model_version, 300) && text(output.model_version, 300) !== 'none'
             ? text(output.model_version, 300)
-            : 'Ollama (Qwen 2.5)',
-    references,
+            : 'Phản hồi hệ thống',
+    references: tombstonedCatalogIds.size
+      ? references.filter(
+          (ref) =>
+            !tombstonedCatalogIds.has(String(ref.source_id ?? '').toLowerCase()) &&
+            !tombstonedCatalogIds.has(String(ref.chunk_id ?? '').toLowerCase()),
+        )
+      : references,
     user_notices: output.user_notices
       .filter((v) => typeof v === 'string' && !unsafeText.test(v))
       .map((v) => text(v)),
@@ -415,12 +420,23 @@ function project(output, task, config, provider = 'ollama') {
     throw fail();
   return result;
 }
+/** @type {Set<string>} */
+const tombstonedCatalogIds = new Set();
+/** @param {string} id */
+export function markCatalogExerciseTombstoned(id) {
+  if (id) tombstonedCatalogIds.add(id.toLowerCase());
+}
+/** @param {string} id */
+export function clearCatalogExerciseTombstone(id) {
+  if (id) tombstonedCatalogIds.delete(id.toLowerCase());
+}
+
 /** @param {{configuration?: () => Promise<ChatConfig>, assertion?: (cookie: string) => Promise<Principal>, poseConfiguration?: () => Promise<UpstreamConfig | null>, deadlineMs?: number, clock?: () => number}} [options] */
 export function createChatHandler({
   configuration = loadChatConfig,
   assertion = assertionForSession,
   poseConfiguration = loadPoseLiveConfig,
-  deadlineMs,
+  deadlineMs = 45000,
   clock = () => Date.now(),
 } = {}) {
   /** @type {Map<string, {until: number, count: number, active: boolean}>} */
@@ -465,6 +481,7 @@ export function createChatHandler({
       if (url.pathname === '/api/v1/chat/ollama-runtime' &&
         (req.method === 'GET' || req.method === 'POST')) {
         if (url.search) throw fail(400, 'BAD_REQUEST');
+        await within(() => assertion(req.headers.cookie ?? ''), controller.signal);
         const config = await within(configuration, controller.signal);
         const response = await call(config, '/internal/v1/ollama/runtime', {
           method: req.method,
@@ -481,6 +498,7 @@ export function createChatHandler({
       }
       if (url.pathname === '/api/v1/chat' && req.method === 'GET') {
         if (url.search) throw fail(400, 'BAD_REQUEST');
+        await within(() => assertion(req.headers.cookie ?? ''), controller.signal);
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         res.end(
           JSON.stringify({
@@ -500,35 +518,27 @@ export function createChatHandler({
       const input = await readJson(req, 131072);
       if (!isChatRequest(input) || !input.message.trim())
         throw fail(422, 'VALIDATION_ERROR');
-      const cloud = input.provider === 'ollama' ? undefined : input.provider;
+      const primaryGemini = process.env.SMARTGYM_CHAT_PROVIDER === 'gemini';
+      if (primaryGemini && input.provider && input.provider !== 'gemini')
+        throw fail(422, 'PROVIDER_MISMATCH');
+      const cloud = primaryGemini ? 'gemini' : input.provider === 'ollama' ? undefined : input.provider;
       const cloudCode = cloud?.toUpperCase();
       if (cloud) {
         if (process.env['SMARTGYM_' + cloudCode + '_ENABLED'] !== 'true')
           throw fail(503, cloudCode + '_DISABLED');
-        if (input.task !== 'knowledge' || input.poseResultIds?.length ||
-          input.conversation?.length || (input.videoState && input.videoState !== 'none'))
+        if (!primaryGemini && (input.task !== 'knowledge' || input.poseResultIds?.length ||
+          input.conversation?.length || (input.videoState && input.videoState !== 'none')))
           throw fail(422, cloudCode + '_KNOWLEDGE_ONLY');
       }
       if (active >= 2) throw fail(429, 'RATE_LIMITED');
       active++;
       slot = true;
-      const ids = input.poseResultIds ?? [],
-        personal = input.task !== 'knowledge' || ids.length > 0;
-      let principal;
-      if (personal || sessionCookie(req.headers.cookie ?? '')) {
-        try {
-          principal = await within(
-            () => assertion(req.headers.cookie ?? ''),
-            controller.signal,
-          );
-        } catch (err) {
-          if (personal) throw err;
-          principal = undefined;
-        }
-      }
-      const key = principal
-        ? 'owner:' + principal.userId
-        : 'ip:' + req.socket.remoteAddress;
+      const ids = input.poseResultIds ?? [];
+      const principal = await within(
+        () => assertion(req.headers.cookie ?? ''),
+        controller.signal,
+      );
+      const key = 'owner:' + principal.userId;
       release = process.env.SMARTGYM_REDIS_URL
         ? await claimSharedChat(key)
         : claim(key);
@@ -550,6 +560,8 @@ export function createChatHandler({
         throw fail(503, 'RAG_NOT_READY');
       if (field(health.body, 'runtime_revision') !== config.revision)
         throw fail(503, 'RAG_RUNTIME_MISMATCH');
+      if (primaryGemini !== (field(health.body, 'llm_provider') === 'gemini'))
+        throw fail(503, 'RAG_PROVIDER_MISMATCH');
       const records = [];
       let resultExpiry = Infinity;
       if (ids.length) {
@@ -632,7 +644,7 @@ export function createChatHandler({
           source_id: records[0]?.source_id ?? null,
         },
       };
-      const upstreamPath = cloud ? '/internal/v1/chatbot/' + cloud : '/v1/chatbot';
+      const upstreamPath = cloud && !primaryGemini ? '/internal/v1/chatbot/' + cloud : '/v1/chatbot';
       const sourceInventory =
         input.task === 'knowledge' &&
         !ids.length &&
@@ -671,6 +683,15 @@ export function createChatHandler({
         ? sourceInventoryAnswer(upstream.body, field(health.body, 'kb_version'), policy)
         : upstream.body;
       const result = project(answer, input.task, policy, cloud || 'ollama');
+      const remoteTombstones = await getRagTombstones();
+      if (remoteTombstones.length && Array.isArray(result.references)) {
+        const blocked = new Set(remoteTombstones);
+        result.references = result.references.filter(
+          (ref) =>
+            !blocked.has(String(ref.source_id ?? '').toLowerCase()) &&
+            !blocked.has(String(ref.chunk_id ?? '').toLowerCase()),
+        );
+      }
       if (principal) {
         const current = await within(
           () => assertion(req.headers.cookie ?? ''),
@@ -691,10 +712,10 @@ export function createChatHandler({
     } catch (error) {
       if (!res.destroyed && !res.headersSent) {
         const safe = controller.signal.aborted
-          ? fail(504, 'RAG_TIMEOUT')
+          ? fail(503, 'RAG_DEGRADED')
           : error instanceof AuthError
             ? error
-            : fail();
+            : fail(503, 'RAG_DEGRADED');
         if (safe.status === 429) res.setHeader('Retry-After', '60');
         problem(res, safe.status, safe.code, undefined);
       }

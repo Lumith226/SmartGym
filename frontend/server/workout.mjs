@@ -65,8 +65,8 @@ export async function handleWorkout(req,res,webOrigin) {
     const url=new URL(req.url,webOrigin??'http://localhost');
     const op=operations.find(op=>op.method===req.method && op.pattern.test(url.pathname) && op.pathValid(op.pattern.exec(url.pathname).groups??{}));
     if(!op)throw new AuthError(404,'NOT_FOUND');
-    if(!op.public && !webOrigin)throw unavailable();
-    const token=op.public?undefined:(await assertionForSession(req.headers.cookie??'')).accessToken;
+    if(!webOrigin)throw unavailable();
+    const token=(await assertionForSession(req.headers.cookie??'')).accessToken;
     const queries=Object.create(null);
     for(const [key,value] of url.searchParams){
       if(!Object.hasOwn(op.queries,key)||Object.hasOwn(queries,key))throw new AuthError(400,'BAD_REQUEST');

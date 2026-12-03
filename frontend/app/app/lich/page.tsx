@@ -65,7 +65,7 @@ export default async function CalendarPage({
         <Calendar
           zone={zone}
           date={date}
-          view={query.view === 'week' ? 'week' : 'agenda'}
+          view={query.view === 'agenda' ? 'agenda' : 'week'}
           cursor={cursor(query.cursor)}
           scheduleCursor={cursor(query.scheduleCursor)}
           planId={uuid(query.planId)}

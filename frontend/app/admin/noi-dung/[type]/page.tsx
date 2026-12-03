@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { PlusCircle, Search, Filter, ArrowLeft } from 'lucide-react';
 import { identifier } from '../../cms';
 import { SupportEditor, SupportList } from '../../support';
+import { MediaUploadQueue } from '../media-queue';
 import { supportNames, supportPage, supportType } from '../../support-types';
 import { CmsHeading, cmsAction, cmsFilter, cmsInput } from '../../cms-design';
 
@@ -79,5 +80,6 @@ export default async function ContentPage({
         {(search || status) && <Link href={supportPage(type)} className="py-2 text-xs font-mono text-primary hover:underline">Xóa bộ lọc</Link>}
       </form>
     } />
+    {type === 'media' && <MediaUploadQueue />}
   </section>;
 }

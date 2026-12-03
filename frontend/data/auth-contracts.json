@@ -54,7 +54,8 @@
           "type": "string",
           "format": "date-time"
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu Profile của SmartGym Web."
     },
     "Problem": {
       "type": "object",
@@ -110,7 +111,8 @@
             }
           }
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu Problem của SmartGym Web."
     },
     "IdentityAssertion": {
       "type": "object",
@@ -151,7 +153,8 @@
         "emailVerified": {
           "type": "boolean"
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu IdentityAssertion của SmartGym Web."
     },
     "IdentityIntrospection": {
       "type": "object",
@@ -165,7 +168,8 @@
           "minLength": 32,
           "maxLength": 256
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu IdentityIntrospection của SmartGym Web."
     },
     "RegisterRequest": {
       "type": "object",
@@ -192,7 +196,8 @@
           "minLength": 1,
           "maxLength": 120
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu RegisterRequest của SmartGym Web."
     },
     "TokenRequest": {
       "type": "object",
@@ -206,7 +211,8 @@
           "minLength": 32,
           "maxLength": 256
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu TokenRequest của SmartGym Web."
     },
     "EmailRequest": {
       "type": "object",
@@ -220,7 +226,8 @@
           "format": "email",
           "maxLength": 254
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu EmailRequest của SmartGym Web."
     },
     "LoginRequest": {
       "type": "object",
@@ -241,7 +248,8 @@
           "maxLength": 128,
           "format": "password"
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu LoginRequest của SmartGym Web."
     },
     "ResetPasswordRequest": {
       "type": "object",
@@ -262,7 +270,8 @@
           "maxLength": 128,
           "format": "password"
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ResetPasswordRequest của SmartGym Web."
     },
     "ProfileUpdate": {
       "type": "object",
@@ -282,7 +291,8 @@
           ]
         }
       },
-      "minProperties": 1
+      "minProperties": 1,
+      "description": "Lược đồ dữ liệu ProfileUpdate của SmartGym Web."
     }
   },
   "operations": {

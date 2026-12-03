@@ -1,7 +1,10 @@
 import {readFile} from 'node:fs/promises';
 import {request} from 'node:https';
 import {valid} from './contracts.mjs';
+import {getCachedSession,setCachedSession,invalidateCachedSession,invalidateUserSessionCache} from './resilience.mjs';
+export {invalidateCachedSession,invalidateUserSessionCache};
 export const SESSION='__Host-sg_session';
+export const clearSessionCookie='__Host-sg_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
 export const identitySessionCookie=/^__Host-sg_session=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800$/;
 export class AuthError extends Error{
   constructor(status=503,code='AUTH_UNAVAILABLE'){super(code);this.status=status;this.code=code;}
@@ -29,14 +32,17 @@ export function sessionCookie(header=''){
 }
 export const hasLegacySessionCookie = (header = '') => header.split(';').some(part => part.trim().startsWith('sg_session='));
 export const clearLegacySessionCookie = 'sg_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
-export async function identityRequest(config,path,{method='GET',body,cookie,ip,origin,csrf}={}){
-  if(!['/api/v1/me','/internal/v1/identity/sessions/introspect','/internal/v1/identity/google-login'].includes(path)&&!/^\/api\/v1\/auth\/[a-z-]+$/.test(path))throw new AuthError();
+export async function identityRequest(config,path,{method='GET',body,cookie,ip,origin,csrf,ifMatch}={}){
+  const pathname=path.split('?')[0];
+  const allowed=['/api/v1/me','/api/v1/me/password','/api/v1/admin/users','/api/v1/admin/stats','/api/v1/admin/identity-audit','/internal/v1/identity/sessions/introspect','/internal/v1/identity/google-login'].includes(pathname)||
+    /^\/api\/v1\/auth\/[a-z-]+$/.test(pathname)||/^\/api\/v1\/admin\/users\/[^/]+(?:\/(status|role|restore))?$/.test(pathname);
+  if(!allowed)throw new AuthError();
   const payload=body===undefined?undefined:JSON.stringify(body);
   const headers={accept:'application/json',...(payload===undefined?{}:{'content-type':'application/json','content-length':String(Buffer.byteLength(payload))}),
-    ...(cookie?{cookie}:{}),...(ip?{'x-smartgym-client-ip':ip}:{}),...(origin?{origin}:{}),...(csrf?{'x-smartgym-csrf':csrf}:{})};
+    ...(cookie?{cookie}:{}),...(ip?{'x-smartgym-client-ip':ip}:{}),...(origin?{origin}:{}),...(csrf?{'x-smartgym-csrf':csrf}:{}),...(ifMatch?{'if-match':ifMatch}:{})};
   return new Promise((resolve,reject)=>{
     const req=request(new URL(path,config.identityOrigin),{...config.tls,method,headers,agent:false,signal:AbortSignal.timeout(5000)},res=>{
-      let text='';res.setEncoding('utf8');res.on('data',chunk=>{text+=chunk;if(Buffer.byteLength(text)>32768)req.destroy(new Error('Response too large'));});
+      let text='';res.setEncoding('utf8');res.on('data',chunk=>{text+=chunk;if(Buffer.byteLength(text)>131072)req.destroy(new Error('Response too large'));});
       res.on('error',()=>reject(new AuthError()));
       res.on('end',()=>{try{
         if(res.headers['cache-control']!=='no-store')throw new AuthError();
@@ -49,9 +55,12 @@ export async function identityRequest(config,path,{method='GET',body,cookie,ip,o
 async function verifiedSession(rawCookie){
   const cookie=sessionCookie(rawCookie);if(!cookie)throw new AuthError(401,'UNAUTHENTICATED');
   const config=await loadAuthConfig(),handle=cookie.slice(SESSION.length+1);
+  const cached=await getCachedSession(handle);
+  if(cached)return {config,cookie,assertion:cached};
   const assertion=await identityRequest(config,'/internal/v1/identity/sessions/introspect',{method:'POST',body:{sessionHandle:handle}});
   if(assertion.status===401)throw new AuthError(401,'UNAUTHENTICATED');
   if(assertion.status!==200||!valid('IdentityAssertion',assertion.body)||!assertion.body.emailVerified||Date.parse(assertion.body.expiresAt)<=Date.now())throw new AuthError();
+  await setCachedSession(handle,assertion.body);
   return {config,cookie,assertion:assertion.body};
 }
 export async function assertionForSession(rawCookie){

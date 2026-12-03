@@ -1,6 +1,7 @@
-'use client';
+﻿'use client';
 
 import * as React from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   Camera,
@@ -25,13 +26,24 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { RagDock } from './rag-dock';
 import {
   DEFAULT_V4_EXERCISES,
   POSE_SKELETON_PAIRS,
   type V4ExerciseConfig,
-  type V4LabelKind,
 } from './pose-studio-contracts';
+import {
+  formatSeconds,
+  noDisabledExercises,
+  poseStartupMessages,
+  type ExercisePickerItem,
+  type InferencePayload,
+  type LabelResultRow,
+} from './pose-studio-helpers';
+
+const RagDock = dynamic(
+  () => import('./rag-dock').then(m => m.RagDock),
+  { ssr: false },
+);
 import { cn } from '../lib/utils';
 import { saveTrainingResult, type TrainingResult } from '../lib/training-results';
 import { toast } from '../lib/toast';
@@ -43,55 +55,6 @@ import {
   savePoseVideoDraft,
   savePoseVideoPosition,
 } from '../lib/pose-video-draft';
-
-type LabelResultRow = {
-  key: string;
-  probability: number | null;
-  threshold?: number | null;
-  detected?: boolean;
-  supported?: boolean;
-  kind?: V4LabelKind;
-  status?: string;
-};
-
-const poseStartupMessages: Record<string, string> = {
-  checking_runtime: 'Windows đang kiểm tra môi trường chạy Pose.',
-  checking_gpu: 'Đang chuẩn bị DirectML và kiểm tra GPU.',
-  warming_gpu: 'Đang nạp mô hình và chạy thử bằng DirectML.',
-  starting_cpu: 'DirectML gặp lỗi. Đang khởi động Pose bằng CPU.',
-  failed: 'Pose Engine khởi động thất bại. Windows sẽ thử chạy lại.',
-  stopped: 'Pose Engine đã dừng. Đang chờ Windows khởi động lại.',
-};
-
-type InferencePayload = {
-  status?: string;
-  scope?: string;
-  is_multihead?: boolean;
-  class_code?: string;
-  probabilities?: Record<string, number>;
-  label_results?: LabelResultRow[];
-  feedback_vi?: string;
-  review_notes?: string[];
-  quality?: { valid_frame_ratio: number };
-};
-
-function formatSeconds(sec: number) {
-  if (!Number.isFinite(sec) || sec < 0) return '00:00';
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-interface ExercisePickerItem {
-  id: string;
-  name: string;
-  isPoseSupported: boolean;
-  enabled: boolean;
-  shortcutIndex?: number;
-  slug?: string;
-}
-
-const noDisabledExercises: string[] = [];
 
 export function PoseStudio({
   initialExercise = 'squat',
@@ -769,8 +732,8 @@ export function PoseStudio({
             ];
             const hasErr = hasErrorRef.current;
             ctx.lineWidth = (hasErr ? 3.2 : 2.4) * dpr;
-            ctx.strokeStyle = hasErr ? '#ef4444' : '#6366f1';
-            ctx.fillStyle = hasErr ? '#ef4444' : '#818cf8';
+            ctx.strokeStyle = hasErr ? '#ef4444' : '#e0183a';
+            ctx.fillStyle = hasErr ? '#ef4444' : '#f43f5e';
             for (const [a, b] of POSE_SKELETON_PAIRS) {
               if (!pts[a] || !pts[b] || Math.min(pts[a][2], pts[b][2]) < 0.25) continue;
               const [x1, y1] = pt(a);
@@ -1146,8 +1109,8 @@ export function PoseStudio({
     if (poseStatusText === 'ĐANG TRONG LƯỢT') {
       return {
         label: 'Đang đếm nhịp',
-        dot: 'bg-white',
-        badge: 'bg-[#6366f1] text-white font-bold shadow-[0_0_12px_rgba(99,102,241,0.4)]',
+        dot: 'bg-black',
+        badge: 'bg-[#fcc100] text-black font-bold shadow-[0_0_12px_rgba(252,193,0,0.4)]',
       };
     }
     return {
@@ -1158,12 +1121,15 @@ export function PoseStudio({
   }, [detectedErrors.length, poseStatusText, roundtripMs, running]);
 
   const glass =
-    'border border-border/80 bg-card/90 text-foreground backdrop-blur-xl shadow-lg shadow-black/5 dark:shadow-black/25';
+    'border border-border bg-card/95 text-foreground backdrop-blur-xl shadow-[0_16px_40px_-12px_rgba(0,0,0,0.28)] dark:border-white/[0.1] dark:bg-[#141413]/92 dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.75)]';
 
   return (
     <div
       ref={studioContainerRef}
-      className="fixed inset-x-0 bottom-0 top-[52px] z-30 overflow-hidden bg-background text-foreground md:left-[62px] md:top-0"
+      className={cn(
+        'overflow-hidden bg-background text-foreground dark:bg-[#0b0b0a]',
+        isFullscreen ? 'fixed inset-0 z-50' : 'relative h-full w-full flex-1',
+      )}
     >
       {/* ===== NỀN: VIDEO TOÀN MÀN HÌNH + KHUNG XƯƠNG PHÂN TÍCH TRỰC TIẾP ===== */}
       <video
@@ -1244,14 +1210,14 @@ export function PoseStudio({
             source === 'camera' ? void handleOpenCamera() : fileInputRef.current?.click()
           }
           aria-label={source === 'camera' ? 'Mở camera' : 'Chọn video'}
-          className="absolute left-1/2 top-[45%] flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary shadow-xl shadow-primary/10 backdrop-blur-xl transition-all duration-300 hover:scale-105 hover:border-primary/40 hover:bg-primary/20 active:scale-95"
+          className="absolute left-1/2 top-[45%] flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[10px] bg-[#fcc100] text-black shadow-[0_18px_40px_-12px_rgba(252,193,0,0.45)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 hover:bg-[#ffd429] active:scale-95 disabled:opacity-50"
         >
-          {source === 'camera' ? <Camera size={32} strokeWidth={1.75} /> : <Upload size={32} strokeWidth={1.75} />}
+          {source === 'camera' ? <Camera size={32} strokeWidth={2} /> : <Upload size={32} strokeWidth={2} />}
         </button>
       )}
 
       {/* ===== THANH TRÊN: CHỌN BÀI TẬP + NGUỒN + KẾT NỐI ===== */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 sm:p-4">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 sm:p-5">
         <div className="relative z-20 flex flex-wrap items-start justify-between gap-2">
           {/* ===== BỘ CHỌN BÀI TẬP DẠNG DROPDOWN TỰ ĐỘNG MỞ RỘNG (SCALABLE PICKER) ===== */}
           <div ref={pickerRef} className="pointer-events-auto relative">
@@ -1262,12 +1228,12 @@ export function PoseStudio({
               aria-haspopup="listbox"
               aria-expanded={exercisePickerOpen}
               className={cn(
-                'group flex cursor-pointer items-center gap-2.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all hover:bg-card active:scale-95',
+                'group flex h-10 cursor-pointer items-center gap-2.5 rounded-[4px] px-3.5 text-xs font-semibold transition-all hover:bg-card active:scale-[0.98]',
                 glass,
-                exercisePickerOpen && 'border-primary ring-2 ring-primary/20 bg-card',
+                exercisePickerOpen && 'border-[#fcc100] ring-2 ring-[#fcc100]/20 bg-card',
               )}
             >
-              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/15 text-primary">
+              <div className="flex h-5 w-5 items-center justify-center rounded-[4px] bg-[#fcc100] text-black">
                 <Dumbbell size={12} />
               </div>
               <span className="font-bold tracking-tight text-foreground">{activeExercise.name}</span>
@@ -1279,7 +1245,7 @@ export function PoseStudio({
 
             {/* Menu Popover chọn & tìm kiếm bài tập */}
             {exercisePickerOpen && (
-              <div className="absolute left-0 top-full mt-2 z-50 w-72 sm:w-80 overflow-hidden rounded-2xl border border-foreground/15 bg-card/95 p-2 shadow-2xl backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-150">
+              <div className="absolute left-0 top-full mt-2 z-50 w-72 sm:w-80 overflow-hidden rounded-[10px] border border-border bg-card/98 p-2 shadow-2xl backdrop-blur-2xl dark:border-white/[0.12] dark:bg-[#141413]/98 animate-in fade-in zoom-in-95 duration-150">
                 {/* Ô tìm kiếm */}
                 <div className="relative mb-2">
                   <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground/45" />
@@ -1291,7 +1257,7 @@ export function PoseStudio({
                     spellCheck={false}
                     autoComplete="off"
                     autoFocus
-                    className="w-full rounded-xl border border-foreground/10 bg-background/60 py-1.5 pl-8 pr-3 text-xs text-foreground placeholder:text-foreground/40 focus:border-primary focus:outline-none"
+                    className="w-full rounded-[4px] border border-border bg-background/70 py-1.5 pl-8 pr-3 text-xs text-foreground placeholder:text-foreground/40 focus:border-[#fcc100] focus:outline-none"
                   />
                   {exerciseQuery && (
                     <button
@@ -1328,12 +1294,12 @@ export function PoseStudio({
                             setExerciseQuery('');
                           }}
                           className={cn(
-                            'group flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition-all',
+                            'group flex w-full items-center justify-between rounded-[4px] px-3 py-2 text-left transition-all',
                             canSelect
                               ? 'cursor-pointer'
                               : 'cursor-not-allowed opacity-45 select-none bg-foreground/[0.03]',
                             active && canSelect
-                              ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
+                              ? 'bg-[#fcc100] text-black font-semibold shadow-xs'
                               : canSelect
                                 ? 'hover:bg-foreground/10 text-foreground'
                                 : 'text-muted-foreground',
@@ -1343,12 +1309,12 @@ export function PoseStudio({
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="truncate font-medium">{item.name}</span>
                               {!item.isPoseSupported && (
-                                <span className="shrink-0 rounded-full bg-foreground/10 px-1.5 py-0.2 text-[9px] font-semibold text-muted-foreground">
+                                <span className="shrink-0 rounded-[4px] bg-foreground/10 px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground">
                                   Chưa hỗ trợ Pose AI
                                 </span>
                               )}
                               {item.isPoseSupported && !item.enabled && (
-                                <span className="shrink-0 rounded-full bg-rose-500/15 border border-rose-500/25 px-1.5 py-0.2 text-[9px] font-bold text-rose-500">
+                                <span className="shrink-0 rounded-[4px] bg-rose-500/15 border border-rose-500/25 px-1.5 py-0.5 text-[9px] font-bold text-rose-500">
                                   Tạm tắt
                                 </span>
                               )}
@@ -1357,7 +1323,7 @@ export function PoseStudio({
                               className={cn(
                                 'text-[10px] mt-0.5',
                                 active && canSelect
-                                  ? 'text-primary-foreground/80'
+                                  ? 'text-black/75'
                                   : 'text-foreground/50',
                               )}
                             >
@@ -1369,7 +1335,7 @@ export function PoseStudio({
                             </span>
                           </div>
                           {active && canSelect && (
-                            <Check size={14} className="shrink-0 text-primary-foreground" />
+                            <Check size={14} className="shrink-0 text-black" />
                           )}
                           {!canSelect && (
                             <span className="shrink-0 text-[10px] font-mono text-muted-foreground/60">
@@ -1397,15 +1363,15 @@ export function PoseStudio({
           </div>
 
           <div className="pointer-events-auto flex items-center gap-2">
-            <div className={cn('flex items-center gap-0.5 rounded-full p-1', glass)}>
+            <div className={cn('flex h-10 items-center gap-1 rounded-[4px] p-1', glass)}>
               <button
                 type="button"
                 onClick={() => void handleOpenCamera()}
                 aria-pressed={source === 'camera'}
                 className={cn(
-                  'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all',
+                  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-3 text-xs font-semibold transition-all',
                   source === 'camera'
-                    ? 'bg-[#6366f1] text-white shadow-xs'
+                    ? 'bg-[#fcc100] text-black shadow-xs'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
@@ -1417,9 +1383,9 @@ export function PoseStudio({
                 onClick={() => void handleVideoMode()}
                 aria-pressed={source === 'video'}
                 className={cn(
-                  'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all',
+                  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-3 text-xs font-semibold transition-all',
                   source === 'video'
-                    ? 'bg-[#6366f1] text-white shadow-xs'
+                    ? 'bg-[#fcc100] text-black shadow-xs'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
@@ -1434,9 +1400,9 @@ export function PoseStudio({
               aria-label="Bật tắt bảng kết quả"
               aria-pressed={panelOpen}
               className={cn(
-                'inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-all',
+                'inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] transition-all',
                 glass,
-                panelOpen && 'bg-[#6366f1]/15 text-[#6366f1] border-[#6366f1]/30',
+                panelOpen && 'border-[#fcc100]/60 bg-[#fcc100]/15 text-[#9c7200] dark:text-[#fcc100]',
               )}
             >
               <PanelRight size={15} />
@@ -1445,7 +1411,7 @@ export function PoseStudio({
             <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
               <DialogTrigger asChild>
                 <button type="button" aria-label="Trạng thái kết nối AI"
-                  className={cn('inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-medium', glass)}>
+                  className={cn('inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium', glass)}>
                   <Activity size={14} aria-hidden="true" className={connected ? 'text-emerald-500' : 'text-amber-500'} />
                   <span role="status">
                     {connection === 'ready' ? runtime ?? 'Đã kết nối'
@@ -1502,11 +1468,11 @@ export function PoseStudio({
         <aside
           aria-label="Kết quả quan sát"
           className={cn(
-            'absolute right-3 top-16 z-10 flex max-h-[calc(100%-15rem)] w-[min(340px,calc(100%-1.5rem))] flex-col overflow-hidden rounded-2xl sm:right-4 sm:top-[72px]',
+            'absolute right-3 top-16 z-10 flex max-h-[calc(100%-15rem)] w-[min(340px,calc(100%-1.5rem))] flex-col overflow-hidden rounded-[10px] sm:right-5 sm:top-[76px]',
             glass,
           )}
         >
-          <div className="flex items-center justify-between border-b border-foreground/10 px-3.5 py-2.5">
+          <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5 dark:border-white/[0.08]">
             <div>
               <strong className="block text-xs font-semibold">
                 {!activeResult
@@ -1519,7 +1485,7 @@ export function PoseStudio({
                         ? `${detectedAttributes} thuộc tính tư thế`
                         : 'Chưa có nhãn vượt ngưỡng'}
               </strong>
-              <span className="text-[10.5px] text-foreground/55">
+              <span className="font-mono text-[10.5px] text-foreground/55">
                 {activeExercise.name} · {activeExercise.label_count} nhãn
               </span>
             </div>
@@ -1528,7 +1494,7 @@ export function PoseStudio({
                 <button
                   type="button"
                   onClick={() => setViewScope(viewScope === 'whole' ? 'live' : 'whole')}
-                  className="cursor-pointer rounded-full bg-foreground/15 px-2 py-0.5 hover:bg-foreground/25"
+                  className="cursor-pointer rounded-[4px] bg-foreground/10 px-2 py-1 font-medium hover:bg-foreground/20"
                 >
                   {viewScope === 'whole' ? 'Toàn video' : 'Trực tiếp'}
                 </button>
@@ -1537,7 +1503,7 @@ export function PoseStudio({
                 type="button"
                 disabled={!activeResult || savingResult}
                 onClick={() => void handleSaveResult()}
-                className="cursor-pointer whitespace-nowrap rounded-full px-2 py-1 font-semibold hover:bg-foreground/15 disabled:opacity-30"
+                className="cursor-pointer whitespace-nowrap rounded-[4px] bg-[#fcc100] px-2.5 py-1 font-semibold text-black hover:bg-[#ffd429] disabled:opacity-35"
               >
                 {savingResult ? 'Đang lưu…' : 'Lưu kết quả'}
               </button>
@@ -1546,7 +1512,7 @@ export function PoseStudio({
                 disabled={!activeResult}
                 onClick={handleExportJson}
                 aria-label="Tải JSON"
-                className="cursor-pointer rounded-full p-1.5 hover:bg-foreground/15 disabled:opacity-30"
+                className="cursor-pointer rounded-[4px] p-1.5 hover:bg-foreground/15 disabled:opacity-30"
               >
                 <Download size={13} />
               </button>
@@ -1600,18 +1566,18 @@ export function PoseStudio({
 
       {/* ===== ĐẾM NGƯỢC CHUẨN BỊ VÀO VỊ TRÍ (3... 2... 1...) ===== */}
       {countdown !== null && (
-        <div className="pointer-events-auto absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div className="pointer-events-auto absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm">
           <div className="flex flex-col items-center text-center">
-            <span className="text-sm font-semibold uppercase tracking-widest text-primary sm:text-base">
+            <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#fcc100] sm:text-sm">
               Lùi về vị trí tập (cách 2–3m)
             </span>
-            <span className="my-3 font-black text-white text-8xl sm:text-9xl drop-shadow-2xl animate-pulse">
+            <span className="my-3 font-display text-8xl font-black text-white drop-shadow-2xl sm:text-9xl">
               {countdown}
             </span>
             <button
               type="button"
               onClick={() => void startRunningInternal()}
-              className="mt-4 cursor-pointer rounded-full border border-white/20 bg-white/15 px-6 py-2 text-xs font-bold text-white backdrop-blur-md transition-all hover:bg-white/25 active:scale-95"
+              className="mt-4 cursor-pointer rounded-[4px] bg-[#fcc100] px-6 py-2.5 text-xs font-bold text-black transition-colors hover:bg-[#ffd429] active:scale-[0.98]"
             >
               Bắt đầu ngay (Bỏ qua đếm ngược)
             </button>
@@ -1641,14 +1607,15 @@ export function PoseStudio({
       {hasMedia && (
         <div
           className={cn(
-            'pointer-events-none absolute left-4 bottom-5 z-20 flex flex-col rounded-2xl border border-foreground/15 bg-card/85 px-4 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 sm:left-6 sm:px-5 sm:py-3.5',
+            'pointer-events-none absolute left-4 bottom-5 z-20 flex flex-col rounded-[10px] px-4 py-3 transition-all duration-300 sm:left-6 sm:px-5 sm:py-3.5',
+            glass,
           )}
         >
           {/* Hàng 1: Chip trạng thái đồng bộ + Chỉ số phân tích */}
           <div className="flex items-center justify-between gap-3">
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider',
+                'inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider',
                 workoutState.badge,
               )}
             >
@@ -1663,11 +1630,11 @@ export function PoseStudio({
           </div>
 
           {/* Hàng 2: Con số lượt tập to rõ, không bị bậc thang */}
-          <div className="mt-1 flex items-baseline gap-2.5">
-            <span className="text-5xl font-black leading-none tracking-tight tabular-nums text-foreground sm:text-6xl">
+          <div className="mt-1.5 flex items-baseline gap-2.5">
+            <span className="font-display text-5xl font-black leading-none tracking-tight tabular-nums text-foreground sm:text-6xl">
               {String(repCount).padStart(2, '0')}
             </span>
-            <span className="text-xs font-bold uppercase tracking-widest text-foreground/50">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-foreground/50">
               Lượt tập
             </span>
           </div>
@@ -1679,17 +1646,17 @@ export function PoseStudio({
         <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3 transition-all duration-300">
           <div
             className={cn(
-              'pointer-events-auto flex flex-col gap-2 rounded-2xl p-2 sm:px-3 sm:py-2.5 shadow-2xl backdrop-blur-xl border border-white/10 transition-all max-w-full',
+              'pointer-events-auto flex max-w-full flex-col gap-2 rounded-[10px] p-2 transition-all sm:px-3 sm:py-2.5',
               glass,
             )}
           >
             {/* Tầng 1: Timeline Scrubber (chỉ hiện khi là nguồn video) */}
             {source === 'video' && videoDuration > 0 && (
-              <div className="flex items-center gap-2.5 px-1 pb-1 border-b border-foreground/10">
-                <span className="font-mono text-[10.5px] font-semibold text-primary shrink-0">
+              <div className="flex items-center gap-2.5 border-b border-border px-1 pb-1.5 dark:border-white/[0.08]">
+                <span className="shrink-0 font-mono text-[10.5px] font-semibold text-[#b58400] dark:text-[#fcc100]">
                   {formatSeconds(videoCurrentTime)}
                 </span>
-                <div className="relative flex-1 flex items-center group py-0.5 min-w-[140px] sm:min-w-[240px]">
+                <div className="group relative flex min-w-[140px] flex-1 items-center py-0.5 sm:min-w-[240px]">
                   <input
                     type="range"
                     min={0}
@@ -1703,11 +1670,11 @@ export function PoseStudio({
                         videoRef.current.currentTime = val;
                       }
                     }}
-                    className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-foreground/20 accent-[#6366f1] group-hover:h-2 transition-all"
+                    className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-foreground/20 accent-[#fcc100] transition-all group-hover:h-2"
                     aria-label="Tua thời gian video"
                   />
                 </div>
-                <span className="font-mono text-[10.5px] text-foreground/50 shrink-0">
+                <span className="shrink-0 font-mono text-[10.5px] text-foreground/50">
                   {formatSeconds(videoDuration)}
                 </span>
               </div>
@@ -1723,10 +1690,10 @@ export function PoseStudio({
                   onClick={() => void handleToggleAnalysis()}
                   title="Phím tắt: Phím Cách (Space)"
                   className={cn(
-                    'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-white shadow-md transition-all active:scale-95 disabled:opacity-50',
+                    'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] px-3.5 text-xs font-semibold shadow-sm transition-all active:scale-[0.98] disabled:opacity-50',
                     running
-                      ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/25'
-                      : 'bg-[#6366f1] hover:bg-[#4f46e5] shadow-[#6366f1]/25',
+                      ? 'bg-rose-600 text-white hover:bg-rose-700'
+                      : 'bg-[#fcc100] text-black hover:bg-[#ffd429]',
                   )}
                 >
                   {running ? <Square size={13} /> : <Play size={13} />}
@@ -1739,7 +1706,7 @@ export function PoseStudio({
                     disabled={busyWhole}
                     onClick={() => void handleAnalyzeWholeVideo()}
                     title="Phân tích toàn bộ video tự động"
-                    className="h-9 cursor-pointer rounded-xl bg-foreground/10 hover:bg-foreground/15 px-3 text-xs font-medium text-foreground transition-colors disabled:opacity-50"
+                    className="h-9 cursor-pointer rounded-[4px] border border-border bg-muted/70 px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50 dark:border-white/10 dark:bg-[#1f1f1f] dark:hover:bg-[#2a2a2a]"
                   >
                     ⚡ Cả video
                   </button>
@@ -1852,13 +1819,13 @@ export function PoseStudio({
                   title="Hỏi trợ lý SmartGym (Phân tích lỗi & Kỹ thuật)"
                   aria-pressed={!dockMinimized}
                   className={cn(
-                    'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition-all',
+                    'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-2.5 text-xs font-semibold transition-all',
                     !dockMinimized
-                      ? 'bg-primary text-primary-foreground shadow-md'
-                      : 'hover:bg-foreground/15 text-foreground/85 border border-foreground/10',
+                      ? 'bg-[#fcc100] text-black shadow-sm'
+                      : 'border border-border text-foreground/85 hover:bg-foreground/10 dark:border-white/10',
                   )}
                 >
-                  <Sparkles size={13} className={!dockMinimized ? 'text-primary-foreground' : 'text-primary'} />
+                  <Sparkles size={13} className={!dockMinimized ? 'text-black' : 'text-[#fcc100]'} />
                   <span className="hidden sm:inline">Hỏi SmartGym</span>
                 </button>
 

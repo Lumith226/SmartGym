@@ -73,7 +73,8 @@
             "analyzing"
           ]
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ChatRequest của SmartGym Web."
     },
     "ChatAnswer": {
       "type": "object",
@@ -167,7 +168,8 @@
         "session": {
           "$ref": "#/$defs/ChatSession"
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ChatAnswer của SmartGym Web."
     },
     "PoseRawResultEnvelope": {
       "type": "object",
@@ -316,7 +318,8 @@
             }
           }
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu PoseRawResultEnvelope của SmartGym Web."
     },
     "ChatReference": {
       "type": "object",
@@ -388,7 +391,8 @@
           "maxLength": 800,
           "minLength": 0
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ChatReference của SmartGym Web."
     },
     "ChatSession": {
       "type": "object",
@@ -436,7 +440,8 @@
           },
           "maxItems": 83
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ChatSession của SmartGym Web."
     },
     "PoseResult": {
       "type": "object",
@@ -590,7 +595,8 @@
             }
           }
         }
-      ]
+      ],
+      "description": "Lược đồ dữ liệu PoseResult của SmartGym Web."
     },
     "ChatObservation": {
       "type": "object",
@@ -640,7 +646,8 @@
           },
           "maxItems": 40
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ChatObservation của SmartGym Web."
     },
     "ChatUnit": {
       "type": "object",
@@ -686,7 +693,8 @@
           },
           "maxItems": 40
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ChatUnit của SmartGym Web."
     },
     "ChatHabit": {
       "type": "object",
@@ -718,7 +726,8 @@
           "minimum": 1,
           "maximum": 50
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ChatHabit của SmartGym Web."
     },
     "ChatPractice": {
       "type": "object",
@@ -772,7 +781,8 @@
           },
           "maxItems": 50
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ChatPractice của SmartGym Web."
     },
     "PoseRep": {
       "type": "object",
@@ -801,7 +811,8 @@
           "minimum": 0,
           "maximum": 1
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu PoseRep của SmartGym Web."
     }
   },
   "models": [

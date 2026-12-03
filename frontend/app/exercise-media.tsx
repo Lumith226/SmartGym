@@ -4,7 +4,15 @@ import { useState } from 'react';
 import type { CatalogMedia } from './catalog';
 import { imageRoleLabels } from './exercise-profile';
 
-export function ExerciseMedia({ item, card = false }: { item: CatalogMedia; card?: boolean }) {
+export function ExerciseMedia({
+  item,
+  card = false,
+  priority = false,
+}: {
+  item: CatalogMedia;
+  card?: boolean;
+  priority?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   if (failed)
@@ -22,7 +30,8 @@ export function ExerciseMedia({ item, card = false }: { item: CatalogMedia; card
           alt={item.altText}
           width={640}
           height={360}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : undefined}
           decoding="async"
           ref={image => {
             if (image?.complete && !image.naturalWidth) setFailed(true);

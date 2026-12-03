@@ -6,6 +6,7 @@ import contract from '../data/admin-contracts.json' with { type: 'json' };
 import { AuthError, adminAssertionForSession } from './identity-client.mjs';
 import { problem, readJson, requireSameOrigin } from './auth.mjs';
 import { readPoseCapabilities } from './pose-capabilities.mjs';
+import { addRagTombstone, removeRagTombstone } from './resilience.mjs';
 
 const ajv = new Ajv2020({ strict: true });
 addFormats(ajv);
@@ -151,6 +152,12 @@ export async function handleCatalogAdmin(req, res, webOrigin) {
     }
     if (!validate(operation.output, upstream.body)) throw unavailable();
     if (media) validateMediaLink(upstream.body, operation.output === 'CmsMediaGrant' ? body : undefined, media);
+    const exTombstone = /^\/api\/v1\/admin\/exercises\/([a-z][a-z0-9_]{0,79})(?:\/(unpublish|publish|restore))?$/.exec(url.pathname);
+    if (exTombstone) {
+      const [, exId, action] = exTombstone;
+      if (action === 'unpublish' || (req.method === 'DELETE' && !action)) void addRagTombstone(exId);
+      else if (action === 'publish' || action === 'restore') void removeRagTombstone(exId);
+    }
     const responseHeaders = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store',
       'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' };
     if (operation.etag) {

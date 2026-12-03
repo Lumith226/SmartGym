@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, CalendarCheck } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, Camera, ClipboardPenLine } from 'lucide-react';
 import { requireProfile, AuthUnavailable } from '../../../../auth/session';
 import { OccurrenceDetail } from '../../../../workout/occurrence';
 import { Card } from '../../../../../components/ui/card';
@@ -43,6 +43,16 @@ export default async function OccurrencePage({
       </header>
 
       <Card className="workout p-6 sm:p-8">
+        <div className="mb-5 flex flex-wrap gap-2 border-b border-border pb-5">
+          <Link href={'/app/nhat-ky/moi?occurrenceId=' + encodeURIComponent(id)} className="inline-flex h-10 items-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline hover:opacity-90">
+            <ClipboardPenLine className="size-4" />
+            Ghi nhật ký buổi này
+          </Link>
+          <Link href="/app/tap-ai" className="inline-flex h-10 items-center gap-2 rounded-[4px] border border-border px-4 text-sm font-semibold text-foreground no-underline hover:bg-muted">
+            <Camera className="size-4" />
+            Mở Phòng tập AI
+          </Link>
+        </div>
         <OccurrenceDetail id={id} />
       </Card>
     </div>

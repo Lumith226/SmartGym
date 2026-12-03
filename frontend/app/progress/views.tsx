@@ -24,8 +24,8 @@ function Totals({data}:{data:Summary}){
   ];
   return <dl className="progress-totals grid gap-2">
     {totals.map(({label,value}) => (
-      <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-surface px-3 py-2">
-        <dt>{label}</dt><dd className="font-semibold tabular-nums text-ink">{numberLabel(value)}</dd>
+      <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-muted px-3 py-2">
+        <dt>{label}</dt><dd className="font-semibold tabular-nums text-foreground">{numberLabel(value)}</dd>
       </div>
     ))}
   </dl>;
@@ -61,8 +61,8 @@ export function Upcoming({now,zone}:{now:string;zone:string}){
 }
 export function Dashboard({zone,today,now}:{zone:string;today:string;now:string}){
   const weekStart = addDays(today,-6);
-  const card = 'min-w-0 space-y-3 rounded-xl p-5 text-sm text-ink-soft [&_a]:font-semibold [&_a]:text-[#0066cc] [&_a:hover]:underline [&_button]:font-semibold [&_button]:text-[#0066cc] [&_button:hover]:underline [&_li]:mt-2 [&_li]:rounded-lg [&_li]:bg-surface [&_li]:p-3';
-  const heading = 'text-lg font-semibold tracking-tight text-ink';
+  const card = 'min-w-0 space-y-3 rounded-xl p-5 text-sm text-muted-foreground [&_a]:font-semibold [&_a]:text-primary [&_a:hover]:underline [&_button]:font-semibold [&_button]:text-primary [&_button:hover]:underline [&_li]:mt-2 [&_li]:rounded-lg [&_li]:bg-muted [&_li]:p-3';
+  const heading = 'text-lg font-semibold tracking-tight text-foreground';
   return (
     <section aria-labelledby="training-overview">
       <h2 id="training-overview" className="mb-3 text-xl font-semibold tracking-tight">Tổng quan tập luyện</h2>

@@ -3,6 +3,7 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { pipeline } from 'node:stream/promises';
 import { problem } from './auth.mjs';
+import { AuthError, assertionForSession } from './identity-client.mjs';
 
 const catalogObjectPath = /^\/smartgym-catalog-private\/catalog\/media\/upload_[a-f0-9]{32}$/;
 const poseObjectPath = /^\/smartgym-pose-private\/pose\/uploads\/[a-f0-9-]{36}$/;
@@ -29,6 +30,14 @@ export async function handleMediaGateway(req, res, url, webOrigin) {
       Number(req.headers['content-length']) > 200 * 1024 * 1024)) {
     problem(res, 403, 'ORIGIN_REJECTED');
     return true;
+  }
+  if (!object && process.env.BFF_AUTH_ENABLED === 'true') {
+    try { await assertionForSession(req.headers.cookie ?? ''); }
+    catch (error) {
+      const known = error instanceof AuthError;
+      problem(res, known ? error.status : 401, known ? error.code : 'UNAUTHENTICATED');
+      return true;
+    }
   }
   const headers = Object.fromEntries(requestHeaders.filter(name => req.headers[name] !== undefined).map(name => [name, req.headers[name]]));
   if (object) headers.host = req.headers.host;

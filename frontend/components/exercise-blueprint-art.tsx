@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import * as React from 'react';
 import type { CatalogMedia } from '../app/catalog';
@@ -61,14 +61,14 @@ export function ExerciseBlueprintArt({
       <rect x="233" y="154" width="12" height="32" fill="#2d313d" />
       <circle cx="95" cy="130" r="11" fill="#181a20" />
       <path d="M106 132 C125 130 160 131 185 136 L185 140 L106 140 Z" fill="#181a20" />
-      <path d="M118 126 C132 120 152 122 160 130 C145 134 130 133 118 126 Z" fill="#6366f1" fillOpacity="0.85" />
+      <path d="M118 126 C132 120 152 122 160 130 C145 134 130 133 118 126 Z" fill="#e0183a" fillOpacity="0.85" />
       <path d="M125 128 L142 85 L156 58" stroke="#181a20" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="25" y="52" width="270" height="7" rx="3.5" fill="#181a20" />
       <rect x="42" y="32" width="10" height="47" rx="3" fill="#181a20" />
-      <rect x="34" y="38" width="6" height="35" rx="2" fill="#4338ca" />
+      <rect x="34" y="38" width="6" height="35" rx="2" fill="#a10e27" />
       <rect x="268" y="32" width="10" height="47" rx="3" fill="#181a20" />
-      <rect x="280" y="38" width="6" height="35" rx="2" fill="#4338ca" />
-      <path d="M156 50 L156 26 M152 32 L156 25 L160 32" stroke="#6366f1" strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="280" y="38" width="6" height="35" rx="2" fill="#a10e27" />
+      <path d="M156 50 L156 26 M152 32 L156 25 L160 32" stroke="#e0183a" strokeWidth="2.5" strokeLinecap="round" />
       <path d="M185 136 L210 155 L214 186" stroke="#181a20" strokeWidth="8" strokeLinecap="round" />
     </svg>
   );

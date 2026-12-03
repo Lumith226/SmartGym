@@ -329,7 +329,7 @@ function SupportForm({ type, initial }: { type: SupportType; initial?: Loaded })
         setError('Tải tệp và chọn Dùng tệp này trước khi lưu.');
         return;
       }
-      changes.rightsStatus = 'APPROVED';
+      changes.rightsStatus = 'PENDING';
       changes.altText = String(values.get('altText') ?? '').trim() ||
         (mediaFile.kind === 'IMAGE' ? 'Ảnh minh họa' : 'Video minh họa');
     }

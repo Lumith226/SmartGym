@@ -9,7 +9,7 @@ export function useResource<T>(path:string){
   return {...result,error,retry:()=>setAttempt(x=>x+1)};
 }
 export function Feedback({error,retry}:{error:unknown;retry?:()=>void}){return <div className="workout-feedback"><p role="alert" aria-label="Lỗi tập luyện">{message(error)}</p>
-  {error instanceof WorkoutError&&error.status===401&&<p><a href="/dang-nhap" target="_blank" rel="noopener">Đăng nhập lại ở tab mới</a></p>}
+  {error instanceof WorkoutError&&error.status===401&&<p><a href="/dang-nhap">Đăng nhập lại</a></p>}
   {retry&&<button type="button" className="cms-secondary" onClick={retry}>Thử tải lại</button>}</div>;}
 export function useUnsaved(dirty:boolean){
   useEffect(()=>{if(!dirty)return;

@@ -9,14 +9,14 @@ type Notice={id:string;kind:'WORKOUT_REMINDER';title:string;message:string;occur
 type InboxPage={items:Notice[];unreadCount:number;nextCursor:string|null};
 type Preferences={reminderInAppEnabled:boolean;reminderEmailEnabled:boolean;leadMinutes:number;version:number};
 function errorText(error:unknown){
-  if(error instanceof WorkoutError){if(error.status===401)return 'Phiên đã hết hiệu lực. Đăng nhập lại ở tab mới rồi thử lại; thay đổi chưa lưu được giữ tại đây.';
+  if(error instanceof WorkoutError){if(error.status===401)return 'Phiên đã hết hiệu lực. Đăng nhập lại rồi thử lại; thay đổi chưa lưu được giữ tại đây.';
     if(error.code==='VERSION_MISMATCH')return 'Cấu hình đã thay đổi ở nơi khác. Thay đổi của bạn vẫn được giữ. Tải cấu hình mới để đối chiếu trước khi lưu lại.';
     if(error.code==='INVALID_CURSOR')return 'Trang thông báo không còn phù hợp với bộ lọc. Hãy quay về trang đầu.';
     if(error.status===422||error.status===400)return 'Kiểm tra kênh nhận và số phút báo trước từ 5 đến 1440.';}
   return 'Chưa kết nối được dịch vụ thông báo. Hãy thử lại. Nếu vừa lưu, tải cấu hình trên server để đối chiếu kết quả.';
 }
 function ErrorFeedback({error,retry}:{error:unknown;retry?:()=>void}){return <div className="workout-feedback"><p role="alert" aria-label="Lỗi thông báo">{errorText(error)}</p>
-  {error instanceof WorkoutError&&error.status===401&&<p><a href="/dang-nhap" target="_blank" rel="noopener">Đăng nhập lại ở tab mới</a></p>}
+  {error instanceof WorkoutError&&error.status===401&&<p><a href="/dang-nhap">Đăng nhập lại</a></p>}
   {retry&&<button type="button" className="cms-secondary" onClick={retry}>Thử tải lại</button>}</div>;}
 function signalChange(){window.dispatchEvent(new Event('smartgym:notifications-changed'));}
 function useInbox(path:string){
@@ -43,10 +43,10 @@ export function NotificationBadge(){
       <Link href="/app/thong-bao" aria-label={count === undefined ? 'Thông báo' : 'Thông báo, '+count+' chưa đọc'}>
         <Bell className="size-4" aria-hidden="true" />
         Thông báo
-        {count !== undefined && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-[#0066cc]">{count}</span>}
+        {count !== undefined && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{count}</span>}
       </Link>
     </Button>
-    {!!error && <p role="status" className="text-xs text-ink-soft">Chưa tải được số thông báo.</p>}
+    {!!error && <p role="status" className="text-xs text-muted-foreground">Chưa tải được số thông báo.</p>}
   </div>;
 }
 export function Inbox({unreadOnly=false,cursor,zone}:{unreadOnly?:boolean;cursor?:string;zone:string}){

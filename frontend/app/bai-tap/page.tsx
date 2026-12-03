@@ -12,6 +12,7 @@ import { publicMetadata } from '../catalog-public';
 import { type MuscleGroup } from '../muscle-map';
 import { ExerciseLibraryClient } from './exercise-library-client';
 import { readExercisePoseLinks } from '../exercise-pose';
+import { } from '../auth/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,16 +30,18 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function ExercisesDirectoryPage({ searchParams }: Props) {
   const query = libraryQuery(await searchParams);
   const apiQuery = new URLSearchParams(query);
-  apiQuery.set('limit', '9');
+  apiQuery.set('limit', '24');
+
+  const dataPromise = Promise.allSettled([
+    catalog('/api/v1/muscle-groups'),
+    catalog('/api/v1/equipment'),
+    catalog('/api/v1/exercises/facets'),
+    catalog('/api/v1/exercises?' + apiQuery),
+    readExercisePoseLinks(),
+  ]);
 
   const [groupsResponse, equipmentResponse, facetsResponse, exercisesResponse, poseResponse] =
-    await Promise.allSettled([
-      catalog('/api/v1/muscle-groups'),
-      catalog('/api/v1/equipment'),
-      catalog('/api/v1/exercises/facets'),
-      catalog('/api/v1/exercises?' + apiQuery),
-      readExercisePoseLinks(),
-    ]);
+    await dataPromise;
 
   const groups: MuscleGroup[] =
     groupsResponse.status === 'fulfilled' && groupsResponse.value?.items

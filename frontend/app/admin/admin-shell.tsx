@@ -6,7 +6,10 @@ import { usePathname } from 'next/navigation';
 import {
   ArrowDownUp,
   ArrowLeft,
+  BookOpen,
+  CalendarRange,
   Camera,
+  ChevronDown,
   Dumbbell,
   Image,
   Layers,
@@ -16,6 +19,7 @@ import {
   PanelLeftClose,
   Plus,
   ShieldCheck,
+  Users,
   Wrench,
   X,
 } from 'lucide-react';
@@ -23,13 +27,30 @@ import { ThemeToggle } from '../../components/theme-toggle';
 import { LogoutButton } from '../auth/forms';
 import { cn } from '../../lib/utils';
 
-const navigation = [
+type NavChild = { href: string; label: string };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  children?: NavChild[];
+};
+
+const navigation: { title: string; items: NavItem[] }[] = [
   {
     title: 'Biên tập',
     items: [
       { href: '/admin', label: 'Tổng quan', icon: LayoutGrid },
       { href: '/admin/bai-tap', label: 'Kho bài tập', icon: Dumbbell },
       { href: '/admin/bai-tap/moi', label: 'Thêm bài tập', icon: Plus },
+      {
+        href: '/admin/lo-trinh-mau',
+        label: 'Chương trình',
+        icon: CalendarRange,
+        children: [
+          { href: '/admin/chuong-trinh/danh-muc', label: 'Danh mục (Mục)' },
+          { href: '/admin/lo-trinh-mau', label: 'Danh sách chương trình' },
+        ],
+      },
       { href: '/admin/phong-tap', label: 'Phòng tập', icon: Camera },
     ],
   },
@@ -44,6 +65,8 @@ const navigation = [
   {
     title: 'Vận hành',
     items: [
+      { href: '/admin/nguoi-dung', label: 'Người dùng', icon: Users },
+      { href: '/admin/tri-thuc', label: 'Kho tri thức AI', icon: BookOpen },
       { href: '/admin/nhap-xuat', label: 'Nhập và xuất nội dung', icon: ArrowDownUp },
       { href: '/admin/nhat-ky', label: 'Nhật ký thay đổi', icon: ShieldCheck },
     ],
@@ -59,7 +82,11 @@ function getBreadcrumb(pathname: string) {
   if (pathname.startsWith('/admin/noi-dung/media')) return 'Danh mục / Media';
   if (pathname === '/admin/bai-tap/moi') return 'Biên tập / Thêm bài tập';
   if (pathname.startsWith('/admin/bai-tap')) return 'Biên tập / Kho bài tập';
+  if (pathname.startsWith('/admin/chuong-trinh/danh-muc')) return 'Biên tập / Danh mục chương trình';
+  if (pathname.startsWith('/admin/lo-trinh-mau')) return 'Biên tập / Danh sách chương trình';
   if (pathname.startsWith('/admin/phong-tap')) return 'Biên tập / Phòng tập';
+  if (pathname.startsWith('/admin/nguoi-dung')) return 'Vận hành / Quản lý người dùng';
+  if (pathname.startsWith('/admin/tri-thuc')) return 'Vận hành / Kho tri thức AI';
   if (pathname.startsWith('/admin/nhap-xuat')) return 'Vận hành / Nhập & Xuất';
   if (pathname.startsWith('/admin/nhat-ky')) return 'Vận hành / Nhật ký kiểm toán';
   return 'Quản trị nội dung';
@@ -77,6 +104,9 @@ export function AdminShell({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [collapsed, setCollapsed] = React.useState(false);
+  const [programsOpen, setProgramsOpen] = React.useState(
+    () => pathname.startsWith('/admin/lo-trinh-mau') || pathname.startsWith('/admin/chuong-trinh'),
+  );
   const menuButton = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
@@ -222,12 +252,65 @@ export function AdminShell({
                   </p>
                 )}
 
-                {group.items.map(({ href, label, icon: Icon }) => {
+                {group.items.map(({ href, label, icon: Icon, children }) => {
+                  if (children && children.length > 0 && !collapsed) {
+                    const groupActive = children.some(c => pathname === c.href || pathname.startsWith(c.href + '/'));
+                    return (
+                      <div key={label} className="space-y-1">
+                        <button
+                          type="button"
+                          aria-expanded={programsOpen}
+                          onClick={() => setProgramsOpen(v => !v)}
+                          className={cn(
+                            'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-all duration-150',
+                            groupActive
+                              ? 'bg-primary/10 text-primary font-semibold'
+                              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                          )}
+                        >
+                          <span className="flex items-center gap-2.5 truncate">
+                            <Icon className="size-4 shrink-0" />
+                            <span className="truncate">{label}</span>
+                          </span>
+                          <ChevronDown
+                            className={cn(
+                              'size-3.5 shrink-0 transition-transform duration-150',
+                              programsOpen && 'rotate-180',
+                            )}
+                          />
+                        </button>
+                        {programsOpen && (
+                          <div className="ml-4 space-y-0.5 border-l border-border/70 pl-2.5">
+                            {children.map(sub => {
+                              const subActive = pathname === sub.href || pathname.startsWith(sub.href + '/');
+                              return (
+                                <Link
+                                  key={sub.href}
+                                  href={sub.href}
+                                  aria-current={subActive ? 'page' : undefined}
+                                  className={cn(
+                                    'block rounded-md px-2.5 py-1.5 text-xs transition-colors',
+                                    subActive
+                                      ? 'bg-primary/15 text-primary font-semibold'
+                                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                                  )}
+                                >
+                                  {sub.label}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
                   const active =
                     pathname === href ||
                     (href === '/admin/bai-tap' &&
                       pathname.startsWith(href + '/') &&
-                      pathname !== '/admin/bai-tap/moi');
+                      pathname !== '/admin/bai-tap/moi') ||
+                    Boolean(children?.some(c => pathname === c.href));
                   return (
                     <Link
                       key={href}

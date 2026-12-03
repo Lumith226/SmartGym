@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import * as React from 'react';
 import { RotateCw, ZoomIn, ZoomOut, RefreshCw, Eye } from 'lucide-react';
@@ -636,7 +636,7 @@ export function BodyMap3D({ groups, activeId, onSelect, onHover }: BodyMap3DProp
           className={cn(
             'flex items-center rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
             currentView === 'front'
-              ? 'bg-[#6366f1] text-white shadow-xs'
+              ? 'bg-[#e0183a] text-white shadow-xs'
               : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >
@@ -648,7 +648,7 @@ export function BodyMap3D({ groups, activeId, onSelect, onHover }: BodyMap3DProp
           className={cn(
             'flex items-center rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
             currentView === 'side'
-              ? 'bg-[#6366f1] text-white shadow-xs'
+              ? 'bg-[#e0183a] text-white shadow-xs'
               : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >
@@ -660,7 +660,7 @@ export function BodyMap3D({ groups, activeId, onSelect, onHover }: BodyMap3DProp
           className={cn(
             'flex items-center rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
             currentView === 'back'
-              ? 'bg-[#6366f1] text-white shadow-xs'
+              ? 'bg-[#e0183a] text-white shadow-xs'
               : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >
@@ -677,7 +677,7 @@ export function BodyMap3D({ groups, activeId, onSelect, onHover }: BodyMap3DProp
           className={cn(
             'flex h-7 w-7 items-center justify-center rounded-lg transition-all cursor-pointer',
             autoRotate
-              ? 'bg-[#6366f1]/15 text-[#6366f1]'
+              ? 'bg-[#e0183a]/15 text-[#e0183a]'
               : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >
@@ -688,7 +688,7 @@ export function BodyMap3D({ groups, activeId, onSelect, onHover }: BodyMap3DProp
       {/* Loading Spinner */}
       {loading && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/80 backdrop-blur-xs z-30">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#6366f1] border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#e0183a] border-t-transparent" />
           <span className="text-xs font-semibold text-muted-foreground">Đang tải mô hình 3D...</span>
         </div>
       )}

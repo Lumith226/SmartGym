@@ -1,78 +1,84 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
-@theme {
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: 'DM Mono', monospace;
+@theme inline {
+  --font-sans: var(--font-inter-tight), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-archivo), var(--font-inter-tight), "Arial Narrow", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --shadow-card: none;
+  --shadow-lift: 0 8px 28px rgb(0 0 0 / .45);
 }
 
 /* Chế độ tối được bật bằng class `dark` trên <html> (xem components/theme-toggle.tsx) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Font chữ mặc định chuẩn Option A toàn ứng dụng */
+/* Font chữ mặc định toàn ứng dụng */
 html, body {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-inter-tight), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Token ngữ nghĩa theo chuẩn shadcn/ui & Option A — mọi component dùng chung một bộ màu sáng/tối */
+/* Token ngữ nghĩa phong cách Boostcamp (Obsidian #111111 · Gold #FCC100 · Alabaster #F3F1EC) */
 :root {
-  --background: #f8f9fc;
-  --foreground: #0f172a;
+  --background: #f3f1ec;
+  --foreground: #111111;
   --card: #ffffff;
-  --card-foreground: #0f172a;
-  --muted: #f1f3f8;
-  --muted-foreground: #64748b;
-  --accent: #eef1f7;
-  --accent-foreground: #0f172a;
-  --border: #e2e8f0;
-  --line-soft: #edf2f7;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --muted: #e8e5dd;
+  --muted-foreground: #5c5952;
+  --accent: #e8e5dd;
+  --accent-foreground: #111111;
+  --border: #ddd9ce;
+  --line-soft: #eae7df;
   --input: #ffffff;
-  --primary: #4f46e5;
-  --primary-foreground: #ffffff;
-  --ring: #4f46e5;
+  --primary: #fcc100;
+  --primary-foreground: #000000;
+  --ring: #fcc100;
   --sidebar: #ffffff;
-  --destructive: #ef4444;
+  --destructive: #dc2626;
 
-  /* Option A Design Tokens (Light) */
-  --border-default: #e2e8f0;
-  --border-subtle: #edf2f7;
-  --border-strong: #cbd5e1;
-  --border-focus: #6366f1;
-  --bg-canvas: #f8f9fc;
+  /* Design Tokens (Light) */
+  --border-default: #ddd9ce;
+  --border-subtle: #eae7df;
+  --border-strong: #111111;
+  --border-focus: #d69d00;
+  --bg-canvas: #f3f1ec;
   --bg-sidebar: #ffffff;
   --bg-panel: #ffffff;
   --bg-card: #ffffff;
-  --bg-paper: #f4efe6;
+  --bg-paper: #f3f1ec;
 }
 
 .dark {
-  --background: #0b0c10;
-  --foreground: #f1f3f9;
-  --card: #141721;
-  --card-foreground: #f1f3f9;
-  --muted: #1c202d;
-  --muted-foreground: #848d9f;
-  --accent: #222634;
-  --accent-foreground: #f1f3f9;
-  --border: #232736;
-  --line-soft: #1a1e2b;
-  --input: #0b0c10;
-  --primary: #6366f1;
-  --primary-foreground: #ffffff;
-  --ring: #6366f1;
-  --sidebar: #101217;
+  --background: #111111;
+  --foreground: #f2f2f2;
+  --card: #1a1a1a;
+  --card-foreground: #f2f2f2;
+  --popover: #1a1a1a;
+  --popover-foreground: #f2f2f2;
+  --muted: #1f1f1f;
+  --muted-foreground: #a8a49b;
+  --accent: #242424;
+  --accent-foreground: #f2f2f2;
+  --border: #2a2a2a;
+  --line-soft: #202020;
+  --input: #161616;
+  --primary: #fcc100;
+  --primary-foreground: #000000;
+  --ring: #fcc100;
+  --sidebar: #000000;
   --destructive: #ef4444;
 
-  /* Option A Design Tokens (Dark) */
-  --border-default: #232736;
-  --border-subtle: #1c202d;
-  --border-strong: #333a4f;
-  --border-focus: #6366f1;
-  --bg-canvas: #0b0c10;
-  --bg-sidebar: #101217;
-  --bg-panel: #141721;
-  --bg-card: #151822;
-  --bg-paper: #f5f2eb;
+  /* Design Tokens (Dark) */
+  --border-default: #2a2a2a;
+  --border-subtle: #202020;
+  --border-strong: #3f3f3f;
+  --border-focus: #fcc100;
+  --bg-canvas: #111111;
+  --bg-sidebar: #000000;
+  --bg-panel: #1a1a1a;
+  --bg-card: #1a1a1a;
+  --bg-paper: #f3f1ec;
 }
 
 /* Giao diện CMS Option A: Linear Precision (Hỗ trợ cả Sáng & Tối) */
@@ -148,6 +154,8 @@ html.dark .cms-shell {
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
@@ -162,24 +170,21 @@ html.dark .cms-shell {
   --color-destructive: var(--destructive);
 }
 
-@theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-surface: #f5f5f7;
-  --color-ink: #1d1d1f;
-  --color-ink-soft: #515154;
-  --color-line: #d2d2d7;
-  --color-line-strong: #86868b;
-  --color-accent-soft: #e8f2ff;
-  --color-accent-ring: #0071e34d;
-  --color-volt: #0071e3;
-  --shadow-card: 0 2px 12px rgb(0 0 0 / .04);
-  --shadow-lift: 0 12px 32px rgb(0 0 0 / .08);
-}
-
 @layer base {
-  html { color-scheme: light; }
+  html {
+    color-scheme: light;
+    font-size: clamp(15px, 0.2vw + 13.5px, 19px);
+  }
   html.dark { color-scheme: dark; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 
   /* Giữ style cơ bản cho các trang con legacy trong layer base để các class Tailwind và shadcn/ui luôn được ưu tiên tuyệt đối */
   .muscle-map-outline { fill: #e8e8ed; stroke: #515154; stroke-width: 2.5; pointer-events: none; }
@@ -401,40 +406,6 @@ html.dark .cms-shell {
 }
 
 
-/* CMS palette, scoped so the public site and training room keep their own theme. */
-.cms-shell, .cms-surface {
-  --background: #f7f9fc;
-  --foreground: #18233a;
-  --card: #ffffff;
-  --card-foreground: #18233a;
-  --muted: #edf2f8;
-  --muted-foreground: #52617a;
-  --accent: #e9f0ff;
-  --accent-foreground: #174cb5;
-  --border: #dde5ef;
-  --input: #cfd9e6;
-  --sidebar: #f1f5fa;
-  --primary: #245cdb;
-  --ring: #245cdb;
-}
-
-.dark :is(.cms-shell, .cms-surface) {
-  --background: #111827;
-  --foreground: #edf3fc;
-  --card: #182233;
-  --card-foreground: #edf3fc;
-  --muted: #233147;
-  --muted-foreground: #a8b8ce;
-  --accent: #273b59;
-  --accent-foreground: #d5e5ff;
-  --border: #304057;
-  --input: #43546b;
-  --sidebar: #151f2f;
-  --primary: #8fb4ff;
-  --primary-foreground: #0f2248;
-  --ring: #8fb4ff;
-}
-
 /* Con trỏ kéo ngang thích ứng theo theme: Giao diện Light có màu tối/đen viền trắng rõ nét, không bị trắng chìm */
 .cursor-col-resize-adaptive {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M8 7L3 12L8 17V13.5H16V17L21 12L16 7V10.5H8V7Z' fill='%230f172a' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, col-resize !important;
@@ -443,4 +414,157 @@ html.dark .cms-shell {
 .dark .cursor-col-resize-adaptive,
 :root.dark .cursor-col-resize-adaptive {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M8 7L3 12L8 17V13.5H16V17L21 12L16 7V10.5H8V7Z' fill='%23f8fafc' stroke='%230f172a' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, col-resize !important;
+}
+
+/* ─── BOOSTCAMP MOTION SYSTEM ───────────────────────────────────────────────── */
+:root {
+  --ease-boostcamp: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes bc-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bc-line {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes bc-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes bc-nav-sweep {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  55% {
+    transform: scaleX(0.72);
+    opacity: 1;
+  }
+  85% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+.bc-up {
+  animation: bc-up 1.1s var(--ease-boostcamp) var(--bc-delay, 0s) both;
+}
+
+.bc-line-clip {
+  display: block;
+  overflow: hidden;
+}
+
+.bc-line-clip > span {
+  display: block;
+  animation: bc-line 1.1s var(--ease-boostcamp) var(--bc-delay, 0.2s) both;
+}
+
+/* Scroll reveal driven by IntersectionObserver (.is-in) */
+[data-bc-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.9s var(--ease-boostcamp) var(--bc-delay, 0ms),
+    transform 1.05s var(--ease-boostcamp) var(--bc-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+[data-bc-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Pointer spotlight glow (Boostcamp .bx-t::after) */
+.bc-spotlight {
+  position: relative;
+  overflow: hidden;
+}
+
+.bc-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--px, 50%) var(--py, 50%),
+    rgba(252, 193, 0, 0.1),
+    transparent 65%
+  );
+  transition: opacity 0.45s var(--ease-boostcamp);
+}
+
+.bc-spotlight:hover::after {
+  opacity: 1;
+}
+
+/* Cover image slow zoom on card hover (Boostcamp 1.4s) */
+.bc-card-zoom img {
+  transition: transform 1.4s var(--ease-boostcamp);
+}
+
+.group:hover .bc-card-zoom img,
+.bc-card-zoom:hover img {
+  transform: scale(1.05);
+}
+
+/* Primary CTA sheen sweep (Boostcamp 0.9s) */
+.bc-cta-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.bc-cta-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.9s var(--ease-boostcamp);
+}
+
+.bc-cta-sheen:hover::after {
+  transform: translateX(120%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-bc-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .bc-up,
+  .bc-line-clip > span {
+    animation: none;
+  }
 }

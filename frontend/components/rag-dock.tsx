@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import * as React from 'react';
 import Link from 'next/link';
@@ -234,7 +234,7 @@ export function RagDock({
                   className={cn(
                     'max-w-[88%] rounded-2xl px-3 py-1.5 text-[12px] leading-relaxed',
                     turn.role === 'user'
-                      ? 'bg-[#6366f1] text-white shadow-xs'
+                      ? 'bg-[#e0183a] text-white shadow-xs'
                       : 'bg-muted/80 text-foreground border border-foreground/5',
                   )}
                 >

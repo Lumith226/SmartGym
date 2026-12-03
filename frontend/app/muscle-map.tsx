@@ -242,7 +242,7 @@ export function MuscleMap({
             />
           </g>
 
-          {/* Các mảng nhóm cơ tương tác - Tone màu đồng bộ Indigo #6366f1 / #4f46e5 */}
+          {/* Các mảng nhóm cơ tương tác - Tone màu đồng bộ Indigo #e0183a / #c41230 */}
           {controls.map(({ group, regions }, index) => {
             const isSelected = selected?.id === group.id;
             const isHovered = hoveredGroup?.id === group.id;
@@ -253,10 +253,10 @@ export function MuscleMap({
                 className={cn(
                   'muscle-map-region cursor-pointer transition-all duration-150',
                   isSelected
-                    ? 'fill-[#4f46e5] stroke-white dark:fill-[#6366f1] dark:stroke-white drop-shadow-[0_0_12px_rgba(99,102,241,0.65)]'
+                    ? 'fill-[#f97316] stroke-white dark:fill-[#fcc100] dark:stroke-black drop-shadow-[0_0_12px_rgba(252,193,0,0.55)]'
                     : isHovered
-                      ? 'fill-[#6366f1] stroke-white dark:fill-[#818cf8] dark:stroke-white drop-shadow-[0_0_8px_rgba(99,102,241,0.45)]'
-                      : 'fill-[#94a3b8] stroke-white hover:fill-[#6366f1] dark:fill-[#222838] dark:stroke-[#151824] dark:hover:fill-[#6366f1]',
+                      ? 'fill-[#fb923c] stroke-white dark:fill-[#ffd429] dark:stroke-black drop-shadow-[0_0_8px_rgba(252,193,0,0.4)]'
+                      : 'fill-[#94a3b8] stroke-white hover:fill-[#f97316] dark:fill-[#262626] dark:stroke-[#141414] dark:hover:fill-[#fcc100]',
                 )}
                 style={{
                   strokeWidth: isSelected || isHovered ? 2.2 : 1.75,
@@ -313,51 +313,66 @@ export function MuscleMap({
     <section
       id="ban-do-co-the"
       aria-label="Bản đồ cơ thể tương tác"
-      className="relative -mx-3 -my-4 flex min-h-[calc(100dvh-3.25rem)] items-center justify-center overflow-hidden bg-background px-4 py-4 sm:-mx-6 sm:-my-6 sm:px-8 lg:-mx-8 lg:-my-8 lg:px-12"
+      className="relative w-full pb-16"
     >
       {/* Pill thông báo nhóm cơ đang trỏ */}
       {hoveredGroup && (
         <div
           role="status"
-          className="pointer-events-none fixed top-16 left-1/2 z-40 -translate-x-1/2 inline-flex items-center gap-2 rounded-full border border-border bg-card/90 px-4 py-1.5 text-xs font-semibold tracking-tight text-foreground shadow-[0_8px_24px_rgba(0,0,0,0.12)] backdrop-blur-xl"
+          className="pointer-events-none fixed top-20 left-1/2 z-40 -translate-x-1/2 inline-flex items-center gap-2 rounded-[4px] border border-border bg-card/95 px-4 py-1.5 text-xs font-semibold text-foreground shadow-md backdrop-blur-md"
         >
-          <span className="h-2 w-2 rounded-full bg-[#6366f1] shadow-[0_0_8px_#6366f1]" />
+          <span className="h-2 w-2 rounded-full bg-[#fcc100]" />
           <span>{hoveredGroup.labelVi}</span>
         </div>
       )}
 
-      <div className="mx-auto flex w-full max-w-[1640px] flex-col gap-3">
-        {/* Thanh chuyển chế độ 2D / 3D */}
-        <div className="flex items-center justify-start px-1">
-          <div className="inline-flex items-center rounded-xl border border-border bg-card/85 p-1 text-xs font-bold shadow-xs backdrop-blur-md">
+      {/* ─── BAND 1: BOOSTCAMP #1A1A1A TOP HEADER ─── */}
+      <div className="w-full border-b border-border bg-card/80 dark:bg-[#1a1a1a]">
+        <header className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pt-8 pb-8 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-10">
+          <div>
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#9c7200] dark:text-[#fcc100]">
+              GIẢI PHẪU TƯƠNG TÁC
+            </span>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              Bản đồ cơ thể
+            </h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Chọn trực tiếp nhóm cơ trên mô hình để lọc và mở bài tập tương ứng.
+            </p>
+          </div>
+
+          <div className="inline-flex w-fit items-center rounded-[4px] border border-border bg-muted/60 p-1 text-xs font-semibold">
             <button
               type="button"
               onClick={() => setViewMode('2d')}
               className={cn(
-                'rounded-lg px-4 py-1.5 transition-all cursor-pointer font-semibold',
+                'cursor-pointer rounded-[3px] px-4 py-1.5 font-semibold transition-colors',
                 viewMode === '2d'
-                  ? 'bg-[#6366f1] text-white shadow-xs'
+                  ? 'bg-[#fcc100] text-black'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              2D
+              Giải phẫu 2D
             </button>
             <button
               type="button"
               onClick={() => setViewMode('3d')}
               className={cn(
-                'rounded-lg px-4 py-1.5 transition-all cursor-pointer font-semibold',
+                'cursor-pointer rounded-[3px] px-4 py-1.5 font-semibold transition-colors',
                 viewMode === '3d'
-                  ? 'bg-[#6366f1] text-white shadow-xs'
+                  ? 'bg-[#fcc100] text-black'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              3D
+              Mô hình 3D
             </button>
           </div>
-        </div>
+        </header>
+      </div>
 
-        <div className="grid w-full grid-cols-1 items-center gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_360px] lg:gap-8 xl:grid-cols-[1fr_1fr_380px]">
+      {/* ─── BAND 2: BOOSTCAMP BODY CONTAINER ─── */}
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 pt-8 sm:px-6 lg:px-10">
+        <div className="grid w-full grid-cols-1 items-center gap-6 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_360px] lg:gap-8">
           {viewMode === '2d' ? (
             <>
               {/* Thanh chuyển Mặt trước / Mặt sau trên màn hình điện thoại (<640px) */}
@@ -408,25 +423,25 @@ export function MuscleMap({
             </div>
           )}
 
-          {/* Bảng Dụng cụ & Chế độ dạng thẻ nổi (Floating Card) */}
-          <aside className="self-center sm:self-start lg:self-center overflow-hidden rounded-2xl border border-border/80 bg-card/95 text-card-foreground shadow-xl shadow-black/5 dark:shadow-black/25 backdrop-blur-2xl sm:col-span-2 lg:col-span-1">
+          {/* Bảng Dụng cụ & Chế độ (Boostcamp flat card) */}
+          <aside className="self-center sm:self-start lg:self-center overflow-hidden rounded-[10px] border border-border bg-card text-card-foreground sm:col-span-2 lg:col-span-1">
             <div className="p-5">
-              <div className="flex items-center justify-between border-b border-border/80 pb-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Dụng cụ &amp; Chế độ
                 </span>
                 <button
                   type="button"
                   onClick={() => setEquipmentOpen(v => !v)}
                   aria-label="Thu gọn hoặc mở rộng dụng cụ"
-                  className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+                  className="rounded-[4px] p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
                 >
                   {equipmentOpen ? <Minus size={14} /> : <Plus size={14} />}
                 </button>
               </div>
 
               {equipmentOpen && (
-                <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2.5">
+                <div className="mt-4 grid grid-cols-2 gap-x-2.5 gap-y-2">
                   {EQUIPMENT_PANEL_ITEMS.map(item => {
                     const Icon = item.icon;
                     const checked = isItemChecked(item);
@@ -436,18 +451,18 @@ export function MuscleMap({
                         type="button"
                         onClick={() => toggleEquipmentItem(item)}
                         className={cn(
-                          'group flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] transition-all cursor-pointer',
+                          'group flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-[13px] transition-colors cursor-pointer',
                           checked
-                            ? 'bg-[rgba(99,102,241,0.08)] font-semibold text-[#4f46e5] dark:bg-[rgba(99,102,241,0.16)] dark:text-[#818cf8]'
-                            : 'font-medium text-foreground hover:bg-muted/60',
+                            ? 'bg-[#fcc100]/15 font-semibold text-[#9c7200] dark:text-[#fcc100]'
+                            : 'font-medium text-foreground hover:bg-muted/70',
                         )}
                       >
                         <span
                           className={cn(
-                            'flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors',
+                            'flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors',
                             checked
-                              ? 'border-[#6366f1] bg-[#6366f1] text-white'
-                              : 'border-border bg-card group-hover:border-muted-foreground/40',
+                              ? 'border-[#fcc100] bg-[#fcc100] text-black'
+                              : 'border-border bg-background group-hover:border-muted-foreground/50',
                           )}
                         >
                           {checked && <Check size={11} strokeWidth={3} />}
@@ -456,7 +471,7 @@ export function MuscleMap({
                           size={15}
                           className={cn(
                             'shrink-0 transition-colors',
-                            checked ? 'text-[#6366f1] dark:text-[#818cf8]' : 'text-muted-foreground group-hover:text-foreground',
+                            checked ? 'text-[#9c7200] dark:text-[#fcc100]' : 'text-muted-foreground group-hover:text-foreground',
                           )}
                         />
                         <span className="truncate">{item.label}</span>

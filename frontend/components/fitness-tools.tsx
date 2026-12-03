@@ -1,7 +1,8 @@
 ﻿'use client';
 
 import * as React from 'react';
-import { Activity, Calculator, Check, Dumbbell, Flame, Plus, RotateCcw, Scale, Sparkles, X } from 'lucide-react';
+import Link from 'next/link';
+import { Activity, ArrowUpRight, BookmarkCheck, Calculator, Check, Droplets, Dumbbell, Flame, History, Loader2, MessageSquare, Plus, RotateCcw, Scale, Sparkles, X } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 type Gender = 'male' | 'female';
@@ -78,8 +79,12 @@ function getBmiStatus(bmi: number) {
   };
 }
 
-export function FitnessTools() {
-  const [activeTool, setActiveTool] = React.useState<'bmi' | 'macro'>('bmi');
+export function FitnessTools({
+  programTemplates = [],
+}: {
+  programTemplates?: { id: string; title: string; subtitle?: string; daysPerWeek?: number; level?: string; recommendedTier?: string | null }[];
+} = {}) {
+  const [activeTool, setActiveTool] = React.useState<'bmi' | 'macro' | 'one_rm' | 'body_fat'>('bmi');
 
   const [gender, setGender] = React.useState<Gender>('male');
   const [age, setAge] = React.useState<number>(24);
@@ -87,6 +92,16 @@ export function FitnessTools() {
   const [weightKg, setWeightKg] = React.useState<number>(68);
   const [activity, setActivity] = React.useState<ActivityLevel>('1.55');
   const [goal, setGoal] = React.useState<GoalType>('maintain');
+
+  // 1RM state
+  const [rmWeight, setRmWeight] = React.useState<number>(60);
+  const [rmReps, setRmReps] = React.useState<number>(8);
+  const [rmFormula, setRmFormula] = React.useState<'epley' | 'brzycki'>('epley');
+
+  // US Navy Body Fat state
+  const [neckCm, setNeckCm] = React.useState<number>(37);
+  const [waistCm, setWaistCm] = React.useState<number>(80);
+  const [hipCm, setHipCm] = React.useState<number>(94);
 
   const [foodLogs, setFoodLogs] = React.useState<FoodLogItem[]>([]);
   const [foodLogsLoaded, setFoodLogsLoaded] = React.useState(false);
@@ -114,24 +129,165 @@ export function FitnessTools() {
     } catch {}
   }, [foodLogs, foodLogsLoaded]);
 
+  const [serverMetrics, setServerMetrics] = React.useState<{
+    bmi: number; bmr: number; tdee: number; targetCalories: number;
+    waterMl?: number; recommendedTemplateId?: string;
+    macros: { proteinGrams: number; carbsGrams: number; fatGrams: number };
+  } | null>(null);
+  const [savedGoalAt, setSavedGoalAt] = React.useState<string | null>(null);
+  const [weightHistory, setWeightHistory] = React.useState<
+    { id: string; measuredAt: string; weightKg: number; bmi: number; notes: string | null }[]
+  >([]);
+  const [savingGoal, setSavingGoal] = React.useState(false);
+  const [saveGoalMsg, setSaveGoalMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
+
+  // Load persisted body goal & weight check-in history from progress-service
+  React.useEffect(() => {
+    fetch('/api/v1/progress/metrics/goal', { credentials: 'same-origin', cache: 'no-store' })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!data) return;
+        if (Array.isArray(data.history)) setWeightHistory(data.history);
+        const g = data.goal;
+        if (g && typeof g.bmi === 'number') {
+          if (g.sex === 'male' || g.sex === 'female') setGender(g.sex);
+          if (typeof g.age === 'number') setAge(g.age);
+          if (typeof g.heightCm === 'number') setHeightCm(g.heightCm);
+          if (typeof g.weightKg === 'number') setWeightKg(g.weightKg);
+          if (typeof g.activityFactor === 'number') {
+            const match = ACTIVITY_OPTIONS.reduce((best, opt) =>
+              Math.abs(Number(opt.value) - g.activityFactor) < Math.abs(Number(best.value) - g.activityFactor) ? opt : best,
+            );
+            setActivity(match.value);
+          }
+          if (g.goal === 'cut' || g.goal === 'maintain' || g.goal === 'bulk') setGoal(g.goal);
+          setServerMetrics(g);
+          setSavedGoalAt(g.updatedAt ?? null);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleSaveGoal() {
+    setSavingGoal(true);
+    setSaveGoalMsg(null);
+    try {
+      const res = await fetch('/api/v1/progress/metrics/goal', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1' },
+        body: JSON.stringify({
+          sex: gender,
+          age: Math.max(12, Math.min(100, age)),
+          heightCm: Math.max(100, Math.min(250, heightCm)),
+          weightKg: Math.max(25, Math.min(250, weightKg)),
+          activityFactor: Number(activity),
+          goal,
+        }),
+      });
+      if (!res.ok) {
+        setSaveGoalMsg({ ok: false, text: 'Không thể lưu mục tiêu lúc này. Hãy thử lại.' });
+        return;
+      }
+      const data = await res.json();
+      if (data?.goal) {
+        setServerMetrics(data.goal);
+        setSavedGoalAt(data.goal.updatedAt ?? new Date().toISOString());
+      }
+      if (Array.isArray(data?.history)) setWeightHistory(data.history);
+      setSaveGoalMsg({
+        ok: true,
+        text: 'Đã lưu mục tiêu vào tài khoản! Trợ lý AI và Tổng quan sẽ dùng chỉ số này để tư vấn cho bạn.',
+      });
+    } catch {
+      setSaveGoalMsg({ ok: false, text: 'Lỗi kết nối dịch vụ Tiến độ.' });
+    } finally {
+      setSavingGoal(false);
+    }
+  }
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetch('/api/v1/progress/metrics/calculate', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1' },
+        body: JSON.stringify({
+          sex: gender,
+          age: Math.max(12, Math.min(100, age)),
+          heightCm: Math.max(100, Math.min(250, heightCm)),
+          weightKg: Math.max(25, Math.min(250, weightKg)),
+          activityFactor: Number(activity),
+          goal,
+        }),
+        signal: controller.signal,
+      })
+        .then(res => (res.ok ? res.json() : null))
+        .then(data => { if (data && typeof data.bmi === 'number') setServerMetrics(data); })
+        .catch(() => {});
+    }, 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [gender, age, heightCm, weightKg, activity, goal]);
+
   const safeHeightM = Math.max(1.0, Math.min(2.5, heightCm / 100));
   const safeWeight = Math.max(25, Math.min(250, weightKg));
   const safeAge = Math.max(12, Math.min(100, age));
-  const bmi = safeWeight / (safeHeightM * safeHeightM);
+  const bmi = serverMetrics?.bmi ?? (safeWeight / (safeHeightM * safeHeightM));
   const bmiStatus = getBmiStatus(bmi);
   const minIdealWeight = +(18.5 * safeHeightM * safeHeightM).toFixed(1);
   const maxIdealWeight = +(24.9 * safeHeightM * safeHeightM).toFixed(1);
   const bmiPercent = Math.max(2, Math.min(98, ((bmi - 14) / (35 - 14)) * 100));
 
-  const bmr = Math.round(
+  const localBmr = Math.round(
     10 * safeWeight + 6.25 * (safeHeightM * 100) - 5 * safeAge + (gender === 'male' ? 5 : -161),
   );
-  const tdee = Math.round(bmr * Number(activity));
+  const bmr = serverMetrics?.bmr ?? localBmr;
+  const tdee = serverMetrics?.tdee ?? Math.round(bmr * Number(activity));
   const goalDelta = GOAL_OPTIONS.find(g => g.key === goal)?.delta ?? 0;
-  const targetCalories = Math.max(1200, tdee + goalDelta);
-  const targetProtein = Math.round((targetCalories * 0.32) / 4);
-  const targetCarbs = Math.round((targetCalories * 0.43) / 4);
-  const targetFat = Math.round((targetCalories * 0.25) / 9);
+  const targetCalories = serverMetrics?.targetCalories ?? Math.max(1200, tdee + goalDelta);
+  const targetProtein = serverMetrics?.macros.proteinGrams ?? Math.round((targetCalories * 0.32) / 4);
+  const targetCarbs = serverMetrics?.macros.carbsGrams ?? Math.round((targetCalories * 0.43) / 4);
+  const targetFat = serverMetrics?.macros.fatGrams ?? Math.round((targetCalories * 0.25) / 9);
+  const waterMl = serverMetrics?.waterMl ?? Math.round((safeWeight * 35) / 50) * 50;
+  const recommendedTemplateId =
+    serverMetrics?.recommendedTemplateId ??
+    (Number(activity) <= 1.25
+      ? 'home_no_equip'
+      : Number(activity) <= 1.45
+        ? 'full_body'
+        : goal === 'bulk' && Number(activity) >= 1.7
+          ? 'push_pull_legs'
+          : 'upper_lower');
+
+  const TEMPLATE_NAMES: Record<string, string> = {
+    full_body: 'Full Body 3 ngày / tuần',
+    upper_lower: 'Upper / Lower 4 ngày / tuần',
+    push_pull_legs: 'Push / Pull / Legs 6 ngày',
+    home_no_equip: 'Tập tại nhà không cần tạ',
+  };
+  const liveRecommended =
+    programTemplates.find(t => t.recommendedTier === recommendedTemplateId) ??
+    programTemplates.find(t => t.id === recommendedTemplateId);
+  const recommendedTitle = liveRecommended?.title ?? TEMPLATE_NAMES[recommendedTemplateId] ?? 'Full Body 3 ngày / tuần';
+  const goalLabelVi = goal === 'cut' ? 'Giảm mỡ' : goal === 'bulk' ? 'Tăng cơ' : 'Duy trì cân nặng';
+  const activityLabelVi = ACTIVITY_OPTIONS.find(a => a.value === activity)?.label ?? 'Tập vừa';
+  const profileSummaryText = `Hồ sơ cơ thể của tôi: ${gender === 'male' ? 'Nam' : 'Nữ'}, ${safeAge} tuổi, cao ${Math.round(safeHeightM * 100)}cm, nặng ${safeWeight}kg (BMI ${bmi.toFixed(1)} - ${bmiStatus.label}), mức vận động "${activityLabelVi}", TDEE ${tdee} kcal. Mục tiêu: ${goalLabelVi} với ${targetCalories} kcal/ngày (${targetProtein}g đạm, ${targetCarbs}g tinh bột, ${targetFat}g béo, ${waterMl}ml nước).`;
+
+  const aiPrompts = [
+    {
+      label: 'Gợi ý thực đơn Việt Nam 1 ngày',
+      prompt: `${profileSummaryText}\nHãy lập giúp tôi thực đơn 1 ngày (sáng, trưa, tối, bữa phụ) bằng các món ăn Việt Nam phổ biến sao cho khớp sát mục tiêu ${targetCalories} kcal và ${targetProtein}g đạm.`,
+    },
+    {
+      label: 'Tư vấn chọn lịch tập phù hợp',
+      prompt: `${profileSummaryText}\nVới chỉ số và mức vận động này, tôi nên tập theo lịch 3 buổi (Full Body), 4 buổi (Upper/Lower), 6 buổi (PPL) hay tập tại nhà? Giải thích ngắn gọn lý do.`,
+    },
+    {
+      label: 'Dinh dưỡng trước & sau buổi tập',
+      prompt: `${profileSummaryText}\nTôi nên ăn gì trước khi tập 60 phút và sau buổi tập để tối ưu mục tiêu ${goalLabelVi}?`,
+    },
+  ];
 
   const totals = foodLogs.reduce(
     (acc, item) => ({
@@ -177,25 +333,22 @@ export function FitnessTools() {
   }
 
   return (
-    <div className="mx-auto max-w-[1080px] space-y-8 pt-4 pb-16">
-      {/* Header đồng bộ giao diện SmartGym */}
-      <header className="flex flex-col items-center text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary">
-          <Calculator size={13} />
-          <span>Công cụ tính toán &amp; Dinh dưỡng</span>
+    <div className="w-full space-y-6">
+      {/* Compact 1-row Header + Tool Switcher (ui-ux-pro-max standard) */}
+      <header className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Chỉ số cơ thể &amp; Dinh dưỡng
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Tính toán BMI, lượng calo tiêu hao TDEE/BMR và theo dõi Macro dinh dưỡng hàng ngày.
+          </p>
         </div>
-        <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-          Chỉ số cơ thể &amp; Dinh dưỡng
-        </h1>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Tính toán chỉ số BMI, lượng calo tiêu hao TDEE/BMR và theo dõi Macro dinh dưỡng hàng ngày.
-        </p>
 
-        {/* Thanh chuyển đổi công cụ dạng Tabs */}
         <div
           role="tablist"
           aria-label="Chọn công cụ"
-          className="mt-6 inline-flex rounded-2xl border border-border bg-card/85 p-1.5 text-xs font-semibold shadow-xs backdrop-blur-md"
+          className="inline-flex flex-wrap w-fit gap-1 rounded-lg border border-border bg-muted/50 p-1 text-xs font-semibold"
         >
           <button
             type="button"
@@ -203,13 +356,13 @@ export function FitnessTools() {
             aria-selected={activeTool === 'bmi'}
             onClick={() => setActiveTool('bmi')}
             className={cn(
-              'cursor-pointer rounded-xl px-5 py-2 transition-all font-semibold',
+              'cursor-pointer rounded-md px-3.5 py-1.5 transition-colors font-semibold',
               activeTool === 'bmi'
-                ? 'bg-[#6366f1] text-white shadow-xs'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                ? 'bg-[#fcc100] text-black'
+                : 'text-muted-foreground hover:bg-card hover:text-foreground',
             )}
           >
-            BMI &amp; Năng lượng tiêu hao
+            BMI &amp; TDEE
           </button>
           <button
             type="button"
@@ -217,13 +370,41 @@ export function FitnessTools() {
             aria-selected={activeTool === 'macro'}
             onClick={() => setActiveTool('macro')}
             className={cn(
-              'cursor-pointer rounded-xl px-5 py-2 transition-all font-semibold',
+              'cursor-pointer rounded-md px-3.5 py-1.5 transition-colors font-semibold',
               activeTool === 'macro'
-                ? 'bg-[#6366f1] text-white shadow-xs'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                ? 'bg-[#fcc100] text-black'
+                : 'text-muted-foreground hover:bg-card hover:text-foreground',
             )}
           >
-            Calories &amp; Macro Tracker
+            Calories &amp; Macro
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTool === 'one_rm'}
+            onClick={() => setActiveTool('one_rm')}
+            className={cn(
+              'cursor-pointer rounded-md px-3.5 py-1.5 transition-colors font-semibold',
+              activeTool === 'one_rm'
+                ? 'bg-[#fcc100] text-black'
+                : 'text-muted-foreground hover:bg-card hover:text-foreground',
+            )}
+          >
+            Tính 1RM (Sức mạnh)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTool === 'body_fat'}
+            onClick={() => setActiveTool('body_fat')}
+            className={cn(
+              'cursor-pointer rounded-md px-3.5 py-1.5 transition-colors font-semibold',
+              activeTool === 'body_fat'
+                ? 'bg-[#fcc100] text-black'
+                : 'text-muted-foreground hover:bg-card hover:text-foreground',
+            )}
+          >
+            % Mỡ &amp; Cơ nạc
           </button>
         </div>
       </header>
@@ -244,7 +425,7 @@ export function FitnessTools() {
                     className={cn(
                       'cursor-pointer rounded-lg px-4 py-1.5 transition-all',
                       gender === 'male'
-                        ? 'bg-[#6366f1] font-bold text-white shadow-xs'
+                        ? 'bg-[#fcc100] font-bold text-black shadow-xs'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
@@ -256,7 +437,7 @@ export function FitnessTools() {
                     className={cn(
                       'cursor-pointer rounded-lg px-4 py-1.5 transition-all',
                       gender === 'female'
-                        ? 'bg-[#6366f1] font-bold text-white shadow-xs'
+                        ? 'bg-[#fcc100] font-bold text-black shadow-xs'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
@@ -290,7 +471,7 @@ export function FitnessTools() {
                   max={205}
                   value={heightCm}
                   onChange={e => setHeightCm(Number(e.target.value))}
-                  className="mt-3.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[#6366f1]"
+                  className="mt-3.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[#fcc100]"
                 />
               </div>
 
@@ -321,7 +502,7 @@ export function FitnessTools() {
                   step="0.5"
                   value={weightKg}
                   onChange={e => setWeightKg(Number(e.target.value))}
-                  className="mt-3.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[#6366f1]"
+                  className="mt-3.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[#fcc100]"
                 />
               </div>
 
@@ -350,7 +531,7 @@ export function FitnessTools() {
                   max={85}
                   value={age}
                   onChange={e => setAge(Number(e.target.value))}
-                  className="mt-3.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[#6366f1]"
+                  className="mt-3.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[#fcc100]"
                 />
               </div>
             </div>
@@ -397,7 +578,7 @@ export function FitnessTools() {
               <div className="relative w-full">
                 <div
                   style={{ left: `${bmiPercent}%` }}
-                  className="absolute -top-3.5 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-[#6366f1] shadow-md ring-2 ring-[#6366f1]/30 transition-all duration-200"
+                  className="absolute -top-3.5 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-[#e0183a] shadow-md ring-2 ring-[#e0183a]/30 transition-all duration-200"
                 />
               </div>
               <div className="mt-3 flex justify-between text-[11px] font-semibold text-muted-foreground">
@@ -454,7 +635,7 @@ export function FitnessTools() {
                         className={cn(
                           'cursor-pointer rounded-lg py-2 transition-all font-semibold text-center',
                           goal === g.key
-                            ? 'bg-[#6366f1] text-white shadow-xs'
+                            ? 'bg-[#fcc100] text-black shadow-xs'
                             : 'text-muted-foreground hover:text-foreground',
                         )}
                       >
@@ -472,7 +653,7 @@ export function FitnessTools() {
                     id="smartgym-activity"
                     value={activity}
                     onChange={e => setActivity(e.target.value as ActivityLevel)}
-                    className="mt-2 h-10 w-full rounded-xl border border-border bg-muted/50 px-3.5 text-xs font-medium text-foreground transition-all focus:border-[#6366f1] focus:bg-card focus:outline-none focus:ring-2 focus:ring-[#6366f1]/20"
+                    className="mt-2 h-10 w-full rounded-xl border border-border bg-muted/50 px-3.5 text-xs font-medium text-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none focus:ring-2 focus:ring-[#e0183a]/20"
                   >
                     {ACTIVITY_OPTIONS.map(opt => (
                       <option key={opt.value} value={opt.value}>
@@ -534,7 +715,7 @@ export function FitnessTools() {
               <div className="my-6 h-2.5 w-full overflow-hidden rounded-full bg-muted">
                 <div
                   style={{ width: `${Math.min(100, (totals.calories / targetCalories) * 100)}%` }}
-                  className="h-full rounded-full bg-linear-to-r from-[#6366f1] to-[#4f46e5] transition-all duration-300"
+                  className="h-full rounded-full bg-linear-to-r from-[#e0183a] to-[#c41230] transition-all duration-300"
                 />
               </div>
 
@@ -626,7 +807,7 @@ export function FitnessTools() {
                   value={customName}
                   onChange={e => setCustomName(e.target.value)}
                   required
-                  className="h-10 w-full rounded-xl border border-border bg-muted/50 px-3.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#6366f1] focus:bg-card focus:outline-none focus:ring-2 focus:ring-[#6366f1]/20"
+                  className="h-10 w-full rounded-xl border border-border bg-muted/50 px-3.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none focus:ring-2 focus:ring-[#e0183a]/20"
                 />
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <input
@@ -635,7 +816,7 @@ export function FitnessTools() {
                     placeholder="Kcal"
                     value={customCal}
                     onChange={e => setCustomCal(e.target.value)}
-                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#6366f1] focus:bg-card focus:outline-none"
+                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none"
                   />
                   <input
                     type="number"
@@ -644,7 +825,7 @@ export function FitnessTools() {
                     placeholder="Đạm (g)"
                     value={customP}
                     onChange={e => setCustomP(e.target.value)}
-                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#6366f1] focus:bg-card focus:outline-none"
+                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none"
                   />
                   <input
                     type="number"
@@ -653,7 +834,7 @@ export function FitnessTools() {
                     placeholder="Carb (g)"
                     value={customC}
                     onChange={e => setCustomC(e.target.value)}
-                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#6366f1] focus:bg-card focus:outline-none"
+                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none"
                   />
                   <input
                     type="number"
@@ -662,12 +843,12 @@ export function FitnessTools() {
                     placeholder="Fat (g)"
                     value={customF}
                     onChange={e => setCustomF(e.target.value)}
-                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#6366f1] focus:bg-card focus:outline-none"
+                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="h-10 w-full cursor-pointer rounded-xl bg-[#6366f1] text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#4f46e5]"
+                  className="h-10 w-full cursor-pointer rounded-xl bg-[#e0183a] text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#c41230]"
                 >
                   Thêm vào hôm nay
                 </button>
@@ -737,6 +918,346 @@ export function FitnessTools() {
           </div>
         </div>
       )}
+
+      {/* CHẾ ĐỘ 3: TÍNH 1RM (ONE REP MAX) */}
+      {activeTool === 'one_rm' && (() => {
+        const safeW = Math.max(1, Number(rmWeight) || 1);
+        const safeR = Math.max(1, Math.min(15, Number(rmReps) || 1));
+        const oneRm =
+          safeR === 1
+            ? safeW
+            : rmFormula === 'epley'
+              ? safeW * (1 + safeR / 30)
+              : safeW * (36 / (37 - safeR));
+        const zones = [
+          { pct: 100, reps: '1 rep', goal: 'Sức mạnh tối đa (Max Attempt)' },
+          { pct: 95, reps: '2 rep', goal: 'Sức mạnh đỉnh cao' },
+          { pct: 90, reps: '3–4 rep', goal: 'Phát triển lực tối đa' },
+          { pct: 85, reps: '5–6 rep', goal: 'Sức mạnh & Săn chắc' },
+          { pct: 75, reps: '8–10 rep', goal: 'Tăng cơ tối ưu (Hypertrophy)' },
+          { pct: 65, reps: '12–15 rep', goal: 'Sức bền cơ bắp & Khởi động' },
+        ];
+        return (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+            <div className="rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-xs md:col-span-5 space-y-5">
+              <div>
+                <h2 className="text-base font-bold text-foreground">Thông số buổi tập hiện tại</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Nhập mức tạ và số lần lặp tối đa bạn thực hiện được ở 1 hiệp.
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <label className="block space-y-1.5 text-xs font-semibold">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Mức tạ đang tập (kg)</span>
+                    <span className="font-mono text-sm font-bold text-foreground">{safeW} kg</span>
+                  </div>
+                  <input
+                    type="number"
+                    min={1}
+                    max={500}
+                    step={0.5}
+                    value={rmWeight}
+                    onChange={e => setRmWeight(Number(e.target.value))}
+                    className="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground focus:border-[#fcc100] focus:outline-none"
+                  />
+                </label>
+
+                <label className="block space-y-1.5 text-xs font-semibold">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Số lần lặp thực hiện (Reps)</span>
+                    <span className="font-mono text-sm font-bold text-foreground">{safeR} lần</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={15}
+                    value={safeR}
+                    onChange={e => setRmReps(Number(e.target.value))}
+                    className="w-full accent-[#fcc100]"
+                  />
+                </label>
+
+                <div className="space-y-1.5 text-xs font-semibold">
+                  <span className="block text-muted-foreground">Công thức ước lượng</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { id: 'epley', label: 'Epley (Phổ biến)' },
+                      { id: 'brzycki', label: 'Brzycki (Chính xác <10 rep)' },
+                    ].map(f => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setRmFormula(f.id as 'epley' | 'brzycki')}
+                        className={cn(
+                          'h-9 cursor-pointer rounded-lg border px-3 text-xs font-semibold transition-colors',
+                          rmFormula === f.id
+                            ? 'border-[#fcc100] bg-[#fcc100]/15 text-[#9c7200] dark:text-[#fcc100]'
+                            : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-xs md:col-span-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+                <div>
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#9c7200] dark:text-[#fcc100]">
+                    SỨC MẠNH TỐI ĐA ƯỚC TÍNH (1RM)
+                  </span>
+                  <p className="mt-1 text-4xl font-extrabold tabular-nums text-foreground">
+                    {oneRm.toFixed(1)} <span className="text-lg font-semibold text-muted-foreground">kg</span>
+                  </p>
+                </div>
+                <span className="rounded-lg border border-border bg-muted/40 px-3 py-1.5 font-mono text-xs text-muted-foreground">
+                  Dựa trên {safeW}kg × {safeR} rep
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Bảng phân bổ mức tạ gợi ý theo mục tiêu
+                </h3>
+                <div className="divide-y divide-border/70 rounded-xl border border-border">
+                  {zones.map(z => {
+                    const load = Math.round((oneRm * z.pct) / 100 / 0.5) * 0.5;
+                    return (
+                      <div key={z.pct} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
+                        <div className="flex items-center gap-3">
+                          <span className="w-11 rounded bg-muted px-1.5 py-0.5 text-center font-mono font-bold text-foreground">
+                            {z.pct}%
+                          </span>
+                          <div>
+                            <p className="font-semibold text-foreground">{z.goal}</p>
+                            <p className="text-[11px] text-muted-foreground">{z.reps}</p>
+                          </div>
+                        </div>
+                        <span className="font-mono text-sm font-bold text-[#9c7200] dark:text-[#fcc100]">
+                          {load.toFixed(1)} kg
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* CHẾ ĐỘ 4: TÍNH % MỠ CƠ THỂ (US NAVY) */}
+      {activeTool === 'body_fat' && (() => {
+        const h = Math.max(120, Number(heightCm) || 172);
+        const w = Math.max(30, Number(weightKg) || 68);
+        const neck = Math.max(20, Number(neckCm) || 37);
+        const waist = Math.max(40, Number(waistCm) || 80);
+        const hip = Math.max(50, Number(hipCm) || 94);
+
+        const rawBf =
+          gender === 'male'
+            ? 495 / (1.0324 - 0.19077 * Math.log10(Math.max(5, waist - neck)) + 0.15456 * Math.log10(h)) - 450
+            : 495 / (1.29579 - 0.35004 * Math.log10(Math.max(5, waist + hip - neck)) + 0.22100 * Math.log10(h)) - 450;
+        const bf = Math.max(3, Math.min(60, Number.isFinite(rawBf) ? rawBf : 18));
+        const fatMass = (w * bf) / 100;
+        const leanMass = w - fatMass;
+
+        const bfCategory =
+          gender === 'male'
+            ? bf < 6
+              ? 'Mỡ thiết yếu'
+              : bf < 14
+                ? 'Vận động viên'
+                : bf < 18
+                  ? 'Cân đối / Săn chắc'
+                  : bf < 25
+                    ? 'Trung bình'
+                    : 'Thừa mỡ'
+            : bf < 14
+              ? 'Mỡ thiết yếu'
+              : bf < 21
+                ? 'Vận động viên'
+                : bf < 25
+                  ? 'Cân đối / Săn chắc'
+                  : bf < 32
+                    ? 'Trung bình'
+                    : 'Thừa mỡ';
+
+        return (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+            <div className="rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-xs md:col-span-5 space-y-4">
+              <div>
+                <h2 className="text-base font-bold text-foreground">Số đo cơ thể (US Navy)</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Đo bằng thước dây tại cổ, ngang rốn (eo) và vòng hông (với nữ).
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-xs font-semibold">
+                <label className="space-y-1">
+                  <span className="block text-muted-foreground">Giới tính</span>
+                  <select
+                    value={gender}
+                    onChange={e => setGender(e.target.value as Gender)}
+                    className="h-10 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground"
+                  >
+                    <option value="male">Nam</option>
+                    <option value="female">Nữ</option>
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-muted-foreground">Chiều cao (cm)</span>
+                  <input
+                    type="number"
+                    min={120}
+                    max={230}
+                    value={heightCm}
+                    onChange={e => setHeightCm(Number(e.target.value))}
+                    className="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-xs text-foreground"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-muted-foreground">Cân nặng (kg)</span>
+                  <input
+                    type="number"
+                    min={30}
+                    max={250}
+                    value={weightKg}
+                    onChange={e => setWeightKg(Number(e.target.value))}
+                    className="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-xs text-foreground"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-muted-foreground">Vòng cổ (cm)</span>
+                  <input
+                    type="number"
+                    min={20}
+                    max={70}
+                    value={neckCm}
+                    onChange={e => setNeckCm(Number(e.target.value))}
+                    className="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-xs text-foreground"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-muted-foreground">Vòng eo (cm)</span>
+                  <input
+                    type="number"
+                    min={40}
+                    max={180}
+                    value={waistCm}
+                    onChange={e => setWaistCm(Number(e.target.value))}
+                    className="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-xs text-foreground"
+                  />
+                </label>
+                {gender === 'female' && (
+                  <label className="space-y-1">
+                    <span className="block text-muted-foreground">Vòng hông (cm)</span>
+                    <input
+                      type="number"
+                      min={50}
+                      max={180}
+                      value={hipCm}
+                      onChange={e => setHipCm(Number(e.target.value))}
+                      className="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-xs text-foreground"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-xs md:col-span-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+                <div>
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#9c7200] dark:text-[#fcc100]">
+                    TỶ LỆ MỠ CƠ THỂ ƯỚC TÍNH
+                  </span>
+                  <p className="mt-1 text-4xl font-extrabold tabular-nums text-foreground">
+                    {bf.toFixed(1)}<span className="text-xl font-semibold text-muted-foreground">%</span>
+                  </p>
+                </div>
+                <span className="rounded-full border border-[#fcc100]/40 bg-[#fcc100]/15 px-3.5 py-1 text-xs font-bold text-[#9c7200] dark:text-[#fcc100]">
+                  {bfCategory}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-border bg-muted/25 p-4">
+                  <span className="font-mono text-[11px] uppercase text-muted-foreground">Khối lượng cơ nạc (LBM)</span>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {leanMass.toFixed(1)} kg
+                  </p>
+                </div>
+                <div className="rounded-xl border border-border bg-muted/25 p-4">
+                  <span className="font-mono text-[11px] uppercase text-muted-foreground">Khối lượng mỡ</span>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
+                    {fatMass.toFixed(1)} kg
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border bg-muted/20 p-4 text-xs">
+                <p className="font-bold text-foreground">Thang tham chiếu % Mỡ cơ thể (ACE)</p>
+                <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground sm:grid-cols-4">
+                  <div>Vận động viên: <strong className="text-foreground">{gender === 'male' ? '6–13%' : '14–20%'}</strong></div>
+                  <div>Săn chắc: <strong className="text-foreground">{gender === 'male' ? '14–17%' : '21–24%'}</strong></div>
+                  <div>Trung bình: <strong className="text-foreground">{gender === 'male' ? '18–24%' : '25–31%'}</strong></div>
+                  <div>Thừa mỡ: <strong className="text-foreground">{gender === 'male' ? '25%+' : '32%+'}</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span>Đồng bộ chỉ số BMI, TDEE &amp; Macro vào tài khoản của bạn</span>
+          {savedGoalAt && (
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+              <Check size={12} /> Đã lưu mục tiêu
+            </span>
+          )}
+          {saveGoalMsg && (
+            <span className={saveGoalMsg.ok ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'font-medium text-destructive'}>
+              · {saveGoalMsg.text}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          disabled={savingGoal}
+          onClick={() => void handleSaveGoal()}
+          className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#fcc100] px-4 text-xs font-bold text-black transition-colors hover:bg-[#ffd429] disabled:opacity-60"
+        >
+          {savingGoal ? <Loader2 size={14} className="animate-spin" /> : <BookmarkCheck size={14} />}
+          <span>{savedGoalAt ? 'Cập nhật mục tiêu' : 'Lưu làm mục tiêu'}</span>
+        </button>
+      </div>
+      <section aria-label="Hướng dẫn nhanh đọc chỉ số" className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-3">
+        <div className="rounded-xl border border-border bg-card/60 p-4 text-xs">
+          <h3 className="font-bold text-foreground">1. BMI &amp; TDEE dùng khi nào?</h3>
+          <p className="mt-1.5 leading-relaxed text-muted-foreground">
+            <strong>TDEE</strong> là tổng calo đốt mỗi ngày. Muốn <strong>giảm mỡ</strong> hãy ăn thấp hơn TDEE khoảng 350–500 kcal; muốn <strong>tăng cơ</strong> hãy ăn dư 250–350 kcal kết hợp tập kháng lực.
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-card/60 p-4 text-xs">
+          <h3 className="font-bold text-foreground">2. Tính 1RM để chọn mức tạ</h3>
+          <p className="mt-1.5 leading-relaxed text-muted-foreground">
+            Không cần thử nâng tối đa 1 lần dễ chấn thương — chỉ cần nhập mức tạ bạn đẩy được 5–10 lần, hệ thống sẽ tính ra <strong>75–85% 1RM</strong> tối ưu cho mục tiêu tăng cơ &amp; sức mạnh.
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-card/60 p-4 text-xs">
+          <h3 className="font-bold text-foreground">3. Vì sao nên đo % Mỡ (US Navy)?</h3>
+          <p className="mt-1.5 leading-relaxed text-muted-foreground">
+            Người tập gym nhiều cơ bắp thường có BMI cao dù thân hình săn chắc. Công thức <strong>US Navy</strong> dựa trên vòng cổ và vòng eo giúp phân biệt rõ khối lượng cơ nạc (LBM) và mỡ thừa.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

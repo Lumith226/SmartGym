@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { toast } from '../../lib/toast';
 import {
+  Activity,
   Plus,
   SquarePen,
   ChevronDown,
@@ -24,12 +25,8 @@ import {
   Clock,
   Cloud,
   Trash2,
-  Dumbbell,
   AlertCircle,
   ExternalLink,
-  Flame,
-  Activity,
-  Calendar,
   BookOpen,
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
@@ -37,6 +34,18 @@ import { Card } from '../../components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../../components/ui/select';
 import { OllamaRuntime } from './ollama-runtime';
 import { cn } from '../../lib/utils';
+import {
+  CURRENT_CHAT_KEY,
+  exerciseNames,
+  formatDuration,
+  FormattedContent,
+  inferTask,
+  PROMPT_SUGGESTIONS,
+  resolveAnswerModel,
+  STORAGE_KEY,
+  taskLabels,
+  type StoredConversation,
+} from './chat-helpers';
 
 export type Task = 'knowledge' | 'score' | 'summary' | 'practice';
 
@@ -80,213 +89,31 @@ export type Turn = {
 
 export type Selection = { id: string; name: string };
 
-function formatDuration(ms?: number) {
-  if (ms == null) return null;
-  if (ms < 1000) return `${ms}ms`;
-  const sec = ms / 1000;
-  if (sec < 60) return `${sec.toFixed(1)}s`;
-  const roundedSeconds = Math.round(sec);
-  const m = Math.floor(roundedSeconds / 60);
-  const s = roundedSeconds % 60;
-  return `${m}m ${s}s`;
-}
-
-function resolveAnswerModel(answer?: Answer) {
-  if (!answer) return null;
-  if (answer.generation_used === false) return 'Không dùng mô hình sinh câu trả lời';
-  const model = answer.model_version?.trim();
-  return model && model.toLowerCase() !== 'none' ? model : 'Chưa có tên mô hình';
-}
-
-type StoredConversation = {
-  id: string;
-  title: string;
-  turns: Turn[];
-  createdAt: number;
-  updatedAt: number;
-};
-
-const taskLabels: Record<Task, string> = {
-  knowledge: 'Kiến thức thể hình',
-  score: 'Đánh giá kỹ thuật',
-  summary: 'Nhận xét buổi tập',
-  practice: 'Gợi ý cách sửa',
-};
-
-function inferTask(question: string, hasResults: boolean): Task {
-  if (!hasResults) return 'knowledge';
-  const text = question.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
-  if (/\b(cham diem|cho diem|bao nhieu diem|tru diem|may diem)\b/.test(text)) return 'score';
-  if (/\b(bo tro|khac phuc|sua loi|chinh sua|cai thien|sua the nao|sua nhu the nao|cach sua|tap lai)\b/.test(text))
-    return 'practice';
-  return 'summary';
-}
-
-const exerciseNames: Record<string, string> = {
-  bodyweight_squat: 'Squat',
-  push_up: 'Chống đẩy',
-  jumping_jacks: 'Jumping Jack',
-  reverse_crunch: 'Gập bụng ngược',
-};
-
-const PROMPT_SUGGESTIONS = [
-  {
-    icon: Dumbbell,
-    title: 'Kỹ thuật Squat chuẩn',
-    desc: 'Cách mở gối, vị trí chân và gồng core tránh đau lưng.',
-    prompt: 'Hướng dẫn chi tiết kỹ thuật Squat đúng chuẩn, cách mở gối và gồng bụng (bracing) để tránh chấn thương cột sống?',
-  },
-  {
-    icon: Calendar,
-    title: 'Lịch tập Push - Pull - Legs',
-    desc: 'Thiết kế giáo án 4 buổi/tuần cân bằng các nhóm cơ.',
-    prompt: 'Hãy thiết kế cho tôi một lịch tập Push - Pull - Legs 4 buổi/tuần cho người đã tập 6 tháng, mục tiêu tăng cơ giảm mỡ tối ưu.',
-  },
-  {
-    icon: Flame,
-    title: 'Tính Calo & Macro',
-    desc: 'Xác định lượng Protein, Carb, Fat cần nạp mỗi ngày.',
-    prompt: 'Tôi nặng 68kg, cao 1m72, tập 4 buổi/tuần. Hãy tính TDEE và phân bổ Macro (Protein/Carb/Fat) cho giai đoạn siết cơ nhẹ.',
-  },
-  {
-    icon: Activity,
-    title: 'Khắc phục đau khớp gối',
-    desc: 'Bài tập bổ trợ củng cố cơ đùi trước và dây chằng.',
-    prompt: 'Tôi thường bị mỏi và đau khớp gối sau khi tập chân. Có những bài tập bổ trợ và bài giãn cơ nào giúp khắc phục?',
-  },
-];
-
-const STORAGE_KEY = 'smartgym_user_chat_history_v1';
-const CURRENT_CHAT_KEY = 'smartgym_user_active_chat_id';
-
-function FormattedContent({
-  content,
-  onCitationClick,
-}: {
-  content: string;
-  onCitationClick?: (cid: string) => void;
-}) {
-  const paragraphs = content.split(/\n{2,}/);
-
-  const renderInline = (text: string) => {
-    const parts: (string | React.ReactNode)[] = [];
-    const regex = /(\*\*[^*]+\*\*|`[^`]+`|\[[a-zA-Z0-9_#-]+\])/g;
-    let lastIndex = 0;
-    let match;
-
-    while ((match = regex.exec(text)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push(text.slice(lastIndex, match.index));
-      }
-      const token = match[0];
-      if (token.startsWith('**') && token.endsWith('**')) {
-        parts.push(
-          <strong key={match.index} className="font-semibold text-foreground">
-            {token.slice(2, -2)}
-          </strong>,
-        );
-      } else if (token.startsWith('`') && token.endsWith('`')) {
-        parts.push(
-          <code
-            key={match.index}
-            className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] text-primary border border-border"
-          >
-            {token.slice(1, -1)}
-          </code>,
-        );
-      } else if (token.startsWith('[') && token.endsWith(']')) {
-        const rawTag = token.slice(1, -1);
-        parts.push(
-          <button
-            key={match.index}
-            type="button"
-            onClick={() => onCitationClick?.(rawTag)}
-            className="inline-flex items-center mx-0.5 px-1.5 py-0.5 rounded bg-muted hover:bg-accent text-primary font-mono text-[11px] font-medium border border-border transition cursor-pointer"
-          >
-            [{rawTag.length > 15 ? rawTag.slice(0, 10) + '…' : rawTag}]
-          </button>,
-        );
-      }
-      lastIndex = regex.lastIndex;
-    }
-    if (lastIndex < text.length) {
-      parts.push(text.slice(lastIndex));
-    }
-    return parts;
-  };
-
-  return (
-    <div className="space-y-3.5 text-[15px] leading-relaxed text-foreground">
-      {paragraphs.map((p, idx) => {
-        const trimmed = p.trim();
-        if (!trimmed) return null;
-
-        if (trimmed.startsWith('### ')) {
-          return (
-            <h4 key={idx} className="font-semibold text-[16px] text-foreground pt-1">
-              {renderInline(trimmed.replace(/^###\s+/, ''))}
-            </h4>
-          );
-        }
-        if (trimmed.startsWith('## ')) {
-          return (
-            <h3 key={idx} className="font-bold text-[17px] text-foreground pt-1.5">
-              {renderInline(trimmed.replace(/^##\s+/, ''))}
-            </h3>
-          );
-        }
-
-        if (trimmed.split('\n').every((line) => line.trim().startsWith('- ') || line.trim().startsWith('* '))) {
-          const lines = trimmed.split('\n').filter((l) => l.trim().length > 0);
-          return (
-            <ul key={idx} className="my-2 space-y-1.5 pl-4 list-disc marker:text-muted-foreground">
-              {lines.map((line, lidx) => (
-                <li key={lidx} className="pl-1">
-                  {renderInline(line.replace(/^[-*]\s+/, ''))}
-                </li>
-              ))}
-            </ul>
-          );
-        }
-
-        if (trimmed.split('\n').every((line) => /^\d+\.\s/.test(line.trim()))) {
-          const lines = trimmed.split('\n').filter((l) => l.trim().length > 0);
-          return (
-            <ol key={idx} className="my-2 space-y-1.5 pl-5 list-decimal marker:text-muted-foreground">
-              {lines.map((line, lidx) => (
-                <li key={lidx} className="pl-1">
-                  {renderInline(line.replace(/^\d+\.\s+/, ''))}
-                </li>
-              ))}
-            </ol>
-          );
-        }
-
-        return (
-          <p key={idx} className="whitespace-pre-wrap">
-            {renderInline(trimmed)}
-          </p>
-        );
-      })}
-    </div>
-  );
-}
-
 export function Chat({
   resultIds,
   invalidSelection = false,
+  initialPrompt,
   qwenEnabled: initialQwen = false,
   geminiEnabled: initialGemini = false,
 }: {
   resultIds: string[];
   invalidSelection?: boolean;
+  initialPrompt?: string;
   qwenEnabled?: boolean;
   geminiEnabled?: boolean;
 }) {
   const [qwenEnabled, setQwenEnabled] = useState(initialQwen);
   const [geminiEnabled, setGeminiEnabled] = useState(initialGemini);
-  const [message, setMessage] = useState('');
-  const [provider, setProvider] = useState<'ollama' | 'qwen' | 'gemini'>('ollama');
+  const [message, setMessage] = useState(initialPrompt ?? '');
+  const [promptBanner, setPromptBanner] = useState(Boolean(initialPrompt));
+  const [savedBodyGoal, setSavedBodyGoal] = useState<{
+    sex: string; age: number; heightCm: number; weightKg: number;
+    bmi: number; tdee: number; targetCalories: number; goal: string;
+    waterMl: number; macros: { proteinGrams: number; carbsGrams: number; fatGrams: number };
+  } | null>(null);
+  const [provider, setProvider] = useState<'ollama' | 'qwen' | 'gemini'>(
+    initialGemini ? 'gemini' : initialQwen ? 'qwen' : 'ollama',
+  );
   const [turns, setTurns] = useState<Turn[]>([]);
   const [error, setError] = useState(
     invalidSelection ? 'Liên kết kết quả tập không hợp lệ.' : '',
@@ -348,10 +175,19 @@ export function Chat({
       if ((saved === 'qwen' && qwenEnabled) || (saved === 'gemini' && geminiEnabled)) {
         setProvider(saved);
       } else {
-        setProvider('ollama');
+        setProvider(geminiEnabled ? 'gemini' : qwenEnabled ? 'qwen' : 'ollama');
       }
     } catch {}
   }, [qwenEnabled, geminiEnabled]);
+
+  useEffect(() => {
+    fetch('/api/v1/progress/metrics/goal', { credentials: 'same-origin', cache: 'no-store' })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data?.goal && typeof data.goal.bmi === 'number') setSavedBodyGoal(data.goal);
+      })
+      .catch(() => {});
+  }, []);
 
   // Load REAL user chat history from localStorage
   useEffect(() => {
@@ -372,7 +208,7 @@ export function Chat({
         if (Array.isArray(list) && list.length > 0) {
           setConversations(list);
           const lastId = localStorage.getItem(CURRENT_CHAT_KEY);
-          const current = list.find((c) => c.id === lastId);
+          const current = initialPrompt ? undefined : list.find((c) => c.id === lastId);
           if (current) {
             setActiveChatId(current.id);
             setTurns(current.turns || []);
@@ -1147,6 +983,43 @@ export function Chat({
         {/* 3. THANH NHẬP LIỆU NỔI DẠNG VIÊN NANG (COMPOSER PILL) */}
         <footer className="shrink-0 pb-3 pt-1 px-4 sm:px-6 bg-background/90 backdrop-blur-md z-10">
           <div className="mx-auto max-w-[760px] space-y-2">
+            {/* Banner ngữ cảnh từ Công cụ hoặc nút đính kèm chỉ số cơ thể đã lưu */}
+            {promptBanner && (
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#fcc100]/10 border border-[#fcc100]/40 text-xs text-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-[#fcc100] shrink-0" />
+                  <span>Đã nạp ngữ cảnh chỉ số cơ thể từ Công cụ — bấm Gửi để nhận tư vấn cá nhân hóa.</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPromptBanner(false)}
+                  className="text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            {savedBodyGoal && !promptBanner && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const gLabel = savedBodyGoal.goal === 'cut' ? 'Giảm mỡ' : savedBodyGoal.goal === 'bulk' ? 'Tăng cơ' : 'Duy trì';
+                    const prefix = `Hồ sơ của tôi: ${savedBodyGoal.sex === 'male' ? 'Nam' : 'Nữ'}, ${savedBodyGoal.age}t, ${savedBodyGoal.heightCm}cm, ${savedBodyGoal.weightKg}kg (BMI ${savedBodyGoal.bmi}, TDEE ${savedBodyGoal.tdee} kcal, mục tiêu ${gLabel} ${savedBodyGoal.targetCalories} kcal — P:${savedBodyGoal.macros.proteinGrams}g / C:${savedBodyGoal.macros.carbsGrams}g / F:${savedBodyGoal.macros.fatGrams}g).\n`;
+                    setMessage(prev => (prev.startsWith('Hồ sơ của tôi:') ? prev : prefix + prev));
+                    input.current?.focus();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-foreground hover:border-[#fcc100] hover:bg-[#fcc100]/10 cursor-pointer transition-colors"
+                >
+                  <Sparkles className="h-3 w-3 text-[#fcc100]" />
+                  <span>
+                    Đính kèm chỉ số cơ thể ({savedBodyGoal.weightKg}kg · {savedBodyGoal.targetCalories} kcal)
+                  </span>
+                </button>
+              </div>
+            )}
+
             {/* Hiển thị tệp đính kèm kết quả tập thật nếu có */}
             {attached.length > 0 && (
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border w-fit text-xs text-foreground">

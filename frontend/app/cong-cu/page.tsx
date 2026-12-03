@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { catalog } from '../catalog';
 import { publicMetadata } from '../catalog-public';
 import { FitnessTools } from '../../components/fitness-tools';
+import { AuthUnavailable, requireProfile } from '../auth/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
   );
 }
 
-export default function ToolsHubPage() {
-  return <FitnessTools />;
+export default async function ToolsHubPage() {
+  const profile = await requireProfile('/cong-cu');
+  if (!profile) return <AuthUnavailable retry="/cong-cu" />;
+  const templatesRes = await catalog('/api/v1/program-templates').catch(() => null);
+  const programTemplates = Array.isArray(templatesRes?.items) ? templatesRes.items : [];
+  return <FitnessTools programTemplates={programTemplates} />;
 }

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Dumbbell, ShieldCheck, Sparkles } from 'lucide-react';
 import { ThemeToggle } from '../../components/theme-toggle';
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative min-h-dvh w-full bg-background text-foreground selection:bg-[#6366f1]/30">
+    <div className="relative min-h-dvh w-full bg-background text-foreground selection:bg-[#e0183a]/30">
       {/* Nút điều hướng nổi phía trên */}
       <header className="absolute left-0 right-0 top-0 z-50 flex items-center justify-between p-4 sm:p-6 pointer-events-none">
         <Link
@@ -38,7 +38,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           {/* Lưới Ambient Grid & Glows */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_25%,rgba(99,102,241,0.18)_0%,transparent_50%),radial-gradient(circle_at_80%_80%,rgba(16,185,129,0.12)_0%,transparent_45%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_25%,rgba(196,18,48,0.18)_0%,transparent_50%),radial-gradient(circle_at_80%_80%,rgba(16,185,129,0.12)_0%,transparent_45%)]"
           />
           <div
             aria-hidden="true"
@@ -49,11 +49,11 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           <div className="relative z-10 mx-auto flex w-full max-w-xl flex-col gap-7">
             {/* Logo & AI Badge */}
             <div className="flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[#6366f1] to-[#4338ca] text-white shadow-[0_0_20px_rgba(99,102,241,0.5)]">
+              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[#e0183a] to-[#a10e27] text-white shadow-[0_0_20px_rgba(196,18,48,0.5)]">
                 <Dumbbell className="size-5" />
               </span>
               <span className="text-xl font-bold tracking-tight text-white">SmartGym</span>
-              <span className="rounded-md border border-[#6366f1]/30 bg-[#6366f1]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#818cf8]">
+              <span className="rounded-md border border-[#e0183a]/30 bg-[#e0183a]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#f43f5e]">
                 AI FITNESS
               </span>
             </div>
@@ -62,7 +62,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
             <div>
               <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl leading-tight">
                 Luyện tập thông minh hơn với{' '}
-                <span className="bg-gradient-to-r from-[#818cf8] via-[#a5b4fc] to-[#34d399] bg-clip-text text-transparent">
+                <span className="text-[#fcc100]">
                   phân tích AI thời gian thực.
                 </span>
               </h1>
@@ -92,13 +92,13 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
               {/* Wireframe Skeleton + Metrics Grid */}
               <div className="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-white/5 bg-[#0b0d14] p-4">
                 {/* SVG Skeleton Wireframe */}
-                <div className="relative flex size-28 shrink-0 items-center justify-center rounded-lg bg-[radial-gradient(circle,rgba(99,102,241,0.2)_0%,transparent_70%)]">
+                <div className="relative flex size-28 shrink-0 items-center justify-center rounded-lg bg-[radial-gradient(circle,rgba(196,18,48,0.2)_0%,transparent_70%)]">
                   <svg className="size-full p-2" viewBox="0 0 100 100" fill="none">
-                    <circle cx="50" cy="50" r="46" stroke="rgba(99,102,241,0.25)" strokeWidth="0.8" strokeDasharray="2 3" />
-                    <circle cx="50" cy="20" r="6" fill="#818cf8" stroke="#ffffff" strokeWidth="1.5" />
-                    <line x1="50" y1="26" x2="50" y2="48" stroke="#818cf8" strokeWidth="2.5" strokeLinecap="round" />
-                    <line x1="32" y1="32" x2="68" y2="32" stroke="#818cf8" strokeWidth="2" strokeLinecap="round" />
-                    <circle cx="50" cy="48" r="3" fill="#6366f1" />
+                    <circle cx="50" cy="50" r="46" stroke="rgba(196,18,48,0.25)" strokeWidth="0.8" strokeDasharray="2 3" />
+                    <circle cx="50" cy="20" r="6" fill="#f43f5e" stroke="#ffffff" strokeWidth="1.5" />
+                    <line x1="50" y1="26" x2="50" y2="48" stroke="#f43f5e" strokeWidth="2.5" strokeLinecap="round" />
+                    <line x1="32" y1="32" x2="68" y2="32" stroke="#f43f5e" strokeWidth="2" strokeLinecap="round" />
+                    <circle cx="50" cy="48" r="3" fill="#e0183a" />
                     <line x1="50" y1="48" x2="35" y2="64" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" />
                     <circle cx="35" cy="64" r="3" fill="#34d399" stroke="#fff" strokeWidth="1" />
                     <line x1="35" y1="64" x2="34" y2="86" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" />
@@ -119,7 +119,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                   </div>
                   <div className="rounded-lg border border-white/5 bg-white/[0.02] p-2.5">
                     <span className="block font-mono text-[10px] uppercase text-[#64748b]">Nghiêng lưng</span>
-                    <span className="mt-0.5 block font-mono text-sm font-bold text-[#818cf8]">14° <span className="text-[10px] text-[#818cf8] font-normal">(Thẳng)</span></span>
+                    <span className="mt-0.5 block font-mono text-sm font-bold text-[#f43f5e]">14° <span className="text-[10px] text-[#f43f5e] font-normal">(Thẳng)</span></span>
                   </div>
                   <div className="col-span-2 rounded-lg border border-white/5 bg-white/[0.02] p-2.5">
                     <div className="flex items-center justify-between">
@@ -127,7 +127,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                       <span className="font-mono text-xs font-bold text-emerald-400">98 / 100</span>
                     </div>
                     <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#1c202e]">
-                      <div className="h-full w-[98%] rounded-full bg-gradient-to-r from-[#6366f1] to-emerald-400" />
+                      <div className="h-full w-[98%] rounded-full bg-gradient-to-r from-[#e0183a] to-emerald-400" />
                     </div>
                   </div>
                 </div>
@@ -141,7 +141,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
             </div>
 
             {/* Quote */}
-            <div className="border-l-2 border-[#6366f1] pl-4 text-xs italic text-[#94a3b8]">
+            <div className="border-l-2 border-[#e0183a] pl-4 text-xs italic text-[#94a3b8]">
               &ldquo;SmartGym giúp tôi tự tin tập đúng form ngay tại nhà mà không lo chấn thương cột sống hay khớp gối.&rdquo;
             </div>
           </div>

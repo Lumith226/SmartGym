@@ -55,6 +55,7 @@ export function ResultSummary({ result }: { result: Result }) {
 export function ResultView({ id }: { id: string }) {
   const [result, setResult] = useState<Result>();
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     if (!UUID.test(id)) setError(errorText(new PoseError('NOT_FOUND')));
@@ -63,14 +64,21 @@ export function ResultView({ id }: { id: string }) {
         if (!controller.signal.aborted) setError(errorText(error));
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, attempt]);
   return (
     <section className="mx-auto max-w-xl space-y-4 rounded-2xl border border-border bg-card p-6 shadow-md">
       <h1 className="text-2xl font-bold tracking-tight text-foreground">Chi tiết phiên tập</h1>
       {error ? (
-        <p role="alert" aria-label="Lỗi kết quả AI" className="text-sm font-semibold text-destructive">
-          {error}
-        </p>
+        <div className="space-y-3">
+          <p role="alert" aria-label="Lỗi kết quả AI" className="text-sm font-semibold text-destructive">
+            {error}
+          </p>
+          {UUID.test(id) && (
+            <button type="button" onClick={() => { setError(''); setResult(undefined); setAttempt(value => value + 1); }} className="rounded-md border border-border px-3 py-2 text-sm font-semibold hover:bg-muted">
+              Thử tải lại kết quả
+            </button>
+          )}
+        </div>
       ) : result ? (
         <ResultSummary result={result} />
       ) : (
@@ -79,7 +87,7 @@ export function ResultView({ id }: { id: string }) {
         </p>
       )}
       <p>
-        <Link href="/" className="text-sm font-semibold text-primary hover:underline">
+        <Link href="/app/tap-ai" className="text-sm font-semibold text-primary hover:underline">
           Về phòng tập
         </Link>
       </p>

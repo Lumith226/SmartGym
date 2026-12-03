@@ -5,6 +5,7 @@ import { publicMetadata } from '../catalog-public';
 import { MuscleMap, type MuscleGroup } from '../muscle-map';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
+import { AuthUnavailable, requireProfile } from '../auth/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function BodyMapPage({ searchParams }: Props) {
+  const profile = await requireProfile('/ban-do-co-the');
+  if (!profile) return <AuthUnavailable retry="/ban-do-co-the" />;
   const query = libraryQuery(await searchParams);
 
   if (query.get('muscleGroupId') || query.get('q')) {
@@ -45,10 +48,6 @@ export default async function BodyMapPage({ searchParams }: Props) {
     );
   }
 
-  return (
-    <div className="home -mt-2">
-      <MuscleMap groups={groups} query={query.toString()} basePath="/bai-tap" />
-    </div>
-  );
+  return <MuscleMap groups={groups} query={query.toString()} basePath="/bai-tap" />;
 }
 

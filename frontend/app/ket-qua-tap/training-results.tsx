@@ -136,35 +136,33 @@ export function TrainingResults({ profileId }: { profileId: string }) {
   }, [results, searchQuery, selectedExercise, selectedSource, sortBy]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="w-full space-y-6">
       {/* Header chính */}
-      <div className="flex items-center justify-between">
+      <header className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Kết quả tập
           </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Lịch sử các phiên phân tích kỹ thuật trực tiếp và từ video qua AI Pose.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button asChild size="sm" className="gap-1.5 shadow-xs">
-            <Link href="/">
-              <Dumbbell size={15} />
-              <span>Phòng tập</span>
-            </Link>
-          </Button>
-          {results && results.length > 0 && (
+        {results && results.length > 0 && (
+          <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="icon"
               onClick={refresh}
               title="Tải lại kết quả"
+              aria-label="Tải lại kết quả"
               className="h-8 w-8 text-muted-foreground hover:text-foreground"
             >
-              <RotateCcw size={14} />
+              <RotateCcw size={14} aria-hidden="true" />
             </Button>
-          )}
-        </div>
-      </div>
+          </div>
+        )}
+      </header>
 
       {readError ? (
         <div role="alert" className="flex items-center gap-3 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-rose-600 dark:text-rose-400">
@@ -189,10 +187,10 @@ export function TrainingResults({ profileId }: { profileId: string }) {
             Bấm "Lưu kết quả" trong Phòng tập sau khi phân tích để theo dõi tại đây.
           </p>
           <div className="mt-5">
-            <Button asChild size="sm" className="gap-1.5">
-              <Link href="/">
-                <Play size={13} fill="currentColor" />
-                <span>Đến Phòng tập</span>
+            <Button asChild size="sm" className="gap-1.5 bg-[#fcc100] text-black hover:bg-[#ffd429]">
+              <Link href="/app/tap-ai">
+                <Play size={13} fill="currentColor" aria-hidden="true" />
+                <span>Mở Phòng tập AI</span>
               </Link>
             </Button>
           </div>

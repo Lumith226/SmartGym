@@ -54,7 +54,8 @@
             }
           }
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu Problem của SmartGym Web."
     },
     "ExerciseSummaryPage": {
       "type": "object",
@@ -98,7 +99,8 @@
             }
           ]
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ExerciseSummaryPage của SmartGym Web."
     },
     "WorkoutPlanPage": {
       "type": "object",
@@ -126,7 +128,8 @@
             }
           ]
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu WorkoutPlanPage của SmartGym Web."
     },
     "WorkoutPlanCreate": {
       "type": "object",
@@ -153,7 +156,8 @@
           "minItems": 1,
           "maxItems": 40
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu WorkoutPlanCreate của SmartGym Web."
     },
     "WorkoutPlan": {
       "type": "object",
@@ -209,7 +213,8 @@
           "type": "string",
           "format": "date-time"
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu WorkoutPlan của SmartGym Web."
     },
     "WorkoutSchedulePage": {
       "type": "object",
@@ -237,7 +242,8 @@
             }
           ]
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu WorkoutSchedulePage của SmartGym Web."
     },
     "WorkoutScheduleCreate": {
       "type": "object",
@@ -330,7 +336,8 @@
             }
           }
         }
-      ]
+      ],
+      "description": "Lược đồ dữ liệu WorkoutScheduleCreate của SmartGym Web."
     },
     "WorkoutSchedule": {
       "type": "object",
@@ -446,7 +453,8 @@
           "minimum": 1,
           "maximum": 2147483647
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu WorkoutSchedule của SmartGym Web."
     },
     "WorkoutOccurrencePage": {
       "type": "object",
@@ -474,7 +482,8 @@
             }
           ]
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu WorkoutOccurrencePage của SmartGym Web."
     },
     "WorkoutOccurrence": {
       "type": "object",
@@ -538,7 +547,8 @@
           "minimum": 1,
           "maximum": 2147483647
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu WorkoutOccurrence của SmartGym Web."
     },
     "WorkoutOccurrenceChange": {
       "type": "object",
@@ -564,6 +574,120 @@
           "examples": [
             "Asia/Bangkok"
           ]
+        }
+      },
+      "description": "Lược đồ dữ liệu WorkoutOccurrenceChange của SmartGym Web."
+    },
+    "WorkoutSessionStart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "occurrenceId"
+      ],
+      "properties": {
+        "occurrenceId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "WorkoutSession": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "timeZone",
+        "plannedSnapshot",
+        "observationSnapshot",
+        "version",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "occurrenceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "planId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "SCHEDULED",
+            "STARTED",
+            "PAUSED",
+            "COMPLETED",
+            "PARTIALLY_COMPLETED",
+            "SKIPPED",
+            "ABANDONED"
+          ]
+        },
+        "timeZone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "plannedSnapshot": {
+          "type": "object"
+        },
+        "observationSnapshot": {
+          "type": "object"
+        },
+        "reviewSnapshot": {
+          "type": "object"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pausedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "WorkoutSessionUpdate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "STARTED",
+            "PAUSED",
+            "COMPLETED",
+            "PARTIALLY_COMPLETED",
+            "ABANDONED"
+          ]
+        },
+        "observation": {
+          "type": "object"
         }
       }
     },
@@ -636,8 +760,44 @@
             "$ref": "#/$defs/ExercisePublicMedia"
           },
           "maxItems": 1
+        },
+        "secondaryMuscleIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "instructions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "workoutType": {
+          "type": "string"
+        },
+        "focusArea": {
+          "type": "string"
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "levelSets": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "restSeconds": {
+          "type": "integer"
+        },
+        "poseStyle": {
+          "type": "string"
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ExerciseSummary của SmartGym Web."
     },
     "WorkoutPlanItemInput": {
       "type": "object",
@@ -683,7 +843,8 @@
           "minimum": 0,
           "maximum": 600
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu WorkoutPlanItemInput của SmartGym Web."
     },
     "WorkoutPlanItem": {
       "type": "object",
@@ -735,7 +896,8 @@
           "minimum": 0,
           "maximum": 600
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu WorkoutPlanItem của SmartGym Web."
     },
     "ExercisePublicMedia": {
       "type": "object",
@@ -779,7 +941,8 @@
             "peak"
           ]
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ExercisePublicMedia của SmartGym Web."
     }
   },
   "operations": [
@@ -792,6 +955,7 @@
       "output": "ExerciseSummaryPage",
       "errors": [
         400,
+        401,
         422,
         429,
         503
@@ -1390,6 +1554,148 @@
         }
       },
       "etag": false,
+      "location": false
+    },
+    {
+      "path": "/api/v1/workout-sessions",
+      "method": "POST",
+      "name": "startWorkoutSession",
+      "public": false,
+      "status": 200,
+      "input": "WorkoutSessionStart",
+      "output": "WorkoutSession",
+      "errors": [
+        400,
+        401,
+        404,
+        409,
+        503
+      ],
+      "paths": {},
+      "queries": {},
+      "requiredQueries": [],
+      "headers": {
+        "idempotency-key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        }
+      },
+      "etag": true,
+      "location": false
+    },
+    {
+      "path": "/api/v1/workout-sessions/{sessionId}",
+      "method": "GET",
+      "name": "getWorkoutSession",
+      "public": false,
+      "status": 200,
+      "output": "WorkoutSession",
+      "errors": [
+        404,
+        503
+      ],
+      "paths": {
+        "sessionId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "queries": {},
+      "requiredQueries": [],
+      "headers": {},
+      "etag": true,
+      "location": false
+    },
+    {
+      "path": "/api/v1/workout-sessions/{sessionId}",
+      "method": "PATCH",
+      "name": "updateWorkoutSession",
+      "public": false,
+      "status": 200,
+      "input": "WorkoutSessionUpdate",
+      "output": "WorkoutSession",
+      "errors": [
+        404,
+        409,
+        412,
+        428
+      ],
+      "paths": {
+        "sessionId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "queries": {},
+      "requiredQueries": [],
+      "headers": {
+        "if-match": {
+          "type": "string",
+          "pattern": "^\"v[1-9][0-9]{0,9}\"$"
+        }
+      },
+      "etag": true,
+      "location": false
+    },
+    {
+      "path": "/api/v1/workout-sessions/{sessionId}/complete",
+      "method": "POST",
+      "name": "completeWorkoutSession",
+      "public": false,
+      "status": 200,
+      "output": "WorkoutSession",
+      "errors": [
+        404,
+        409,
+        412,
+        428
+      ],
+      "paths": {
+        "sessionId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "queries": {},
+      "requiredQueries": [],
+      "headers": {
+        "if-match": {
+          "type": "string",
+          "pattern": "^\"v[1-9][0-9]{0,9}\"$"
+        }
+      },
+      "etag": true,
+      "location": false
+    },
+    {
+      "path": "/api/v1/workout-sessions/{sessionId}/abandon",
+      "method": "POST",
+      "name": "abandonWorkoutSession",
+      "public": false,
+      "status": 200,
+      "output": "WorkoutSession",
+      "errors": [
+        404,
+        409,
+        412,
+        428
+      ],
+      "paths": {
+        "sessionId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "queries": {},
+      "requiredQueries": [],
+      "headers": {
+        "if-match": {
+          "type": "string",
+          "pattern": "^\"v[1-9][0-9]{0,9}\"$"
+        }
+      },
+      "etag": true,
       "location": false
     }
   ]

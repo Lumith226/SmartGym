@@ -176,7 +176,7 @@ function Fields({
               </div>
             )}
             {field.description && (
-              <p id={`field-${field.name}-help`} className="text-sm text-ink-soft">{field.description}</p>
+              <p id={`field-${field.name}-help`} className="text-sm text-muted-foreground">{field.description}</p>
             )}
           </div>
         );
