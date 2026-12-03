@@ -82,6 +82,27 @@ M0 là gói thiết kế của lượt hiện tại, kiểm tra theo [review](..
 | T57 | Bảo trì | P1 | RAG-001 OPS-001 | T27 | Chạy Ollama qua Vulkan trên máy Windows AMD | Ollama tự khởi động ngầm, RAG truy cập từ Docker và model chat được đưa lên GPU | Task Scheduler và kết nối từ RAG PASS. RX 5600 XT chạy Qwen 2.5 và Nomic 100% GPU theo `ollama ps`. Chưa thử đăng nhập lại Windows | DONE |
 | T58 | Bảo trì | P1 | RAG-001 OPS-001 | T57 | Tự chọn GPU cho Ollama ở launcher | Chọn NVIDIA Docker hoặc Vulkan, kiểm vị trí model từ RAG và hạ về CPU khi kiểm tra GPU thất bại | Compose CUDA/Vulkan và chọn chế độ PASS. Launcher xác minh model GPU từ RAG trên RX 5600 XT PASS. Chưa thử phần cứng NVIDIA và AMD Linux | IN_PROGRESS |
 | T59 | Bảo trì | P1 | POS-001 POS-002 POS-003 WEB-001 | T21 T22 T23 T24 | Tiếp nhận High Knees và Butt Kickers từ nhánh Tùng | Hai mô hình đúng SHA-256/schema và nạp thành công, Phòng tập và nguồn danh sách CMS lấy đủ sáu bài, kiểm video và WebSocket cho hai bài mới | PASS Docker build/readiness, manifest mTLS, video thật và cửa sổ WebSocket DirectML cho hai bài, Chromium cổng 3100, hợp đồng và 18/18 test chat BFF. NOT RUN camera vật lý và NVIDIA CUDA | DONE |
+| T60 | Refactor R0 | P0 | SYS-001 | - | Ổn định repo trước refactor | Test Catalog đạt, CI chạy trên nhánh làm việc và test mọi service, bỏ handler nuốt lỗi trong server Web, pin RustFS | PASS cục bộ 2026-12-03: Catalog 10/10, Identity 18/18 (2 bỏ qua), BFF 11/11, Workout 31/31, Progress 17/17, contracts, boundaries, compose config. NOT RUN: CI GitHub, commit baseline | IN_PROGRESS |
+| T61 | Refactor R1 | P0 | SYS-001 | - | Kế hoạch refactor và ADR 0028–0030 | Kế hoạch, ADR và task được review | Review tài liệu | IN_PROGRESS |
+| T62 | Refactor R2 | P0 | OPS-001 | T60 T61 | Gộp PostgreSQL và RustFS, thêm Nginx edge, bật OTel | Compose core healthy, versioning RustFS bật, dump/restore từng database | Compose, smoke Web, test media | TODO |
+| T63 | Refactor R3 | P0 | SYS-001 | T61 | Thư viện backend/libs/common | Config, logger, Redis, lock, ZodPipe, resilience, health, InternalJwtGuard có unit test | Vitest libs/common | TODO |
+| T64 | Refactor R4 | P0 | SYS-001 WEB-001 | T62 T63 | Gateway NestJS trung chuyển toàn bộ | Mọi request đi qua Gateway, Playwright đạt không sửa kỳ vọng | Playwright, test BFF | TODO |
+| T65 | Refactor R4 | P0 | WEB-001 | T64 | Chuyển route BFF sang module Gateway | Workout, Progress, Notification, Admin, Media, Chat SSE, Pose WS chạy trong Gateway | Test Gateway, Playwright | TODO |
+| T66 | Refactor R4 | P0 | IDN-001 IDN-002 SEC-001 | T64 | Passport, access/refresh token xoay vòng | Đăng nhập local/Google, refresh xoay vòng, phát hiện dùng lại, thu hồi khi đổi mật khẩu | Identity, Gateway, Playwright auth | TODO |
+| T67 | Refactor R4 | P0 | WEB-001 | T65 T66 | Xóa custom server Next.js | Web chạy next start, bỏ next-auth/@auth/core/ws/ajv/jose khỏi frontend | Build Web, Playwright | TODO |
+| T68 | Refactor R5 | P0 | SEC-001 | T63 T64 | Internal JWT giữa service | 6 service dùng InternalJwtGuard và scope, bỏ fingerprint allowlist | Test aud/scope/hết hạn từng service | TODO |
+| T69 | Refactor R5 | P0 | SEC-001 | T63 T64 | Rate limit hai lớp | Nginx limit_req, Throttler Redis theo IP/user, xóa identity_rate_limits | Test 429 sau proxy | TODO |
+| T70 | Refactor R6 | P1 | WKT-001 | T63 T68 | Workout thí điểm nền tảng mới | Drizzle, Zod, pino, terminus, cockatiel, hành vi API không đổi | Workout, hợp đồng, Playwright planner | TODO |
+| T71 | Refactor R6 | P1 | SYS-001 | T70 | Áp dụng nền tảng cho 5 service còn lại | Progress, Notification, Catalog, Identity, Pose chuyển xong | Test từng service | TODO |
+| T72 | Refactor R7 | P1 | IDN-004 | T68 | Saga xóa tài khoản | Identity điều phối, các service purge và báo kết quả, có trạng thái và retry | Test saga thành công và lỗi giữa chừng | TODO |
+| T73 | Refactor R7 | P1 | OPS-001 | T63 | Dead-letter exchange và retry queue | Message lỗi sau N lần vào DLQ, có công cụ xem và phát lại | Test poison message | TODO |
+| T74 | Refactor R8 | P1 | SYS-001 | T63 | Vitest và Testcontainers | Test tích hợp chạy trên PostgreSQL/Redis/RabbitMQ thật trong CI | CI | TODO |
+| T75 | Refactor R8 | P1 | OPS-001 | T67 | Kiểm thử tải k6 | Kịch bản thư viện, đăng nhập, planner; số liệu p95 và lỗi | k6 | TODO |
+| T76 | Refactor R8 | P1 | OPS-001 | T63 | Sentry và cảnh báo Telegram | Lỗi runtime gửi Sentry khi có DSN, Alertmanager gửi Telegram | Thử lỗi và cảnh báo | TODO |
+| T77 | Refactor R8 | P1 | CAT-002 | T62 | Tìm kiếm Catalog bằng full-text PostgreSQL | Tìm không dấu và gần đúng, giữ keyset | Test Catalog | TODO |
+| T78 | Refactor R9 | P0 | SYS-001 | T60–T77 | Cập nhật tài liệu kiến trúc và chương 2 | ARCHITECTURE, SECURITY, DATABASE, TRACEABILITY, chương 2 khớp mã | Review tài liệu | TODO |
+
+Refactor đồ án T60–T78 theo [kế hoạch](THESIS_REFACTOR_PLAN.md) và ADR 0028–0030.
 
 Đọc [roadmap](IMPLEMENTATION_PLAN.md), [ma trận](TRACEABILITY.md), [test plan](TEST_PLAN.md) và [hướng dẫn phát triển](../guides/DEVELOPMENT.md). Ghi bằng chứng và file thực tế trong lúc triển khai. Khi một giả định đổi, cập nhật requirement, task, hợp đồng và test cùng nhau.
 

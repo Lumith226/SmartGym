@@ -18,6 +18,9 @@
     },
     {
       "$ref": "#/$defs/WorkoutOccurrenceChanged"
+    },
+    {
+      "$ref": "#/$defs/WorkoutSessionChanged"
     }
   ],
   "$defs": {
@@ -311,6 +314,75 @@
             },
             "data": {
               "$ref": "#/$defs/CatalogChangeData"
+            }
+          }
+        }
+      ]
+    },
+    "WorkoutSessionChanged": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "workout.session.changed.v1"
+            },
+            "producer": {
+              "const": "workout"
+            },
+            "aggregateId": {
+              "format": "uuid"
+            },
+            "data": {
+              "type": "object",
+              "required": [
+                "sessionId",
+                "userId",
+                "status"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "sessionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "userId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "occurrenceId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "status": {
+                  "enum": [
+                    "STARTED",
+                    "PAUSED",
+                    "COMPLETED",
+                    "PARTIALLY_COMPLETED",
+                    "ABANDONED"
+                  ]
+                },
+                "timeZone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "startedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "pausedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "completedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
             }
           }
         }
