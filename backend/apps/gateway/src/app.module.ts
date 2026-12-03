@@ -9,6 +9,8 @@ import { handleIdentityAdmin, isIdentityAdminRoute } from './auth/admin.js';
 import { handleGoogleAuth } from './auth/google.js';
 import { authEnabled, loadAuthConfig } from './auth/identity.js';
 import { ServiceRouter } from './routing/service-proxy.js';
+import { clientIp } from './auth/http.js';
+import { RateLimited, rateLimited, throttle } from './rate-limit.js';
 
 export const GATEWAY_TLS = Symbol('SMARTGYM_GATEWAY_TLS');
 const OWN_ROUTES = new Set(['/health/live', '/health/ready']);
@@ -28,6 +30,12 @@ export class ProxyMiddleware implements NestMiddleware {
     try {
       if (!req.url?.startsWith('/') || req.url.startsWith('//')) { problem(res, 400, 'BAD_REQUEST', UpstreamProxy.requestId(req)); return; }
       if (path.startsWith('/internal/')) { problem(res, 404, 'NOT_FOUND', UpstreamProxy.requestId(req)); return; }
+      if (path.startsWith('/api/')) {
+        // Second rate-limit layer (T69): per client IP, stricter for sign-in and Google.
+        const ip = clientIp(req);
+        await throttle('ip', ip);
+        if ((req.method !== 'GET' && path.startsWith('/api/v1/auth/')) || path === '/api/auth/google') await throttle('auth', ip);
+      }
       const config = authEnabled() ? await loadAuthConfig() : null;
       if (config) await refreshBeforeRouting(req, res, config, path);
       if (path.startsWith('/api/auth/')) {
@@ -39,7 +47,8 @@ export class ProxyMiddleware implements NestMiddleware {
       if (isIdentityAdminRoute(path)) { await handleIdentityAdmin(req, res, config); return; }
       if (await this.router.http(req, res)) return;
       if (config && await guardAdminPage(req, res, path)) return;
-    } catch {
+    } catch (error) {
+      if (error instanceof RateLimited) { rateLimited(res, error, UpstreamProxy.requestId(req)); return; }
       if (!res.headersSent) problem(res, 503, 'GATEWAY_UNAVAILABLE', randomUUID());
       else res.end();
       return;

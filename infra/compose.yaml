@@ -1024,8 +1024,8 @@ services:
       BFF_RAG_ENABLED: ${SMARTGYM_WEB_RAG_ENABLED:-true}
       SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
       SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
-    ports:
-      - "127.0.0.1:3100:3100"
+    # Not published: browsers reach it through the Nginx edge (T69).
+    expose: ["3100"]
     depends_on:
       redis:
         condition: service_started
@@ -1036,6 +1036,31 @@ services:
       interval: 15s
       timeout: 5s
       start_period: 30s
+      retries: 3
+
+  edge:
+    restart: unless-stopped
+    image: nginx:1.28.0-alpine
+    mem_limit: ${SMARTGYM_EDGE_MEMORY:-128m}
+    cpus: ${SMARTGYM_EDGE_CPUS:-1.0}
+    pids_limit: 128
+    read_only: true
+    tmpfs: [/tmp]
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+    # Public port (T69): first rate-limit layer, then mutual TLS to the Gateway.
+    volumes:
+      - ./edge/nginx.conf:/etc/nginx/nginx.conf:ro
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/edge:/run/edge:ro"
+    ports:
+      - "127.0.0.1:3100:8443"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","wget","-q","--no-check-certificate","-O","/dev/null","https://127.0.0.1:8443/edge/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
       retries: 3
 
 networks:

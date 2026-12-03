@@ -6,7 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { TLSSocket } from 'node:tls';
 import { randomUUID } from 'node:crypto';
-import { InternalAuthError } from '@smartgym/common';
+import { InternalAuthError, RedisRateLimiter, createRedisClient, type RateLimiter } from '@smartgym/common';
 import { Config, validateConfig } from './config.js';
 import { Database } from './database.js';
 import { Identity, denied } from './modules/accounts/identity.service.js';
@@ -74,7 +74,15 @@ class ServiceGuard implements CanActivate {
 }
 
 export async function createApp(database: Database, supplied: Config, now?: () => Date) {
-  const config = validateConfig(supplied), identity = new Identity(database, { keys: config.keys, webOrigin: config.webOrigin, now });
+  const config = validateConfig(supplied);
+  // Rate limits live in Redis (T69); tests and local runs without SMARTGYM_REDIS_URL use one per process.
+  let limiter: RateLimiter | undefined;
+  if (process.env.SMARTGYM_REDIS_URL) {
+    const client = createRedisClient({ url: process.env.SMARTGYM_REDIS_URL });
+    client.connect().catch(() => undefined);
+    limiter = new RedisRateLimiter(client, 'smartgym:identity:rl', false);
+  }
+  const identity = new Identity(database, { keys: config.keys, webOrigin: config.webOrigin, now, limiter });
   await identity.initialize();
 
   const appModule = IdentityModule.register(identity);

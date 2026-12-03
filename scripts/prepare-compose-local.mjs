@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { createHash, createPublicKey, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { X509Certificate, createHash, createPublicKey, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { access, mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ import { prepareComposeRagIndex } from './prepare-compose-rag-index.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = resolve(root, '.local/compose');
 const services = ['catalog', 'identity', 'notification', 'workout', 'progress', 'pose'];
-const roles = [...services, 'web', 'gateway', 'chat', 'broker', 'mail', 'rag', 'catalog-objects', 'pose-objects'];
+const roles = [...services, 'web', 'gateway', 'edge', 'chat', 'broker', 'mail', 'rag', 'catalog-objects', 'pose-objects'];
 const openssl = process.env.OPENSSL_BINARY || 'openssl';
 const exec = promisify(execFile);
 const caDir = join(directory, 'ca');
@@ -133,6 +133,9 @@ for (const [role, values] of Object.entries(environments)) await saveIfMissing(j
 await writeFile(join(directory, 'gateway.env'), envText({
   GATEWAY_TLS_KEY_FILE: '/run/gateway/server.key', GATEWAY_TLS_CERT_FILE: '/run/gateway/server.crt',
   GATEWAY_UPSTREAM_ORIGIN: 'http://web:3100',
+  // T69: the Nginx edge presents edge/client.crt; only that certificate may set the client address.
+  GATEWAY_TLS_CLIENT_CA_FILE: '/run/gateway/ca.crt',
+  BFF_TRUSTED_PROXY_FINGERPRINTS: JSON.stringify([new X509Certificate(await readFile(join(directory, 'edge', 'client.crt'))).fingerprint256]),
 }), { mode: 0o600 });
 const engineAuthority = { key: join(caDir, 'pose-engine.key'), cert: join(caDir, 'pose-engine.crt') };
 if (!await exists(engineAuthority.key) && !await exists(engineAuthority.cert)) {

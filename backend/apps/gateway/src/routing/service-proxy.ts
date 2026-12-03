@@ -7,6 +7,7 @@ import { AuthError, clientIp, problem, requireSameOrigin } from '../auth/http.js
 import { serviceToken } from '../auth/identity.js';
 import { adminAssertionForSession, assertionForSession } from '../auth/session.js';
 import { forwardResponseHeaders } from '../forward.js';
+import { RateLimited, rateLimited, throttle } from '../rate-limit.js';
 import { UpstreamProxy } from '../proxy.js';
 import { findRoute, loadUpstreams, type Route, type UpstreamConfig } from './routes.js';
 
@@ -50,7 +51,8 @@ export class ServiceRouter {
       const authorization = await this.authorize(req, route);
       await this.forward(req, res, route, upstream, url, authorization);
     } catch (error) {
-      if (error instanceof AuthError) problem(res, error.status, error.code);
+      if (error instanceof RateLimited) rateLimited(res, error, UpstreamProxy.requestId(req));
+      else if (error instanceof AuthError) problem(res, error.status, error.code);
       else problem(res, 503, error instanceof BrokenCircuitError || !upstream ? (upstream?.config.code ?? 'SERVICE_UNAVAILABLE') : upstream.config.code);
     }
     return true;
@@ -60,6 +62,7 @@ export class ServiceRouter {
     if (route.access === 'public') return undefined;
     const cookie = req.headers.cookie ?? '';
     const assertion = route.access === 'admin' ? await adminAssertionForSession(cookie) : await assertionForSession(cookie);
+    await throttle('user', assertion.userId);
     return route.audience ? 'Bearer ' + serviceToken(assertion, route.audience) : undefined;
   }
 

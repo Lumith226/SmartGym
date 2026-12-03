@@ -1,6 +1,7 @@
 import { context, propagation } from '@opentelemetry/api';
 import { randomUUID } from 'node:crypto';
 import { HttpException } from '@nestjs/common';
+import { MemoryRateLimiter, type RateLimiter } from '@smartgym/common';
 import { Database, SqlClient } from '../../database.js';
 import { hashPassword, verifyPassword, isLegacyPasswordHash, hashSecret, opaqueSecret, IdentityKeys } from './crypto.js';
 import { correlationId } from '../../request-context.js';
@@ -17,13 +18,20 @@ type User = Record<string, unknown> & { id: string; email: string; display_name:
   email_verified_at: Date | null; deleted_at?: Date | null; created_at: Date; version: number };
 type Action = Record<string, unknown> & { id: string; user_id: string; purpose: string; encrypted_delivery_secret: string | null;
   expires_at: Date; used_at: Date | null; superseded_at: Date | null };
-export interface IdentityOptions { keys: IdentityKeys; webOrigin: string; now?: () => Date }
+export interface IdentityOptions {
+  keys: IdentityKeys; webOrigin: string; now?: () => Date;
+  /** Shared limiter (Redis, T69); defaults to one per process. */
+  limiter?: RateLimiter;
+}
+const LIMIT_WINDOW_MS = 15 * 60 * 1000;
 
 export class Identity {
   private readonly dummy: Promise<string>;
+  private readonly limiter: RateLimiter;
   readonly now: () => Date;
   constructor(readonly database: Database, readonly options: IdentityOptions) {
     this.now = options.now ?? (() => new Date());
+    this.limiter = options.limiter ?? new MemoryRateLimiter(() => this.now().getTime());
     this.dummy = hashPassword(opaqueSecret());
   }
   async initialize() { await this.dummy; }
@@ -42,15 +50,12 @@ export class Identity {
     };
   }
   async limit(scope: string, identifier: string, max: number) {
-    const now = this.now(), hash = this.options.keys.bucket(scope + ':' + identifier);
-    // One atomic upsert per bucket, shared across all service replicas. No raw identifier stored.
-    const result = await this.database.query<{ hits: number }>(
-      `INSERT INTO identity_rate_limits(bucket_hash,window_started_at,hits) VALUES($1,$2,1)
-       ON CONFLICT(bucket_hash) DO UPDATE SET
-         hits=CASE WHEN identity_rate_limits.window_started_at<=$2::timestamptz-interval '15 minutes' THEN 1 ELSE identity_rate_limits.hits+1 END,
-         window_started_at=CASE WHEN identity_rate_limits.window_started_at<=$2::timestamptz-interval '15 minutes' THEN $2 ELSE identity_rate_limits.window_started_at END
-       RETURNING hits`, [hash, now]);
-    if (result.rows[0].hits > max) denied('RATE_LIMITED', 429);
+    // 15-minute window per bucket in Redis, shared by all replicas (T69). The bucket name is an HMAC,
+    // so no raw email or address is stored. Without Redis the limiter fails closed: these limits protect accounts.
+    const bucket = this.options.keys.bucket(scope + ':' + identifier);
+    let result;
+    try { result = await this.limiter.hit(bucket, max, LIMIT_WINDOW_MS); } catch { denied('SERVICE_UNAVAILABLE', 503); }
+    if (!result.allowed) denied('RATE_LIMITED', 429);
   }
   private async audit(client: SqlClient, user: User, action: string, at: Date, actor: string | null = user.id) {
     await client.query('INSERT INTO identity_audit(id,actor_id,target_user_id,action,outcome,version,at,correlation_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
@@ -519,7 +524,6 @@ export class Identity {
     await this.database.query("DELETE FROM email_actions WHERE expires_at<=$1::timestamptz-interval '7 days'", [now]);
     // Revoked tokens stay until they expire so a late replay is still recognised.
     await this.database.query("DELETE FROM refresh_tokens WHERE expires_at<=$1::timestamptz-interval '1 day'", [now]);
-    await this.database.query("DELETE FROM identity_rate_limits WHERE window_started_at<$1::timestamptz-interval '1 day'", [now]);
   }
   async setRole(id: string, role: 'USER' | 'ADMIN', actorId: string | null) {
     await this.database.transaction(async client => {

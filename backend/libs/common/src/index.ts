@@ -4,6 +4,7 @@ export * from './logging/logger.module.js';
 export * from './validation/zod.pipe.js';
 export * from './redis/redis.module.js';
 export * from './resilience/policy.js';
+export * from './resilience/rate-limit.js';
 export * from './health/health.module.js';
 export * from './auth/jwt.js';
 export * from './auth/internal-jwt.guard.js';
