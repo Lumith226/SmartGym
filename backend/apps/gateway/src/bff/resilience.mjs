@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createClient } from 'redis';
-import { AuthError } from './identity-client.mjs';
+import { AuthError } from '../auth/http.js';
 
 let connection;
 async function redis() {
@@ -64,53 +64,6 @@ export function redactError(error) {
     .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
     .replace(/(__Host-sg_(?:at|rt|session))=[A-Za-z0-9._-]+/g, '$1=[REDACTED]')
     .replace(/(password|token|secret|authorization)["']?\s*[:=]\s*["']?[^\s,"'}]+/gi, '$1=[REDACTED]');
-}
-
-const sessionKey = handle => 'smartgym:sess:' + createHash('sha256').update(handle).digest('hex');
-const userSessionsKey = userId => 'smartgym:user-sess:' + userId;
-
-export async function getCachedSession(handle) {
-  if (!process.env.SMARTGYM_REDIS_URL) return null;
-  try {
-    const client = await redis();
-    const raw = await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).get(sessionKey(handle));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || Date.parse(parsed.expiresAt) <= Date.now()) return null;
-    return parsed;
-  } catch { return null; }
-}
-
-export async function setCachedSession(handle, assertion, ttlSeconds = 30) {
-  if (!process.env.SMARTGYM_REDIS_URL) return;
-  try {
-    const remainingSec = Math.floor((Date.parse(assertion.expiresAt) - Date.now()) / 1000);
-    const ttl = Math.min(ttlSeconds, remainingSec);
-    if (ttl <= 1) return;
-    const key = sessionKey(handle);
-    const client = await redis();
-    await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).set(key, JSON.stringify(assertion), { EX: ttl });
-    await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).sAdd(userSessionsKey(assertion.userId), key);
-    await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).expire(userSessionsKey(assertion.userId), ttl + 60);
-  } catch {}
-}
-
-export async function invalidateCachedSession(handle) {
-  if (!process.env.SMARTGYM_REDIS_URL || !handle) return;
-  try {
-    const client = await redis();
-    await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).del(sessionKey(handle));
-  } catch {}
-}
-
-export async function invalidateUserSessionCache(userId) {
-  if (!process.env.SMARTGYM_REDIS_URL || !userId) return;
-  try {
-    const client = await redis();
-    const setKey = userSessionsKey(userId);
-    const keys = await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).sMembers(setKey);
-    if (keys.length) await client.withCommandOptions({ abortSignal: AbortSignal.timeout(400) }).del([...keys, setKey]);
-  } catch {}
 }
 
 export async function getCachedJson(key) {

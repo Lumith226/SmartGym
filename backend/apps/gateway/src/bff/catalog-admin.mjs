@@ -4,7 +4,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import contract from '../../data/admin-contracts.json' with { type: 'json' };
 import { AuthError, adminAssertionForSession, serviceToken } from './identity-client.mjs';
-import { problem, readJson, requireSameOrigin } from './auth.mjs';
+import { problem, readJson, requireSameOrigin } from './identity-client.mjs';
 import { readPoseCapabilities } from './pose-capabilities.mjs';
 import { addRagTombstone, removeRagTombstone } from './resilience.mjs';
 

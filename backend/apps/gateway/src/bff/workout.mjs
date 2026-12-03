@@ -4,7 +4,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import contract from '../../data/workout-contracts.json' with { type: 'json' };
 import { AuthError, assertionForSession, serviceToken } from './identity-client.mjs';
-import { problem, readJson, requireSameOrigin } from './auth.mjs';
+import { problem, readJson, requireSameOrigin } from './identity-client.mjs';
 
 const ajv = new Ajv2020({ strict: false }); addFormats(ajv);
 ajv.addSchema({ $id: 'web-workout', $defs: contract.schemas });

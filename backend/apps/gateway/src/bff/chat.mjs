@@ -10,7 +10,7 @@ import {
   assertionForSession,
   serviceToken,
 } from './identity-client.mjs';
-import { problem, readJson, requireSameOrigin } from './auth.mjs';
+import { problem, readJson, requireSameOrigin } from './identity-client.mjs';
 import { loadPoseLiveConfig } from './pose-live.mjs';
 import { claimSharedChat, createCircuitBreaker, getRagTombstones } from './resilience.mjs';
 

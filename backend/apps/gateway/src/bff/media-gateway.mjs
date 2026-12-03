@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { pipeline } from 'node:stream/promises';
-import { problem } from './auth.mjs';
+import { problem } from './identity-client.mjs';
 import { AuthError, assertionForSession } from './identity-client.mjs';
 
 const catalogObjectPath = /^\/smartgym-catalog-private\/catalog\/media\/upload_[a-f0-9]{32}$/;

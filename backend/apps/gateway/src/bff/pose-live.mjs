@@ -4,7 +4,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import WebSocket, { WebSocketServer } from 'ws';
 import { assertionForSession, AuthError, serviceToken } from './identity-client.mjs';
-import { problem, readJson, requireSameOrigin } from './auth.mjs';
+import { problem, readJson, requireSameOrigin } from './identity-client.mjs';
 
 const PROTOCOL = 'smartgym.pose.v1';
 const LIMIT = 262144;

@@ -5,11 +5,17 @@ import { HealthModule, loggerModule } from '@smartgym/common';
 import { GATEWAY_CONFIG, type GatewayConfig, type GatewayTls } from './config.js';
 import { BFF, type Bff } from './bff.js';
 import { UpstreamProxy, problem } from './proxy.js';
+import { guardAdminPage, handleAuth, isAuthRoute, refreshBeforeRouting } from './auth/auth.handler.js';
+import { handleGoogleAuth } from './auth/google.js';
+import { authEnabled, loadAuthConfig } from './auth/identity.js';
 
 export const GATEWAY_TLS = Symbol('SMARTGYM_GATEWAY_TLS');
 const OWN_ROUTES = new Set(['/health/live', '/health/ready']);
 
-/** BFF routes answer first; everything else except the health endpoints goes to Web. */
+/**
+ * Order: health → refresh (T66) → Gateway auth routes and Google (T80) → remaining BFF handlers
+ * → /admin page guard → Web.
+ */
 @Injectable()
 export class ProxyMiddleware implements NestMiddleware {
   constructor(@Inject(UpstreamProxy) private readonly proxy: UpstreamProxy, @Inject(BFF) private readonly bff: Bff) {}
@@ -18,7 +24,18 @@ export class ProxyMiddleware implements NestMiddleware {
     const path = (req.url ?? '').split('?')[0];
     if (req.method === 'GET' && OWN_ROUTES.has(path)) { next(); return; }
     try {
+      if (!req.url?.startsWith('/') || req.url.startsWith('//')) { problem(res, 400, 'BAD_REQUEST', UpstreamProxy.requestId(req)); return; }
+      if (path.startsWith('/internal/')) { problem(res, 404, 'NOT_FOUND', UpstreamProxy.requestId(req)); return; }
+      const config = authEnabled() ? await loadAuthConfig() : null;
+      if (config) await refreshBeforeRouting(req, res, config, path);
+      if (path.startsWith('/api/auth/')) {
+        if (!config) { problem(res, 503, 'AUTH_UNAVAILABLE', UpstreamProxy.requestId(req)); return; }
+        await handleGoogleAuth(req, res, new URL(req.url, config.webOrigin), config);
+        return;
+      }
+      if (isAuthRoute(path)) { await handleAuth(req, res, config); return; }
       if (await this.bff.http(req, res)) return;
+      if (config && await guardAdminPage(req, res, path)) return;
     } catch {
       if (!res.headersSent) problem(res, 503, 'GATEWAY_UNAVAILABLE', randomUUID());
       else res.end();

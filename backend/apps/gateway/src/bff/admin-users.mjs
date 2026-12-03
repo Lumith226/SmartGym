@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
-import { clientIp } from './client-ip.mjs';
+import { clientIp } from './identity-client.mjs';
 import { request } from 'node:https';
 import { isIP } from 'node:net';
 import { AuthError, adminAssertionForSession, assertionForSession, identityRequest, serviceToken, invalidateUserSessionCache, loadAuthConfig, sessionCookie } from './identity-client.mjs';
-import { problem, readJson, requireSameOrigin } from './auth.mjs';
+import { problem, readJson, requireSameOrigin } from './identity-client.mjs';
 import { addRagTombstone, getCachedJson, getRagTombstones, removeRagTombstone, setCachedJson } from './resilience.mjs';
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;

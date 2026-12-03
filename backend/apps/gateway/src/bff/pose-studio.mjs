@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';
 import { pipeline } from 'node:stream/promises';
 import WebSocket, { WebSocketServer } from 'ws';
-import { problem, requireSameOrigin } from './auth.mjs';
+import { problem, requireSameOrigin } from './identity-client.mjs';
 import { assertionForSession, AuthError } from './identity-client.mjs';
 import { relayPoseSocket } from './pose-live.mjs';
 
