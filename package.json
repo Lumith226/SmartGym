@@ -48,17 +48,23 @@
     "lint:chat-bff": "eslint backend/apps/gateway/src/bff/chat.mjs",
     "typecheck:chat-bff": "pnpm --filter @smartgym/gateway exec tsc -p tsconfig.chat-bff.json",
     "format:chat-bff": "prettier --single-quote --write backend/apps/gateway/src/bff/chat.mjs",
-    "format:check:chat-bff": "prettier --single-quote --check backend/apps/gateway/src/bff/chat.mjs"
+    "format:check:chat-bff": "prettier --single-quote --check backend/apps/gateway/src/bff/chat.mjs",
+    "test:containers": "vitest run"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "13.1.0",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.0",
+    "@testcontainers/postgresql": "12.2.2",
+    "@testcontainers/rabbitmq": "12.2.2",
+    "@testcontainers/redis": "12.2.2",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "axe-core": "4.11.4",
     "eslint": "10.10.0",
-    "prettier": "3.9.6"
+    "prettier": "3.9.6",
+    "testcontainers": "12.2.2",
+    "vitest": "5.1.1"
   },
   "optionalDependencies": {
     "@embedded-postgres/windows-x64": "18.6.0-beta.19"

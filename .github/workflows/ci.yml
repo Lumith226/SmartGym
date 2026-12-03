@@ -132,6 +132,36 @@ jobs:
       - name: Build Next.js Web BFF
         run: pnpm --filter @smartgym/web build
 
+  container-integration:
+    name: Integration on real PostgreSQL, Redis and RabbitMQ (Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build the services under test
+        run: |
+          pnpm --filter @smartgym/common build
+          pnpm --filter @smartgym/identity build
+          pnpm --filter @smartgym/workout build
+          pnpm --filter @smartgym/notification build
+
+      - name: Vitest with Testcontainers
+        run: pnpm test:containers
+
   docker-build-verify:
     name: Verify Docker Images (${{ matrix.service }})
     needs: [backend-and-bff-tests, frontend-build]
