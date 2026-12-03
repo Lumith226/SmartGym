@@ -136,3 +136,27 @@ export function createCircuitBreaker({ threshold = 3, cooldownMs = 15000, clock 
     }
   };
 }
+
+// RAG tombstones (T83): catalog exercise ids hidden from answers; shared in Redis, local without it.
+const RAG_TOMBSTONES_KEY = 'smartgym:rag:tombstones';
+const localTombstones = new Set();
+const quick = async task => {
+  if (!process.env.SMARTGYM_REDIS_URL) return undefined;
+  try { return await task((await redis()).withCommandOptions({ abortSignal: AbortSignal.timeout(400) })); } catch { return undefined; }
+};
+export async function addRagTombstone(id) {
+  const clean = String(id ?? '').trim().toLowerCase();
+  if (!clean) return;
+  localTombstones.add(clean);
+  await quick(client => client.sAdd(RAG_TOMBSTONES_KEY, clean));
+}
+export async function removeRagTombstone(id) {
+  const clean = String(id ?? '').trim().toLowerCase();
+  if (!clean) return;
+  localTombstones.delete(clean);
+  await quick(client => client.sRem(RAG_TOMBSTONES_KEY, clean));
+}
+export async function getRagTombstones() {
+  const members = await quick(client => client.sMembers(RAG_TOMBSTONES_KEY));
+  return [...new Set([...localTombstones, ...(Array.isArray(members) ? members : [])])];
+}

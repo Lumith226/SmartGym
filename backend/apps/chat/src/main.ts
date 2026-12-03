@@ -18,6 +18,7 @@ type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
 type ChatModule = {
   createChatHandler(options: { authenticate: (req: IncomingMessage) => Promise<Principal>; poseToken: (principal: Principal, audience: string) => string }): Handler;
 };
+type AdminRag = { handleAdminRag(req: IncomingMessage, res: ServerResponse): Promise<void> };
 type Support = { AuthError: new (status: number, code: string) => Error; problem(res: ServerResponse, status: number, code: string): void };
 
 async function main(): Promise<void> {
@@ -28,6 +29,7 @@ async function main(): Promise<void> {
   // The handler is plain ESM copied next to the compiled output (nest-cli assets).
   const support = await import(new URL('./support.mjs', import.meta.url).href) as Support;
   const chat = await import(new URL('./chat-handler.mjs', import.meta.url).href) as ChatModule;
+  const admin = await import(new URL('./admin-rag.mjs', import.meta.url).href) as AdminRag;
   const handle = chat.createChatHandler({
     async authenticate(req) {
       try {
@@ -50,6 +52,18 @@ async function main(): Promise<void> {
       if (req.method === 'GET' && (path === '/health/live' || path === '/health/ready')) {
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ status: path === '/health/live' ? 'live' : 'ready' }));
+        return;
+      }
+      if (path.startsWith('/api/v1/admin/rag/')) {
+        // Admin RAG governance (T83): only an admin session forwarded by the Gateway.
+        try {
+          const caller = await verifier.verify(req.headers.authorization, ['admin']);
+          if (!rolesOf(caller).includes('ADMIN')) { support.problem(res, 403, 'ADMIN_REQUIRED'); return; }
+        } catch (error) {
+          if (error instanceof InternalAuthError) { support.problem(res, error.status, error.status === 401 ? 'UNAUTHENTICATED' : error.code); return; }
+          throw error;
+        }
+        await admin.handleAdminRag(req, res);
         return;
       }
       if (path !== '/api/v1/chat' && !path.startsWith('/api/v1/chat/')) { support.problem(res, 404, 'NOT_FOUND'); return; }

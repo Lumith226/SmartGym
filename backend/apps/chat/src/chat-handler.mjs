@@ -7,7 +7,7 @@ import { isIP } from 'node:net';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import contracts from '../data/chat-contracts.json' with { type: 'json' };
-import { AuthError, claimSharedChat, createCircuitBreaker, loadPoseConfig, problem, readJson } from './support.mjs';
+import { AuthError, claimSharedChat, createCircuitBreaker, getRagTombstones, loadPoseConfig, problem, readJson } from './support.mjs';
 
 /** @typedef {'knowledge' | 'score' | 'summary' | 'practice'} ChatTask */
 /** @typedef {{message: string, task: ChatTask, provider?: 'ollama' | 'qwen' | 'gemini', poseResultIds?: string[], videoState?: 'none' | 'selected' | 'analyzing', conversation?: {role: 'user' | 'assistant', content: string}[]}} ChatRequest */
@@ -474,6 +474,10 @@ export function createChatHandler({
     const disconnected = () => controller.abort();
     res.once('close', disconnected);
     try {
+      // Tombstones set by an admin (Chat admin RAG, T83) hide catalog references on every instance.
+      const hidden = await getRagTombstones();
+      tombstonedCatalogIds.clear();
+      for (const id of hidden) tombstonedCatalogIds.add(id);
       if (!req.url || req.url.length > 8192) throw fail(400, 'BAD_REQUEST');
       const url = new URL(req.url, 'https://chat.invalid');
       if (url.pathname === '/api/v1/chat/ollama-runtime' &&

@@ -58,9 +58,21 @@ export const ROUTES: Route[] = [
     match: (path, method) => (method === 'GET' && ['/api/pose-studio/health', '/api/pose-studio/exercises'].includes(path)) ||
       (method === 'POST' && path === '/api/pose-studio/analyze-video'),
     rewrite: path => path.replace('/api/pose-studio/', '/api/') },
-  // Catalog CMS. Admin user management, stats and RAG source admin stay with their owners (T83).
+  // Pose HTTP API (T83): the Pose service validates its own contract, owner and feature flags.
+  { name: 'pose', upstream: 'pose', access: 'user', audience: 'pose', sameOrigin: true, timeoutMs: 7000, maxBodyBytes: 64 * KB,
+    match: prefix('/api/v1/pose') },
+  { name: 'program-catalog', upstream: 'catalog-public', access: 'user', audience: 'catalog', sameOrigin: true, timeoutMs: 5000, maxBodyBytes: 0,
+    match: (path, method) => method === 'GET' && (path === '/api/v1/program-templates' || path === '/api/v1/program-categories') },
+  // Admin statistics come from each owner (T83); the admin page calls them one by one.
+  { name: 'progress-admin', upstream: 'progress', access: 'admin', audience: 'progress', sameOrigin: true, timeoutMs: 7000, maxBodyBytes: 0,
+    match: (path, method) => method === 'GET' && path === '/api/v1/admin/progress/stats' },
+  { name: 'pose-admin', upstream: 'pose', access: 'admin', audience: 'pose', sameOrigin: true, timeoutMs: 7000, maxBodyBytes: 0,
+    match: (path, method) => method === 'GET' && path === '/api/v1/admin/pose/stats' },
+  { name: 'rag-admin', upstream: 'chat', access: 'admin', audience: 'chat', sameOrigin: true, timeoutMs: 10000, maxBodyBytes: 4 * KB,
+    match: prefix('/api/v1/admin/rag') },
+  // Catalog CMS, including stats, media uploads and program templates. Identity admin routes go to Identity (auth/admin.ts).
   { name: 'catalog-admin', upstream: 'catalog-admin', access: 'admin', audience: 'catalog', sameOrigin: true, timeoutMs: 15000, maxBodyBytes: 512 * KB,
-    match: path => path.startsWith('/api/v1/admin/') && !/^\/api\/v1\/admin\/(overview-stats|identity-audit|users|rag|program-templates|program-categories)(\/|$)/.test(path) },
+    match: path => path.startsWith('/api/v1/admin/') && !/^\/api\/v1\/admin\/(identity|identity-audit|users)(\/|$)/.test(path) },
 ];
 
 export function findRoute(path: string, method: string): Route | undefined {
@@ -81,6 +93,7 @@ export function loadUpstreams(env = process.env): Map<string, UpstreamConfig> {
     ['notification', mtls('BFF_NOTIFICATION', env.BFF_NOTIFICATION_ORIGIN, 'NOTIFICATION_UNAVAILABLE')],
     ['chat', mtls('BFF_CHAT', env.BFF_CHAT_ORIGIN, 'RAG_UNAVAILABLE')],
     ['catalog-admin', mtls('BFF_CATALOG_ADMIN', env.BFF_CATALOG_ADMIN_ORIGIN, 'CATALOG_ADMIN_UNAVAILABLE')],
+    ['pose', mtls('BFF_POSE_TLS', env.BFF_POSE_ORIGIN, 'POSE_UNAVAILABLE')],
     ['pose-engine', mtls('BFF_POSE_STUDIO_TLS', env.BFF_POSE_STUDIO_ENGINE_ORIGIN, 'POSE_UNAVAILABLE')],
     ['catalog-public', { code: 'CATALOG_UNAVAILABLE', origin: env.CATALOG_URL ?? 'http://127.0.0.1:3001' }],
     ['catalog-objects', env.WEB_CATALOG_OBJECT_ORIGIN ? { code: 'MEDIA_UNAVAILABLE', origin: env.WEB_CATALOG_OBJECT_ORIGIN, tls: { ca: objectCa } } : undefined],

@@ -14,16 +14,27 @@ interface OverviewStats {
   rag: { ready: boolean; kbVersion: string | null; sourceCount: number; tombstoneCount: number } | null;
 }
 
+const EMPTY: OverviewStats = { identity: null, catalog: null, progress: null, pose: null, rag: null };
+
 export function AdminStatsCards({ groups, equipment, overview = false }: { groups?: number; equipment?: number; overview?: boolean }) {
   const { data, error, retry } = useCmsPage<{ total: number; published: number; drafts: number; archived: number; unpublishedChanges: number; pendingMediaRights?: number; failedMediaUploads?: number }>('/stats');
   const [sys, setSys] = React.useState<OverviewStats | null>(null);
 
+  // Each owner serves its own statistics (T83); one failing service leaves only its card empty.
   React.useEffect(() => {
     if (!overview) return;
-    fetch('/api/v1/admin/overview-stats', { credentials: 'same-origin', cache: 'no-store' })
-      .then(res => (res.ok ? res.json() : null))
-      .then(json => { if (json) setSys(json); })
-      .catch(() => {});
+    let active = true;
+    const load = <K extends keyof OverviewStats>(key: K, url: string, map: (json: any) => OverviewStats[K] = json => json) =>
+      fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+        .then(res => (res.ok ? res.json() : null))
+        .then(json => { if (active && json) setSys(prev => ({ ...(prev ?? EMPTY), [key]: map(json) })); })
+        .catch(() => {});
+    void load('identity', '/api/v1/admin/identity/stats');
+    void load('progress', '/api/v1/admin/progress/stats');
+    void load('pose', '/api/v1/admin/pose/stats');
+    void load('rag', '/api/v1/admin/rag/status', json => ({ ready: json.ready === true, kbVersion: json.kbVersion ?? null,
+      sourceCount: Array.isArray(json.sources) ? json.sources.length : 0, tombstoneCount: Array.isArray(json.tombstones) ? json.tombstones.length : 0 }));
+    return () => { active = false; };
   }, [overview]);
 
   const poseFailRate = sys?.pose && sys.pose.totalJobs > 0
