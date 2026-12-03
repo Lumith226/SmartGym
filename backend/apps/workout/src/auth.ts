@@ -4,7 +4,7 @@ import { InternalAuthError, InternalSigner, InternalVerifier, type CallerPolicy,
 import { reject } from './contract.js';
 
 /** Who may call Workout with an internal JWT (ADR 0029, T68). Progress reads occurrences for a user. */
-export const WORKOUT_CALLERS: CallerPolicy = { gateway: ['user', 'admin'], progress: ['user', 'occurrences.read'] };
+export const WORKOUT_CALLERS: CallerPolicy = { gateway: ['user', 'admin'], progress: ['user', 'occurrences.read'], identity: ['users.purge'] };
 
 type Certificates = { key: string; cert: string; ca: string };
 export interface AuthConfig {

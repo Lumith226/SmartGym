@@ -5,6 +5,7 @@ import { MemoryRateLimiter, type RateLimiter } from '@smartgym/common';
 import { Database, SqlClient } from '../../database.js';
 import { hashPassword, verifyPassword, isLegacyPasswordHash, hashSecret, opaqueSecret, IdentityKeys } from './crypto.js';
 import { correlationId } from '../../request-context.js';
+import { deletionGraceMs, deletionSteps } from './deletion-saga.js';
 
 const DAY = 86400000;
 const REFRESH_TTL = 7 * DAY;
@@ -12,6 +13,7 @@ const REFRESH_TTL = 7 * DAY;
 const ROTATION_GRACE_MS = 10000;
 const REFRESH_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 export interface TokenPair { profile: ReturnType<Identity['profileOf']>; accessToken: string; refreshToken: string }
+
 export function denied(code: string, status: number): never { throw new HttpException({ code }, status); }
 type User = Record<string, unknown> & { id: string; email: string; display_name: string; time_zone: string;
   role: string; status: string; email_normalized: string; google_subject: string | null;
@@ -352,6 +354,11 @@ export class Identity {
         [targetUserId, now])).rows[0];
       await client.query('UPDATE refresh_tokens SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [targetUserId, now]);
       await this.audit(client, updated, 'ADMIN_USER_DELETED', now, actor.id);
+      // T72: data in other services is purged by the deletion saga once the grace period ends.
+      await client.query(`INSERT INTO account_deletions(user_id,requested_by,status,steps,next_attempt_at)
+        VALUES($1,$2,'SCHEDULED',$3,$4) ON CONFLICT(user_id) DO UPDATE SET requested_by=EXCLUDED.requested_by,status='SCHEDULED',
+        steps=EXCLUDED.steps,attempts=0,next_attempt_at=EXCLUDED.next_attempt_at,lease_until=NULL,last_error=NULL,completed_at=NULL,updated_at=now()`,
+        [targetUserId, actor.id, JSON.stringify(deletionSteps()), new Date(now.getTime() + deletionGraceMs())]);
       return this.adminUserView(updated);
     });
   }
@@ -362,6 +369,11 @@ export class Identity {
       if (!target) denied('NOT_FOUND', 404);
       if (expectedVersion !== undefined && Number(target.version) !== expectedVersion) denied('VERSION_MISMATCH', 412);
       if (!target.deleted_at) return this.adminUserView(target);
+      // T72: restoring is allowed until the first participant has purged data.
+      const saga = (await client.query<{ status: string; steps: Record<string, string> }>(
+        'SELECT status,steps FROM account_deletions WHERE user_id=$1 FOR UPDATE', [targetUserId])).rows[0];
+      if (saga && (saga.status !== 'SCHEDULED' || Object.values(saga.steps).some(step => step !== 'PENDING'))) denied('DELETION_IN_PROGRESS', 409);
+      if (saga) await client.query('DELETE FROM account_deletions WHERE user_id=$1', [targetUserId]);
       const now = this.now();
       const nextStatus = target.email_verified_at ? 'ACTIVE' : 'PENDING';
       const updated = (await client.query<User>(

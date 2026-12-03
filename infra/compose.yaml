@@ -660,6 +660,58 @@ services:
       start_period: 45s
       retries: 3
 
+  identity-deletion:
+    mem_limit: ${SMARTGYM_IDENTITY_DELETION_MEMORY:-384m}
+    cpus: ${SMARTGYM_IDENTITY_DELETION_CPUS:-1.0}
+    pids_limit: 384
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+    image: smartgym/identity:local
+    pull_policy: never
+    env_file:
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/identity.infrastructure.env
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/identity.env
+    volumes:
+      - ./ops:/app/infra/ops:ro
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/identity:/run/secrets:ro"
+    environment:
+      NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
+      OTEL_SERVICE_NAME: identity-deletion
+      OTEL_SDK_DISABLED: "${SMARTGYM_OTEL_DISABLED:-true}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://observability:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_LOGS_EXPORTER: none
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
+      OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,express,nestjs-core,undici,pg,amqplib
+      SMARTGYM_WORKER_HEARTBEAT: "true"
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/secrets/internal.key
+      IDENTITY_CLIENT_TLS_KEY_FILE: /run/secrets/client.key
+      IDENTITY_CLIENT_TLS_CERT_FILE: /run/secrets/client.crt
+      IDENTITY_PURGE_WORKOUT_ORIGIN: https://workout:3444
+      IDENTITY_PURGE_PROGRESS_ORIGIN: https://progress:3445
+      IDENTITY_PURGE_NOTIFICATION_ORIGIN: https://notification:3003
+      IDENTITY_PURGE_POSE_ORIGIN: https://pose:3443
+      IDENTITY_DATABASE_URL: ${IDENTITY_DATABASE_URL:?Set IDENTITY_DATABASE_URL}
+    depends_on:
+      identity:
+        condition: service_healthy
+      workout:
+        condition: service_healthy
+      progress:
+        condition: service_healthy
+      notification:
+        condition: service_healthy
+    restart: on-failure
+    # T72: Pose is called when it is up; the saga retries any participant that is down.
+    command: ["node", "dist/deletion-main.js"]
+
+    healthcheck:
+      test: ["CMD","node","/app/infra/ops/healthcheck.cjs","worker","30"]
+      interval: 15s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+
   workout-relay:
     mem_limit: ${SMARTGYM_WORKOUT_RELAY_MEMORY:-768m}
     cpus: ${SMARTGYM_WORKOUT_RELAY_CPUS:-2.0}

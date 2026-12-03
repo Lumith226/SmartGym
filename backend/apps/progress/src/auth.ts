@@ -4,7 +4,7 @@ import { InternalAuthError, InternalSigner, InternalVerifier, rolesOf, type Call
 import { reject } from './contract.js';
 
 /** Who may call Progress with an internal JWT (ADR 0029, T68). Only the Gateway acts for users. */
-export const PROGRESS_CALLERS: CallerPolicy = { gateway: ['user', 'admin'] };
+export const PROGRESS_CALLERS: CallerPolicy = { gateway: ['user', 'admin'], identity: ['users.purge'] };
 
 type Certificates = { key: string; cert: string; ca: string };
 export interface AuthConfig {

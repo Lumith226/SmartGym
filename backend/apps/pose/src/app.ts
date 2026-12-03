@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import 'reflect-metadata';
 import { CanActivate, Catch, ExceptionFilter, ExecutionContext, HttpException, type ArgumentsHost } from '@nestjs/common';
 import { NestFactory, Reflector } from '@nestjs/core';
-import { Logger, withServiceLogging } from '@smartgym/common';
+import { Logger, purgeRows, userPurgeMiddleware, withServiceLogging } from '@smartgym/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Database } from './database.js';
 import type { Storage } from './modules/analysis/storage.js';
@@ -16,6 +16,17 @@ import { LiveStore } from './modules/live/live-store.js';
 import { attachPoseLive } from './modules/live/live-stream.js';
 import type { Request, Response } from './modules/pose-http.js';
 import { PoseModule } from './app.module.js';
+
+// Account-deletion saga (T72): pose_reps cascade from pose_results. Uploaded video objects expire by
+// the bucket lifecycle rule; only database rows are removed here.
+const PURGE = [
+  { label: 'pose_results', sql: 'DELETE FROM pose_results WHERE owner_id = $1' },
+  { label: 'pose_jobs', sql: 'DELETE FROM pose_jobs WHERE owner_id = $1' },
+  { label: 'pose_uploads', sql: 'DELETE FROM pose_uploads WHERE owner_id = $1' },
+  { label: 'pose_live_sessions', sql: 'DELETE FROM pose_live_sessions WHERE owner_id = $1' },
+  { label: 'pose_dedupe', sql: 'DELETE FROM pose_dedupe WHERE owner_id = $1' },
+  { label: 'pose_idempotency', sql: 'DELETE FROM pose_idempotency WHERE owner_id = $1' },
+];
 
 const selfProbeFingerprint = process.env.SMARTGYM_SELF_PROBE === 'true'
   ? new X509Certificate(readFileSync('/run/secrets/client.crt')).fingerprint256 : undefined;
@@ -57,6 +68,7 @@ export async function createPoseApp(db: Database, storage: Storage, auth: AuthCo
   const app = await NestFactory.create<NestExpressApplication>(withServiceLogging(appModule, 'pose'), { bufferLogs: true, bodyParser: false, httpsOptions });
   app.useLogger(app.get(Logger));
   app.use((_req: unknown, res: Response, next: () => void) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
+  app.use(userPurgeMiddleware('pose', auth.verifier, userId => purgeRows(action => db.transaction(action), PURGE, userId)));
   app.useBodyParser('json', { limit: '16kb' });
   app.useGlobalFilters(new Problems());
   const stopLive = attachPoseLive(app.getHttpServer(), live, auth, engine);

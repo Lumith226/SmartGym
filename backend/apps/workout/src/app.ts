@@ -4,7 +4,7 @@ import 'reflect-metadata';
 import { CanActivate, Catch, ExceptionFilter, ExecutionContext, HttpException, type ArgumentsHost } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Logger } from '@smartgym/common';
+import { Logger, purgeRows, userPurgeMiddleware } from '@smartgym/common';
 import { randomUUID } from 'node:crypto';
 import { authenticate, verifyCaller, type AuthConfig, type WorkoutRequest } from './auth.js';
 import type { Database } from './database.js';
@@ -14,6 +14,17 @@ import { Schedules } from './modules/scheduling/schedules.service.js';
 import { ScheduleChanges } from './modules/scheduling/schedule-changes.service.js';
 import type { Response } from './modules/workout-http.js';
 import { WorkoutModule } from './app.module.js';
+
+// Account-deletion saga (T72): children before parents, every row the user owns.
+const PURGE = [
+  { label: 'workout_sessions', sql: 'DELETE FROM workout_sessions WHERE owner_user_id = $1' },
+  { label: 'schedule_conflicts', sql: 'DELETE FROM schedule_conflicts WHERE schedule_id IN (SELECT id FROM workout_schedules WHERE owner_user_id = $1)' },
+  { label: 'workout_occurrences', sql: 'DELETE FROM workout_occurrences WHERE owner_user_id = $1' },
+  { label: 'workout_schedules', sql: 'DELETE FROM workout_schedules WHERE owner_user_id = $1' },
+  { label: 'workout_plan_items', sql: 'DELETE FROM workout_plan_items WHERE plan_id IN (SELECT id FROM workout_plans WHERE owner_user_id = $1)' },
+  { label: 'workout_plans', sql: 'DELETE FROM workout_plans WHERE owner_user_id = $1' },
+  { label: 'workout_idempotency', sql: 'DELETE FROM workout_idempotency WHERE owner_user_id = $1' },
+];
 
 const selfProbeFingerprint = process.env.SMARTGYM_SELF_PROBE === 'true'
   ? new X509Certificate(readFileSync('/run/secrets/client.crt')).fingerprint256 : undefined;
@@ -60,6 +71,7 @@ export async function createWorkoutApp(db: Database, auth: AuthConfig, catalog: 
   const app = await NestFactory.create<NestExpressApplication>(appModule, { bufferLogs: true, bodyParser: false, httpsOptions });
   app.useLogger(app.get(Logger));
   app.use((_req: unknown, res: Response, next: () => void) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
+  app.use(userPurgeMiddleware('workout', auth.verifier, userId => purgeRows(action => db.transaction(action), PURGE, userId)));
   app.useBodyParser('json', { limit: '64kb' });
   app.useGlobalFilters(new Problems());
   return app;

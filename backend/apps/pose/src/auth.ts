@@ -4,7 +4,7 @@ import { InternalAuthError, InternalVerifier, rolesOf, type CallerPolicy, type I
 import { reject } from './contract.js';
 
 /** Who may call Pose with an internal JWT (ADR 0029, T68). Progress reads result summaries it imports and Chat reads raw results (T82) for a user. */
-export const POSE_CALLERS: CallerPolicy = { gateway: ['user', 'admin'], progress: ['user', 'results.read'], chat: ['user', 'results.read'] };
+export const POSE_CALLERS: CallerPolicy = { gateway: ['user', 'admin'], progress: ['user', 'results.read'], chat: ['user', 'results.read'], identity: ['users.purge'] };
 export type PoseCaller = 'bff' | 'progress' | 'chat';
 
 type Certificates = { key: string; cert: string; ca: string };

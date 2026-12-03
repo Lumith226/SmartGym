@@ -12,6 +12,7 @@
     "migrate": "node dist/migrate.js",
     "admin": "node dist/admin.js",
     "relay": "node dist/relay-main.js",
+    "deletion-worker": "node dist/deletion-main.js",
     "test": "pnpm run build && node --test test/*.test.cjs"
   },
   "dependencies": {

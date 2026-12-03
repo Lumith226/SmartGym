@@ -61,7 +61,8 @@ for (const role of roles) {
 }
 // Internal JWT (ADR 0029, T68): each calling service signs with its own RSA key (kid = service name)
 // and every service trusts the public keys in internal-jwks.json. TLS stays for the channel only.
-const internalSigners = ['gateway', 'workout', 'progress', 'notification', 'chat'];
+// identity signs for the account-deletion saga (T72).
+const internalSigners = ['gateway', 'workout', 'progress', 'notification', 'chat', 'identity'];
 const internalKeys = [];
 for (const role of internalSigners) {
   const file = join(directory, role, 'internal.key');

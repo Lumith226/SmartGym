@@ -3,7 +3,7 @@ import { InternalAuthError, InternalVerifier, type CallerPolicy, type InternalCa
 import { reject } from './contracts.js';
 
 /** Who may call Notification with an internal JWT (ADR 0029, T68). Only the Gateway acts for users. */
-export const NOTIFICATION_CALLERS: CallerPolicy = { gateway: ['user', 'admin'] };
+export const NOTIFICATION_CALLERS: CallerPolicy = { gateway: ['user', 'admin'], identity: ['users.purge'] };
 
 /** Present only when the owner API is enabled. */
 export interface AuthConfig { verifier: InternalVerifier }

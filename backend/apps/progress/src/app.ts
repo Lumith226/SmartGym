@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import 'reflect-metadata';
 import { CanActivate, Catch, ExceptionFilter, ExecutionContext, HttpException, type ArgumentsHost } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { Logger, withServiceLogging } from '@smartgym/common';
+import { Logger, purgeRows, userPurgeMiddleware, withServiceLogging } from '@smartgym/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import { authenticatePrincipal, verifyCaller, type AuthConfig, type ProgressRequest } from './auth.js';
@@ -15,6 +15,10 @@ import { Logs } from './modules/logs/logs.service.js';
 import { unavailablePose, type PoseClient } from './modules/logs/pose-client.js';
 import { Summaries } from './modules/summary/summary.service.js';
 import { ProgressModule } from './app.module.js';
+
+// Account-deletion saga (T72); log_exercises and log_sets cascade from workout_logs.
+const PURGE = ['workout_logs', 'progress_idempotency', 'body_goals', 'body_measurements']
+  .map(table => ({ label: table, sql: `DELETE FROM ${table} WHERE owner_user_id = $1` }));
 
 const selfProbeFingerprint = process.env.SMARTGYM_SELF_PROBE === 'true'
   ? new X509Certificate(readFileSync('/run/secrets/client.crt')).fingerprint256 : undefined;
@@ -46,5 +50,6 @@ export async function createProgressApp(db:Database,auth:AuthConfig,catalog:Cata
   const app = await NestFactory.create<NestExpressApplication>(withServiceLogging(appModule, 'progress'), { bufferLogs: true, bodyParser:false,httpsOptions});
   app.useLogger(app.get(Logger));
   app.use((_req:unknown,res:Response,next:()=>void)=>{res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');next();});
+  app.use(userPurgeMiddleware('progress',auth.verifier,userId=>purgeRows(action=>db.transaction(action),PURGE,userId)));
   app.useBodyParser('json',{limit:'64kb'});app.useGlobalFilters(new Problems());return app;
 }
