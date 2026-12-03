@@ -223,6 +223,8 @@ for (const name of names) {
     hashing_algorithm: 'rabbit_password_hashing_sha256', tags: [] });
   topology.permissions.push({ user: name, vhost, configure: '^$', write: publishers[name] ? '^smartgym\\.events\\.v1$' : '^$',
     read: name === 'notification' ? '^smartgym\\.notification\\.(email|workout)\\.v1$' : '^$' });
+  // T73: Notification republishes failed messages to its retry exchanges.
+  if (name === 'notification') topology.permissions.at(-1).write = '^smartgym\\.(email|workout)\\.retry\\.v1$';
   if (publishers[name]) topology.topic_permissions.push({ user: name, vhost, exchange: events, write: '^' + publishers[name] + '$', read: '^$' });
 }
 for (const [kind, queueBase, routingKeys] of [
@@ -242,6 +244,14 @@ for (const [kind, queueBase, routingKeys] of [
   for (const [source, destination, routing_key] of [[dlx, dead, 'rejected'], ...routingKeys.map(key => [events, queue, key])]) {
     topology.bindings.push({ source, vhost, destination, destination_type: 'queue', routing_key, arguments: {} });
   }
+  if (kind === 'catalog') continue;
+  // T73: retry with delay; after the TTL the message returns to the work queue with its routing key.
+  const retry = 'smartgym.' + kind + '.retry.v1', requeue = 'smartgym.' + kind + '.requeue.v1', delay = queueBase + '.retry.v1';
+  for (const name of [retry, requeue]) topology.exchanges.push({ name, vhost, type: 'topic', durable: true, auto_delete: false, internal: false, arguments: {} });
+  topology.queues.push({ name: delay, vhost, durable: true, auto_delete: false,
+    arguments: { 'x-queue-type': 'quorum', 'x-message-ttl': 30000, 'x-dead-letter-exchange': requeue } });
+  topology.bindings.push({ source: retry, vhost, destination: delay, destination_type: 'queue', routing_key: '#', arguments: {} });
+  for (const routing_key of routingKeys) topology.bindings.push({ source: requeue, vhost, destination: queue, destination_type: 'queue', routing_key, arguments: {} });
 }
 await saveIfMissing(join(brokerDir, 'definitions.json'), JSON.stringify(topology));
 for (const name of names) {
