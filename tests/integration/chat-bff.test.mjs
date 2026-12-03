@@ -2,7 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';
 import {createServer,request} from 'node:https';import {randomUUID} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';import {join} from 'node:path';
 import {createTestTls} from '../../backend/apps/identity/test/tls.cjs';
-import {createChatHandler,loadChatConfig} from '../../frontend/server/chat.mjs';
+import {createChatHandler,loadChatConfig} from '../../backend/apps/gateway/src/bff/chat.mjs';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation claimed',{timeout:60000},async t=>{
   const tls=await createTestTls(),cleanup=[tls.stop];t.after(async()=>{for(const close of cleanup.reverse())await close();});
@@ -50,7 +50,7 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
     ['missing-book',{origins:new Set(['https://example.org'])}],
   ])};
   const ownerCookie='__Host-sg_session='+'s'.repeat(43),otherCookie='__Host-sg_session='+'u'.repeat(43),otherOwner=randomUUID();
-  const principal=async cookie=>{if(revoked)throw Object.assign(new (await import('../../frontend/server/identity-client.mjs')).AuthError(401,'UNAUTHENTICATED'));if(cookie===ownerCookie)return {userId:owner,accessToken:assertionToken};if(cookie===otherCookie)return {userId:otherOwner,accessToken:assertionToken};throw Object.assign(new (await import('../../frontend/server/identity-client.mjs')).AuthError(401,'UNAUTHENTICATED'));};
+  const principal=async cookie=>{if(revoked)throw Object.assign(new (await import('../../backend/apps/gateway/src/bff/identity-client.mjs')).AuthError(401,'UNAUTHENTICATED'));if(cookie===ownerCookie)return {userId:owner,accessToken:assertionToken};if(cookie===otherCookie)return {userId:otherOwner,accessToken:assertionToken};throw Object.assign(new (await import('../../backend/apps/gateway/src/bff/identity-client.mjs')).AuthError(401,'UNAUTHENTICATED'));};
   let handler=createChatHandler({configuration:async()=>config,assertion:principal,poseConfiguration:async()=>({origin:poseOrigin,tls:config.tls}),clock:()=>now});
   const web=createServer(tls.clients.server,(req,res)=>handler(req,res,'https://127.0.0.1:'+web.address().port));await new Promise(r=>web.listen(0,'127.0.0.1',r));cleanup.push(()=>new Promise(r=>web.close(r)));const webOrigin='https://127.0.0.1:'+web.address().port;
   const fresh=()=>{now+=61000;mode='valid';delay=0;revoked=false;};

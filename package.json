@@ -13,7 +13,7 @@
     "test:gateway": "pnpm --filter @smartgym/gateway build && node --test tests/integration/gateway.test.mjs",
     "test:common": "pnpm --filter @smartgym/common typecheck && pnpm --filter @smartgym/common test",
     "test:identity": "pnpm --filter @smartgym/identity test",
-    "test:bff": "pnpm --filter @smartgym/web test",
+    "test:bff": "pnpm --filter @smartgym/gateway test",
     "test:catalog-admin": "pnpm --filter @smartgym/catalog build && pnpm --filter @smartgym/identity build && node --test tests/integration/catalog-admin.test.mjs",
     "test:catalog-media": "pnpm --filter @smartgym/catalog build && pnpm --filter @smartgym/identity build && node --test tests/integration/catalog-media.test.mjs",
     "test:library-load": "pnpm --filter @smartgym/catalog build && node --test tests/integration/catalog-read-load.test.mjs",
@@ -45,10 +45,10 @@
     "test:catalog-feed": "pnpm --filter @smartgym/catalog build && pnpm --filter @smartgym/identity build && node --test tests/integration/catalog-feed.test.mjs",
     "check:catalog-handoff": "node scripts/validate-catalog-handoff.mjs",
     "test:chat-bff": "node --test tests/integration/chat-bff.test.mjs",
-    "lint:chat-bff": "eslint frontend/server/chat.mjs",
-    "typecheck:chat-bff": "pnpm --filter @smartgym/web exec tsc -p tsconfig.chat-bff.json",
-    "format:chat-bff": "prettier --single-quote --write frontend/server/chat.mjs",
-    "format:check:chat-bff": "prettier --single-quote --check frontend/server/chat.mjs"
+    "lint:chat-bff": "eslint backend/apps/gateway/src/bff/chat.mjs",
+    "typecheck:chat-bff": "pnpm --filter @smartgym/gateway exec tsc -p tsconfig.chat-bff.json",
+    "format:chat-bff": "prettier --single-quote --write backend/apps/gateway/src/bff/chat.mjs",
+    "format:check:chat-bff": "prettier --single-quote --check backend/apps/gateway/src/bff/chat.mjs"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "13.1.0",

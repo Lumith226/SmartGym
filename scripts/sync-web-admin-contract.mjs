@@ -37,7 +37,7 @@ const schemas = Object.fromEntries([...schemaNames].map(name => [name,
   JSON.parse(JSON.stringify(api.components.schemas[name]).replaceAll('#/components/schemas/', '#/$defs/')),
 ]));
 const content = JSON.stringify({ schemas, operations }, null, 2) + '\n';
-const target = new URL('frontend/data/admin-contracts.json', root);
+const target = new URL('backend/apps/gateway/data/admin-contracts.json', root);
 if (process.argv.includes('--check')) {
   if ((await readFile(target, 'utf8')).replaceAll('\r\n', '\n') !== content) throw new Error('Stale Web admin contracts');
   console.log('Web admin contracts match OpenAPI');

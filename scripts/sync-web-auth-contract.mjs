@@ -11,8 +11,9 @@ for(const[path,item]of Object.entries(api.paths))if(path.startsWith('/api/v1/aut
   operations[method.toUpperCase()+' '+path]={request,response,success:Number(success[0]),errors:Object.keys(operation.responses).filter(code=>!code.startsWith('2')).map(Number),cookie:operation.operationId==='login'?'session':['logout','resetPassword'].includes(operation.operationId)?'clear':null};
 }
 const output=JSON.stringify({schemas:Object.fromEntries([...names].map(name=>[name,api.components.schemas[name]])),operations},null,2)+'\n';
-const target=new URL('frontend/data/auth-contracts.json',root);
+// The Gateway BFF validates auth traffic; Web keeps a copy for SSR session lookups until T66.
+const targets=['backend/apps/gateway/data/auth-contracts.json','frontend/data/auth-contracts.json'].map(path=>new URL(path,root));
 if(process.argv.includes('--check')){
-  if((await readFile(target,'utf8')).replaceAll('\r\n','\n')!==output)throw new Error('Stale Web auth contracts');
+  for(const target of targets)if((await readFile(target,'utf8')).replaceAll('\r\n','\n')!==output)throw new Error('Stale Web auth contracts: '+target.pathname);
   console.log('Web auth schemas and operations match OpenAPI');
-}else{await mkdir(new URL('./',target),{recursive:true});await writeFile(target,output);}
+}else{for(const target of targets){await mkdir(new URL('./',target),{recursive:true});await writeFile(target,output);}}

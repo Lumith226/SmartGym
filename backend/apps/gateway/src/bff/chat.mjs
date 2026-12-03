@@ -4,7 +4,7 @@ import { request } from 'node:https';
 import { isIP } from 'node:net';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import contracts from '../data/chat-contracts.json' with { type: 'json' };
+import contracts from '../../data/chat-contracts.json' with { type: 'json' };
 import {
   AuthError,
   assertionForSession,

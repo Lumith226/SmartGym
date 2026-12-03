@@ -69,7 +69,13 @@
       "entryFile": "main",
       "sourceRoot": "apps/gateway/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/gateway/tsconfig.json"
+        "tsConfigPath": "apps/gateway/tsconfig.json",
+        "assets": [
+          {
+            "include": "bff/**/*.mjs",
+            "outDir": "apps/gateway/dist"
+          }
+        ]
       }
     }
   }

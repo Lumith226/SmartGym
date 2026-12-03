@@ -2,7 +2,7 @@ import js from '@eslint/js';
 
 export default [
   {
-    files: ['frontend/server/chat.mjs'],
+    files: ['backend/apps/gateway/src/bff/chat.mjs'],
     rules: js.configs.recommended.rules,
     languageOptions: {
       globals: {

@@ -22,6 +22,13 @@ BFF hiện nằm trong custom server Next.js (`frontend/server.mjs` và `fronten
 - Cấu hình bằng Zod (`@smartgym/common`), log JSON có `x-request-id`; Gateway là service đầu tiên dùng thư viện này.
 - Chưa làm: Nginx, chuyển route sang Gateway, Passport và refresh token, xóa custom server (T65–T67, T69).
 
+## Triển khai bước 2 (T65, 2026-12-04)
+
+- Các handler BFF (auth, Google, Workout, Progress, Notification, Chat SSE, Admin, Catalog admin, media, Pose live WebSocket, Pose Studio) chuyển từ `frontend/server` sang `backend/apps/gateway/src/bff`, hợp đồng JSON sang `backend/apps/gateway/data`. `bff/router.mjs` giữ nguyên thứ tự định tuyến cũ; Gateway trả lời các route này, phần còn lại chuyển tiếp tới Web. Chặn trang `/admin` theo vai trò cũng nằm ở Gateway.
+- Handler giữ dạng Node `req/res` thuần để không đổi hành vi; chuyển sang controller NestJS cùng Passport ở T66. Khi `BFF_AUTH_ENABLED` không bật, các route BFF trả 503 ngay tại Gateway (fail closed), không rơi xuống Web.
+- Gateway tạm dùng chứng chỉ client BFF của Web để gọi service (mount `.local/compose/web` vào `/run/secrets`, chứng chỉ riêng ở `/run/gateway`), đến khi Internal JWT thay thế ở T68.
+- Web chỉ còn render giao diện và health. Để SSR biết phiên đăng nhập, Web giữ bản sao `identity-client`, `resilience`, `contracts` và `auth-contracts.json` (script sync ghi cả hai nơi) cho tới T66; custom server bị xóa ở T67.
+
 ## Phương án đã xét
 
 | Phương án | Lý do không chọn |

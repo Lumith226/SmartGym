@@ -7,7 +7,7 @@ const content = JSON.stringify({ $id: 'pose-contract', components: { schemas: Ob
 const target = new URL('backend/apps/pose/data/contracts.json', root);
 const webNames = ['PoseLiveCreate','PoseLiveSession','PoseResult','PoseRep','PoseUploadRequest','PoseUpload','PoseJobCreate','PoseJob','PoseCapabilityList','PoseCapability'];
 const web = JSON.stringify({ $id: 'web-pose-live', components: { schemas: Object.fromEntries(webNames.map(name => [name, api.components.schemas[name]])) } }, null, 2) + '\n';
-const webTarget = new URL('frontend/data/pose-live-contracts.json', root);
+const webTarget = new URL('backend/apps/gateway/data/pose-live-contracts.json', root);
 if (process.argv.includes('--check')) {
   if ((await readFile(target, 'utf8')).replaceAll('\r\n', '\n') !== content) throw new Error('Stale Pose contracts');
   if ((await readFile(webTarget, 'utf8')).replaceAll('\r\n', '\n') !== web) throw new Error('Stale Web Pose live contracts');

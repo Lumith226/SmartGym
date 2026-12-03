@@ -1,3 +1,9 @@
+## T65 DONE — 2026-12-04
+
+- BFF chuyển vào Gateway (`backend/apps/gateway/src/bff`, `data/`); Web chỉ render UI + health, giữ bản sao identity-client cho SSR đến T66. Compose: Gateway nhận env BFF, mount secret Web tại /run/secrets và của mình tại /run/gateway; `scripts/prepare-compose-local.mjs` ghi lại gateway.env.
+- Kiểm nhẹ: Gateway integration 10/10, BFF 60/60, contracts/boundaries, Playwright Workout 5/5 qua Gateway. NOT RUN: Playwright toàn bộ (T79), Docker build, CI.
+- Tiếp theo: T66 Passport + access/refresh token xoay vòng.
+
 ## T64 DONE — 2026-12-04
 
 - Người dùng chốt: mỗi task chỉ kiểm nhẹ (tối đa khoảng 5 phút), sửa toàn bộ Playwright một lượt ở T79.

@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from '@smartgym/common';
 import { appModule } from './app.module.js';
+import { loadBff } from './bff.js';
 import { loadConfig, loadTls } from './config.js';
 import { UpstreamProxy } from './proxy.js';
 
@@ -18,7 +19,8 @@ process.on('unhandledRejection', fatal('[UNHANDLED REJECTION]'));
 async function main(): Promise<void> {
   const config = loadConfig();
   const tls = await loadTls(config);
-  const app = await NestFactory.create<NestExpressApplication>(appModule(config, tls), {
+  const bff = await loadBff();
+  const app = await NestFactory.create<NestExpressApplication>(appModule(config, tls, bff), {
     bodyParser: false,
     bufferLogs: true,
     httpsOptions: tls.server, // Node's default minimum is TLS 1.2
@@ -28,11 +30,11 @@ async function main(): Promise<void> {
   const server = app.getHttpServer();
   server.requestTimeout = 15000;
   server.headersTimeout = 10000;
-  server.on('upgrade', app.get(UpstreamProxy).upgrade);
+  const stopBff = bff.attach(server, app.get(UpstreamProxy).upgrade);
   app.enableShutdownHooks();
   await app.listen(config.GATEWAY_PORT, config.GATEWAY_HOST);
   app.get(Logger).log('SmartGym Gateway ready');
-  const stop = () => { void app.close(); setTimeout(() => process.exit(0), 10000).unref(); };
+  const stop = () => { stopBff(); void app.close(); setTimeout(() => process.exit(0), 10000).unref(); };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
 }

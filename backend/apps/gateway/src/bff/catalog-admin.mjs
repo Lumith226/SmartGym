@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import contract from '../data/admin-contracts.json' with { type: 'json' };
+import contract from '../../data/admin-contracts.json' with { type: 'json' };
 import { AuthError, adminAssertionForSession } from './identity-client.mjs';
 import { problem, readJson, requireSameOrigin } from './auth.mjs';
 import { readPoseCapabilities } from './pose-capabilities.mjs';

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLIENT_IP_HEADER, clientIp, parseTrustedFingerprints } from '../../frontend/server/client-ip.mjs';
+import { CLIENT_IP_HEADER, clientIp, parseTrustedFingerprints } from '../../backend/apps/gateway/src/bff/client-ip.mjs';
 
 const gateway = 'AA:'.repeat(31) + 'AA';
 const other = 'BB:'.repeat(31) + 'BB';

@@ -15,7 +15,7 @@ const jobPath = new RegExp(`^/api/v1/pose/jobs/(${uuidPath})(/cancel)?$`);
 const resultPath = new RegExp(`^/api/v1/pose/results/(${uuidPath})$`);
 const ajv = new Ajv2020({ strict: false });
 addFormats(ajv);
-ajv.addSchema(JSON.parse(await readFile(new URL('../data/pose-live-contracts.json', import.meta.url), 'utf8')));
+ajv.addSchema(JSON.parse(await readFile(new URL('../../data/pose-live-contracts.json', import.meta.url), 'utf8')));
 const valid = (name, value) => ajv.getSchema('web-pose-live#/components/schemas/' + name)(value);
 const codes = new Set(['NOT_FOUND','LIVE_SESSION_LIMIT','IDEMPOTENCY_CONFLICT','CONSENT_VERSION_UNSUPPORTED','EXERCISE_UNSUPPORTED',
   'LIVE_SESSION_UNAVAILABLE','LIVE_SESSION_EXPIRED','RESULT_EXPIRED','LIVE_SESSION_CONFIG_CHANGED','POSE_LIVE_DISABLED',

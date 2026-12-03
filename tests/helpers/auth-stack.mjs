@@ -1,5 +1,5 @@
 import {createRequire} from 'node:module';import {readFile,writeFile} from 'node:fs/promises';import {request} from 'node:https';
-import {randomBytes,generateKeyPairSync,X509Certificate} from 'node:crypto';import {join} from 'node:path';
+import {randomBytes,generateKeyPairSync} from 'node:crypto';import {join} from 'node:path';
 import {startPostgres,freePort} from './postgres.mjs';import {startRabbit} from './rabbitmq.mjs';import {startProcess} from './processes.mjs';
 import {provisionEmailTopology} from '../../scripts/provision-email-topology.mjs';
 import {createTestTls} from '../../backend/apps/identity/test/tls.cjs';
@@ -145,7 +145,8 @@ export async function startAuthStack({workout:workoutRequested=false,progress:pr
       let closed=false;stopNotification=async()=>{if(!closed){closed=true;await api.close();}};defer(stopNotification);
     }
     const chatProvider=withChat?await startChatProvider(tls):undefined;if(chatProvider)defer(chatProvider.stop);
-    const web=startProcess(['server.mjs'],'frontend',{NODE_ENV:'production',PORT:String(webInternalPort),HOST:'127.0.0.1',BFF_TRUSTED_PROXY_FINGERPRINTS:JSON.stringify([new X509Certificate(tls.clients.gateway.cert).fingerprint256]),BFF_TRUSTED_PROXY_CA_FILE:join(tls.directory,'ca.crt'),NEXT_TELEMETRY_DISABLED:'1',CATALOG_URL:'http://127.0.0.1:'+catalogPort,
+    // BFF routes run in the Gateway (T65); Web keeps the same variables for SSR session lookups.
+    const bffEnv={NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1',CATALOG_URL:'http://127.0.0.1:'+catalogPort,
       ...(chatProvider?.env??{}),
       WEB_PUBLIC_ORIGIN:url,
       BFF_AUTH_ENABLED:'true',AUTH_SECRET:randomBytes(32).toString('base64url'),BFF_WEB_ORIGIN:url,BFF_IDENTITY_ORIGIN:'https://127.0.0.1:'+identityPort,
@@ -158,14 +159,15 @@ export async function startAuthStack({workout:workoutRequested=false,progress:pr
       ...(withNotifications?{BFF_NOTIFICATION_ORIGIN:notificationOrigin,BFF_NOTIFICATION_KEY_FILE:join(tls.directory,'bff.key'),BFF_NOTIFICATION_CERT_FILE:join(tls.directory,'bff.crt'),BFF_NOTIFICATION_CA_FILE:join(tls.directory,'ca.crt')}:{}),
       ...(cmsTools ? {BFF_CATALOG_MEDIA_ORIGIN:cmsTools.endpoint,WEB_CATALOG_MEDIA_ORIGIN:cmsEnv.CATALOG_MEDIA_PUBLIC_ORIGIN} : {}),
       BFF_WEB_KEY_FILE:join(tls.directory,'server.key'),BFF_WEB_CERT_FILE:join(tls.directory,'server.crt'),
-      BFF_IDENTITY_KEY_FILE:join(tls.directory,'bff.key'),BFF_IDENTITY_CERT_FILE:join(tls.directory,'bff.crt'),BFF_IDENTITY_CA_FILE:join(tls.directory,'ca.crt')});defer(()=>web.stop());
-    const gateway=startProcess(['dist/main.js'],'backend/apps/gateway',{NODE_ENV:'production',GATEWAY_HOST:'127.0.0.1',GATEWAY_PORT:String(webPort),LOG_LEVEL:'warn',
+      BFF_IDENTITY_KEY_FILE:join(tls.directory,'bff.key'),BFF_IDENTITY_CERT_FILE:join(tls.directory,'bff.crt'),BFF_IDENTITY_CA_FILE:join(tls.directory,'ca.crt')};
+    const web=startProcess(['server.mjs'],'frontend',{...bffEnv,PORT:String(webInternalPort),HOST:'127.0.0.1'});defer(()=>web.stop());
+    const gateway=startProcess(['dist/main.js'],'backend/apps/gateway',{...bffEnv,GATEWAY_HOST:'127.0.0.1',GATEWAY_PORT:String(webPort),LOG_LEVEL:'warn',
       GATEWAY_TLS_KEY_FILE:join(tls.directory,'server.key'),GATEWAY_TLS_CERT_FILE:join(tls.directory,'server.crt'),
       GATEWAY_UPSTREAM_ORIGIN:'https://127.0.0.1:'+webInternalPort,GATEWAY_UPSTREAM_KEY_FILE:join(tls.directory,'gateway.key'),
       GATEWAY_UPSTREAM_CERT_FILE:join(tls.directory,'gateway.crt'),GATEWAY_UPSTREAM_CA_FILE:join(tls.directory,'ca.crt')});defer(()=>gateway.stop());
     const ready=()=>new Promise(resolve=>{const req=request(url+'/dang-nhap',{ca:tls.ca,agent:false,signal:AbortSignal.timeout(1000)},res=>{res.resume();resolve(res.statusCode===200);});req.on('error',()=>resolve(false));req.end();});
     const deadline=Date.now()+20000;let listening=false;while(Date.now()<deadline&&web.child.exitCode===null&&gateway.child.exitCode===null){if(await ready()){listening=true;break;}await new Promise(resolve=>setTimeout(resolve,100));}
-    if(!listening)throw new Error('Auth Web did not become ready');
+    if(!listening)throw new Error(['Auth Web did not become ready','web: '+web.output().slice(-1500),'gateway: '+gateway.output().slice(-1500)].join('\n'));
     return{url,chatProvider,identity,identityDb,catalogDb,keys,messages,stop,stopIdentity,workoutDb,stopWorkout,progressDb,stopProgress,poseDb,poseSummary,progressOrigin:databaseUrls.progressOrigin,testTls:tls,notificationDb,stopNotification,importFixture,mediaPng:cmsTools?.png,
       mediaWebm:cmsTools?.extra.find(asset=>asset.mime==='video/webm')?.bytes,
       async publication(){return (await catalogDb.query('SELECT revision FROM publication_revisions ORDER BY aggregate_version DESC LIMIT 1')).rows[0].revision;},

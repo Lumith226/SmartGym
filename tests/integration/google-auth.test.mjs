@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
-import { authenticatePassword, createGoogleHandler } from '../../frontend/server/auth-js.mjs';
+import { authenticatePassword, createGoogleHandler } from '../../backend/apps/gateway/src/bff/auth-js.mjs';
 
 const identityProfile = { id: '00000000-0000-4000-8000-000000000001', email: 'demo@gmail.com',
   displayName: 'Demo', timeZone: 'Asia/Bangkok', roles: ['USER'], emailVerified: true, createdAt: new Date().toISOString() };

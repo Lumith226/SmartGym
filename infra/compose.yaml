@@ -854,7 +854,6 @@ services:
     env_file:
       - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.rag.env
       - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.env
-      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.gateway.env
     volumes:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/web:/run/secrets:ro"
@@ -928,10 +927,17 @@ services:
     build:
       context: ..
       dockerfile: infra/docker/Dockerfile.gateway
-    env_file: ${SMARTGYM_CONFIG_DIR:-../.local/compose}/gateway.env
+    networks: [default, redis-private]
+    # BFF routes run here since T65; they reuse the Web BFF client certificates
+    # (mounted at /run/secrets) until Internal JWT replaces them in T68.
+    env_file:
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.rag.env
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.env
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/gateway.env
     volumes:
       - ./ops:/app/infra/ops:ro
-      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/gateway:/run/secrets:ro"
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/web:/run/secrets:ro"
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/gateway:/run/gateway:ro"
     environment:
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: gateway
@@ -943,9 +949,31 @@ services:
       OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,express,nestjs-core,undici
       GATEWAY_HOST: 0.0.0.0
       GATEWAY_PORT: "3100"
+      SMARTGYM_REDIS_URL: redis://redis:6379
+      CATALOG_URL: http://catalog:3001
+      BFF_AUTH_ENABLED: "true"
+      BFF_AUTHJS_SECRET_FILE: /run/secrets/authjs-secret
+      BFF_WEB_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
+      BFF_CATALOG_MEDIA_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
+      BFF_POSE_UPLOAD_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
+      WEB_CATALOG_MEDIA_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
+      WEB_CATALOG_OBJECT_ORIGIN: https://catalog-objects:9000
+      WEB_POSE_OBJECT_ORIGIN: https://pose-objects:9000
+      WEB_OBJECT_STORAGE_CA_FILE: /run/secrets/ca.crt
+      BFF_POSE_LIVE_ENABLED: ${SMARTGYM_WEB_POSE_LIVE_ENABLED:-true}
+      BFF_POSE_STUDIO_ENGINE_ORIGIN: ${SMARTGYM_POSE_ENGINE_ORIGIN:-https://pose-engine:8001}
+      BFF_POSE_STUDIO_TLS_KEY_FILE: /run/secrets/pose-studio-client.key
+      BFF_POSE_STUDIO_TLS_CERT_FILE: /run/secrets/pose-studio-client.crt
+      BFF_POSE_STUDIO_TLS_CA_FILE: /run/secrets/pose-studio-ca.crt
+      BFF_POSE_STUDIO_STARTUP_FILE: /run/secrets/pose-startup.json
+      BFF_RAG_ENABLED: ${SMARTGYM_WEB_RAG_ENABLED:-true}
+      SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
+      SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
     ports:
       - "127.0.0.1:3100:3100"
     depends_on:
+      redis:
+        condition: service_started
       web:
         condition: service_healthy
     healthcheck:

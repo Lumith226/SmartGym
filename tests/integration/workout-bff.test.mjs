@@ -4,7 +4,7 @@ import { createServer,request } from 'node:https';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { createTestTls } from '../../backend/apps/identity/test/tls.cjs';
-import { handleWorkout } from '../../frontend/server/workout.mjs';
+import { handleWorkout } from '../../backend/apps/gateway/src/bff/workout.mjs';
 
 test('Workout BFF transport and schema boundary with explicit TLS upstream fixtures',{timeout:30000},async t=>{
   const tls=await createTestTls(),cleanup=[tls.stop];t.after(async()=>{for(const stop of cleanup.reverse())await stop();});

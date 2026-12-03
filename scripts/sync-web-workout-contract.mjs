@@ -24,7 +24,7 @@ if (operations.length !== names.size) throw Error('Unexpected Workout operation 
 for (const name of schemaNames) for (const ref of JSON.stringify(api.components.schemas[name]).matchAll(/#\/components\/schemas\/(\w+)/g)) schemaNames.add(ref[1]);
 const schemas = Object.fromEntries([...schemaNames].map(name => [name, JSON.parse(JSON.stringify(api.components.schemas[name]).replaceAll('#/components/schemas/', '#/$defs/'))]));
 const result = JSON.stringify({ schemas, operations }, null, 2) + '\n';
-const file = new URL('frontend/data/workout-contracts.json', root);
+const file = new URL('backend/apps/gateway/data/workout-contracts.json', root);
 if (process.argv.includes('--check')) {
   if ((await readFile(file, 'utf8')).replaceAll('\r\n', '\n') !== result) throw Error('Stale Web Workout contracts');
   console.log('Web Workout contracts match OpenAPI');

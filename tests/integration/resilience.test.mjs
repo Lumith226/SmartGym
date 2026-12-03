@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createCircuitBreaker } from '../../frontend/server/resilience.mjs';
+import { createCircuitBreaker } from '../../backend/apps/gateway/src/bff/resilience.mjs';
 
 test('RAG circuit opens after three failures and permits only one recovery probe', async () => {
   let time = 0;

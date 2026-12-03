@@ -17,6 +17,7 @@ COPY backend/libs/common/tsconfig.json backend/libs/common/tsconfig.build.json b
 COPY backend/libs/common/src backend/libs/common/src
 COPY backend/apps/gateway/tsconfig.json backend/apps/gateway/
 COPY backend/apps/gateway/src backend/apps/gateway/src
+COPY backend/apps/gateway/data backend/apps/gateway/data
 COPY backend/nest-cli.json backend/
 RUN pnpm --filter @smartgym/gateway build
 WORKDIR /app/backend/apps/gateway
