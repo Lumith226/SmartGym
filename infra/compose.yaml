@@ -47,9 +47,11 @@ services:
     cpus: 0.5
     pids_limit: 64
     ports: ["127.0.0.1:9093:9093"]
-    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager", "--cluster.listen-address="]
+    # T76: scripts/render-alertmanager.mjs writes a Telegram config; select it with SMARTGYM_ALERTMANAGER_CONFIG_FILE.
+    command: ["--config.file=${SMARTGYM_ALERTMANAGER_CONFIG_FILE:-/etc/alertmanager/alertmanager.yml}", "--storage.path=/alertmanager", "--cluster.listen-address="]
     volumes:
       - ./ops/alertmanager.yaml:/etc/alertmanager/alertmanager.yml:ro
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/alertmanager:/run/alertmanager:ro"
       - alertmanager-data:/alertmanager
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:9093/-/ready"]

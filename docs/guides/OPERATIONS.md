@@ -479,6 +479,16 @@ docker compose --env-file .env -f infra/compose.yaml --profile observability up 
 
 Mở Grafana tại `http://127.0.0.1:3030`. Dashboard **SmartGym Operations** hiển thị tốc độ request, p95, RSS và tuổi outbox. Dùng Explore để truy vấn log Loki theo service hoặc trace trong Tempo. Prometheus đánh giá rule mất tín hiệu Web, tăng lỗi, độ trễ và outbox tồn lâu. Alertmanager gom cảnh báo tại `http://127.0.0.1:9093`. Cấu hình email hoặc webhook riêng khi cần gửi ra ngoài.
 
+**Telegram (T76).** Tạo bot, lưu token vào một file ngoài repo, rồi chạy:
+
+```powershell
+$env:SMARTGYM_TELEGRAM_CHAT_ID = '<chat id>'; $env:SMARTGYM_TELEGRAM_BOT_TOKEN_FILE = '<đường dẫn file token>'; node scripts/render-alertmanager.mjs
+```
+
+Script ghi `.local/compose/alertmanager/`. Khởi động stack với `SMARTGYM_ALERTMANAGER_CONFIG_FILE=/run/alertmanager/alertmanager.yml` để Alertmanager gửi cảnh báo và thông báo hết cảnh báo về Telegram.
+
+**Sentry (T76).** `infra/ops/runtime.cjs` (nạp vào mọi service Node qua `NODE_OPTIONS`) gửi lỗi runtime lên Sentry khi có `SENTRY_DSN`: dòng `console.error`, phản hồi 5xx (trừ 503), exception và promise rejection chưa bắt. Thêm `SENTRY_DSN`, tùy chọn `SENTRY_ENVIRONMENT` và `SENTRY_RELEASE`, vào file env của service trong `.local/compose/`. Event chỉ có tên service, thông điệp, mã lỗi, request id và trace id, không có body, header hay dữ liệu người dùng; tối đa 30 event mỗi phút mỗi process. Không có DSN thì không gửi gì.
+
 Redis chạy trong mạng riêng của Web, Catalog và Identity. Web dùng bộ đếm chat và lease theo người dùng hoặc IP. Catalog cache revision public bất biến sau khi truy vấn con trỏ công bố trong PostgreSQL. Identity dùng Redis làm chỉ mục từ hash phiên đến owner, còn PostgreSQL xác minh phiên, quyền, thời hạn và trạng thái thu hồi mỗi lần. Catalog và Identity fallback về PostgreSQL khi Redis gián đoạn. Chat dùng Redis khi được cấu hình và trả lỗi tạm thời khi Redis gián đoạn.
 
 Circuit breaker tách kiểm tra readiness khỏi request sinh câu trả lời của RAG. Sau ba lần lỗi liên tiếp, breaker ngắt trong 15 giây và sau đó chỉ cho một lần thăm dò. Giới hạn này theo từng tiến trình Web. Dùng `pnpm check:contracts` và `node --test tests/integration/resilience.test.mjs` để kiểm hợp đồng và luồng mở, thăm dò, phục hồi.
