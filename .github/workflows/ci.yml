@@ -70,6 +70,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - name: Shared backend library (typecheck, unit tests, build)
+        run: |
+          pnpm --filter @smartgym/common typecheck
+          pnpm --filter @smartgym/common test
+          pnpm --filter @smartgym/common build
+
       - name: Build all NestJS services
         run: |
           pnpm --filter @smartgym/identity build

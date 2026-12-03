@@ -1,3 +1,10 @@
+## Refactor đồ án — checkpoint 2026-12-03 (T63)
+
+- **T63 DONE:** gói `@smartgym/common` ở [backend/libs/common](../../backend/libs/common) (`pnpm-workspace.yaml` thêm `backend/libs/*`). Module: `configModule`/`parseEnv` (Zod), `loggerModule` (nestjs-pino, redact, request id, trace id), `ZodValidationPipe` + `toJsonSchema`, `RedisModule` + `RedisLockService` (node-redis, `SET NX PX`, nhả/gia hạn bằng Lua so token), `callPolicy` (cockatiel timeout/retry/breaker), `HealthModule` (`/health/live`, `/health/ready`), `signJwt`/`verifyJwt`/`JwksCache`/`InternalJwtGuard`/`@Scopes`.
+- **File khác:** `scripts/check-boundaries.mjs` + test, 7 Dockerfile service chép `backend/libs/common/package.json`, `package.json` script `test:common`, CI chạy typecheck/test/build gói, ADR 0030 (node-redis, pipe tự viết), kế hoạch, bảng phiên bản, TASKS.
+- **Kiểm tra:** `pnpm run test:common` 34 PASS/1 bỏ qua, Lua trên Redis Compose PASS, `check:boundaries` + `tests/system/boundaries.test.mjs` PASS, `docker compose build workout` PASS (log `.local/build-workout-t63.log`).
+- **Task kế tiếp:** T64 Gateway NestJS (cần T62 đã đủ phần PostgreSQL; Nginx đi cùng T64/T69). T60/T61 chờ CI GitHub và review.
+
 ## Refactor đồ án — checkpoint 2026-12-03 (T62)
 
 - **Commit local:** `b02b3eb` (migration), `3db116e` (backend/test), `42ab44c` (frontend), `815e677` (infra/CI), `846adb6` (tài liệu). Chưa push.

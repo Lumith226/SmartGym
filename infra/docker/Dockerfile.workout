@@ -10,6 +10,7 @@ COPY backend/apps/workout/package.json backend/apps/workout/
 COPY backend/apps/progress/package.json backend/apps/progress/
 COPY frontend/package.json frontend/
 COPY backend/package.json backend/
+COPY backend/libs/common/package.json backend/libs/common/
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY backend/apps/workout/tsconfig.json backend/apps/workout/
 COPY backend/apps/workout/src backend/apps/workout/src

@@ -2,6 +2,7 @@ packages:
   - frontend
   - backend
   - backend/apps/*
+  - backend/libs/*
 storeDir: .pnpm-store
 minimumReleaseAgeExclude:
   - '@nestjs/common@12.4.0'

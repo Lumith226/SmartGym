@@ -10,9 +10,9 @@
 |---|---|---|
 | Cấu hình | `@nestjs/config` + Zod | Dừng khởi động nếu thiếu biến |
 | Log | `nestjs-pino` | JSON, gắn `traceId`, ẩn cookie và authorization |
-| Validate | Zod + `nestjs-zod` | Một schema sinh kiểu, validate và OpenAPI. JSON Schema hợp đồng xuất từ Zod |
+| Validate | Zod + `ZodValidationPipe` tự viết | Một schema sinh kiểu và validate; JSON Schema hợp đồng xuất bằng `z.toJSONSchema`. Không dùng `nestjs-zod` vì 5.6.0 chỉ khai báo peer `@nestjs/common ^10 \|\| ^11` (sửa 2026-12-03, T63) |
 | Truy vấn | Drizzle ORM | Áp dụng từng service. Migration vẫn dùng runner SQL hiện có |
-| Redis | `ioredis` | Một `RedisModule`, `RedisLockService` dùng `SET NX PX` và nhả bằng Lua có so token |
+| Redis | `redis` (node-redis) 6.3.1 | Client các service đang dùng; không thêm `ioredis`. Một `RedisModule`, `RedisLockService` dùng `SET NX PX` và nhả/gia hạn bằng Lua có so token (sửa 2026-12-03, T63) |
 | Chịu lỗi | cockatiel | Timeout, retry backoff có jitter, circuit breaker cho mọi lời gọi HTTP |
 | Health | `@nestjs/terminus` | `/health/live`, `/health/ready` |
 | Cron | `@nestjs/schedule` + `RedisLockService` | Mỗi job chỉ một instance chạy |
@@ -48,6 +48,7 @@ Redis lock dùng cho phối hợp giữa instance (cron, lease chat). Nghiệp v
 
 ## Hệ quả
 
-- Code JWT/JWKS, Redis và breaker đang lặp ở nhiều service được gom về `libs/common`. `check:boundaries` cho phép import `@smartgym/common`.
+- Code JWT/JWKS, Redis và breaker đang lặp ở nhiều service được gom về `libs/common`. `check:boundaries` cho phép service backend import `@smartgym/common` qua entry của gói (không import đường dẫn `src` hay đường dẫn tương đối), cấm frontend import nó và cấm thư viện import service.
+- `libs/common` chỉ chứa tiện ích kỹ thuật: cấu hình, log, validate, Redis/lock, chịu lỗi, health, JWT nội bộ. Quy tắc nghiệp vụ ở lại service sở hữu.
 - Chuyển Ajv sang Zod làm dần theo service; trong thời gian chuyển, `check:contracts` so JSON Schema xuất từ Zod với file hợp đồng.
 - Xem lại khi cần nhiều node Redis, nhiều replica database hoặc tìm kiếm trên dữ liệu lớn.

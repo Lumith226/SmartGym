@@ -26,7 +26,7 @@ Căn cứ: [audit production](../reviews/PRODUCTION_READINESS_AUDIT.md), [ADR 00
 | Database | PostgreSQL 18, database-per-service | Gộp còn 1 container, 6 database, 6 role |
 | Truy vấn | Drizzle ORM | Thêm dần theo service, bắt đầu Workout |
 | Migration | Runner SQL hiện có (checksum + advisory lock) | Giữ |
-| Cache | Redis 8 + `ioredis`, `RedisModule` dùng chung | Gộp client, cache JWKS |
+| Cache | Redis 8 + `redis` (node-redis) 6.3.1, `RedisModule` dùng chung | Gộp client, cache JWKS |
 | Lock | Redis `SET NX PX` cho cron và lease. PG advisory/`SKIP LOCKED` cho transaction và hàng đợi | Thêm `RedisLockService` |
 | Chống trùng | Cột `UNIQUE` Idempotency-Key + Inbox | Giữ |
 | Giao dịch phân tán | Transactional Outbox + Saga điều phối xóa tài khoản | Thêm Saga |
@@ -42,7 +42,7 @@ Căn cứ: [audit production](../reviews/PRODUCTION_READINESS_AUDIT.md), [ADR 00
 | Mật khẩu | Argon2id (`node:crypto`) | Giữ |
 | Auth giữa service | Internal JWT ngắn hạn có `aud` và `scope` | Thay allowlist fingerprint. TLS giữ cho kênh truyền |
 | Rate limit | Nginx theo IP + `@nestjs/throttler` lưu Redis theo user | Bỏ bảng `identity_rate_limits` |
-| Validate | Zod (`nestjs-zod`), Python dùng Pydantic | Chuyển dần từ Ajv |
+| Validate | Zod + `ZodValidationPipe` trong `libs/common` (`nestjs-zod` chưa hỗ trợ NestJS 12), Python dùng Pydantic | Chuyển dần từ Ajv |
 | Chịu lỗi | cockatiel (timeout, retry backoff, circuit breaker), Python dùng tenacity | Thay breaker tự viết |
 
 ### Quan sát, kiểm thử và vận hành
