@@ -71,9 +71,9 @@ Mỗi giai đoạn kết thúc bằng build, test service bị ảnh hưởng v�
 |---|---|---|---|
 | R0 Ổn định | T60 | Test Catalog xanh, CI đúng nhánh và đủ service, bỏ handler nuốt lỗi, pin RustFS | Mọi test service đạt trên máy và CI |
 | R1 Quyết định | T61 | ADR 0028–0030, kế hoạch này, task T60–T78 | Review tài liệu |
-| R2 Hạ tầng | T62 | 1 PostgreSQL 6 database, 1 RustFS 2 bucket, Nginx edge, OTel bật | Compose `core` healthy, smoke Web |
+| R2 Hạ tầng | T62 | 1 PostgreSQL 6 database (xong), 1 RustFS 2 bucket (chờ phương án giữ `VersionId`), OTel bật | Compose healthy, smoke Web |
 | R3 Nền chung | T63 | `backend/libs/common`: config, logger, Redis, lock, ZodPipe, resilience, health, InternalJwtGuard | Unit test thư viện |
-| R4 Gateway | T64–T67 | Gateway trung chuyển, chuyển route, Passport + refresh, xóa custom server | Playwright đạt qua Gateway |
+| R4 Gateway | T64–T67 | Nginx edge + Gateway trung chuyển, chuyển route, Passport + refresh, xóa custom server | Playwright đạt qua Gateway |
 | R5 Bảo mật service | T68–T69 | Internal JWT ở 6 service, Throttler Redis | Test từ chối token sai `aud`/`scope` |
 | R6 Áp dụng nền tảng | T70–T71 | Workout thí điểm (Drizzle, Zod, pino, terminus), rồi 5 service còn lại | Test hồi quy từng service |
 | R7 Pattern | T72–T73 | Saga xóa tài khoản, DLQ | Test bù trừ và message lỗi |

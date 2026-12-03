@@ -433,6 +433,20 @@ GC operator chỉ xóa catalog_exports có expires_at≤now() trong database Cat
 - Import validate trước, apply nháp khi base versions khớp. Nếu thất bại, giữ public revision, đọc báo cáo theo provenance và revalidate snapshot đã sửa. Khi đã publish nhầm, restore dữ liệu revision đúng thành nháp và publish revision mới. Không reset sequence hoặc sửa outbox đã phát. Archive/thu hồi quyền media thực hiện deny và purge theo runbook, giữ audit.
 - Khi broker lỗi, publication vẫn commit cùng outbox. Replay giữ event ID và version. Provider RAG dùng head/snapshot để reconcile; Catalog không truy cập index provider. Khi invalidation lỗi, retry purge và để TTL bù. Backup Catalog DB cùng manifest object version, khôi phục trong staging và đối chiếu checksum/ref trước mở traffic.
 
+## PostgreSQL dùng chung (T62)
+
+Compose chạy **một** container `postgres` (PostgreSQL 18) chứa sáu database `smartgym_<service>`, mỗi database có role đăng nhập riêng và chỉ role đó được `CONNECT` ([ADR 0030](../adr/0030-backend-platform-libraries.md)). Script [01-service-databases.sh](../../infra/postgres/init/01-service-databases.sh) tạo role và database khi volume `postgres-data` còn trống. Tên cũ `catalog-db`, `identity-db`… là network alias của container này nên `*_DATABASE_URL` không đổi. Mật khẩu quản trị `POSTGRES_ADMIN_PASSWORD` nằm trong `.env`; `prepare-compose-local.mjs` tự thêm nếu thiếu.
+
+Chuyển dữ liệu từ sáu container cũ (một lần cho mỗi máy):
+
+```powershell
+node scripts/consolidate-postgres.mjs
+```
+
+Script dừng các service ghi dữ liệu, `pg_dump` từng database cũ vào `.local/backups/postgres-<thời điểm>/`, khởi động `postgres`, rồi `pg_restore` với `--role=smartgym_<service>` vào database còn trống. Database đã có bảng sẽ được bỏ qua. Sau đó dừng các container `*-db-1` cũ trước khi khởi động stack, vì chúng trùng tên DNS với alias mới. Volume cũ (`smartgym_<service>-data`) không bị xóa; muốn quay lại thì checkout `infra/compose.yaml` trước T62 rồi khởi động lại.
+
+Kiểm chứng 2026-12-03: số dòng của từng bảng khớp giữa DB cũ và mới cho Catalog (26 bảng), Identity (8), Notification (8), Workout (8), Progress (7). Pose được dump từ volume qua container tạm. Bảng thuộc role của service. Role Workout bị từ chối khi kết nối `smartgym_catalog`. Toàn bộ API, relay, worker và Web healthy; Catalog trả dữ liệu bài tập.
+
 ## Vận hành và giám sát cục bộ
 
 Docker Compose đặt trần CPU, RAM và PID cho từng container. Dùng `docker stats` lúc rảnh và khi chạy video hoặc sinh câu trả lời để chỉnh `SMARTGYM_<SERVICE>_MEMORY` và `SMARTGYM_<SERVICE>_CPUS`. Các mức mặc định là điểm khởi đầu. Kiểm tra `docker compose ps -a` để phân biệt container đang chờ sẵn sàng, đang lỗi probe và bootstrap đã hoàn tất. Healthcheck của các API mTLS dùng certificate của chính container và quyền đọc probe giới hạn ở loopback. Worker và relay cập nhật heartbeat sau vòng xử lý.

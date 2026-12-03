@@ -1,3 +1,12 @@
+## Refactor đồ án — checkpoint 2026-12-03 (T62)
+
+- **Commit local:** `b02b3eb` (migration), `3db116e` (backend/test), `42ab44c` (frontend), `815e677` (infra/CI), `846adb6` (tài liệu). Chưa push.
+- **T62 PostgreSQL PASS:** một container `postgres`, sáu database/role, alias tên cũ, [init script](../../infra/postgres/init/01-service-databases.sh), [script chuyển dữ liệu](../../scripts/consolidate-postgres.mjs). Dữ liệu cục bộ đã chuyển; backup ở `.local/backups/postgres-2026-12-03T12-43-42-690Z`. Container `*-db-1` cũ đã dừng, volume cũ giữ nguyên.
+- **T62 RustFS BLOCKED:** `VersionId` lưu trong DB; cần phương án chuyển media giữ tham chiếu và IAM theo bucket.
+- **Nginx:** chuyển sang T64/T69 cùng trust proxy.
+- **Kiểm tra:** compose config (cả `compose.integrated.yaml`) PASS, stack 19 service healthy, Web 200, Catalog trả dữ liệu, `check:contracts`, `check:boundaries` PASS.
+- **Task kế tiếp:** T63 `backend/libs/common` (kiểm peerDependencies NestJS 12 trước khi pin).
+
 ## Refactor đồ án — checkpoint 2026-12-03
 
 - **Mốc đích:** R0–R1 của [kế hoạch refactor](THESIS_REFACTOR_PLAN.md). Task hiện tại: T60 (ổn định), T61 (ADR). Cả hai `IN_PROGRESS`.

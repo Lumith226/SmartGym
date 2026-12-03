@@ -238,12 +238,20 @@ for (const name of names) {
   });
   await saveIfMissing(join(directory, name + '.infrastructure.env'), envText(values));
 }
-const database = { SMARTGYM_WEB_ORIGIN: webOrigin };
+const database = { SMARTGYM_WEB_ORIGIN: webOrigin, POSTGRES_ADMIN_PASSWORD: secret() };
 for (const name of services) {
   const password = secret();
   database[name.toUpperCase() + '_DB_PASSWORD'] = password;
   database[name.toUpperCase() + '_DATABASE_URL'] = 'postgresql://smartgym_' + name + ':' + password + '@' + name + '-db:5432/smartgym_' + name;
 }
 await saveIfMissing(join(root, '.env'), envText(database));
+// Existing .env files predate the shared PostgreSQL server (ADR 0030): add its admin password once.
+{
+  const envFile = join(root, '.env'), current = await readFile(envFile, 'utf8');
+  if (!/^POSTGRES_ADMIN_PASSWORD=/m.test(current)) {
+    const separator = current.endsWith('\n') || current === '' ? '' : '\n';
+    await writeFile(envFile, current + separator + 'POSTGRES_ADMIN_PASSWORD=' + secret() + '\n', { mode: 0o600 });
+  }
+}
 console.log('Created missing local Compose credentials and internal service configuration.');
 console.log('Review the RAG source registry before enabling citation responses.');

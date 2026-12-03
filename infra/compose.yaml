@@ -286,114 +286,36 @@ services:
       start_period: 90s
       retries: 5
 
-  catalog-db:
-    mem_limit: ${SMARTGYM_CATALOG_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_CATALOG_DB_CPUS:-2.0}
-    pids_limit: 384
+  postgres:
+    restart: unless-stopped
+    mem_limit: ${SMARTGYM_POSTGRES_MEMORY:-1g}
+    cpus: ${SMARTGYM_POSTGRES_CPUS:-2.0}
+    pids_limit: 512
     logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
     image: postgres:18
+    # One server, one database and one role per service (ADR 0030). The old host
+    # names stay as aliases so service DATABASE_URL values do not change.
+    networks:
+      default:
+        aliases: [catalog-db, identity-db, notification-db, workout-db, progress-db, pose-db]
     environment:
-      POSTGRES_USER: smartgym_catalog
-      POSTGRES_DB: smartgym_catalog
-      POSTGRES_PASSWORD: ${CATALOG_DB_PASSWORD:?Set CATALOG_DB_PASSWORD}
+      POSTGRES_USER: smartgym_admin
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:?Set CATALOG_DB_PASSWORD}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Set NOTIFICATION_DB_PASSWORD}
+      WORKOUT_DB_PASSWORD: ${WORKOUT_DB_PASSWORD:?Set WORKOUT_DB_PASSWORD}
+      PROGRESS_DB_PASSWORD: ${PROGRESS_DB_PASSWORD:?Set PROGRESS_DB_PASSWORD}
+      POSE_DB_PASSWORD: ${POSE_DB_PASSWORD:?Set POSE_DB_PASSWORD}
     volumes:
-      - catalog-data:/var/lib/postgresql
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_catalog -d smartgym_catalog"]
+      test: ["CMD-SHELL", "pg_isready -U smartgym_admin -d postgres && psql -U smartgym_admin -d postgres -tAc \"SELECT count(*) FROM pg_database WHERE datname LIKE 'smartgym_%'\" | grep -qx 6"]
       interval: 3s
-      timeout: 3s
-      retries: 20
-
-  identity-db:
-    mem_limit: ${SMARTGYM_IDENTITY_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_IDENTITY_DB_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: postgres:18
-    environment:
-      POSTGRES_USER: smartgym_identity
-      POSTGRES_DB: smartgym_identity
-      POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD}
-    volumes:
-      - identity-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_identity -d smartgym_identity"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-
-  notification-db:
-    mem_limit: ${SMARTGYM_NOTIFICATION_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_NOTIFICATION_DB_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: postgres:18
-    environment:
-      POSTGRES_USER: smartgym_notification
-      POSTGRES_DB: smartgym_notification
-      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Set NOTIFICATION_DB_PASSWORD}
-    volumes:
-      - notification-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_notification -d smartgym_notification"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-
-  workout-db:
-    mem_limit: ${SMARTGYM_WORKOUT_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_WORKOUT_DB_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: postgres:18
-    environment:
-      POSTGRES_USER: smartgym_workout
-      POSTGRES_DB: smartgym_workout
-      POSTGRES_PASSWORD: ${WORKOUT_DB_PASSWORD:?Set WORKOUT_DB_PASSWORD}
-    volumes:
-      - workout-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_workout -d smartgym_workout"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-
-  progress-db:
-    mem_limit: ${SMARTGYM_PROGRESS_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_PROGRESS_DB_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: postgres:18
-    environment:
-      POSTGRES_USER: smartgym_progress
-      POSTGRES_DB: smartgym_progress
-      POSTGRES_PASSWORD: ${PROGRESS_DB_PASSWORD:?Set PROGRESS_DB_PASSWORD}
-    volumes:
-      - progress-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_progress -d smartgym_progress"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-
-  pose-db:
-    profiles: [pose]
-    mem_limit: ${SMARTGYM_POSE_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_POSE_DB_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: postgres:18
-    environment:
-      POSTGRES_USER: smartgym_pose
-      POSTGRES_DB: smartgym_pose
-      POSTGRES_PASSWORD: ${POSE_DB_PASSWORD:?Set POSE_DB_PASSWORD}
-    volumes:
-      - pose-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_pose -d smartgym_pose"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
+      timeout: 5s
+      retries: 30
 
   catalog:
     restart: unless-stopped
@@ -434,7 +356,7 @@ services:
     depends_on:
       redis:
         condition: service_started
-      catalog-db:
+      postgres:
         condition: service_healthy
       catalog-bucket-init:
         condition: service_completed_successfully
@@ -481,7 +403,7 @@ services:
     depends_on:
       redis:
         condition: service_started
-      identity-db:
+      postgres:
         condition: service_healthy
     command: ["sh", "-c", "node dist/migrate.js && exec node dist/main.js"]
 
@@ -523,7 +445,7 @@ services:
       PORT: "3003"
       NOTIFICATION_API_ENABLED: "true"
     depends_on:
-      notification-db:
+      postgres:
         condition: service_healthy
       broker:
         condition: service_healthy
@@ -568,7 +490,7 @@ services:
       WORKOUT_HOST: 0.0.0.0
       WORKOUT_PORT: "3444"
     depends_on:
-      workout-db:
+      postgres:
         condition: service_healthy
       identity:
         condition: service_started
@@ -611,7 +533,7 @@ services:
       PROGRESS_HOST: 0.0.0.0
       PROGRESS_PORT: "3445"
     depends_on:
-      progress-db:
+      postgres:
         condition: service_healthy
       identity:
         condition: service_healthy
@@ -667,7 +589,7 @@ services:
       POSE_UPLOAD_ENABLED: "true"
       POSE_S3_SIGNING_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
     depends_on:
-      pose-db:
+      postgres:
         condition: service_healthy
       pose-bucket-init:
         condition: service_completed_successfully
@@ -1010,9 +932,4 @@ volumes:
   clamav-data:
   broker-data:
   mail-data:
-  catalog-data:
-  identity-data:
-  notification-data:
-  workout-data:
-  progress-data:
-  pose-data:
+  postgres-data:
