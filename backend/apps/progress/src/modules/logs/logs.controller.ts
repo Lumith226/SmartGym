@@ -25,6 +25,12 @@ export function createProgressLogsControllers(logs: Logs, OwnerGuard: Type<CanAc
     }
     @Delete(':id') @HttpCode(204)
     remove(@Req()req:ProgressRequest,@Param('id')value:string,@Headers('if-match')etag:unknown){return logs.remove(req.actor!,id(value),match(etag));}
+    @Post(':id/restore') @HttpCode(200)
+    async restore(@Req()req:ProgressRequest,@Param('id')value:string,@Headers('if-match')etag:unknown,@Res({passthrough:true})res:Response){
+      const version=etag===undefined?undefined:match(etag);
+      const result=await logs.restore(req.actor!,id(value),version);
+      res.setHeader('ETag','"v'+result.version+'"');return result;
+    }
   }
 
   @Controller('api/v1/progress')

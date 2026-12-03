@@ -10,7 +10,7 @@ export class CatalogHealthController {
 
   @Get('health/ready')
   async ready() {
-    const result = await this.database.query('SELECT version FROM catalog_migrations WHERE version=11');
+    const result = await this.database.query('SELECT version FROM catalog_migrations WHERE version=17');
     if (!result.rows.length) throw new Error('Migration not applied');
     return { status: 'ready' };
   }

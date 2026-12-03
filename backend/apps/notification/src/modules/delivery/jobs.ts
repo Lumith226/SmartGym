@@ -47,6 +47,7 @@ export class DeliveryWorker {
         await client.query('UPDATE delivery_attempts SET outcome=$3 WHERE delivery_job_id=$1 AND attempt_no=$2',[job.id,job.attempts,outcome]);
       }
       await client.query("UPDATE delivery_jobs SET status='CANCELED',error_code='ACTION_EXPIRED',updated_at=$1 WHERE purpose IN('VERIFY_EMAIL','RESET_PASSWORD') AND status IN('PENDING','RETRY') AND expires_at<=$1",[now]);
+      await client.query("DELETE FROM inbox_events WHERE processed_at<=$1::timestamptz-interval '30 days'",[now]);
     });
   }
   private async claim():Promise<Job|undefined>{

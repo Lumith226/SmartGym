@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Req, Res, Body, Param, Inject, HttpCode } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Req, Res, Body, Param, Query, Inject, HttpCode } from '@nestjs/common';
 import { TLSSocket } from 'node:tls';
 import { isIP } from 'node:net';
 import { Identity, denied } from './identity.service.js';
@@ -68,7 +68,73 @@ export class IdentityController {
   }
   @Get('api/v1/me') me(@Req() req: Request) { return this.identity.getMe(cookie(req)); }
   @Patch('api/v1/me')
-  async update(@Req() req: Request, @Body() body: unknown) { return this.identity.updateMe(cookie(req), await this.input(req, 'ProfileUpdate', body, 'profile')); }
+  async update(@Req() req: Request, @Body() body: unknown) {
+    return this.identity.updateMe(cookie(req), await this.input(req, 'ProfileUpdate', body, 'profile'), this.ifMatch(req));
+  }
+  @Post('api/v1/me/password') @HttpCode(200)
+  async changePassword(@Req() req: Request, @Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    const value = await this.input(req, 'ChangePasswordRequest', body, 'change-password');
+    const result = await this.identity.changePassword(cookie(req), value.currentPassword, value.newPassword);
+    res.setHeader('Set-Cookie', sessionCookie(result.handle, 604800));
+    return result.profile;
+  }
+  @Get('api/v1/admin/users')
+  listUsers(@Req() req: Request, @Query() query: Record<string, string | undefined>) {
+    return this.identity.listUsers(cookie(req), {
+      q: query.q, role: query.role, status: query.status,
+      includeDeleted: query.includeDeleted === 'true',
+      sort: query.sort,
+      limit: query.limit ? Number(query.limit) : undefined,
+      offset: query.offset ? Number(query.offset) : undefined,
+    });
+  }
+  @Post('api/v1/admin/users') @HttpCode(201)
+  async createUser(@Req() req: Request, @Body() body: unknown) {
+    const value = await this.input(req, 'AdminUserCreate', body, 'admin-user');
+    return this.identity.createUserByAdmin(cookie(req), value);
+  }
+  @Patch('api/v1/admin/users/:id')
+  async updateUser(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    this.uuid(id);
+    const value = await this.input(req, 'ProfileUpdate', body, 'admin-user');
+    return this.identity.updateUserByAdmin(cookie(req), id, value, this.ifMatch(req));
+  }
+  @Delete('api/v1/admin/users/:id')
+  async deleteUser(@Req() req: Request, @Param('id') id: string) {
+    this.uuid(id);
+    await this.limitIp(req, 'admin-user');
+    return this.identity.deleteUserByAdmin(cookie(req), id, this.ifMatch(req));
+  }
+  @Post('api/v1/admin/users/:id/restore') @HttpCode(200)
+  async restoreUser(@Req() req: Request, @Param('id') id: string) {
+    this.uuid(id);
+    await this.limitIp(req, 'admin-user');
+    return this.identity.restoreUserByAdmin(cookie(req), id, this.ifMatch(req));
+  }
+  @Patch('api/v1/admin/users/:id/status')
+  async updateUserStatus(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    this.uuid(id);
+    const value = await this.input(req, 'AdminUserStatusUpdate', body, 'admin-user');
+    return this.identity.setUserStatus(cookie(req), id, value.status as 'ACTIVE' | 'DISABLED', this.ifMatch(req));
+  }
+  @Patch('api/v1/admin/users/:id/role')
+  async updateUserRole(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
+    this.uuid(id);
+    const value = await this.input(req, 'AdminUserRoleUpdate', body, 'admin-user');
+    return this.identity.setUserRoleByAdmin(cookie(req), id, value.role as 'USER' | 'ADMIN', this.ifMatch(req));
+  }
+  @Get('api/v1/admin/stats')
+  adminStats(@Req() req: Request) { return this.identity.adminStats(cookie(req)); }
+  @Get('api/v1/admin/identity-audit')
+  identityAudit(@Req() req: Request, @Query() query: Record<string, string | undefined>) {
+    return this.identity.listIdentityAudit(cookie(req), {
+      action: query.action,
+      actorId: query.actorId,
+      targetUserId: query.targetUserId,
+      limit: query.limit ? Number(query.limit) : undefined,
+      offset: query.offset ? Number(query.offset) : undefined,
+    });
+  }
   @Post('internal/v1/identity/sessions/introspect') @HttpCode(200)
   introspect(@Body() body: unknown) { return this.identity.introspect(validate('IdentityIntrospection', body).sessionHandle); }
   @Get('internal/v1/identity/jwks') jwks() { return this.identity.options.keys.jwks; }
@@ -77,4 +143,12 @@ export class IdentityController {
   @Get('internal/v1/identity/users/:userId/notification-contact')
   contact(@Param('userId') id: string) { this.uuid(id); return this.identity.contact(id); }
   private uuid(value: string) { if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value)) denied('BAD_REQUEST', 400); }
+  private ifMatch(request: Request): number | undefined {
+    const raw = request.headers['if-match'];
+    if (raw === undefined) return undefined;
+    if (typeof raw !== 'string') denied('BAD_REQUEST', 400);
+    const match = /^"?v?([1-9]\d*)"?$/.exec(raw.trim());
+    if (!match) denied('BAD_REQUEST', 400);
+    return Number(match[1]);
+  }
 }

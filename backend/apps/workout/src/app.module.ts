@@ -6,6 +6,8 @@ import type { ScheduleChanges } from './modules/scheduling/schedule-changes.serv
 import { createWorkoutPlansModule } from './modules/plans/plans.module.js';
 import { createWorkoutSchedulingModule } from './modules/scheduling/scheduling.module.js';
 import { createWorkoutHealthModule } from './modules/workout-health.module.js';
+import { Sessions } from './modules/sessions/sessions.service.js';
+import { createWorkoutSessionsModule } from './modules/sessions/sessions.module.js';
 
 @Module({})
 export class WorkoutModule {
@@ -15,6 +17,7 @@ export class WorkoutModule {
       imports: [
         createWorkoutPlansModule(plans, OwnerGuard),
         createWorkoutSchedulingModule(schedules, changes, OwnerGuard, ProgressGuard),
+        createWorkoutSessionsModule(new Sessions(db), OwnerGuard),
         createWorkoutHealthModule(db, ProbeGuard),
       ],
     };

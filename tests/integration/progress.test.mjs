@@ -69,8 +69,9 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
   }
   let manual,manualKey,scheduled,occurrenceId;
   await t.test('migration replay/checksum and cross-service database access are enforced',async()=>{
-    const row=(await db.query('SELECT checksum FROM progress_migrations')).rows[0];const sql=await readFile('backend/apps/progress/migrations/001_workout_logs.sql','utf8');assert.equal(row.checksum,createHash('sha256').update(sql).digest('hex'));
-    await db.query("UPDATE progress_migrations SET checksum='changed'");await assert.rejects(migrate(db),/history mismatch/);await db.query('UPDATE progress_migrations SET checksum=$1',[row.checksum]);await migrate(db);
+    const rows=(await db.query('SELECT version,checksum FROM progress_migrations ORDER BY version')).rows;assert.equal(rows.length,2);
+    for(const row of rows){const sql=await readFile(`backend/apps/progress/migrations/${String(row.version).padStart(3,'0')}_${row.version===1?'workout_logs':'body_goals'}.sql`,'utf8');assert.equal(row.checksum,createHash('sha256').update(sql).digest('hex'));}
+    await db.query("UPDATE progress_migrations SET checksum='changed' WHERE version=2");await assert.rejects(migrate(db),/history mismatch/);await db.query('UPDATE progress_migrations SET checksum=$1 WHERE version=2',[rows[1].checksum]);await migrate(db);
     await assert.rejects(db.query('SELECT * FROM workout_schedules'),e=>e.code==='42P01');
     for(const database of ['postgres','workout_progress_test']){const url=new URL(urls.progress_test);url.pathname='/'+database;const forbidden=connectDatabase(url.href);try{await assert.rejects(forbidden.query('SELECT 1'),e=>e.code==='42501');}finally{await forbidden.close();}}
   });
@@ -133,16 +134,29 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
     await checked(base+'&cursor='+firstCursor,{user:other},400);await checked(root+'?limit=1&cursor='+firstCursor,{user:subject},400);
     await checked(root+'?from=bad',{},400);await checked(root+'?from=2020-01-02T00:00:00Z&to=2020-01-01T00:00:00Z',{},400);await checked(root+'?exerciseId=bad%27',{},400);await checked(root+'?unknown=1',{},400);
   });
-  await t.test('soft delete erases payloads, hides reads and preserves occurrence reservation across receipt expiry',async()=>{
+  await t.test('soft delete preserves snapshot/exercises, hides reads, supports restore and preserves occurrence reservation across receipt expiry',async()=>{
     const subject=randomUUID(),occ=await occurrence(subject),key=randomUUID(),body={...input,occurrenceId:occ,sets:[input.sets[0]]};
     const log=(await checked(root,{...post(body,key),user:subject},201)).body;
     await checked(root+'/'+log.id,{method:'DELETE',user:other,role:'ADMIN',match:'"v1"'},404);await checked(root+'/'+log.id,{method:'DELETE',user:subject},428);
     await checked(root+'/'+log.id,{method:'DELETE',user:subject,match:'"v1"'},204);await checked(root+'/'+log.id,{user:subject},404);await checked(root+'/'+log.id,{method:'DELETE',user:subject,match:'"v1"'},412);
     await checked(root,{...post(body,key),user:subject},410);await checked(root,{...post(body),user:subject},409);
-    const row=(await db.query('SELECT notes,duration_seconds,source_snapshot FROM workout_logs WHERE id=$1',[log.id])).rows[0];assert.deepEqual(row,{notes:null,duration_seconds:null,source_snapshot:{}});assert.equal((await db.query('SELECT count(*)::int AS n FROM log_exercises WHERE log_id=$1',[log.id])).rows[0].n,0);
-    assert.equal((await db.query('SELECT response FROM progress_idempotency WHERE log_id=$1',[log.id])).rows[0].response,null);
+    const row=(await db.query('SELECT notes,source_snapshot,deleted_at FROM workout_logs WHERE id=$1',[log.id])).rows[0];assert.equal(row.notes,'Buổi tập thật');assert.equal(row.source_snapshot.id,occ);assert.ok(row.deleted_at);assert.equal((await db.query('SELECT count(*)::int AS n FROM log_exercises WHERE log_id=$1',[log.id])).rows[0].n,1);
     await db.query("UPDATE progress_idempotency SET expires_at=now()-interval '1 day' WHERE log_id=$1",[log.id]);await checked(root,{...post(body,key),user:subject},409);
     assert.equal((await checked(root,{user:subject})).body.items.length,0);
+    // Restore soft-deleted log preserves exercises and snapshot, then re-delete for clean state
+    const restored=(await checked(root+'/'+log.id+'/restore',{method:'POST',user:subject,match:'"v2"'},200,'WorkoutLog')).body;
+    assert.equal(restored.version,3);assert.equal(restored.notes,'Buổi tập thật');assert.equal(restored.sets.length,1);
+    await checked(root+'/'+log.id,{method:'DELETE',user:subject,match:'"v3"'},204);
+    assert.equal((await checked(root,{user:subject})).body.items.length,0);
+  });
+  await t.test('fitness metrics calculator (BMI/BMR/TDEE/Macro) and admin stats enforce auth/role',async()=>{
+    await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age:25,heightCm:175,weightKg:70,activityFactor:1.55,goal:'maintain'}},200);
+    const calc=(await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age:25,heightCm:175,weightKg:70,activityFactor:1.55,goal:'cut'}},200)).body;
+    assert.equal(calc.bmi,22.9);assert.equal(calc.bmiCategory,'NORMAL');assert.ok(calc.bmr>1500);assert.ok(calc.tdee>calc.bmr);assert.ok(calc.macros.proteinGrams>0);
+    await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age:5,heightCm:175,weightKg:70,activityFactor:1.55,goal:'cut'}},422);
+    await checked('/api/v1/admin/progress/stats',{user:owner,role:'USER'},403);
+    const stats=(await checked('/api/v1/admin/progress/stats',{user:owner,role:'ADMIN'},200)).body;
+    assert.ok(stats.totalLogs>=1);assert.ok(stats.activeUsers>=1);
   });
   await t.test('database constraints reject non-finite weights and duplicate occurrence reservations directly',async()=>{
     const set=(await db.query('SELECT * FROM log_sets LIMIT 1')).rows[0];for(const value of ['NaN','Infinity','-Infinity'])await assert.rejects(db.query('UPDATE log_sets SET weight_kg=$2 WHERE id=$1',[set.id,value]),e=>e.code==='23514');

@@ -115,6 +115,9 @@ export class PoseWorker {
     await this.db.query('DELETE FROM pose_results WHERE expires_at<=now()');
     await this.db.query('DELETE FROM pose_idempotency WHERE expires_at<=now()');
     await this.db.query('DELETE FROM pose_dedupe WHERE expires_at<=now()');
+    await this.db.query(`DELETE FROM pose_jobs WHERE expires_at<=now() AND status IN ('SUCCEEDED','FAILED','CANCELED')
+      AND NOT EXISTS(SELECT 1 FROM pose_results r WHERE r.job_id=pose_jobs.id)
+      AND NOT EXISTS(SELECT 1 FROM pose_dedupe d WHERE d.job_id=pose_jobs.id)`);
     // Do not delete the key while a valid conditional PUT URL could recreate it.
     const claim = await this.db.transaction(async db => {
       const row = (await db.query<Claim & { deleted_at: Date | null }>(`SELECT u.* FROM pose_uploads u WHERE u.deleted_at IS NULL

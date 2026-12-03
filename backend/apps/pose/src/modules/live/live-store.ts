@@ -84,6 +84,10 @@ export class LiveStore {
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id,row.id,row.owner_id,JSON.stringify(summary),
         raw ? JSON.stringify({ ...raw, source: { live_session_sha256: sourceHash }, model_provenance: { model_sha256: row.model_sha256 } }) : null,
         sourceHash,row.model_sha256,row.config_version,expiresAt]);
+      for (const rep of reps) {
+        await db.query(`INSERT INTO pose_reps(id,result_id,rep_seq,ended_at_ms) VALUES($1,$2,$3,$4) ON CONFLICT(result_id,rep_seq) DO NOTHING`,
+          [randomUUID(), id, rep.sequence, rep.endedAtMs]);
+      }
       return id;
     });
   }

@@ -68,7 +68,7 @@ function readJwks(config: AdminConfig['identity']): Promise<unknown> {
 export interface AdminRequest { socket: TLSSocket; headers: Record<string, string | string[] | undefined>; actor?: string }
 type Jwk = { kid: string; kty: string; alg: string; use: string; n: string; e: string };
 
-export async function authenticateAdmin(req: AdminRequest, config: AdminConfig): Promise<string> {
+async function authenticateToken(req: AdminRequest, config: AdminConfig, requireAdmin: boolean): Promise<string> {
   if (!req.socket.encrypted || !req.socket.authorized) reject(401, 'SERVICE_UNAUTHENTICATED');
   if (!config.bffFingerprints.includes(req.socket.getPeerCertificate().fingerprint256)) reject(403, 'SERVICE_FORBIDDEN');
   const bearer = req.headers.authorization;
@@ -104,6 +104,15 @@ export async function authenticateAdmin(req: AdminRequest, config: AdminConfig):
       reject(401, 'UNAUTHENTICATED');
     }
   } catch { reject(401, 'UNAUTHENTICATED'); }
-  if (claims.emailVerified !== true || !claims.roles.includes('ADMIN')) reject(403, 'ADMIN_REQUIRED');
+  if (claims.emailVerified !== true) reject(403, 'EMAIL_UNVERIFIED');
+  if (requireAdmin && !claims.roles.includes('ADMIN')) reject(403, 'ADMIN_REQUIRED');
   return claims.sub;
+}
+
+export function authenticateAdmin(req: AdminRequest, config: AdminConfig): Promise<string> {
+  return authenticateToken(req, config, true);
+}
+
+export function authenticateUser(req: AdminRequest, config: AdminConfig): Promise<string> {
+  return authenticateToken(req, config, false);
 }

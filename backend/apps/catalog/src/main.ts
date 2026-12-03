@@ -10,12 +10,14 @@ async function main() {
   let media: ReturnType<typeof loadMediaConfig>;
   try {
     media = loadMediaConfig();
-    const app = await createApp(database, media?.storage);
+    const config = await loadAdminConfig();
+    const requireAuth = process.env.CATALOG_REQUIRE_AUTH === 'true';
+    if (requireAuth && !config) throw new Error('CATALOG_REQUIRE_AUTH requires CATALOG_ADMIN_ENABLED=true and mTLS config');
+    const app = await createApp(database, media?.storage, requireAuth ? config : undefined);
     apps.push(app);
     const port = Number(process.env.PORT ?? 3001);
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
     await app.listen(port, process.env.HOST ?? '127.0.0.1');
-    const config = await loadAdminConfig();
     if (config) {
       const adminPort = Number(process.env.CATALOG_ADMIN_PORT ?? 3101);
       if (!Number.isInteger(adminPort) || adminPort < 1 || adminPort > 65535 || adminPort === port) throw new Error('Invalid admin port');

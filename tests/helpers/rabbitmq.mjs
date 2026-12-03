@@ -10,7 +10,7 @@ const {connect}=require('amqplib');
 export async function startRabbit({publisher='identity',reminders=false}={}){
   if(!['identity','workout','catalog'].includes(publisher))throw new Error('Unknown fixture publisher');
   const publisherName=publisher+'_pub';
-  const publisherTopic=publisher==='catalog'?'^catalog\\.exercise\\.(published|updated|unpublished)\\.v1$':publisher==='workout'?'^workout\\.occurrence\\.changed\\.v1$':'^identity\\.email-action\\.requested\\.v1$';
+  const publisherTopic=publisher==='catalog'?'^catalog\\.exercise\\.(published|updated|unpublished)\\.v1$':publisher==='workout'?'^workout\\..*\\.v1$':'^identity\\.email-action\\.requested\\.v1$';
   if(process.platform!=='win32')throw new Error('Portable Rabbit runner requires Windows; set integration environment for your platform');
   const tools=resolve('.local/broker-tools'),erlang=join(tools,'otp'),script=join(tools,'rabbitmq/rabbitmq_server-4.4.0/sbin/rabbitmq-server.bat');
   const erts=(await readdir(erlang)).find(name=>name.startsWith('erts-'));

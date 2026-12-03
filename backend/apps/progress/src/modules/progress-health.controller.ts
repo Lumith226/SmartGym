@@ -6,7 +6,7 @@ export function createProgressHealthControllers(db: Database, ProbeGuard: Type<C
   @Controller('health') @UseGuards(ProbeGuard)
   class Health{
     @Get('live')live(){return {status:'alive'};}
-    @Get('ready')async ready(){if(!(await db.query('SELECT 1 FROM progress_migrations WHERE version=1')).rows.length)reject(503,'MIGRATION_REQUIRED');return {status:'ready'};}
+    @Get('ready')async ready(){if(!(await db.query('SELECT 1 FROM progress_migrations WHERE version=2')).rows.length)reject(503,'MIGRATION_REQUIRED');return {status:'ready'};}
   }
 
   return { Health };

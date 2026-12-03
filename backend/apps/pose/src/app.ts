@@ -6,7 +6,7 @@ import { NestFactory, Reflector } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Database } from './database.js';
 import type { Storage } from './modules/analysis/storage.js';
-import { authenticate, type AuthConfig } from './auth.js';
+import { authenticatePrincipal, type AuthConfig } from './auth.js';
 import { reject } from './contract.js';
 import { PoseJobs } from './modules/analysis/pose-jobs.service.js';
 import { randomUUID } from 'node:crypto';
@@ -37,11 +37,15 @@ export async function createPoseApp(db: Database, storage: Storage, auth: AuthCo
   class Guard implements CanActivate {
     async canActivate(context: ExecutionContext) {
       const req = context.switchToHttp().getRequest<Request>();
-      const caller = reflector.get<'bff' | 'progress' | 'service'>('pose-caller', context.getHandler()) ?? 'bff';
+      const caller = reflector.get<'bff' | 'progress' | 'service' | 'admin'>('pose-caller', context.getHandler()) ?? 'bff';
       if (caller === 'service') {
         if (process.env.SMARTGYM_SELF_PROBE === 'true' && req.socket.authorized && req.socket.remoteAddress === '127.0.0.1' && req.socket.getPeerCertificate().fingerprint256 === selfProbeFingerprint && req.url?.startsWith('/health/')) return true;
         if (!req.socket.authorized || ![...auth.bffFingerprints, ...auth.progressFingerprints].includes(req.socket.getPeerCertificate().fingerprint256)) reject(403, 'SERVICE_FORBIDDEN');
-      } else req.actor = await authenticate(req, auth, caller);
+      } else if (caller === 'admin') {
+        const principal = await authenticatePrincipal(req, auth, 'bff');
+        if (!principal.roles.includes('ADMIN')) reject(403, 'ADMIN_REQUIRED');
+        req.actor = principal.sub;
+      } else req.actor = (await authenticatePrincipal(req, auth, caller)).sub;
       return true;
     }
   }

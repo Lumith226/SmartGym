@@ -279,7 +279,8 @@
         "type": "string",
         "format": "date-time"
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu EmailDelivery của SmartGym Web."
   },
   "contact": {
     "type": "object",
@@ -311,7 +312,8 @@
           "Asia/Bangkok"
         ]
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu NotificationContact của SmartGym Web."
   },
   "preferences": {
     "type": "object",
@@ -333,7 +335,8 @@
         "minimum": 5,
         "maximum": 1440
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu NotificationPreferencesUpdate của SmartGym Web."
   },
   "schemas": {
     "Jwks": {
@@ -388,7 +391,8 @@
           },
           "minItems": 1
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu Jwks của SmartGym Web."
     },
     "NotificationPage": {
       "type": "object",
@@ -423,7 +427,8 @@
           "maximum": 2147483647,
           "description": "Tổng thông báo chưa đọc của owner, cùng snapshot với trang; không giới hạn bởi filter hoặc limit."
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu NotificationPage của SmartGym Web."
     },
     "NotificationPreferences": {
       "type": "object",
@@ -451,7 +456,8 @@
           "minimum": 1,
           "maximum": 2147483647
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu NotificationPreferences của SmartGym Web."
     },
     "Problem": {
       "type": "object",
@@ -507,7 +513,8 @@
             }
           }
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu Problem của SmartGym Web."
     },
     "Notification": {
       "type": "object",
@@ -561,7 +568,8 @@
             }
           ]
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu Notification của SmartGym Web."
     }
   }
 }

@@ -14,7 +14,10 @@ exports.createTestTls = async function createTestTls() {
   const base = resolve(__dirname, '../.local/test-tls');
   await mkdir(base, { recursive: true });
   const directory = await mkdtemp(join(base, 'run-'));
-  const run = async args => { await promisify(execFile)(binary, args, { cwd: directory, windowsHide: true, timeout: 30000 }); };
+  // Ignore a machine-wide OPENSSL_CONF that points to a missing file (seen with some Windows installers).
+  const env = { ...process.env };
+  if (env.OPENSSL_CONF) { try { await access(env.OPENSSL_CONF); } catch { delete env.OPENSSL_CONF; } }
+  const run = async args => { await promisify(execFile)(binary, args, { cwd: directory, env, windowsHide: true, timeout: 30000 }); };
   const stop = async () => { if (resolve(directory).startsWith(base + sep)) await rm(directory, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); };
   try {
     await run(['req','-x509','-newkey','rsa:2048','-nodes','-keyout','ca.key','-out','ca.crt','-subj','/CN=SmartGym-Ephemeral-Test-CA','-days','1','-addext','basicConstraints=critical,CA:TRUE']);

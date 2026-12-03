@@ -119,8 +119,14 @@ export class Logs{
   }
   remove(owner:string,id:string,version:number){return this.db.transaction(async db=>{
     await lockOwner(db,owner);const row=await owned(db,owner,id,true,true);if(row.version!==version)reject(412,'VERSION_MISMATCH');if(row.deleted_at)return;
-    await db.query("UPDATE workout_logs SET deleted_at=now(),version=version+1,updated_at=now(),notes=NULL,duration_seconds=NULL,source_snapshot='{}'::jsonb WHERE id=$1",[id]);
-    await db.query('DELETE FROM log_exercises WHERE log_id=$1',[id]);await db.query('UPDATE progress_idempotency SET response=NULL WHERE log_id=$1',[id]);
+    await db.query('UPDATE workout_logs SET deleted_at=now(),version=version+1,updated_at=now() WHERE id=$1',[id]);
+  });}
+  restore(owner:string,id:string,version?:number){return this.db.transaction(async db=>{
+    await lockOwner(db,owner);const row=await owned(db,owner,id,true,true);
+    if(version!==undefined&&row.version!==version)reject(412,'VERSION_MISMATCH');
+    if(!row.deleted_at)return document(row);
+    await db.query('UPDATE workout_logs SET deleted_at=NULL,version=version+1,updated_at=now() WHERE id=$1',[id]);
+    return document(await owned(db,owner,id));
   });}
   async list(owner:string,query:Record<string,unknown>){
     if(Object.keys(query).some(k=>!['from','to','exerciseId','limit','cursor'].includes(k))||Object.values(query).some(v=>typeof v!=='string'))reject(400,'BAD_REQUEST');

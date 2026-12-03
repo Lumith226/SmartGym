@@ -54,7 +54,8 @@
             },
             "minItems": 1
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu Jwks của SmartGym Web."
       },
       "Problem": {
         "type": "object",
@@ -110,7 +111,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu Problem của SmartGym Web."
       },
       "WorkoutLogInput": {
         "type": "object",
@@ -145,7 +147,8 @@
             "minItems": 1,
             "maxItems": 200
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutLogInput của SmartGym Web."
       },
       "WorkoutLog": {
         "type": "object",
@@ -238,7 +241,8 @@
               ]
             }
           }
-        ]
+        ],
+        "description": "Lược đồ dữ liệu WorkoutLog của SmartGym Web."
       },
       "WorkoutLogPage": {
         "type": "object",
@@ -266,7 +270,8 @@
               }
             ]
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutLogPage của SmartGym Web."
       },
       "ProgressSummary": {
         "type": "object",
@@ -347,7 +352,8 @@
             },
             "maxItems": 366
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu ProgressSummary của SmartGym Web."
       },
       "PoseResult": {
         "type": "object",
@@ -501,7 +507,8 @@
               }
             }
           }
-        ]
+        ],
+        "description": "Lược đồ dữ liệu PoseResult của SmartGym Web."
       },
       "PoseResultImport": {
         "type": "object",
@@ -522,7 +529,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu PoseResultImport của SmartGym Web."
       },
       "WorkoutOccurrence": {
         "type": "object",
@@ -586,7 +594,8 @@
             "minimum": 1,
             "maximum": 2147483647
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutOccurrence của SmartGym Web."
       },
       "ExerciseRefBatch": {
         "type": "object",
@@ -608,7 +617,8 @@
             "maxItems": 100,
             "uniqueItems": true
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu ExerciseRefBatch của SmartGym Web."
       },
       "ExerciseRefList": {
         "type": "object",
@@ -645,7 +655,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu ExerciseRefList của SmartGym Web."
       },
       "WorkoutLoggedSet": {
         "type": "object",
@@ -696,7 +707,8 @@
             "minimum": 1,
             "maximum": 10
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutLoggedSet của SmartGym Web."
       },
       "WorkoutLoggedSetView": {
         "type": "object",
@@ -754,7 +766,8 @@
             "maxLength": 120,
             "readOnly": true
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutLoggedSetView của SmartGym Web."
       },
       "ImportedPoseSummary": {
         "type": "object",
@@ -823,7 +836,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu ImportedPoseSummary của SmartGym Web."
       },
       "PoseRep": {
         "type": "object",
@@ -852,7 +866,8 @@
             "minimum": 0,
             "maximum": 1
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu PoseRep của SmartGym Web."
       },
       "WorkoutPlanItem": {
         "type": "object",
@@ -904,7 +919,8 @@
             "minimum": 0,
             "maximum": 600
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutPlanItem của SmartGym Web."
       }
     }
   }

@@ -24,7 +24,8 @@
         "minLength": 1,
         "maxLength": 120
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu RegisterRequest của SmartGym Web."
   },
   "LoginRequest": {
     "type": "object",
@@ -45,7 +46,8 @@
         "maxLength": 128,
         "format": "password"
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu LoginRequest của SmartGym Web."
   },
   "EmailRequest": {
     "type": "object",
@@ -59,7 +61,8 @@
         "format": "email",
         "maxLength": 254
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu EmailRequest của SmartGym Web."
   },
   "TokenRequest": {
     "type": "object",
@@ -73,7 +76,8 @@
         "minLength": 32,
         "maxLength": 256
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu TokenRequest của SmartGym Web."
   },
   "ResetPasswordRequest": {
     "type": "object",
@@ -94,7 +98,8 @@
         "maxLength": 128,
         "format": "password"
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu ResetPasswordRequest của SmartGym Web."
   },
   "ProfileUpdate": {
     "type": "object",
@@ -114,7 +119,8 @@
         ]
       }
     },
-    "minProperties": 1
+    "minProperties": 1,
+    "description": "Lược đồ dữ liệu ProfileUpdate của SmartGym Web."
   },
   "IdentityIntrospection": {
     "type": "object",
@@ -128,7 +134,8 @@
         "minLength": 32,
         "maxLength": 256
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu IdentityIntrospection của SmartGym Web."
   },
   "GoogleLoginIdentity": {
     "type": "object",
@@ -154,6 +161,104 @@
         "maxLength": 120,
         "pattern": "\\S"
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu GoogleLoginIdentity của SmartGym Web."
+  },
+  "ChangePasswordRequest": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "currentPassword",
+      "newPassword"
+    ],
+    "properties": {
+      "currentPassword": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "format": "password"
+      },
+      "newPassword": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 128,
+        "format": "password"
+      }
+    },
+    "description": "Lược đồ dữ liệu ChangePasswordRequest của SmartGym Web."
+  },
+  "AdminUserStatusUpdate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status"
+    ],
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "DISABLED"
+        ]
+      }
+    },
+    "description": "Lược đồ dữ liệu AdminUserStatusUpdate của SmartGym Web."
+  },
+  "AdminUserRoleUpdate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "role"
+    ],
+    "properties": {
+      "role": {
+        "type": "string",
+        "enum": [
+          "USER",
+          "ADMIN"
+        ]
+      }
+    },
+    "description": "Lược đồ dữ liệu AdminUserRoleUpdate của SmartGym Web."
+  },
+  "AdminUserCreate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "email",
+      "password",
+      "displayName"
+    ],
+    "properties": {
+      "email": {
+        "type": "string",
+        "format": "email",
+        "maxLength": 254
+      },
+      "password": {
+        "type": "string",
+        "minLength": 8,
+        "maxLength": 128,
+        "format": "password"
+      },
+      "displayName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "USER",
+          "ADMIN"
+        ]
+      },
+      "timeZone": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    },
+    "description": "Lược đồ dữ liệu AdminUserCreate của SmartGym Web."
   }
 }

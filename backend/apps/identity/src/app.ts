@@ -49,10 +49,18 @@ class ServiceGuard implements CanActivate {
     const bffOperations = [
       'POST /api/v1/auth/register', 'POST /api/v1/auth/verification-requests', 'POST /api/v1/auth/password-reset-requests',
       'POST /api/v1/auth/verify-email', 'POST /api/v1/auth/password-reset', 'POST /api/v1/auth/login', 'POST /api/v1/auth/logout',
-      'GET /api/v1/me', 'PATCH /api/v1/me', 'POST /internal/v1/identity/sessions/introspect', 'POST /internal/v1/identity/google-login',
+      'GET /api/v1/me', 'PATCH /api/v1/me', 'POST /api/v1/me/password',
+      'GET /api/v1/admin/users', 'POST /api/v1/admin/users', 'GET /api/v1/admin/stats', 'GET /api/v1/admin/identity-audit',
+      'POST /internal/v1/identity/sessions/introspect', 'POST /internal/v1/identity/google-login',
     ];
+    const bffAdminMutation = caller === 'bff' && (
+      (request.method === 'PATCH' && /^\/api\/v1\/admin\/users\/[^/]+(?:\/(status|role))?$/.test(path)) ||
+      (request.method === 'DELETE' && /^\/api\/v1\/admin\/users\/[^/]+$/.test(path)) ||
+      (request.method === 'POST' && /^\/api\/v1\/admin\/users\/[^/]+\/restore$/.test(path))
+    );
     const permitted = ['GET /health/live','GET /health/ready','GET /internal/v1/identity/jwks'].includes(operation) ||
       (caller === 'bff' && bffOperations.includes(operation)) ||
+      bffAdminMutation ||
       (caller === 'notification' && request.method === 'GET' && (
         /^\/internal\/v1\/identity\/email-deliveries\/[^/]+$/.test(path) || /^\/internal\/v1\/identity\/users\/[^/]+\/notification-contact$/.test(path)));
     if (!permitted) denied('SERVICE_FORBIDDEN', 403);

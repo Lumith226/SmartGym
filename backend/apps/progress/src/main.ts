@@ -9,7 +9,7 @@ async function main(){
   const auth=await loadAuthConfig(),catalog=await loadCatalogClient(),workout=await loadWorkoutClient(),pose=await loadPoseClient(),db=connectDatabase();
   let app:Awaited<ReturnType<typeof createProgressApp>>|undefined;
   try{
-    if(!(await db.query('SELECT 1 FROM progress_migrations WHERE version=1')).rows.length)throw Error('Migration required');
+    if(!(await db.query('SELECT 1 FROM progress_migrations WHERE version=2')).rows.length)throw Error('Migration required');
     app=await createProgressApp(db,auth,catalog,workout,undefined,pose);await app.listen(port,process.env.PROGRESS_HOST??'127.0.0.1');
     let closing=false;const stop=()=>{if(closing)return;closing=true;void app!.close().finally(()=>db.close());};
     process.once('SIGINT',stop);process.once('SIGTERM',stop);console.log('Progress ready');

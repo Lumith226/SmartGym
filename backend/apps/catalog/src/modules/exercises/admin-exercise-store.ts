@@ -96,7 +96,20 @@ export async function exerciseStats(db: SqlClient) {
       count(*) FILTER (WHERE lifecycle='PUBLISHED' AND current_draft_version IS NOT NULL
         AND current_draft_version IS DISTINCT FROM published_from_version)::int AS "unpublishedChanges"
     FROM exercises WHERE deleted_at IS NULL`);
-  return rows[0];
+  const support = (await db.query<{
+    muscleGroups: number; equipment: number; mediaAssets: number; poseLinkedExercises: number;
+    pendingMediaRights: number; failedMediaUploads: number; programTemplates: number;
+  }>(`
+    SELECT
+      (SELECT count(*)::int FROM muscle_groups WHERE lifecycle='PUBLISHED') AS "muscleGroups",
+      (SELECT count(*)::int FROM equipment WHERE lifecycle='PUBLISHED') AS equipment,
+      (SELECT count(*)::int FROM media_assets WHERE lifecycle='PUBLISHED') AS "mediaAssets",
+      (SELECT count(*)::int FROM catalog_pose_exercise_links WHERE enabled=true) AS "poseLinkedExercises",
+      (SELECT count(*)::int FROM media_assets m JOIN support_revisions r ON r.content_type='media' AND r.content_id=m.id AND r.version=coalesce(m.current_draft_version,m.current_published_version) WHERE m.lifecycle<>'ARCHIVED' AND r.document->>'rightsStatus'='PENDING') AS "pendingMediaRights",
+      (SELECT count(*)::int FROM media_uploads WHERE status='FAILED') AS "failedMediaUploads",
+      (SELECT count(*)::int FROM program_templates WHERE lifecycle='PUBLISHED' AND deleted_at IS NULL) AS "programTemplates"
+  `)).rows[0];
+  return { ...rows[0], ...support };
 }
 
 export async function listExercises(db: SqlClient, input: Record<string, unknown>) {

@@ -5,7 +5,7 @@ import { CanActivate, Catch, ExceptionFilter, ExecutionContext, HttpException, t
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
-import { authenticate, type AuthConfig, type ProgressRequest } from './auth.js';
+import { authenticatePrincipal, type AuthConfig, type ProgressRequest } from './auth.js';
 import type { Database } from './database.js';
 import type { CatalogClient } from './modules/logs/catalog-client.js';
 import type { WorkoutClient } from './modules/logs/workout-client.js';
@@ -34,11 +34,12 @@ class Problems implements ExceptionFilter{
 export async function createProgressApp(db:Database,auth:AuthConfig,catalog:CatalogClient,workout:WorkoutClient,now=()=>new Date(),pose:PoseClient=unavailablePose){
   const logs=new Logs(db,catalog,workout,now,pose);
   const summaries=new Summaries(db);
-  class OwnerGuard implements CanActivate{async canActivate(c:ExecutionContext){const req=c.switchToHttp().getRequest<ProgressRequest>();req.actor=await authenticate(req,auth);return true;}}
+  class OwnerGuard implements CanActivate{async canActivate(c:ExecutionContext){const req=c.switchToHttp().getRequest<ProgressRequest>();const p=await authenticatePrincipal(req,auth);req.actor=p.sub;req.roles=p.roles;return true;}}
+  class AdminGuard implements CanActivate{async canActivate(c:ExecutionContext){const req=c.switchToHttp().getRequest<ProgressRequest>();const p=await authenticatePrincipal(req,auth);if(!p.roles.includes('ADMIN'))reject(403,'ADMIN_REQUIRED');req.actor=p.sub;req.roles=p.roles;return true;}}
   class ProbeGuard implements CanActivate{canActivate(c:ExecutionContext){const req=c.switchToHttp().getRequest<ProgressRequest>();if (process.env.SMARTGYM_SELF_PROBE === 'true' && req.socket.authorized && req.socket.remoteAddress === '127.0.0.1' && req.socket.getPeerCertificate().fingerprint256 === selfProbeFingerprint) return true;
       if(!req.socket.authorized||!auth.bffFingerprints.includes(req.socket.getPeerCertificate().fingerprint256))reject(403,'SERVICE_FORBIDDEN');return true;}}
 
-  const appModule = ProgressModule.register(db, logs, summaries, OwnerGuard, ProbeGuard);
+  const appModule = ProgressModule.register(db, logs, summaries, OwnerGuard, ProbeGuard, AdminGuard);
 
   const httpsOptions={...auth.tls,requestCert:true,rejectUnauthorized:true,minVersion:'TLSv1.2' as const};
   const app=await NestFactory.create<NestExpressApplication>(appModule,{logger:false,bodyParser:false,httpsOptions});

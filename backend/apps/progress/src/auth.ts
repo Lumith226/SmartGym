@@ -58,10 +58,10 @@ function readJwks(config: AuthConfig['identity']): Promise<unknown> {
   });
 }
 
-export interface ProgressRequest { socket: TLSSocket; headers: Record<string, string | string[] | undefined>; actor?: string }
+export interface ProgressRequest { socket: TLSSocket; headers: Record<string, string | string[] | undefined>; actor?: string; roles?: string[] }
 type Jwk = { kid: string; kty: string; alg: string; use: string; n: string; e: string };
 
-export async function authenticate(req: ProgressRequest, config: AuthConfig): Promise<string> {
+export async function authenticatePrincipal(req: ProgressRequest, config: AuthConfig): Promise<{ sub: string; roles: string[] }> {
   if (!req.socket.encrypted || !req.socket.authorized) reject(401, 'SERVICE_UNAUTHENTICATED');
   const allowed = config.bffFingerprints;
   if (!allowed.includes(req.socket.getPeerCertificate().fingerprint256)) reject(403, 'SERVICE_FORBIDDEN');
@@ -99,5 +99,9 @@ export async function authenticate(req: ProgressRequest, config: AuthConfig): Pr
     }
   } catch { reject(401, 'UNAUTHENTICATED'); }
   if (claims.emailVerified !== true) reject(403, 'VERIFIED_ACCOUNT_REQUIRED');
-  return claims.sub;
+  return { sub: claims.sub, roles: claims.roles as string[] };
+}
+
+export async function authenticate(req: ProgressRequest, config: AuthConfig): Promise<string> {
+  return (await authenticatePrincipal(req, config)).sub;
 }

@@ -10,7 +10,7 @@ const DAY = 86400000;
 export function denied(code: string, status: number): never { throw new HttpException({ code }, status); }
 type User = Record<string, unknown> & { id: string; email: string; display_name: string; time_zone: string;
   role: string; status: string; email_normalized: string; google_subject: string | null;
-  email_verified_at: Date | null; created_at: Date; version: number };
+  email_verified_at: Date | null; deleted_at?: Date | null; created_at: Date; version: number };
 type Action = Record<string, unknown> & { id: string; user_id: string; purpose: string; encrypted_delivery_secret: string | null;
   expires_at: Date; used_at: Date | null; superseded_at: Date | null };
 export interface IdentityOptions { keys: IdentityKeys; webOrigin: string; now?: () => Date }
@@ -26,6 +26,15 @@ export class Identity {
   private profile(user: User) {
     return { id: user.id, email: user.email, displayName: user.display_name, timeZone: user.time_zone,
       roles: [user.role], emailVerified: !!user.email_verified_at, createdAt: new Date(user.created_at).toISOString() };
+  }
+  private adminUserView(user: User) {
+    return {
+      id: user.id, email: user.email, displayName: user.display_name, timeZone: user.time_zone,
+      role: user.role as 'USER' | 'ADMIN', status: user.status as 'PENDING' | 'ACTIVE' | 'DISABLED',
+      emailVerified: !!user.email_verified_at, version: Number(user.version),
+      deletedAt: user.deleted_at ? new Date(user.deleted_at).toISOString() : null,
+      createdAt: new Date(user.created_at).toISOString(), updatedAt: new Date(user.updated_at as string | Date).toISOString(),
+    };
   }
   async limit(scope: string, identifier: string, max: number) {
     const now = this.now(), hash = this.options.keys.bucket(scope + ':' + identifier);
@@ -184,13 +193,261 @@ export class Identity {
   }
   getMe(handle?: string) { return this.session(handle, async (_client, user) => this.profile(user)); }
   introspect(handle: string) { return this.session(handle, async (_client, user, expires) => this.options.keys.assertion(user.id, user.role, this.now(), expires)); }
-  updateMe(handle: string | undefined, body: Record<string, string>) {
+  updateMe(handle: string | undefined, body: Record<string, string>, expectedVersion?: number) {
     return this.session(handle, async (client, user) => {
+      if (expectedVersion !== undefined && Number(user.version) !== expectedVersion) denied('VERSION_MISMATCH', 412);
       const now = this.now();
       const updated = (await client.query<User>(`UPDATE users SET display_name=coalesce($2,display_name),time_zone=coalesce($3,time_zone),updated_at=$4,version=version+1 WHERE id=$1 RETURNING *`,
         [user.id, body.displayName?.trim() ?? null, body.timeZone ?? null, now])).rows[0];
       await this.audit(client, updated, 'PROFILE_UPDATED', now);
       return this.profile(updated);
+    });
+  }
+  async changePassword(handle: string | undefined, currentPassword: string, newPassword: string) {
+    const owner = await this.session(handle, async (client, user) => {
+      const cred = (await client.query<{ password_hash: string | null; credential_version: number }>(
+        'SELECT password_hash, credential_version FROM credentials WHERE user_id=$1', [user.id])).rows[0];
+      return { userId: user.id, passwordHash: cred?.password_hash ?? null, credentialVersion: cred?.credential_version ?? 1 };
+    });
+    const valid = await verifyPassword(currentPassword, owner.passwordHash ?? await this.dummy);
+    if (!owner.passwordHash || !valid) denied('INVALID_CREDENTIALS', 401);
+    const encoded = await hashPassword(newPassword);
+    return this.session(handle, async (client, user) => {
+      const current = (await client.query<{ credential_version: number }>(
+        'SELECT credential_version FROM credentials WHERE user_id=$1 FOR UPDATE', [user.id])).rows[0];
+      if (!current || current.credential_version !== owner.credentialVersion) denied('INVALID_CREDENTIALS', 401);
+      const now = this.now();
+      const nextCredVersion = current.credential_version + 1;
+      await client.query('UPDATE credentials SET password_hash=$2,password_changed_at=$3,credential_version=$4 WHERE user_id=$1',
+        [user.id, encoded, now, nextCredVersion]);
+      await client.query('UPDATE sessions SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [user.id, now]);
+      const updated = (await client.query<User>('UPDATE users SET updated_at=$2,version=version+1 WHERE id=$1 RETURNING *', [user.id, now])).rows[0];
+      return this.openSession(client, updated, nextCredVersion, 'PASSWORD_CHANGED');
+    });
+  }
+  async listUsers(handle: string | undefined, query: { q?: string; role?: string; status?: string; includeDeleted?: boolean; sort?: string; limit?: number; offset?: number }) {
+    return this.session(handle, async (client, actor) => {
+      if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
+      const where: string[] = [];
+      const params: unknown[] = [];
+      if (!query.includeDeleted) where.push('deleted_at IS NULL');
+      if (query.q && query.q.trim()) {
+        params.push(`%${query.q.trim().toLowerCase()}%`);
+        where.push(`(email_normalized LIKE $${params.length} OR lower(display_name) LIKE $${params.length})`);
+      }
+      if (query.role && ['USER', 'ADMIN'].includes(query.role)) {
+        params.push(query.role);
+        where.push(`role = $${params.length}`);
+      }
+      if (query.status && ['PENDING', 'ACTIVE', 'DISABLED'].includes(query.status)) {
+        params.push(query.status);
+        where.push(`status = $${params.length}`);
+      }
+      const clause = where.length ? 'WHERE ' + where.join(' AND ') : '';
+      const orderBy = query.sort === 'created_asc' ? 'created_at ASC, id ASC'
+        : query.sort === 'email_asc' ? 'email_normalized ASC, id ASC'
+        : 'created_at DESC, id DESC';
+      const limit = Math.min(Math.max(Number(query.limit) || 20, 1), 100);
+      const offset = Math.max(Number(query.offset) || 0, 0);
+      const totalRow = (await client.query<{ total: string }>(`SELECT count(*)::text AS total FROM users ${clause}`, params)).rows[0];
+      const rows = (await client.query<User>(
+        `SELECT * FROM users ${clause} ORDER BY ${orderBy} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, limit, offset])).rows;
+      return { items: rows.map(row => this.adminUserView(row)), total: Number(totalRow?.total ?? 0), limit, offset };
+    });
+  }
+  async createUserByAdmin(handle: string | undefined, body: Record<string, string>) {
+    const email = body.email.toLowerCase();
+    const encoded = await hashPassword(body.password);
+    return this.session(handle, async (client, actor) => {
+      if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
+      const now = this.now();
+      const role = body.role === 'ADMIN' ? 'ADMIN' : 'USER';
+      const timeZone = body.timeZone ?? 'Asia/Bangkok';
+      const inserted = await client.query<User>(
+        `INSERT INTO users(id,email,email_normalized,display_name,time_zone,role,status,email_verified_at,created_at,updated_at)
+         VALUES($1,$2,$2,$3,$4,$5,'ACTIVE',$6,$6,$6) ON CONFLICT(email_normalized) DO NOTHING RETURNING *`,
+        [randomUUID(), email, body.displayName.trim(), timeZone, role, now]);
+      const created = inserted.rows[0];
+      if (!created) denied('EMAIL_EXISTS', 409);
+      await client.query('INSERT INTO credentials(user_id,password_hash,password_changed_at) VALUES($1,$2,$3)', [created.id, encoded, now]);
+      await this.audit(client, created, 'ADMIN_USER_CREATED', now, actor.id);
+      return this.adminUserView(created);
+    });
+  }
+  async updateUserByAdmin(handle: string | undefined, targetUserId: string, body: Record<string, string>, expectedVersion?: number) {
+    return this.session(handle, async (client, actor) => {
+      if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
+      const target = (await client.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [targetUserId])).rows[0];
+      if (!target || target.deleted_at) denied('NOT_FOUND', 404);
+      if (expectedVersion !== undefined && Number(target.version) !== expectedVersion) denied('VERSION_MISMATCH', 412);
+      const now = this.now();
+      const updated = (await client.query<User>(
+        `UPDATE users SET display_name=coalesce($2,display_name),time_zone=coalesce($3,time_zone),updated_at=$4,version=version+1 WHERE id=$1 RETURNING *`,
+        [targetUserId, body.displayName?.trim() ?? null, body.timeZone ?? null, now])).rows[0];
+      await this.audit(client, updated, 'ADMIN_USER_UPDATED', now, actor.id);
+      return this.adminUserView(updated);
+    });
+  }
+  async deleteUserByAdmin(handle: string | undefined, targetUserId: string, expectedVersion?: number) {
+    return this.session(handle, async (client, actor) => {
+      if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
+      if (actor.id === targetUserId) denied('CANNOT_DELETE_SELF', 409);
+      await client.query('SELECT pg_advisory_xact_lock(74002)');
+      const target = (await client.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [targetUserId])).rows[0];
+      if (!target) denied('NOT_FOUND', 404);
+      if (expectedVersion !== undefined && Number(target.version) !== expectedVersion) denied('VERSION_MISMATCH', 412);
+      if (target.deleted_at) return this.adminUserView(target);
+      if (target.role === 'ADMIN' && target.status === 'ACTIVE') {
+        const admins = await client.query("SELECT id FROM users WHERE role='ADMIN' AND status='ACTIVE' AND deleted_at IS NULL");
+        if (admins.rows.length <= 1) denied('LAST_ADMIN', 409);
+      }
+      const now = this.now();
+      const updated = (await client.query<User>(
+        "UPDATE users SET deleted_at=$2,status='DISABLED',version=version+1,updated_at=$2 WHERE id=$1 RETURNING *",
+        [targetUserId, now])).rows[0];
+      await client.query('UPDATE sessions SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [targetUserId, now]);
+      await this.audit(client, updated, 'ADMIN_USER_DELETED', now, actor.id);
+      return this.adminUserView(updated);
+    });
+  }
+  async restoreUserByAdmin(handle: string | undefined, targetUserId: string, expectedVersion?: number) {
+    return this.session(handle, async (client, actor) => {
+      if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
+      const target = (await client.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [targetUserId])).rows[0];
+      if (!target) denied('NOT_FOUND', 404);
+      if (expectedVersion !== undefined && Number(target.version) !== expectedVersion) denied('VERSION_MISMATCH', 412);
+      if (!target.deleted_at) return this.adminUserView(target);
+      const now = this.now();
+      const nextStatus = target.email_verified_at ? 'ACTIVE' : 'PENDING';
+      const updated = (await client.query<User>(
+        'UPDATE users SET deleted_at=NULL,status=$2,version=version+1,updated_at=$3 WHERE id=$1 RETURNING *',
+        [targetUserId, nextStatus, now])).rows[0];
+      await this.audit(client, updated, 'ADMIN_USER_RESTORED', now, actor.id);
+      return this.adminUserView(updated);
+    });
+  }
+  async listIdentityAudit(handle: string | undefined, query: { action?: string; actorId?: string; targetUserId?: string; limit?: number; offset?: number }) {
+    return this.session(handle, async (client, actor) => {
+      if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
+      const where: string[] = [];
+      const params: unknown[] = [];
+      if (query.action && query.action.trim()) {
+        params.push(query.action.trim().toUpperCase());
+        where.push(`a.action = $${params.length}`);
+      }
+      if (query.actorId && /^[a-f0-9-]{36}$/i.test(query.actorId)) {
+        params.push(query.actorId);
+        where.push(`a.actor_id = $${params.length}`);
+      }
+      if (query.targetUserId && /^[a-f0-9-]{36}$/i.test(query.targetUserId)) {
+        params.push(query.targetUserId);
+        where.push(`a.target_user_id = $${params.length}`);
+      }
+      const clause = where.length ? 'WHERE ' + where.join(' AND ') : '';
+      const limit = Math.min(Math.max(Number(query.limit) || 30, 1), 100);
+      const offset = Math.max(Number(query.offset) || 0, 0);
+      const totalRow = (await client.query<{ total: string }>(`SELECT count(*)::text AS total FROM identity_audit a ${clause}`, params)).rows[0];
+      const rows = (await client.query<Record<string, unknown>>(
+        `SELECT a.id, a.actor_id, act.email AS actor_email, a.target_user_id, tgt.email AS target_email,
+                a.action, a.outcome, a.version, a.at, a.correlation_id
+         FROM identity_audit a
+         LEFT JOIN users act ON act.id = a.actor_id
+         LEFT JOIN users tgt ON tgt.id = a.target_user_id
+         ${clause}
+         ORDER BY a.at DESC, a.id DESC
+         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, limit, offset])).rows;
+      return {
+        items: rows.map(r => ({
+          id: r.id,
+          actorId: r.actor_id ?? null,
+          actorEmail: r.actor_email ?? null,
+          targetUserId: r.target_user_id,
+          targetEmail: r.target_email ?? null,
+          action: r.action,
+          outcome: r.outcome,
+          version: Number(r.version),
+          at: new Date(r.at as string | Date).toISOString(),
+          correlationId: r.correlation_id,
+        })),
+        total: Number(totalRow?.total ?? 0),
+        limit,
+        offset,
+      };
+    });
+  }
+  async setUserStatus(handle: string | undefined, targetUserId: string, status: 'ACTIVE' | 'DISABLED', expectedVersion?: number) {
+    return this.session(handle, async (client, actor) => {
+      if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
+      if (actor.id === targetUserId && status === 'DISABLED') denied('CANNOT_LOCK_SELF', 409);
+      await client.query('SELECT pg_advisory_xact_lock(74002)');
+      const target = (await client.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [targetUserId])).rows[0];
+      if (!target) denied('NOT_FOUND', 404);
+      if (expectedVersion !== undefined && Number(target.version) !== expectedVersion) denied('VERSION_MISMATCH', 412);
+      if (status === 'ACTIVE' && !target.email_verified_at) denied('EMAIL_UNVERIFIED', 409);
+      if (target.status === status) return this.adminUserView(target);
+      if (target.role === 'ADMIN' && target.status === 'ACTIVE' && status === 'DISABLED') {
+        const admins = await client.query("SELECT id FROM users WHERE role='ADMIN' AND status='ACTIVE'");
+        if (admins.rows.length <= 1) denied('LAST_ADMIN', 409);
+      }
+      const now = this.now();
+      const updated = (await client.query<User>(
+        'UPDATE users SET status=$2,version=version+1,updated_at=$3 WHERE id=$1 RETURNING *', [targetUserId, status, now])).rows[0];
+      if (status === 'DISABLED') {
+        await client.query('UPDATE sessions SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [targetUserId, now]);
+      }
+      await this.audit(client, updated, status === 'DISABLED' ? 'USER_LOCKED' : 'USER_UNLOCKED', now, actor.id);
+      return this.adminUserView(updated);
+    });
+  }
+  async setUserRoleByAdmin(handle: string | undefined, targetUserId: string, role: 'USER' | 'ADMIN', expectedVersion?: number) {
+    return this.session(handle, async (client, actor) => {
+      if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
+      if (actor.id === targetUserId && role === 'USER') denied('CANNOT_DEMOTE_SELF', 409);
+      await client.query('SELECT pg_advisory_xact_lock(74002)');
+      const target = (await client.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [targetUserId])).rows[0];
+      if (!target) denied('NOT_FOUND', 404);
+      if (expectedVersion !== undefined && Number(target.version) !== expectedVersion) denied('VERSION_MISMATCH', 412);
+      if (target.status !== 'ACTIVE') denied('USER_NOT_ACTIVE', 409);
+      if (target.role === role) return this.adminUserView(target);
+      if (target.role === 'ADMIN' && role === 'USER') {
+        const admins = await client.query("SELECT id FROM users WHERE role='ADMIN' AND status='ACTIVE'");
+        if (admins.rows.length <= 1) denied('LAST_ADMIN', 409);
+      }
+      const now = this.now();
+      const updated = (await client.query<User>(
+        'UPDATE users SET role=$2,version=version+1,updated_at=$3 WHERE id=$1 RETURNING *', [targetUserId, role, now])).rows[0];
+      await client.query('UPDATE sessions SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [targetUserId, now]);
+      await this.audit(client, updated, 'ROLE_' + role, now, actor.id);
+      return this.adminUserView(updated);
+    });
+  }
+  async adminStats(handle: string | undefined) {
+    return this.session(handle, async (client, actor) => {
+      if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
+      const now = this.now();
+      const row = (await client.query<Record<string, string>>(
+        `SELECT
+           count(*)::text AS total_users,
+           count(*) FILTER (WHERE status='ACTIVE')::text AS active_users,
+           count(*) FILTER (WHERE status='PENDING')::text AS pending_users,
+           count(*) FILTER (WHERE status='DISABLED')::text AS disabled_users,
+           count(*) FILTER (WHERE role='ADMIN')::text AS admin_users,
+           count(*) FILTER (WHERE email_verified_at IS NOT NULL)::text AS verified_users,
+           count(*) FILTER (WHERE created_at >= $1::timestamptz - interval '7 days')::text AS new_7d,
+           count(*) FILTER (WHERE created_at >= $1::timestamptz - interval '30 days')::text AS new_30d
+         FROM users`, [now])).rows[0];
+      return {
+        totalUsers: Number(row?.total_users ?? 0),
+        activeUsers: Number(row?.active_users ?? 0),
+        pendingUsers: Number(row?.pending_users ?? 0),
+        disabledUsers: Number(row?.disabled_users ?? 0),
+        adminUsers: Number(row?.admin_users ?? 0),
+        verifiedUsers: Number(row?.verified_users ?? 0),
+        newUsersLast7Days: Number(row?.new_7d ?? 0),
+        newUsersLast30Days: Number(row?.new_30d ?? 0),
+      };
     });
   }
   async logout(handle?: string) {
@@ -217,6 +474,8 @@ export class Identity {
   async cleanup() {
     const now = this.now();
     await this.database.query('UPDATE email_actions SET encrypted_delivery_secret=NULL WHERE expires_at<=$1 AND encrypted_delivery_secret IS NOT NULL', [now]);
+    await this.database.query("DELETE FROM email_actions WHERE expires_at<=$1::timestamptz-interval '7 days'", [now]);
+    await this.database.query("DELETE FROM sessions WHERE expires_at<=$1::timestamptz-interval '1 day' OR (revoked_at IS NOT NULL AND revoked_at<=$1::timestamptz-interval '1 day')", [now]);
     await this.database.query("DELETE FROM identity_rate_limits WHERE window_started_at<$1::timestamptz-interval '1 day'", [now]);
   }
   async setRole(id: string, role: 'USER' | 'ADMIN', actorId: string | null) {

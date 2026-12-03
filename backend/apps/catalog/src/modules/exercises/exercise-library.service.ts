@@ -29,6 +29,35 @@ export class ExerciseLibraryService {
     return { items: result.rows };
   }
 
+  async programCategories() {
+    const result = await this.database.query(
+      `SELECT id, name_vi AS "nameVi", description_vi AS "descriptionVi", sort_order AS "sortOrder", is_active AS "isActive"
+       FROM program_categories
+       WHERE is_active = true
+       ORDER BY sort_order ASC, id ASC`,
+    );
+    return { items: result.rows };
+  }
+
+  async programTemplates() {
+    const result = await this.database.query(
+      `SELECT p.id, p.title, p.subtitle, p.level,
+              p.days_per_week AS "daysPerWeek", p.duration_weeks AS "durationWeeks",
+              p.focus, p.schedule, p.sort_order AS "sortOrder",
+              p.recommended_tier AS "recommendedTier",
+              p.cover_image_url AS "coverImageUrl",
+              p.equipment_summary AS "equipmentSummary",
+              p.is_featured AS "isFeatured",
+              COALESCE(array_agg(ptc.category_id) FILTER (WHERE ptc.category_id IS NOT NULL), '{}') AS "categoryIds"
+       FROM program_templates p
+       LEFT JOIN program_template_categories ptc ON ptc.template_id = p.id
+       WHERE p.lifecycle = 'PUBLISHED' AND p.deleted_at IS NULL
+       GROUP BY p.id
+       ORDER BY p.sort_order ASC, p.id ASC`,
+    );
+    return { items: result.rows };
+  }
+
   async facets() {
     const totalRes = await this.database.query<{ count: string }>(
       "SELECT count(*)::text AS count FROM exercises WHERE lifecycle='PUBLISHED'",

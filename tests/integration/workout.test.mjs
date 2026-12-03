@@ -18,6 +18,9 @@ import { importSnapshot } from '../../backend/apps/catalog/dist/import.js';
 import { migrate } from '../../backend/apps/workout/dist/migrate.js';
 import { fingerprint } from '../../backend/apps/workout/dist/modules/plans/plans.service.js';
 import { Schedules } from '../../backend/apps/workout/dist/modules/scheduling/schedules.service.js';
+import { Sessions, sessionTransition } from '../../backend/apps/workout/dist/modules/sessions/sessions.service.js';
+
+function sessionErrorCode(error) { return error?.getResponse?.()?.code; }
 import { OutboxRelay } from '../../backend/apps/workout/dist/outbox.js';
 import { ConfirmPublisher } from '../../backend/apps/workout/dist/broker.js';
 import { startRabbit } from '../helpers/rabbitmq.mjs';
@@ -341,6 +344,26 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
     assert.equal(outbox.length, (await db.query('SELECT count(*)::int AS n FROM workout_occurrences')).rows[0].n);
   });
 
+  await t.test('session lifecycle is owner-scoped, idempotent and emits validated outbox events', async () => {
+    const subject = randomUUID();
+    const currentPlan = (await checked(root, { ...post(), user: subject }, 201)).body;
+    const schedule = await new Schedules(db, () => new Date('2027-12-01T00:00:00Z')).create(subject, randomUUID(), { planId: currentPlan.id, timeZone: 'UTC', startDate: '2027-12-02', startLocalTime: '09:00', durationMinutes: 60, recurrence: 'ONCE' });
+    const occurrence = (await db.query('SELECT id FROM workout_occurrences WHERE schedule_id=$1', [schedule.id])).rows[0].id;
+    const sessions = new Sessions(db, () => new Date('2027-12-01T01:00:00Z'));
+    const first = await sessions.start(subject, randomUUID(), occurrence);
+    const replay = await sessions.start(subject, randomUUID(), occurrence);
+    assert.equal(replay.id, first.id);
+    await assert.rejects(() => sessions.get(randomUUID(), first.id), error => sessionErrorCode(error) === 'NOT_FOUND');
+    const paused = await sessions.update(subject, first.id, first.version, 'PAUSED', { source: 'manual' });
+    const resumed = await sessions.update(subject, first.id, paused.version, 'STARTED');
+    const completed = await sessions.update(subject, first.id, resumed.version, 'COMPLETED', { confirmed: false });
+    assert.equal(completed.status, 'COMPLETED');
+    await assert.rejects(() => sessions.update(subject, first.id, completed.version, 'STARTED'), error => sessionErrorCode(error) === 'SESSION_INVALID_TRANSITION');
+    const rows = (await db.query("SELECT payload FROM outbox_events WHERE aggregate_id=$1 ORDER BY aggregate_version", [first.id])).rows;
+    assert.deepEqual(rows.map(row => row.payload.data.status), ['STARTED', 'PAUSED', 'STARTED', 'COMPLETED']);
+    assert.ok(rows.every(row => row.payload.type === 'workout.session.changed.v1'));
+  });
+
   await t.test('outbox failure rolls back the schedule, occurrences and idempotency receipt', async () => {
     const subject = randomUUID();
     const ownPlan = (await checked(root, { ...post(), user: subject }, 201)).body;
@@ -372,7 +395,7 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
     assert.equal((await db.query('SELECT status FROM outbox_events WHERE event_id=$1', [event.event_id])).rows[0].status, 'PENDING');
     const queue = 'smartgym.workout-test.v1';
     await channel.assertQueue(queue, { durable: true, arguments: { 'x-queue-type': 'quorum' } });
-    await channel.bindQueue(queue, 'smartgym.events.v1', 'workout.occurrence.changed.v1');
+    await channel.bindQueue(queue, 'smartgym.events.v1', '#');
     const lost = new OutboxRelay(db, { publish: async value => { await publisher.publish(value); throw new Error('Confirm fixture lost'); } });
     await db.query("UPDATE outbox_events SET available_at=now()-interval '1 second' WHERE event_id=$1", [event.event_id]);
     await assert.rejects(lost.tick(), /unconfirmed/);
@@ -399,6 +422,7 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
       if (!pending) break;
       await delay(100);
     }
+    if (pending) t.diagnostic(JSON.stringify((await db.query("SELECT event_id,type,status,error_code,attempts,available_at,lease_until FROM outbox_events WHERE status='PENDING' ORDER BY event_id")).rows));
     assert.equal(pending, 0);
     const delivered = [];
     for (;;) {

@@ -306,6 +306,89 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     await database.query("UPDATE users SET status='DISABLED' WHERE id=$1", [linked.body.id]);
     await error(path, { method: 'POST', body: linkedBody }, 401, 'INVALID_CREDENTIALS');
   });
+  await t.test('authenticated password change rotates session, optimistic locking, admin user management & stats', async () => {
+    const userEmail = 'member-ch2@example.test';
+    const adminEmail = 'admin-ch2@example.test';
+    await register(userEmail); await verifyEmail(userEmail);
+    await register(adminEmail); await verifyEmail(adminEmail);
+    const adminRow = (await database.query('SELECT id FROM users WHERE email_normalized=$1', [adminEmail])).rows[0];
+    await identity.setRole(adminRow.id, 'ADMIN', null);
+    let userSession = await login(userEmail);
+    const adminSession = await login(adminEmail);
+
+    // Optimistic locking on PATCH /api/v1/me
+    await error('/api/v1/me', { method: 'PATCH', body: { displayName: 'Wrong Version' }, headers: { cookie: userSession.cookie, 'if-match': '"v999"' } }, 412, 'VERSION_MISMATCH');
+    await success('/api/v1/me', { method: 'PATCH', body: { displayName: 'Member Updated' }, headers: { cookie: userSession.cookie, 'if-match': '"v2"' } }, 200, 'Profile');
+
+    // Change password rotates session and invalidates old session + old password
+    await error('/api/v1/me/password', { method: 'POST', body: { currentPassword: 'wrong-password', newPassword: 'BrandNewPassword123!' }, headers: { cookie: userSession.cookie } }, 401, 'INVALID_CREDENTIALS');
+    const changed = await success('/api/v1/me/password', { method: 'POST', body: { currentPassword: password, newPassword: 'BrandNewPassword123!' }, headers: { cookie: userSession.cookie } }, 200, 'Profile');
+    const newCookie = changed.headers['set-cookie'][0].split(';')[0];
+    assert.notEqual(newCookie, userSession.cookie);
+    await error('/api/v1/me', { headers: { cookie: userSession.cookie } }, 401, 'UNAUTHENTICATED');
+    await success('/api/v1/me', { headers: { cookie: newCookie } }, 200, 'Profile');
+    userSession = { ...userSession, cookie: newCookie };
+
+    // Non-admin rejected on admin endpoints
+    await error('/api/v1/admin/users', { headers: { cookie: userSession.cookie } }, 403, 'FORBIDDEN');
+    await error('/api/v1/admin/stats', { headers: { cookie: userSession.cookie } }, 403, 'FORBIDDEN');
+
+    // Admin lists & searches users
+    const listed = await success('/api/v1/admin/users?q=member-ch2', { headers: { cookie: adminSession.cookie } }, 200);
+    assert.equal(listed.body.total, 1);
+    assert.equal(listed.body.items[0].email, userEmail);
+    const targetId = listed.body.items[0].id;
+    const targetVersion = listed.body.items[0].version;
+
+    // Admin cannot lock or demote self
+    await error(`/api/v1/admin/users/${adminSession.profile.id}/status`, { method: 'PATCH', body: { status: 'DISABLED' }, headers: { cookie: adminSession.cookie } }, 409, 'CANNOT_LOCK_SELF');
+    await error(`/api/v1/admin/users/${adminSession.profile.id}/role`, { method: 'PATCH', body: { role: 'USER' }, headers: { cookie: adminSession.cookie } }, 409, 'CANNOT_DEMOTE_SELF');
+
+    // Admin locks user -> revokes user's active session
+    await error(`/api/v1/admin/users/${targetId}/status`, { method: 'PATCH', body: { status: 'DISABLED' }, headers: { cookie: adminSession.cookie, 'if-match': '"v999"' } }, 412, 'VERSION_MISMATCH');
+    const locked = await success(`/api/v1/admin/users/${targetId}/status`, { method: 'PATCH', body: { status: 'DISABLED' }, headers: { cookie: adminSession.cookie, 'if-match': `"v${targetVersion}"` } }, 200);
+    assert.equal(locked.body.status, 'DISABLED');
+    await error('/api/v1/me', { headers: { cookie: userSession.cookie } }, 401, 'UNAUTHENTICATED');
+
+    // Admin unlocks user and promotes to ADMIN then demotes back to USER
+    const unlocked = await success(`/api/v1/admin/users/${targetId}/status`, { method: 'PATCH', body: { status: 'ACTIVE' }, headers: { cookie: adminSession.cookie } }, 200);
+    assert.equal(unlocked.body.status, 'ACTIVE');
+    const promoted = await success(`/api/v1/admin/users/${targetId}/role`, { method: 'PATCH', body: { role: 'ADMIN' }, headers: { cookie: adminSession.cookie } }, 200);
+    assert.equal(promoted.body.role, 'ADMIN');
+    const demoted = await success(`/api/v1/admin/users/${targetId}/role`, { method: 'PATCH', body: { role: 'USER' }, headers: { cookie: adminSession.cookie } }, 200);
+    assert.equal(demoted.body.role, 'USER');
+
+    // Admin stats
+    const stats = await success('/api/v1/admin/stats', { headers: { cookie: adminSession.cookie } }, 200);
+    assert.ok(stats.body.totalUsers >= 2);
+    assert.ok(stats.body.activeUsers >= 2);
+    assert.ok(stats.body.adminUsers >= 1);
+
+    // Admin full CRUD: Create -> Update -> Soft Delete -> Restore + Identity Audit Log
+    const created = await success('/api/v1/admin/users', { method: 'POST', body: { email: 'created-by-admin@example.test', password: 'AdminCreated123!', displayName: 'Created User', role: 'USER' }, headers: { cookie: adminSession.cookie } }, 201);
+    assert.equal(created.body.status, 'ACTIVE');
+    const updatedUser = await success(`/api/v1/admin/users/${created.body.id}`, { method: 'PATCH', body: { displayName: 'Renamed By Admin', timeZone: 'UTC' }, headers: { cookie: adminSession.cookie, 'if-match': '"v1"' } }, 200);
+    assert.equal(updatedUser.body.displayName, 'Renamed By Admin');
+    const deletedUser = await success(`/api/v1/admin/users/${created.body.id}`, { method: 'DELETE', headers: { cookie: adminSession.cookie, 'if-match': '"v2"' } }, 200);
+    assert.ok(deletedUser.body.deletedAt);
+    assert.equal(deletedUser.body.status, 'DISABLED');
+    const hiddenList = await success('/api/v1/admin/users?q=created-by-admin', { headers: { cookie: adminSession.cookie } }, 200);
+    assert.equal(hiddenList.body.total, 0);
+    const withDeleted = await success('/api/v1/admin/users?q=created-by-admin&includeDeleted=true', { headers: { cookie: adminSession.cookie } }, 200);
+    assert.equal(withDeleted.body.total, 1);
+    const restoredUser = await success(`/api/v1/admin/users/${created.body.id}/restore`, { method: 'POST', headers: { cookie: adminSession.cookie, 'if-match': '"v3"' } }, 200);
+    assert.equal(restoredUser.body.deletedAt, null);
+    assert.equal(restoredUser.body.status, 'ACTIVE');
+    const auditLog = await success('/api/v1/admin/identity-audit?action=ADMIN_USER_CREATED', { headers: { cookie: adminSession.cookie } }, 200);
+    assert.equal(auditLog.body.total, 1);
+    assert.equal(auditLog.body.items[0].targetEmail, 'created-by-admin@example.test');
+
+    // Cleanup prunes expired/revoked sessions after 1 day
+    time = new Date(time.getTime() + 10 * 86400000);
+    await identity.cleanup();
+    const staleSessions = await database.query('SELECT count(*)::int AS c FROM sessions WHERE expires_at <= $1::timestamptz - interval \'1 day\'', [time]);
+    assert.equal(staleSessions.rows[0].c, 0);
+  });
   await t.test('Argon2id local benchmark (not a deployment load gate)',async () => {
     const start=performance.now(); for(let i=0;i<5;i++)await hashPassword(password);
     t.diagnostic('Argon2id 19MiB/t2/p1 sequential mean '+((performance.now()-start)/5).toFixed(1)+' ms on '+process.version+' '+process.platform+'/'+process.arch);

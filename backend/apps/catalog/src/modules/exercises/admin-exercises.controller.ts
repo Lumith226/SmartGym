@@ -75,6 +75,59 @@ export function createAdminExercisesControllers(AdminGuard: Type<CanActivate>) {
 
     @Get('exercise-audit')
     exerciseAudit(@Query() query: Record<string, unknown>) { return this.catalog.listExerciseAudit(query); }
+
+    @Get('media-uploads')
+    mediaUploads(@Query() query: Record<string, unknown>) { return this.catalog.listMediaUploads(query); }
+
+    @Get('program-categories')
+    listCategories() {
+      return this.catalog.listProgramCategories();
+    }
+
+    @Post('program-categories')
+    createCategory(@Req() req: AdminRequest, @Body() body: unknown) {
+      if (!body || typeof body !== 'object' || Array.isArray(body)) reject(422, 'VALIDATION_ERROR');
+      return this.catalog.createProgramCategory(body as Record<string, unknown>, req.actor!);
+    }
+
+    @Patch('program-categories/:id')
+    updateCategory(@Req() req: AdminRequest, @Param('id') id: string, @Body() body: unknown) {
+      if (!body || typeof body !== 'object' || Array.isArray(body)) reject(422, 'VALIDATION_ERROR');
+      return this.catalog.updateProgramCategory(id, body as Record<string, unknown>, req.actor!);
+    }
+
+    @Delete('program-categories/:id')
+    deleteCategory(@Req() req: AdminRequest, @Param('id') id: string) {
+      return this.catalog.deleteProgramCategory(id, req.actor!);
+    }
+
+    @Get('program-templates')
+    listTemplates(@Query() query: Record<string, unknown>) {
+      return this.catalog.listProgramTemplates(query.includeDeleted === 'true');
+    }
+
+    @Post('program-templates')
+    createTemplate(@Req() req: AdminRequest, @Body() body: unknown) {
+      if (!body || typeof body !== 'object' || Array.isArray(body)) reject(422, 'VALIDATION_ERROR');
+      return this.catalog.createProgramTemplate(body as Record<string, unknown>, req.actor!);
+    }
+
+    @Patch('program-templates/:id')
+    updateTemplate(@Req() req: AdminRequest, @Param('id') id: string, @Body() body: unknown) {
+      if (!body || typeof body !== 'object' || Array.isArray(body)) reject(422, 'VALIDATION_ERROR');
+      return this.catalog.updateProgramTemplate(id, body as Record<string, unknown>, req.actor!);
+    }
+
+    @Delete('program-templates/:id')
+    deleteTemplate(@Req() req: AdminRequest, @Param('id') id: string) {
+      return this.catalog.deleteProgramTemplate(id, req.actor!);
+    }
+
+    @Post('program-templates/:id/restore')
+    @HttpCode(200)
+    restoreTemplate(@Req() req: AdminRequest, @Param('id') id: string) {
+      return this.catalog.restoreProgramTemplate(id, req.actor!);
+    }
   }
 
   return { AdminExercisesController };

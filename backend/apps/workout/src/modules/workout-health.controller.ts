@@ -8,7 +8,7 @@ export function createWorkoutHealthControllers(db: Database, ProbeGuard: Type<Ca
   class Health {
     @Get('live') live() { return { status: 'alive' }; }
     @Get('ready') async ready() {
-      const result = await db.query('SELECT 1 FROM workout_migrations WHERE version=3');
+      const result = await db.query('SELECT 1 FROM workout_migrations WHERE version=5');
       if (!result.rows.length) reject(503, 'MIGRATION_REQUIRED');
       return { status: 'ready' };
     }

@@ -254,4 +254,324 @@ export class AdminCatalog {
         : resultOf(await getOwner(db, id));
     });
   }
+
+  async listMediaUploads(query: Record<string, unknown>) {
+    const status = typeof query.status === 'string' && ['RESERVED', 'VERIFYING', 'READY', 'REJECTED', 'EXPIRED'].includes(query.status) ? query.status : null;
+    const limit = Math.min(Math.max(Number(query.limit) || 50, 1), 100);
+    const { rows } = await this.db.query<Record<string, unknown>>(
+      `SELECT id, expected_mime AS "expectedMime", expected_bytes AS "expectedBytes", detected_mime AS "detectedMime",
+              status, error_code AS "errorCode", attempts, expires_at AS "createdAt", verified_at AS "verifiedAt"
+       FROM media_uploads
+       WHERE ($1::text IS NULL OR status=$1)
+       ORDER BY COALESCE(verified_at, expires_at) DESC LIMIT $2`,
+      [status, limit],
+    );
+    return { items: rows };
+  }
+
+  async listProgramCategories() {
+    const { rows } = await this.db.query<Record<string, unknown>>(
+      `SELECT c.id, c.name_vi AS "nameVi", c.description_vi AS "descriptionVi",
+              c.sort_order AS "sortOrder", c.is_active AS "isActive",
+              c.created_at AS "createdAt", c.updated_at AS "updatedAt",
+              count(ptc.template_id) FILTER (WHERE pt.deleted_at IS NULL)::int AS "programCount",
+              COALESCE(array_agg(ptc.template_id) FILTER (WHERE ptc.template_id IS NOT NULL AND pt.deleted_at IS NULL), '{}') AS "templateIds"
+       FROM program_categories c
+       LEFT JOIN program_template_categories ptc ON ptc.category_id = c.id
+       LEFT JOIN program_templates pt ON pt.id = ptc.template_id
+       GROUP BY c.id
+       ORDER BY c.sort_order ASC, c.id ASC`,
+    );
+    return { items: rows };
+  }
+
+  private async syncCategoryTemplates(db: { query: Database['query'] }, categoryId: string, rawTemplateIds: unknown) {
+    if (!Array.isArray(rawTemplateIds)) return [];
+    const cleanIds = [...new Set(rawTemplateIds.map(x => String(x ?? '').trim()).filter(x => /^[a-z][a-z0-9_-]{1,63}$/.test(x)))];
+    await db.query('DELETE FROM program_template_categories WHERE category_id=$1', [categoryId]);
+    if (cleanIds.length === 0) return [];
+    const { rows } = await db.query<{ id: string }>(
+      'SELECT id FROM program_templates WHERE id = ANY($1::text[]) AND deleted_at IS NULL',
+      [cleanIds],
+    );
+    const validIds = rows.map(r => r.id);
+    if (validIds.length > 0) {
+      await db.query(
+        'INSERT INTO program_template_categories(template_id, category_id) SELECT unnest($1::text[]), $2 ON CONFLICT DO NOTHING',
+        [validIds, categoryId],
+      );
+    }
+    return validIds;
+  }
+
+  async createProgramCategory(body: Record<string, unknown>, actor: string) {
+    const id = String(body.id ?? '').trim().toLowerCase();
+    const nameVi = String(body.nameVi ?? '').trim();
+    if (!/^[a-z][a-z0-9_-]{1,63}$/.test(id) || !nameVi || nameVi.length > 120) reject(422, 'VALIDATION_ERROR');
+    const descriptionVi = String(body.descriptionVi ?? '').trim().slice(0, 300);
+    const sortOrder = Number.isInteger(Number(body.sortOrder)) ? Number(body.sortOrder) : 0;
+    const isActive = body.isActive === undefined ? true : Boolean(body.isActive);
+    return this.db.transaction(async db => {
+      const inserted = await db.query<Record<string, unknown>>(
+        `INSERT INTO program_categories(id, name_vi, description_vi, sort_order, is_active)
+         VALUES($1, $2, $3, $4, $5) ON CONFLICT(id) DO NOTHING
+         RETURNING id, name_vi AS "nameVi", description_vi AS "descriptionVi", sort_order AS "sortOrder",
+                   is_active AS "isActive", created_at AS "createdAt", updated_at AS "updatedAt"`,
+        [id, nameVi, descriptionVi, sortOrder, isActive],
+      );
+      if (!inserted.rows.length) reject(409, 'CATEGORY_EXISTS');
+      const templateIds = await this.syncCategoryTemplates(db, id, body.templateIds);
+      await audit(db, actor, 'exercise', id, 'CREATE', 0, 1, randomUUID(), undefined, 'program_category');
+      return { ...inserted.rows[0], programCount: templateIds.length, templateIds };
+    });
+  }
+
+  async updateProgramCategory(id: string, body: Record<string, unknown>, actor: string) {
+    if (!/^[a-z][a-z0-9_-]{1,63}$/.test(id)) reject(400, 'BAD_REQUEST');
+    const nameVi = body.nameVi !== undefined ? String(body.nameVi).trim() : null;
+    if (nameVi !== null && (!nameVi || nameVi.length > 120)) reject(422, 'VALIDATION_ERROR');
+    return this.db.transaction(async db => {
+      const updated = (await db.query<Record<string, unknown>>(
+        `UPDATE program_categories SET
+           name_vi = coalesce($2, name_vi),
+           description_vi = coalesce($3, description_vi),
+           sort_order = coalesce($4, sort_order),
+           is_active = coalesce($5, is_active),
+           updated_at = now()
+         WHERE id = $1
+         RETURNING id, name_vi AS "nameVi", description_vi AS "descriptionVi", sort_order AS "sortOrder",
+                   is_active AS "isActive", created_at AS "createdAt", updated_at AS "updatedAt"`,
+        [
+          id,
+          nameVi,
+          body.descriptionVi !== undefined ? String(body.descriptionVi).trim().slice(0, 300) : null,
+          body.sortOrder !== undefined ? Number(body.sortOrder) : null,
+          body.isActive !== undefined ? Boolean(body.isActive) : null,
+        ],
+      )).rows[0];
+      if (!updated) reject(404, 'NOT_FOUND');
+      let templateIds: string[];
+      if (Array.isArray(body.templateIds)) {
+        templateIds = await this.syncCategoryTemplates(db, id, body.templateIds);
+      } else {
+        const tRes = await db.query<{ template_id: string }>(
+          'SELECT template_id FROM program_template_categories WHERE category_id=$1',
+          [id],
+        );
+        templateIds = tRes.rows.map(r => r.template_id);
+      }
+      await audit(db, actor, 'exercise', id, 'UPDATE', 1, 2, randomUUID(), undefined, 'program_category');
+      return { ...updated, templateIds, programCount: templateIds.length };
+    });
+  }
+
+  async deleteProgramCategory(id: string, actor: string) {
+    if (!/^[a-z][a-z0-9_-]{1,63}$/.test(id)) reject(400, 'BAD_REQUEST');
+    return this.db.transaction(async db => {
+      const deleted = (await db.query<{ id: string }>('DELETE FROM program_categories WHERE id=$1 RETURNING id', [id])).rows[0];
+      if (!deleted) reject(404, 'NOT_FOUND');
+      await audit(db, actor, 'exercise', id, 'DELETE', 1, 2, randomUUID(), undefined, 'program_category');
+      return { id, deleted: true };
+    });
+  }
+
+  private async syncTemplateCategories(db: { query: Database['query'] }, templateId: string, rawCategoryIds: unknown) {
+    if (!Array.isArray(rawCategoryIds)) return [];
+    const cleanIds = [...new Set(rawCategoryIds.map(x => String(x ?? '').trim()).filter(x => /^[a-z][a-z0-9_-]{1,63}$/.test(x)))];
+    await db.query('DELETE FROM program_template_categories WHERE template_id=$1', [templateId]);
+    if (cleanIds.length === 0) return [];
+    const { rows } = await db.query<{ id: string }>('SELECT id FROM program_categories WHERE id = ANY($1::text[])', [cleanIds]);
+    const validIds = rows.map(r => r.id);
+    if (validIds.length > 0) {
+      await db.query(
+        'INSERT INTO program_template_categories(template_id, category_id) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING',
+        [templateId, validIds],
+      );
+    }
+    return validIds;
+  }
+
+  async listProgramTemplates(includeDeleted = false) {
+    const { rows } = await this.db.query<Record<string, unknown>>(
+      `SELECT p.id, p.title, p.subtitle, p.level,
+              p.days_per_week AS "daysPerWeek", p.duration_weeks AS "durationWeeks",
+              p.focus, p.schedule, p.lifecycle, p.sort_order AS "sortOrder",
+              p.recommended_tier AS "recommendedTier",
+              p.cover_image_url AS "coverImageUrl",
+              p.equipment_summary AS "equipmentSummary",
+              p.is_featured AS "isFeatured",
+              COALESCE(array_agg(ptc.category_id) FILTER (WHERE ptc.category_id IS NOT NULL), '{}') AS "categoryIds",
+              p.edit_version AS "editVersion",
+              p.deleted_at AS "deletedAt", p.created_at AS "createdAt", p.updated_at AS "updatedAt"
+       FROM program_templates p
+       LEFT JOIN program_template_categories ptc ON ptc.template_id = p.id
+       ${includeDeleted ? '' : 'WHERE p.deleted_at IS NULL'}
+       GROUP BY p.id
+       ORDER BY p.sort_order ASC, p.id ASC`,
+    );
+    return { items: rows };
+  }
+
+  private async validateScheduleExercises(db: { query: Database['query'] }, rawSchedule: unknown) {
+    if (!Array.isArray(rawSchedule)) return [];
+    const exIds = new Set<string>();
+    for (const day of rawSchedule) {
+      if (!day || typeof day !== 'object') continue;
+      const exList = (day as Record<string, unknown>).exercises;
+      if (!Array.isArray(exList)) continue;
+      for (const ex of exList) {
+        if (!ex || typeof ex !== 'object') continue;
+        const id = String((ex as Record<string, unknown>).exerciseId ?? '').trim();
+        if (!id) reject(422, 'VALIDATION_ERROR');
+        exIds.add(id);
+      }
+    }
+    if (exIds.size > 0) {
+      const ids = [...exIds];
+      const { rows } = await db.query<{ id: string }>(
+        "SELECT id FROM exercises WHERE id = ANY($1::text[]) AND lifecycle = 'PUBLISHED'",
+        [ids],
+      );
+      if (rows.length !== ids.length) reject(422, 'EXERCISE_UNAVAILABLE');
+    }
+    return rawSchedule;
+  }
+
+  async createProgramTemplate(body: Record<string, unknown>, actor: string) {
+    const id = String(body.id ?? '').trim().toLowerCase();
+    const title = String(body.title ?? '').trim();
+    if (!/^[a-z][a-z0-9_-]{1,63}$/.test(id) || !title || title.length > 120) reject(422, 'VALIDATION_ERROR');
+    const subtitle = String(body.subtitle ?? '').trim().slice(0, 300);
+    const level = String(body.level ?? 'Trung bình').trim().slice(0, 60);
+    const daysPerWeek = Math.min(Math.max(Number(body.daysPerWeek) || 3, 1), 7);
+    const durationWeeks = Math.min(Math.max(Number(body.durationWeeks) || 6, 1), 52);
+    const focus = String(body.focus ?? 'Toàn thân').trim().slice(0, 120);
+    const lifecycle = ['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(String(body.lifecycle)) ? String(body.lifecycle) : 'PUBLISHED';
+    const sortOrder = Number.isInteger(Number(body.sortOrder)) ? Number(body.sortOrder) : 0;
+    const rawTier = body.recommendedTier;
+    const recommendedTier = typeof rawTier === 'string' && ['home_no_equip', 'full_body', 'upper_lower', 'push_pull_legs'].includes(rawTier) ? rawTier : null;
+    const coverImageUrl = typeof body.coverImageUrl === 'string' && body.coverImageUrl.trim() ? body.coverImageUrl.trim().slice(0, 500) : null;
+    const equipmentSummary = String(body.equipmentSummary ?? 'Phòng gym').trim().slice(0, 120) || 'Phòng gym';
+    const isFeatured = Boolean(body.isFeatured);
+    return this.db.transaction(async db => {
+      const schedule = await this.validateScheduleExercises(db, body.schedule);
+      if (recommendedTier) {
+        await db.query('UPDATE program_templates SET recommended_tier=NULL WHERE recommended_tier=$1', [recommendedTier]);
+      }
+      const inserted = await db.query<Record<string, unknown>>(
+        `INSERT INTO program_templates(id,title,subtitle,level,days_per_week,duration_weeks,focus,schedule,lifecycle,sort_order,recommended_tier,cover_image_url,equipment_summary,is_featured)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13,$14) ON CONFLICT(id) DO NOTHING
+         RETURNING id,title,subtitle,level,days_per_week AS "daysPerWeek",duration_weeks AS "durationWeeks",
+                   focus,schedule,lifecycle,sort_order AS "sortOrder",recommended_tier AS "recommendedTier",
+                   cover_image_url AS "coverImageUrl",equipment_summary AS "equipmentSummary",is_featured AS "isFeatured",
+                   edit_version AS "editVersion",deleted_at AS "deletedAt",created_at AS "createdAt",updated_at AS "updatedAt"`,
+        [id, title, subtitle, level, daysPerWeek, durationWeeks, focus, JSON.stringify(schedule), lifecycle, sortOrder, recommendedTier, coverImageUrl, equipmentSummary, isFeatured],
+      );
+      if (!inserted.rows.length) reject(409, 'TEMPLATE_EXISTS');
+      const categoryIds = await this.syncTemplateCategories(db, id, body.categoryIds);
+      await audit(db, actor, 'exercise', id, 'CREATE', 0, 1, randomUUID(), undefined, 'program_template');
+      return { ...inserted.rows[0], categoryIds };
+    });
+  }
+
+  async updateProgramTemplate(id: string, body: Record<string, unknown>, actor: string) {
+    if (!/^[a-z][a-z0-9_-]{1,63}$/.test(id)) reject(400, 'BAD_REQUEST');
+    return this.db.transaction(async db => {
+      const existing = (await db.query<{ edit_version: number }>('SELECT edit_version FROM program_templates WHERE id=$1 AND deleted_at IS NULL FOR UPDATE', [id])).rows[0];
+      if (!existing) reject(404, 'NOT_FOUND');
+      const title = body.title !== undefined ? String(body.title).trim() : null;
+      if (title !== null && (!title || title.length > 120)) reject(422, 'VALIDATION_ERROR');
+      const lifecycle = body.lifecycle !== undefined ? String(body.lifecycle) : null;
+      if (lifecycle !== null && !['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(lifecycle)) reject(422, 'VALIDATION_ERROR');
+      const validatedSchedule = body.schedule !== undefined
+        ? JSON.stringify(await this.validateScheduleExercises(db, body.schedule))
+        : null;
+      const hasTier = Object.prototype.hasOwnProperty.call(body, 'recommendedTier');
+      const recommendedTier = hasTier && typeof body.recommendedTier === 'string' && ['home_no_equip', 'full_body', 'upper_lower', 'push_pull_legs'].includes(body.recommendedTier)
+        ? body.recommendedTier
+        : null;
+      const hasCover = Object.prototype.hasOwnProperty.call(body, 'coverImageUrl');
+      const coverImageUrl = hasCover && typeof body.coverImageUrl === 'string' && body.coverImageUrl.trim() ? body.coverImageUrl.trim().slice(0, 500) : null;
+      if (hasTier && recommendedTier) {
+        await db.query('UPDATE program_templates SET recommended_tier=NULL WHERE recommended_tier=$1 AND id<>$2', [recommendedTier, id]);
+      }
+      const updated = (await db.query<Record<string, unknown>>(
+        `UPDATE program_templates SET
+           title=coalesce($2,title),
+           subtitle=coalesce($3,subtitle),
+           level=coalesce($4,level),
+           days_per_week=coalesce($5,days_per_week),
+           duration_weeks=coalesce($6,duration_weeks),
+           focus=coalesce($7,focus),
+           schedule=coalesce($8::jsonb,schedule),
+           lifecycle=coalesce($9,lifecycle),
+           sort_order=coalesce($10,sort_order),
+           recommended_tier=CASE WHEN $11::boolean THEN $12 ELSE recommended_tier END,
+           cover_image_url=CASE WHEN $13::boolean THEN $14 ELSE cover_image_url END,
+           equipment_summary=coalesce($15,equipment_summary),
+           is_featured=coalesce($16,is_featured),
+           edit_version=edit_version+1,
+           updated_at=now()
+         WHERE id=$1
+         RETURNING id,title,subtitle,level,days_per_week AS "daysPerWeek",duration_weeks AS "durationWeeks",
+                   focus,schedule,lifecycle,sort_order AS "sortOrder",recommended_tier AS "recommendedTier",
+                   cover_image_url AS "coverImageUrl",equipment_summary AS "equipmentSummary",is_featured AS "isFeatured",
+                   edit_version AS "editVersion",deleted_at AS "deletedAt",created_at AS "createdAt",updated_at AS "updatedAt"`,
+        [
+          id, title,
+          body.subtitle !== undefined ? String(body.subtitle).trim().slice(0, 300) : null,
+          body.level !== undefined ? String(body.level).trim().slice(0, 60) : null,
+          body.daysPerWeek !== undefined ? Math.min(Math.max(Number(body.daysPerWeek) || 3, 1), 7) : null,
+          body.durationWeeks !== undefined ? Math.min(Math.max(Number(body.durationWeeks) || 6, 1), 52) : null,
+          body.focus !== undefined ? String(body.focus).trim().slice(0, 120) : null,
+          validatedSchedule,
+          lifecycle,
+          body.sortOrder !== undefined ? Number(body.sortOrder) : null,
+          hasTier,
+          recommendedTier,
+          hasCover,
+          coverImageUrl,
+          body.equipmentSummary !== undefined ? String(body.equipmentSummary).trim().slice(0, 120) : null,
+          body.isFeatured !== undefined ? Boolean(body.isFeatured) : null,
+        ],
+      )).rows[0];
+      let categoryIds: string[];
+      if (Array.isArray(body.categoryIds)) {
+        categoryIds = await this.syncTemplateCategories(db, id, body.categoryIds);
+      } else {
+        const catRes = await db.query<{ category_id: string }>('SELECT category_id FROM program_template_categories WHERE template_id=$1', [id]);
+        categoryIds = catRes.rows.map(r => r.category_id);
+      }
+      await audit(db, actor, 'exercise', id, 'UPDATE', existing.edit_version, existing.edit_version + 1, randomUUID(), undefined, 'program_template');
+      return { ...updated, categoryIds };
+    });
+  }
+
+  async deleteProgramTemplate(id: string, actor: string) {
+    if (!/^[a-z][a-z0-9_-]{1,63}$/.test(id)) reject(400, 'BAD_REQUEST');
+    return this.db.transaction(async db => {
+      const existing = (await db.query<{ edit_version: number }>('SELECT edit_version FROM program_templates WHERE id=$1 FOR UPDATE', [id])).rows[0];
+      if (!existing) reject(404, 'NOT_FOUND');
+      await db.query("UPDATE program_templates SET deleted_at=now(),lifecycle='ARCHIVED',edit_version=edit_version+1,updated_at=now() WHERE id=$1", [id]);
+      await audit(db, actor, 'exercise', id, 'DELETE', existing.edit_version, existing.edit_version + 1, randomUUID(), undefined, 'program_template');
+      return { id, deleted: true };
+    });
+  }
+
+  async restoreProgramTemplate(id: string, actor: string) {
+    if (!/^[a-z][a-z0-9_-]{1,63}$/.test(id)) reject(400, 'BAD_REQUEST');
+    return this.db.transaction(async db => {
+      const existing = (await db.query<{ edit_version: number }>('SELECT edit_version FROM program_templates WHERE id=$1 FOR UPDATE', [id])).rows[0];
+      if (!existing) reject(404, 'NOT_FOUND');
+      const restored = (await db.query<Record<string, unknown>>(
+        `UPDATE program_templates SET deleted_at=NULL,lifecycle='PUBLISHED',edit_version=edit_version+1,updated_at=now() WHERE id=$1
+         RETURNING id,title,subtitle,level,days_per_week AS "daysPerWeek",duration_weeks AS "durationWeeks",
+                   focus,schedule,lifecycle,sort_order AS "sortOrder",edit_version AS "editVersion",
+                   deleted_at AS "deletedAt",created_at AS "createdAt",updated_at AS "updatedAt"`,
+        [id],
+      )).rows[0];
+      await audit(db, actor, 'exercise', id, 'RESTORE', existing.edit_version, existing.edit_version + 1, randomUUID(), undefined, 'program_template');
+      return restored;
+    });
+  }
 }
