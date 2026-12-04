@@ -1,5 +1,72 @@
 # Task breakdown toàn hệ thống
 
+## T90 — Lịch và thông báo (2026-12-04)
+
+Audit D1–D4 ở [AUDIT_SAU_TAP_THE_HINH_DINH_DUONG_LICH.md](../reviews/AUDIT_SAU_TAP_THE_HINH_DINH_DUONG_LICH.md). Chỉ đổi Web.
+
+- `/app/lich`: bỏ form "Ngày bắt đầu + Múi giờ" thừa (dùng múi giờ hồ sơ). Thẻ buổi hiện tên buổi, chương trình và trạng thái có màu, không lặp múi giờ. Lịch định kỳ gom theo chương trình, xếp theo thứ trong tuần. Ngày trống gọn trên điện thoại.
+- `/app/lich/buoi/{id}`: một nút chính (Bắt đầu / Tiếp tục / Xem nhật ký), "Đã tập xong? Ghi kết quả" là lối phụ. Dời/hủy buổi nằm trong khối thu gọn, giờ theo múi giờ của buổi (bỏ ô nhập múi giờ). Bỏ nút "Tải buổi mới nhất". Không tải thêm plan/program vì `planName` đã có trong occurrence.
+- Thông báo: hộp thông báo dạng thẻ có chấm chưa đọc, bấm "Xem buổi tập" tự đánh dấu đã đọc. Tùy chọn nhắc lịch dùng công tắc và mức báo trước 15/30/60/120/1440 phút hoặc tùy chỉnh. Chuông có số chưa đọc trên thanh trên, ẩn với khách. Xóa CSS `.notification-*` không còn dùng.
+
+Bằng chứng trên `https://127.0.0.1:3100` (tài khoản kiểm thử):
+
+- Dời buổi test `0cd62e05…` từ 21:30 sang 21:45: DB Notification hủy nhắc v1 (`OCCURRENCE_SUPERSEDED`) và tạo nhắc v2 đến hạn 13:45 UTC. Đã dời về 21:30.
+- Đổi báo trước sang 30 phút: nhắc buổi 20:00 đến hạn 12:30 UTC. Đã trả về 1 giờ.
+- Buổi `188fc0b7…` đã hoàn thành chỉ hiện "Xem nhật ký buổi tập".
+
+NOT RUN: hiển thị thẻ thông báo khi có dữ liệu, vì tài khoản kiểm thử chưa có nhắc nào đến hạn trong phiên.
+
+## T89 — Nhật ký dinh dưỡng theo ngày trong tài khoản (2026-12-04)
+
+- Progress: migration `004_nutrition_entries.sql`. API `GET/POST /api/v1/progress/nutrition/entries` (một ngày hoặc khoảng ≤ 31 ngày, có tổng theo ngày) và `DELETE …/entries/{id}`. Giới hạn 100 món/ngày (`NUTRITION_DAY_FULL`). Ngày trả về đọc dạng text để không lệch múi giờ.
+- Web `/cong-cu` tab Calories & Macro (`app/progress/nutrition-diary.tsx`): chọn ngày (không chọn tương lai), mục tiêu lấy từ chỉ số đã lưu, thêm nhanh hoặc tự nhập (bỏ trống kcal thì tính 4/4/9), xóa món, biểu đồ 7 ngày so với mục tiêu. Danh sách cũ `smartgym_macro_tracker_v1` trong localStorage chỉ được chuyển vào hôm nay khi người dùng bấm, rồi xóa khỏi máy. Bỏ trạng thái localStorage và code gợi ý AI/chương trình không còn hiển thị khỏi `fitness-tools.tsx`.
+- Kiểm trên web: thêm 2 món nhanh + 1 món tự nhập (101 kcal tự tính), thêm món hôm qua, xóa món, nhập 1 món cũ (bỏ món mẫu). DB `nutrition_entries` đúng `local_date`.
+
+## T88 — Theo dõi cân nặng và trang Tiến độ (2026-12-04)
+
+- Progress: lưu mục tiêu trong một transaction có khóa theo người dùng; mỗi lần lưu ghi một lần cân, trừ khi cùng cân nặng đã ghi trong 12 giờ. API `GET/POST /api/v1/progress/metrics/measurements`, `DELETE …/{id}`. Migration `005_measurement_height.sql` lưu chiều cao của từng lần cân, nên người chưa lưu mục tiêu chỉ nhập chiều cao một lần. OpenAPI có schema mới.
+- Web `/app/tien-do` (`progress-overview.tsx`, `weight-panel.tsx`): khoảng 7/30/90/365 ngày, 4 thẻ số liệu so với kỳ liền trước, biểu đồ cột theo ngày/tuần/tháng, khối cân nặng (biểu đồ, ghi nhanh, xóa có xác nhận). Khối cân nặng cũng có trong tab BMI (sửa B1: trước đây lịch sử cân không hiện). Xóa `views.tsx`, `filters.ts` và CSS `.progress-table` không còn dùng.
+- Kiểm trên web: ghi 68,4 kg khi chưa có mục tiêu → form hỏi chiều cao → lưu BMI 23,7. Lưu mục tiêu thêm một lần cân.
+
+`pnpm run test:progress`: 19/19 PASS, gồm ca T88 (transaction, trùng 12 giờ, chiều cao dùng lại, giới hạn, xóa theo chủ) và T89 (ngày/khoảng, tổng, kiểm tra dữ liệu, xóa theo chủ). Chạy đầu FAIL ở ngày món ăn lệch múi giờ, đã sửa.
+
+## T87 — Audit/refactor luồng lập lịch và tập luyện (IN_PROGRESS)
+
+Phạm vi do người dùng giao qua goal: Lập lịch, Chuẩn bị tập, Tập thường, Tập AI từ logic tới giao diện và dữ liệu; Pose thiếu engine/video không thay thế bằng nghiệm thu giả. Kế hoạch và bằng chứng ở [TRAINING_FLOWS_AUDIT.md](../reviews/TRAINING_FLOWS_AUDIT.md). T86 giữ nguyên. Chưa đóng task từ typecheck hoặc một nhánh thử thành công.
+
+Phần "Sau buổi tập" (A1–A5 trong [AUDIT_SAU_TAP_THE_HINH_DINH_DUONG_LICH.md](../reviews/AUDIT_SAU_TAP_THE_HINH_DINH_DUONG_LICH.md)), 2026-12-04:
+
+- "Tập hôm nay" gắn buổi `SCHEDULED` hôm nay của đúng plan. Log `b19db0d7…` có nguồn `OCCURRENCE`, phiên `294cdb31…` `COMPLETED`.
+- Nhật ký dựng lại (`log-list.tsx`, `editor.tsx`, `log-format.ts`): thẻ tóm tắt, lọc 7/30/90/365 ngày, set gom theo bài, thời lượng theo phút.
+- Notification nhận `workout.session.changed.v1`: phiên hoàn thành hủy nhắc của buổi (`OCCURRENCE_COMPLETED`), kể cả sau khi dời buổi hoặc đổi tùy chọn. Migration `004_occurrence_completions.sql`. Bằng chứng DB: nhắc IN_APP của `188fc0b7…` `CANCELED`/`OCCURRENCE_COMPLETED`. Test `tests/integration/reminders-completion.test.mjs` PASS.
+- Sự cố tìm thấy: broker dừng sau khi Docker khởi động lại (đã thêm `restart: unless-stopped`); quyền topic của `workout` chặn sự kiện phiên; topology retry T73 thiếu trong definitions cục bộ. Đã sửa `prepare-compose-local.mjs`, `provision-reminder-topology.mjs` và nạp lại definitions.
+
+## T86 — Chương trình tập theo tuần (2026-12-04)
+
+**DONE.** Phạm vi người dùng giao: refactor khu vực Kế hoạch tập từ logic đến giao diện, thêm chương trình ở backend Workout, gộp các trang về `/ke-hoach-tap`. [ADR 0033](../adr/0033-workout-program-aggregate.md). Đã làm: migration 007 và backfill, `Programs` service/controller, hợp đồng OpenAPI và Workout contracts, định tuyến Gateway, Web tách `components/planner/` cho thư viện, xem trước mẫu, tự tạo, danh sách và trang chương trình; `/app/chuong-trinh*` chuyển hướng.
+
+Bằng chứng: `node --test tests/integration/workout-programs.test.mjs` PASS 1/1 (PostgreSQL thật, backfill, idempotency, apply/rollback trùng giờ, replace khi đang áp dụng, archive); `pnpm run check:contracts` PASS; `tsc --noEmit` frontend PASS.
+
+Compose (build `workout`, `workout-materializer`, `workout-relay`, `web`, `gateway`; `up -d --no-deps`), tài khoản kiểm thử, `https://127.0.0.1:3100`, 2026-12-04:
+- DB `smartgym_workout`: `workout_migrations` đạt 7; các kế hoạch cũ của người dùng đã gom thành chương trình, plan trùng thứ giữ làm buổi lẻ.
+- Qua Gateway: tạo 201 và lặp cùng `Idempotency-Key` trả cùng id; PUT 200; PUT với ETag cũ 412 `VERSION_MISMATCH`; apply 200 (3 lịch WEEKLY); apply lần hai 409 `PROGRAM_ALREADY_APPLIED`; DELETE khi còn lịch 409 `ACTIVE_SCHEDULE_EXISTS`; unapply 200; DELETE 204. DB: chương trình và 3 plan `ARCHIVED`, lịch `CANCELED`, 6 lần tập `CANCELED`.
+- Trình duyệt: tự tạo, thêm bài, lưu thì chuyển sang `/ke-hoach-tap/cua-toi/{id}?moi=1`; sửa hiện thanh “Lưu thay đổi” và khóa áp dụng tới khi lưu; áp dụng trùng giờ báo lỗi và không ghi; áp dụng giờ khác hiện “Đang áp dụng · đến 31/12”; gỡ khỏi lịch; lưu trữ. Trên lộ trình mẫu, “Dùng lộ trình này” tạo bản sao 4 buổi rồi trang mẫu đổi sang “Mở kế hoạch của bạn”. `/app/chuong-trinh/{planId}` của plan thuộc chương trình chuyển sang trang chương trình, plan lẻ giữ trình sửa buổi; `/app/chuong-trinh?status=ARCHIVED` và `/app/chuong-trinh/moi` chuyển đúng. Bản nháp localStorage cũ đã được lưu thành chương trình thì không nạp lại.
+- Dữ liệu kiểm thử chỉ gồm các chương trình do lượt kiểm tra tạo, đã lưu trữ.
+
+`pnpm run test:workout` (log `.local/test-workout.log`): 32/32 PASS, gồm ca chương trình. Lần chạy đầu FAIL 2 ca có từ trước T86, đã sửa:
+- `session lifecycle…`: `tests/integration/workout.test.mjs` mở DB Workout bằng `connectDatabase` của Catalog, không có `orm` mà `Sessions` (Drizzle, T70) cần. Nay dùng `connectDatabase` của Workout; DB Catalog giữ nguyên.
+- `Catalog failure preserves reads…`: `@HealthCheck()` của Terminus tự gắn `Cache-Control: no-cache, no-store, must-revalidate`. `backend/libs/common/src/health/health.module.ts` nay tắt header đó và trả `no-store` cho `/health/live` và `/health/ready` như mọi phản hồi khác.
+
+## T85 — Sửa thiết lập lần đầu (2026-12-04)
+
+Đã sửa kiểm tra số liệu (tuổi nguyên 12–100, chiều cao 100–250 cm, cân nặng 25–250 kg), bỏ số mẫu, nạp mục tiêu và giữ nháp session theo ID tài khoản, chặn gửi lặp, thông báo rời thiết lập, ngữ nghĩa lưu mục tiêu/đặt lịch, trạng thái lựa chọn và focus/cuộn, nút mobile. Progress migration 003 mở rộng độ chính xác hệ số vận động. Gateway thử lại GET/HEAD một lần khi socket keep-alive cũ bị ngắt, trả trang HTML phục hồi khi người dùng gặp 502; nguyên nhân lần 502 quan sát trước đây chưa tái hiện độc lập.
+
+Bằng chứng: Docker build Web/Progress/Gateway PASS; Progress 17/17, Gateway 10/10 PASS (`.local/onboarding-*-test.log`); trình duyệt cổng 3100 xác nhận nạp lại 25 tuổi/170 cm/65 kg, chặn 0 và 25,5 tuổi, nháp tuổi 33 qua reload, lưu hệ số 1,375 cho TDEE 2190, hai nút mobile 390 px cao 45 px. Đã tạo lại container và migration 003. Chatbot ngoài phạm vi theo yêu cầu người dùng. Không coi đây là nghiệm thu chatbot hoặc toàn hệ thống; kiểm tra lỗi mạng đồng thời/thiết bị thật còn ngoài bằng chứng này.
+
+## T84 — Quyền truy cập và trải nghiệm xác thực (2026-12-04)
+
+**IN_PROGRESS.** Phạm vi được người dùng giao: chỉ landing page công khai; giữ các trang tạo/khôi phục tài khoản truy cập được; lỗi theo trường bằng tiếng Việt; đăng ký chuyển sang chờ xác minh; làm lại giao diện đăng nhập/đăng ký và hướng dẫn email thật. [ADR 0032](../adr/0032-members-only-website.md). Kiểm nghiệm: build Web/Gateway, guard HTTP/RSC/API, URL quay lại an toàn, validation, giao diện desktop/mobile và trạng thái sau đăng ký. SMTP thật chưa nằm trong nghiệm thu do chưa có tài khoản gửi/App Password; cung cấp override và [hướng dẫn](../guides/REAL_EMAIL.md).
+
 Tra trạng thái hiện hành trong bảng task bên dưới. Các số tổng theo ngày trong ghi chép là mốc kiểm chứng lịch sử. T07, T27 và T36 chờ bằng chứng nghiệm thu. T26 và T28–T30 giữ `TODO` theo phụ thuộc. Các phần độc lập của T28–T30 đã có build workspace, cấu hình container Workout/Pose, kiểm Web phục hồi qua restart Catalog và diễn tập cold restore Catalog. Xem [bằng chứng](TEST_PLAN.md) và [runbook](../guides/OPERATIONS.md#kiểm-chứng-cục-bộ-trước-m6).
 
 | Task | Điều kiện mở bước nghiệm thu tiếp theo |
@@ -101,11 +168,12 @@ M0 là gói thiết kế của lượt hiện tại, kiểm tra theo [review](..
 | T76 | Refactor R8 | P1 | OPS-001 | T63 | Sentry và cảnh báo Telegram | Lỗi runtime gửi Sentry khi có DSN, Alertmanager gửi Telegram | Thử lỗi và cảnh báo | CODE_DONE |
 | T77 | Refactor R8 | P1 | CAT-002 | T62 | Tìm kiếm Catalog bằng full-text PostgreSQL | Tìm không dấu và gần đúng, giữ keyset | Test Catalog | CODE_DONE |
 | T78 | Refactor R9 | P0 | SYS-001 | T60–T83 | Cập nhật tài liệu kiến trúc và chương 2 | ARCHITECTURE, SECURITY, DATABASE, TRACEABILITY, chương 2 khớp mã | Review tài liệu | TODO |
-| T79 | Refactor R9 | P1 | SYS-001 | T64–T83 | Sửa toàn bộ Playwright và audit UI một lượt | Toàn bộ Playwright PASS qua Gateway; gồm 5 ca còn hỏng sau T64: `auth.spec` CMS upload media (test đã sửa, chưa chạy lại), `pose-import.spec:33` responsive/axe, `public.spec:87` WCAG thư viện, `public.spec:105` Catalog khi API riêng tắt, `public.spec:169` bản đồ cơ màn hình nhỏ; `public.spec` khối Catalog chạy Web trực tiếp với BFF tắt nên phải dựng qua Gateway sau T65 | Playwright toàn bộ | TODO |
+| T79 | Refactor R9 | P1 | SYS-001 | T64–T83 | Sửa toàn bộ Playwright và audit UI một lượt | Toàn bộ Playwright PASS qua Gateway; gồm 5 ca còn hỏng sau T64: `auth.spec` CMS upload media (test đã sửa, chưa chạy lại), (`pose-import.spec` đã gỡ ở T84; `pose.test.mjs` còn tìm nút 'Bắt đầu camera' và heading 'Kết quả phân tích' cũ), `public.spec:87` WCAG thư viện, `public.spec:105` Catalog khi API riêng tắt, `public.spec:169` bản đồ cơ màn hình nhỏ; `public.spec` khối Catalog chạy Web trực tiếp với BFF tắt nên phải dựng qua Gateway sau T65 | Playwright toàn bộ | TODO |
 | T80 | Refactor R5b | P0 | IDN-001 IDN-002 SEC-001 | T66 T68 | Auth Gateway bằng guard và controller NestJS (ADR 0031) | `AuthGuard` kiểm access token bằng `jose` + JWKS Identity và hỏi trạng thái phiên có cache ≤30 s; controller `/api/v1/auth/*`, `/api/v1/me` đặt/xóa cookie, kiểm CSRF; middleware refresh; Google bằng `openid-client` 6.9.0; Gateway ký Internal JWT cho service; bỏ `@auth/core`, `auth.mjs`, `auth-js.mjs`, `identity-client.mjs` khỏi Gateway | Test Gateway: token sai chữ ký/`aud`/hết hạn, phiên bị thu hồi, refresh, CSRF, Google state/PKCE/nonce; Playwright auth | CODE_DONE |
 | T81 | Refactor R5b | P0 | WEB-001 SYS-001 | T68 T80 | Bảng định tuyến thay handler chuyển tiếp | Workout, Progress, Notification, Catalog admin, media, Pose Studio đi qua bảng prefix → service với Internal JWT, timeout/breaker cockatiel; xóa handler, `*-contracts.json`, script `sync-web-*` và test `*-bff` tương ứng, contract test chuyển về service | Test Gateway định tuyến và 503 khi upstream lỗi; test service; Playwright nhóm liên quan | CODE_DONE |
 | T82 | Refactor R5b | P1 | RAG-001 RAG-002 | T68 T80 | Tách Chat thành service `backend/apps/chat` | Lease hội thoại, chọn provider, kiểm nguồn RAG đã duyệt, quyền sở hữu kết quả Pose và định dạng câu trả lời nằm ở service Chat; Gateway chỉ chuyển tiếp SSE; xóa `chat.mjs` | Test Chat service (chuyển từ `chat-bff`), Playwright chat | CODE_DONE |
 | T83 | Refactor R5b | P1 | POS-002 ADM-001 SYS-001 | T81 T82 | Pose live WS, thống kê admin và xóa thư mục `bff/` | Gateway chuyển tiếp WS Pose, kiểm phiên khi bắt tay và định kỳ; mỗi service có endpoint thống kê riêng, trang admin gọi từng endpoint; xóa `backend/apps/gateway/src/bff/` và `router.mjs` | Test Gateway WS, test thống kê từng service, Playwright admin và pose | CODE_DONE |
+| T84 | Hướng A kết quả AI | P1 | PRG-003 POS-003 | T25 T83 | Phòng tập AI tự lưu nhật ký, gộp kết quả về `/ket-qua-tap` | Progress thêm nguồn `AI` (migration 006, `aiSummary`, lọc `source`); studio tự POST log khi lượt có rep kết thúc; `/ket-qua-tap` đọc log AI, chi tiết `/ket-qua-tap/[id]`; `/app/tap-ai/ket-qua/[id]` chuyển hướng; gỡ UI nhập Pose ([ADR 0034](../adr/0034-ai-studio-auto-log.md)) | `pnpm run test:progress` ca T84, `check:contracts`, typecheck/build Web; Playwright để cuối | CODE_DONE |
 
 Refactor đồ án T60–T78 theo [kế hoạch](THESIS_REFACTOR_PLAN.md) và ADR 0028–0030.
 

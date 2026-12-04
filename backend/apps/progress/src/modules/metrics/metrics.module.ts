@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { Body, CanActivate, Controller, Get, HttpCode, Module, Post, Put, Req, UseGuards, type DynamicModule, type Type } from '@nestjs/common';
-import type { Database } from '../../database.js';
+import { Body, CanActivate, Controller, Delete, Get, HttpCode, Module, Param, Post, Put, Query, Req, UseGuards, type DynamicModule, type Type } from '@nestjs/common';
+import type { Database, SqlClient } from '../../database.js';
 import { type ProgressRequest } from '../../auth.js';
 import { reject } from '../../contract.js';
 
@@ -31,9 +31,9 @@ function validateMetricsInput(raw: unknown): FitnessMetricsInput {
   const activityFactor = Number(body.activityFactor);
   const goal = body.goal;
   if ((sex !== 'male' && sex !== 'female') ||
-      !Number.isFinite(age) || age < 10 || age > 100 ||
+      !Number.isInteger(age) || age < 12 || age > 100 ||
       !Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250 ||
-      !Number.isFinite(weightKg) || weightKg < 25 || weightKg > 300 ||
+      !Number.isFinite(weightKg) || weightKg < 25 || weightKg > 250 ||
       !Number.isFinite(activityFactor) || activityFactor < 1.1 || activityFactor > 2.5 ||
       (goal !== 'cut' && goal !== 'maintain' && goal !== 'bulk')) {
     reject(422, 'VALIDATION_ERROR');
@@ -50,7 +50,7 @@ function validateMetricsInput(raw: unknown): FitnessMetricsInput {
     macroSplit = { proteinPct, carbsPct, fatPct };
   }
   const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 300) : undefined;
-  return { sex, age: Math.round(age), heightCm: Number(heightCm.toFixed(1)), weightKg: Number(weightKg.toFixed(1)), activityFactor: Number(activityFactor.toFixed(2)), goal, macroSplit, notes };
+  return { sex, age, heightCm: Number(heightCm.toFixed(1)), weightKg: Number(weightKg.toFixed(1)), activityFactor: activityFactor, goal, macroSplit, notes };
 }
 
 function recommendTemplate(input: FitnessMetricsInput): string {
@@ -92,6 +92,48 @@ export function calculateFitnessMetrics(input: FitnessMetricsInput) {
   };
 }
 
+const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+
+export type WeighInInput = { weightKg: number; measuredAt?: Date; heightCm?: number; notes?: string };
+
+/** A weigh-in: kg 25–250, optional time (not in the future, at most 5 years back), optional height when no goal is saved. */
+export function validateWeighIn(raw: unknown, now = new Date()): WeighInInput {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) reject(422, 'VALIDATION_ERROR');
+  const body = raw as Record<string, unknown>;
+  const allowed = new Set(['weightKg', 'measuredAt', 'heightCm', 'notes']);
+  if (Object.keys(body).some(key => !allowed.has(key))) reject(422, 'VALIDATION_ERROR');
+  const weightKg = body.weightKg;
+  if (typeof weightKg !== 'number' || !Number.isFinite(weightKg) || weightKg < 25 || weightKg > 250) reject(422, 'VALIDATION_ERROR');
+  let measuredAt: Date | undefined;
+  if (body.measuredAt !== undefined) {
+    if (typeof body.measuredAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(body.measuredAt)) reject(422, 'VALIDATION_ERROR');
+    measuredAt = new Date(body.measuredAt);
+    if (!Number.isFinite(measuredAt.getTime())) reject(422, 'VALIDATION_ERROR');
+    if (measuredAt.getTime() > now.getTime() + 300000) reject(422, 'MEASURED_AT_IN_FUTURE');
+    if (measuredAt.getTime() < now.getTime() - 5 * 366 * 86400000) reject(422, 'VALIDATION_ERROR');
+  }
+  let heightCm: number | undefined;
+  if (body.heightCm !== undefined) {
+    if (typeof body.heightCm !== 'number' || !Number.isFinite(body.heightCm) || body.heightCm < 100 || body.heightCm > 250) reject(422, 'VALIDATION_ERROR');
+    heightCm = body.heightCm;
+  }
+  if (body.notes !== undefined && typeof body.notes !== 'string') reject(422, 'VALIDATION_ERROR');
+  const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 300) || undefined : undefined;
+  return { weightKg: Number(weightKg.toFixed(1)), measuredAt, heightCm, notes };
+}
+
+const bmiOf = (weightKg: number, heightCm: number) => Number((weightKg / (heightCm / 100) ** 2).toFixed(1));
+
+function mapMeasurement(r: Record<string, unknown>) {
+  return {
+    id: String(r.id),
+    measuredAt: r.measured_at instanceof Date ? r.measured_at.toISOString() : String(r.measured_at),
+    weightKg: Number(r.weight_kg),
+    bmi: Number(r.bmi),
+    notes: typeof r.notes === 'string' ? r.notes : null,
+  };
+}
+
 function mapGoalRow(row: Record<string, unknown> | undefined) {
   if (!row) return null;
   return {
@@ -118,23 +160,19 @@ function mapGoalRow(row: Record<string, unknown> | undefined) {
 }
 
 export function createProgressMetricsModule(db: Database, OwnerGuard: Type<CanActivate>, AdminGuard: Type<CanActivate>): DynamicModule {
-  async function loadHistory(ownerId: string) {
-    const { rows } = await db.query<Record<string, unknown>>(
+  async function loadHistory(ownerId: string, limit = 10, client: SqlClient = db) {
+    const { rows } = await client.query<Record<string, unknown>>(
       `SELECT id, measured_at, weight_kg, bmi, notes
        FROM body_measurements
        WHERE owner_user_id = $1
-       ORDER BY measured_at DESC
-       LIMIT 10`,
-      [ownerId],
+       ORDER BY measured_at DESC, id DESC
+       LIMIT $2`,
+      [ownerId, limit],
     );
-    return rows.map(r => ({
-      id: String(r.id),
-      measuredAt: r.measured_at instanceof Date ? r.measured_at.toISOString() : String(r.measured_at),
-      weightKg: Number(r.weight_kg),
-      bmi: Number(r.bmi),
-      notes: typeof r.notes === 'string' ? r.notes : null,
-    }));
+    return rows.map(mapMeasurement);
   }
+  // One writer per owner at a time, so a goal save and a weigh-in never interleave.
+  const ownerLock = (client: SqlClient, ownerId: string) => client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 30088))', [ownerId]);
 
   @Controller('api/v1/progress/metrics')
   @UseGuards(OwnerGuard)
@@ -161,7 +199,9 @@ export function createProgressMetricsModule(db: Database, OwnerGuard: Type<CanAc
       const ownerId = req.actor!;
       const input = validateMetricsInput(body);
       const calc = calculateFitnessMetrics(input);
-      const { rows } = await db.query<Record<string, unknown>>(
+      return db.transaction(async client => {
+      await ownerLock(client, ownerId);
+      const { rows } = await client.query<Record<string, unknown>>(
         `INSERT INTO body_goals (
            owner_user_id, sex, age, height_cm, weight_kg, activity_factor, goal,
            bmi, bmi_category, bmr, tdee, target_calories, protein_grams, carbs_grams, fat_grams,
@@ -182,13 +222,57 @@ export function createProgressMetricsModule(db: Database, OwnerGuard: Type<CanAc
           calc.waterMl, calc.recommendedTemplateId,
         ],
       );
-      await db.query(
-        `INSERT INTO body_measurements (id, owner_user_id, measured_at, weight_kg, bmi, notes)
-         VALUES ($1, $2, now(), $3, $4, $5)`,
-        [randomUUID(), ownerId, input.weightKg, calc.bmi, input.notes ?? null],
-      );
-      const history = await loadHistory(ownerId);
-      return { goal: mapGoalRow(rows[0]), history };
+      // Saving the goal is also a weigh-in, unless the same weight was already recorded in the last 12 hours.
+      const latest = (await client.query<{ weight_kg: string; recent: boolean }>(
+        `SELECT weight_kg, measured_at > now() - interval '12 hours' AS recent FROM body_measurements
+         WHERE owner_user_id = $1 ORDER BY measured_at DESC, id DESC LIMIT 1`, [ownerId])).rows[0];
+      if (!latest || !latest.recent || Number(latest.weight_kg) !== input.weightKg) {
+        await client.query(
+          `INSERT INTO body_measurements (id, owner_user_id, measured_at, weight_kg, bmi, notes, height_cm)
+           VALUES ($1, $2, now(), $3, $4, $5, $6)`,
+          [randomUUID(), ownerId, input.weightKg, calc.bmi, input.notes ?? null, input.heightCm],
+        );
+      }
+      return { goal: mapGoalRow(rows[0]), history: await loadHistory(ownerId, 10, client) };
+      });
+    }
+
+    /** Weigh-ins, newest first (T88). */
+    @Get('measurements')
+    async measurements(@Req() req: ProgressRequest, @Query('limit') rawLimit?: string) {
+      const limit = rawLimit === undefined ? 90 : Number(rawLimit);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 365) reject(422, 'VALIDATION_ERROR');
+      return { items: await loadHistory(req.actor!, limit) };
+    }
+
+    @Post('measurements')
+    @HttpCode(201)
+    async addMeasurement(@Req() req: ProgressRequest, @Body() body: unknown) {
+      const ownerId = req.actor!, input = validateWeighIn(body);
+      return db.transaction(async client => {
+        await ownerLock(client, ownerId);
+        // Height: given now, else the saved goal, else the one used for the latest weigh-in that had it.
+        const known = (await client.query<{ height_cm: string }>(
+          `SELECT height_cm, 0 AS rank FROM body_goals WHERE owner_user_id = $1
+           UNION ALL (SELECT height_cm, 1 FROM body_measurements WHERE owner_user_id = $1 AND height_cm IS NOT NULL ORDER BY measured_at DESC, id DESC LIMIT 1)
+           ORDER BY rank LIMIT 1`, [ownerId])).rows[0];
+        const heightCm = input.heightCm ?? (known ? Number(known.height_cm) : undefined);
+        if (!heightCm) reject(422, 'HEIGHT_REQUIRED');
+        const { rows } = await client.query<Record<string, unknown>>(
+          `INSERT INTO body_measurements (id, owner_user_id, measured_at, weight_kg, bmi, notes, height_cm)
+           VALUES ($1, $2, coalesce($3::timestamptz, now()), $4, $5, $6, $7) RETURNING *`,
+          [randomUUID(), ownerId, input.measuredAt?.toISOString() ?? null, input.weightKg, bmiOf(input.weightKg, heightCm!), input.notes ?? null, heightCm],
+        );
+        return mapMeasurement(rows[0]);
+      });
+    }
+
+    @Delete('measurements/:id')
+    @HttpCode(204)
+    async deleteMeasurement(@Req() req: ProgressRequest, @Param('id') id: string) {
+      if (!UUID.test(id)) reject(404, 'NOT_FOUND');
+      const { rows } = await db.query('DELETE FROM body_measurements WHERE id = $1 AND owner_user_id = $2 RETURNING id', [id, req.actor!]);
+      if (!rows.length) reject(404, 'NOT_FOUND');
     }
   }
 

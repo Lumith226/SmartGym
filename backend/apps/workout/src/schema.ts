@@ -8,6 +8,18 @@ import { boolean, date, integer, jsonb, pgTable, primaryKey, text, time, timesta
  */
 const at = (name: string) => timestamp(name, { withTimezone: true });
 
+export const workoutPrograms = pgTable('workout_programs', {
+  id: uuid('id').primaryKey(),
+  ownerUserId: uuid('owner_user_id').notNull(),
+  name: text('name').notNull(),
+  sourceTemplateId: text('source_template_id'),
+  durationWeeks: integer('duration_weeks').notNull().default(4),
+  status: text('status').$type<'ACTIVE' | 'ARCHIVED'>().notNull().default('ACTIVE'),
+  version: integer('version').notNull().default(1),
+  createdAt: at('created_at').notNull().defaultNow(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+});
+
 export const workoutPlans = pgTable('workout_plans', {
   id: uuid('id').primaryKey(),
   ownerUserId: uuid('owner_user_id').notNull(),
@@ -17,6 +29,8 @@ export const workoutPlans = pgTable('workout_plans', {
   version: integer('version').notNull().default(1),
   createdAt: at('created_at').notNull().defaultNow(),
   updatedAt: at('updated_at').notNull().defaultNow(),
+  programId: uuid('program_id').references(() => workoutPrograms.id),
+  programWeekday: integer('program_weekday'),
 });
 
 export const workoutPlanItems = pgTable('workout_plan_items', {
@@ -41,6 +55,7 @@ export const workoutIdempotency = pgTable('workout_idempotency', {
 }, table => [primaryKey({ columns: [table.ownerUserId, table.operation, table.key] })]);
 
 export const workoutSchedules = pgTable('workout_schedules', {
+  programApplicationId: uuid('program_application_id').references(() => workoutPrograms.id),
   id: uuid('id').primaryKey(),
   ownerUserId: uuid('owner_user_id').notNull(),
   planId: uuid('plan_id').notNull().references(() => workoutPlans.id),
@@ -116,4 +131,4 @@ export const outboxEvents = pgTable('outbox_events', {
   traceparent: text('traceparent'),
 });
 
-export const schema = { workoutPlans, workoutPlanItems, workoutIdempotency, workoutSchedules, workoutOccurrences, workoutSessions, outboxEvents };
+export const schema = { workoutPrograms, workoutPlans, workoutPlanItems, workoutIdempotency, workoutSchedules, workoutOccurrences, workoutSessions, outboxEvents };

@@ -34,6 +34,7 @@ html, body {
   --primary: #fcc100;
   --primary-foreground: #000000;
   --ring: #fcc100;
+  --primary-ink: #8a6500;
   --sidebar: #ffffff;
   --destructive: #dc2626;
 
@@ -66,6 +67,7 @@ html, body {
   --primary: #fcc100;
   --primary-foreground: #000000;
   --ring: #fcc100;
+  --primary-ink: #fcc100;
   --sidebar: #000000;
   --destructive: #ef4444;
 
@@ -165,6 +167,7 @@ html.dark .cms-shell {
   --color-input: var(--input);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-ink: var(--primary-ink);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-destructive: var(--destructive);
@@ -251,7 +254,7 @@ html.dark .cms-shell {
   opacity: 0.9;
 }
 
-.workout-list, .cms-list, .notification-list {
+.workout-list, .cms-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -260,7 +263,7 @@ html.dark .cms-shell {
   gap: 0.625rem;
 }
 
-.workout-list > li, .notification-list > li {
+.workout-list > li {
   padding: 1rem;
   border-radius: 0.875rem;
   border: 1px solid var(--border);
@@ -268,13 +271,8 @@ html.dark .cms-shell {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.workout-list > li:hover, .notification-list > li:hover {
+.workout-list > li:hover {
   border-color: rgba(0, 113, 227, 0.4);
-}
-
-.notification-unread {
-  border-left: 3px solid var(--primary) !important;
-  background-color: rgba(0, 113, 227, 0.03) !important;
 }
 
 .workout-week {
@@ -376,36 +374,6 @@ html.dark .cms-shell {
   color: var(--destructive);
 }
 
-.progress-table {
-  overflow-x: auto;
-  border-radius: 0.875rem;
-  border: 1px solid var(--border);
-  margin-top: 1rem;
-}
-
-.progress-table table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8125rem;
-  text-align: left;
-}
-
-.progress-table th, .progress-table td {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.progress-table th {
-  background-color: var(--muted);
-  font-weight: 700;
-  color: var(--foreground);
-}
-
-.progress-table tr:last-child td, .progress-table tr:last-child th {
-  border-bottom: none;
-}
-
-
 /* Con trỏ kéo ngang thích ứng theo theme: Giao diện Light có màu tối/đen viền trắng rõ nét, không bị trắng chìm */
 .cursor-col-resize-adaptive {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M8 7L3 12L8 17V13.5H16V17L21 12L16 7V10.5H8V7Z' fill='%230f172a' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, col-resize !important;
@@ -476,6 +444,9 @@ html.dark .cms-shell {
 .bc-line-clip {
   display: block;
   overflow: hidden;
+  /* Leave room for stacked Vietnamese diacritics (Ề, Ả, Ầ) above caps. */
+  padding-block: 0.14em;
+  margin-block: -0.14em;
 }
 
 .bc-line-clip > span {

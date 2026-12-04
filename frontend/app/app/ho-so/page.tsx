@@ -16,7 +16,7 @@ export default async function ProfilePage() {
       <header className="grid justify-items-start gap-3 border-b-2 border-border pb-5">
         <Link href="/app" className="inline-flex min-h-10 items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Về tài khoản
+          Về tổng quan
         </Link>
         <div>
           <h1 className="font-display text-3xl font-black uppercase tracking-tight sm:text-4xl">Hồ sơ của bạn</h1>
@@ -41,7 +41,9 @@ export default async function ProfilePage() {
                 Email đã xác minh
               </p>
             )}
+            <p className="text-muted-foreground">Múi giờ: <span className="font-medium text-foreground">{profile.timeZone.replace(/_/g, ' ')}</span></p>
           </div>
+          <div className="mt-5 border-t border-border pt-4"><LogoutButton /></div>
         </Card>
 
         <div className="grid gap-5">
@@ -53,12 +55,11 @@ export default async function ProfilePage() {
 
           <Card className="min-w-0 p-5 sm:p-6">
             <h2 className="font-display text-lg font-extrabold uppercase tracking-tight">Đổi mật khẩu</h2>
-            <p className="mt-1 mb-5 text-sm text-muted-foreground">Đổi mật khẩu sẽ xoay vòng phiên hiện tại và đăng xuất các thiết bị khác.</p>
+            <p className="mt-1 mb-5 text-sm text-muted-foreground">Sau khi đổi, bạn vẫn đăng nhập trên thiết bị này; các thiết bị khác sẽ phải đăng nhập lại.</p>
             <ChangePasswordForm />
           </Card>
         </div>
       </div>
-      <div className="border-t border-border pt-4"><LogoutButton /></div>
     </div>
   );
 }

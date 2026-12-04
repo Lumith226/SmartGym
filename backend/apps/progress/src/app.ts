@@ -17,7 +17,7 @@ import { Summaries } from './modules/summary/summary.service.js';
 import { ProgressModule } from './app.module.js';
 
 // Account-deletion saga (T72); log_exercises and log_sets cascade from workout_logs.
-const PURGE = ['workout_logs', 'progress_idempotency', 'body_goals', 'body_measurements']
+const PURGE = ['workout_logs', 'progress_idempotency', 'body_goals', 'body_measurements', 'nutrition_entries']
   .map(table => ({ label: table, sql: `DELETE FROM ${table} WHERE owner_user_id = $1` }));
 
 const selfProbeFingerprint = process.env.SMARTGYM_SELF_PROBE === 'true'

@@ -22,20 +22,30 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const query = libraryQuery(await searchParams);
   return publicMetadata(
     query.size ? undefined : '/bai-tap',
-    'Thư viện bài tập — SmartGym Architectural Library',
-    'Khám phá thư viện bài tập kiến trúc kỹ thuật cao SmartGym theo nhóm cơ, dụng cụ và độ khó.',
+    'Thư viện bài tập — SmartGym',
+    'Tra cứu bài tập SmartGym theo nhóm cơ, loại hình, độ khó và dụng cụ, kèm hướng dẫn từng bước.',
   );
 }
 
 export default async function ExercisesDirectoryPage({ searchParams }: Props) {
-  const query = libraryQuery(await searchParams);
+  const params = await searchParams;
+  const query = libraryQuery(params);
+  // Drop invalid or unknown parameters from the address bar, so filter chips never show a filter
+  // (e.g. ?difficulties=9) that the list is not actually applying.
+  const raw = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) if (value !== undefined) raw.set(key, Array.isArray(value) ? value.join(',') : value);
+  const sorted = (search: URLSearchParams) => [...search].map(([k, v]) => k + '=' + v).sort().join('&');
+  if (sorted(raw) !== sorted(query)) redirect('/bai-tap' + (query.size ? '?' + query : ''));
   const apiQuery = new URLSearchParams(query);
+  // Facet counts follow the active filters; paging and sort do not change them.
+  const facetQuery = new URLSearchParams(query);
+  for (const key of ['page', 'cursor', 'sort']) facetQuery.delete(key);
   apiQuery.set('limit', '24');
 
   const dataPromise = Promise.allSettled([
     catalog('/api/v1/muscle-groups'),
     catalog('/api/v1/equipment'),
-    catalog('/api/v1/exercises/facets'),
+    catalog('/api/v1/exercises/facets' + (facetQuery.size ? '?' + facetQuery : '')),
     catalog('/api/v1/exercises?' + apiQuery),
     readExercisePoseLinks(),
   ]);

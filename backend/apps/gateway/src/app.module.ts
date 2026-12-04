@@ -10,6 +10,7 @@ import { handleGoogleAuth } from './auth/google.js';
 import { authEnabled, loadAuthConfig } from './auth/identity.js';
 import { ServiceRouter } from './routing/service-proxy.js';
 import { clientIp } from './auth/http.js';
+import { guardMemberAccess } from './auth/page-access.js';
 import { RateLimited, rateLimited, throttle } from './rate-limit.js';
 
 export const GATEWAY_TLS = Symbol('SMARTGYM_GATEWAY_TLS');
@@ -44,6 +45,7 @@ export class ProxyMiddleware implements NestMiddleware {
         return;
       }
       if (isAuthRoute(path)) { await handleAuth(req, res, config); return; }
+      if (await guardMemberAccess(req, res, path)) return;
       if (isIdentityAdminRoute(path)) { await handleIdentityAdmin(req, res, config); return; }
       if (await this.router.http(req, res)) return;
       if (config && await guardAdminPage(req, res, path)) return;

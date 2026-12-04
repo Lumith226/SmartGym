@@ -77,19 +77,19 @@ const ACTIVITIES: {
 }[] = [
   {
     factor: 1.2,
-    title: 'Mới bắt đầu / Tập tại nhà không tạ',
-    subtitle: 'Ít vận động hoặc muốn khởi động nhẹ nhàng 3–4 buổi/tuần ngay tại nhà.',
+    title: 'Mới bắt đầu (1–2 buổi / tuần)',
+    subtitle: 'Ít vận động, muốn làm quen nhẹ nhàng; tập được tại nhà không cần tạ.',
     recLabel: 'Đề xuất: Tập tại nhà không cần tạ',
   },
   {
     factor: 1.375,
-    title: 'Tập nhẹ (1–3 buổi / tuần)',
+    title: 'Tập nhẹ (3 buổi / tuần)',
     subtitle: 'Phù hợp người bận rộn, kích hoạt toàn thân hiệu quả mỗi buổi 45 phút.',
     recLabel: 'Đề xuất: Full Body 3 ngày / tuần',
   },
   {
     factor: 1.55,
-    title: 'Tập đều đặn (3–5 buổi / tuần)',
+    title: 'Tập đều đặn (4 buổi / tuần)',
     subtitle: 'Chia thân trên / thân dưới luân phiên để tối ưu sức mạnh và phục hồi.',
     recLabel: 'Đề xuất: Upper / Lower 4 ngày / tuần',
   },
@@ -97,7 +97,7 @@ const ACTIVITIES: {
     factor: 1.725,
     title: 'Tập cường độ cao (5–6 buổi / tuần)',
     subtitle: 'Chuyên sâu từng nhóm cơ Đẩy – Kéo – Chân dành cho mục tiêu tăng cơ tối đa.',
-    recLabel: 'Đề xuất: Push / Pull / Legs 6 ngày',
+    recLabel: 'Gợi ý: Push / Pull / Legs khi tăng cơ; Upper / Lower với mục tiêu khác',
   },
 ];
 
@@ -122,23 +122,57 @@ const TEMPLATE_INFO: Record<string, { name: string; desc: string }> = {
 
 export function OnboardingWizard({
   displayName,
+  userId,
   programTemplates = [],
 }: {
   displayName: string;
+  userId: string;
   programTemplates?: { id: string; title: string; subtitle?: string; recommendedTier?: string | null }[];
 }) {
   const [step, setStep] = React.useState<1 | 2 | 3 | 4>(1);
   const [goal, setGoal] = React.useState<GoalType>('maintain');
   const [sex, setSex] = React.useState<Gender>('male');
-  const [age, setAge] = React.useState<number>(24);
-  const [heightCm, setHeightCm] = React.useState<number>(172);
-  const [weightKg, setWeightKg] = React.useState<number>(68);
+  const [age, setAge] = React.useState<number>(0);
+  const [heightCm, setHeightCm] = React.useState<number>(0);
+  const [weightKg, setWeightKg] = React.useState<number>(0);
   const [activityFactor, setActivityFactor] = React.useState<number>(1.55);
 
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<SavedGoalResult | null>(null);
 
+  const saveActive = React.useRef(false);
+  const [loaded, setLoaded] = React.useState(false);
+  const [fieldErrors, setFieldErrors] = React.useState<Partial<Record<'age' | 'height' | 'weight', string>>>({});
+  React.useEffect(() => {
+    let active = true;
+    fetch('/api/v1/progress/metrics/goal', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(data => {
+      if (!active) return;
+      let value = data?.goal;
+      try { value = JSON.parse(sessionStorage.getItem('smartgym:setup:' + userId) || 'null') || value; } catch {}
+      if (value) { setGoal(value.goal); setSex(value.sex); setAge(value.age); setHeightCm(value.heightCm); setWeightKg(value.weightKg); setActivityFactor(value.activityFactor); }
+      setLoaded(true);
+    }).catch(() => { if(active) setLoaded(true); });
+    return () => { active = false; };
+  }, [userId]);
+  React.useEffect(() => {
+    if (!loaded || step === 4) return;
+    try { sessionStorage.setItem('smartgym:setup:' + userId, JSON.stringify({goal,sex,age,heightCm,weightKg,activityFactor})); } catch {}
+  }, [loaded,goal,sex,age,heightCm,weightKg,activityFactor,step,userId]);
+  React.useEffect(() => {
+    window.scrollTo(0,0);
+    document.querySelector('h1')?.focus();
+  }, [step, loaded]);
+  function validateMetrics() {
+    const next: Partial<Record<'age' | 'height' | 'weight', string>> = {};
+    if (!Number.isInteger(age) || age < 12 || age > 100) next.age = 'Nhập tuổi từ 12 đến 100.';
+    if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250) next.height = 'Nhập chiều cao từ 100 đến 250 cm.';
+    if (!Number.isFinite(weightKg) || weightKg < 25 || weightKg > 250) next.weight = 'Nhập cân nặng từ 25 đến 250 kg.';
+    setFieldErrors(next);
+    const first = (['age', 'height', 'weight'] as const).find(k => next[k]);
+    if (first) document.getElementById('metric-' + first)?.focus();
+    return !first;
+  }
   const safeH = Math.max(100, Math.min(250, heightCm || 170)) / 100;
   const safeW = Math.max(25, Math.min(250, weightKg || 65));
   const liveBmi = +(safeW / (safeH * safeH)).toFixed(1);
@@ -146,13 +180,16 @@ export function OnboardingWizard({
     liveBmi < 18.5 ? 'Thiếu cân' : liveBmi < 25 ? 'Cân đối' : liveBmi < 30 ? 'Thừa cân' : 'Béo phì';
 
   function skipOnboarding() {
+    if (step < 4 && !window.confirm('Rời thiết lập? Dữ liệu nháp được giữ trong phiên trình duyệt này.')) return;
     try {
-      window.localStorage.setItem('smartgym_onboarding_skipped', '1');
+      if (step < 4) window.localStorage.setItem('smartgym_onboarding_skipped', '1');
     } catch {}
     window.location.replace('/app');
   }
 
   async function finishAndSave() {
+    if (!validateMetrics() || saveActive.current) return;
+    saveActive.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -162,9 +199,9 @@ export function OnboardingWizard({
         headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1' },
         body: JSON.stringify({
           sex,
-          age: Math.max(12, Math.min(100, age)),
-          heightCm: Math.max(100, Math.min(250, heightCm)),
-          weightKg: Math.max(25, Math.min(250, weightKg)),
+          age,
+          heightCm,
+          weightKg,
           activityFactor,
           goal,
           notes: 'Thiết lập mục tiêu ban đầu',
@@ -180,6 +217,7 @@ export function OnboardingWizard({
         try {
           window.localStorage.removeItem('smartgym_onboarding_skipped');
         } catch {}
+        try { sessionStorage.removeItem('smartgym:setup:' + userId); } catch {}
         setStep(4);
       } else {
         setError('Phản hồi không hợp lệ từ hệ thống.');
@@ -187,6 +225,7 @@ export function OnboardingWizard({
     } catch {
       setError('Mất kết nối tới dịch vụ Tiến độ. Hãy thử lại.');
     } finally {
+      saveActive.current = false;
       setSaving(false);
     }
   }
@@ -211,25 +250,26 @@ export function OnboardingWizard({
     desc: liveTemplate?.subtitle || fallbackInfo.desc,
   };
 
+  if (!loaded) return <p role="status" className="p-8">Đang tải mục tiêu đã lưu…</p>;
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       {/* TOP BAR */}
       <header className="border-b border-border bg-card/80 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-[#fcc100] font-mono text-sm font-black text-black">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-[#fcc100] tabular-nums text-sm font-black text-black">
               SG
             </span>
             <div className="leading-tight">
               <span className="block text-sm font-bold tracking-tight">SmartGym</span>
-              <span className="block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="block text-xs text-muted-foreground">
                 Bước {step} / 4
               </span>
             </div>
           </div>
 
           {/* 4-segment progress indicator */}
-          <div className="hidden flex-1 max-w-xs items-center gap-1.5 sm:flex" aria-hidden="true">
+          <div className="hidden flex-1 max-w-xs items-center gap-1.5 sm:flex" role="progressbar" aria-label="Tiến trình thiết lập" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} aria-valuetext={`Bước ${step} trên 4`}>
             {[1, 2, 3, 4].map(n => (
               <div
                 key={n}
@@ -244,9 +284,9 @@ export function OnboardingWizard({
           <button
             type="button"
             onClick={skipOnboarding}
-            className="cursor-pointer text-xs font-semibold text-muted-foreground hover:text-foreground"
+            className="-mr-3 inline-flex min-h-11 cursor-pointer items-center px-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
-            Bỏ qua
+            {step === 4 ? 'Về tổng quan' : 'Bỏ qua'}
           </button>
         </div>
       </header>
@@ -258,10 +298,10 @@ export function OnboardingWizard({
           {step === 1 && (
             <div className="space-y-6">
               <div className="space-y-2 text-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fcc100]/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#9c7200] dark:text-[#fcc100]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fcc100]/15 px-3 py-1 text-xs font-semibold text-[#8a6500] dark:text-[#fcc100]">
                   <Target size={12} /> Xin chào, {displayName}
                 </span>
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                <h1 tabIndex={-1} className="font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
                   Mục tiêu luyện tập chính của bạn là gì?
                 </h1>
                 <p className="text-sm text-muted-foreground">
@@ -277,6 +317,7 @@ export function OnboardingWizard({
                     <button
                       key={item.id}
                       type="button"
+                      aria-pressed={goal === item.id}
                       onClick={() => setGoal(item.id)}
                       className={cn(
                         'flex w-full cursor-pointer items-start gap-4 rounded-xl border p-5 text-left transition-all',
@@ -296,7 +337,7 @@ export function OnboardingWizard({
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-base font-bold text-foreground">{item.title}</span>
-                          <span className="rounded bg-background/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
+                          <span className="rounded bg-background/80 px-2 py-0.5 tabular-nums text-[11px] font-semibold text-muted-foreground">
                             {item.badge}
                           </span>
                         </div>
@@ -310,6 +351,7 @@ export function OnboardingWizard({
               <div className="flex justify-end pt-2">
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => setStep(2)}
                   className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-[#fcc100] px-7 text-sm font-bold text-black transition-colors hover:bg-[#ffd429]"
                 >
@@ -324,21 +366,21 @@ export function OnboardingWizard({
           {step === 2 && (
             <div className="space-y-6">
               <div className="space-y-2 text-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fcc100]/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#9c7200] dark:text-[#fcc100]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fcc100]/15 px-3 py-1 text-xs font-semibold text-[#8a6500] dark:text-[#fcc100]">
                   <Scale size={12} /> Chỉ số cơ thể
                 </span>
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                <h1 tabIndex={-1} className="font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
                   Cho SmartGym biết thông số của bạn
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  Dùng công thức Mifflin-St Jeor chuẩn y khoa để tính chính xác BMR và TDEE.
+                  Dùng công thức Mifflin-St Jeor để ước tính BMR và TDEE.
                 </p>
               </div>
 
               <div className="space-y-5 rounded-2xl border border-border bg-card p-6">
                 {/* Gender */}
                 <div className="space-y-2">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="block text-sm font-semibold text-foreground">
                     Giới tính sinh học
                   </span>
                   <div className="grid grid-cols-2 gap-3">
@@ -349,6 +391,7 @@ export function OnboardingWizard({
                       <button
                         key={val}
                         type="button"
+                        aria-pressed={sex === val}
                         onClick={() => setSex(val)}
                         className={cn(
                           'h-12 cursor-pointer rounded-xl border text-sm font-bold transition-all',
@@ -366,35 +409,45 @@ export function OnboardingWizard({
                 {/* Numeric inputs */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <label className="space-y-1.5">
-                    <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span className="block text-sm font-semibold text-foreground">
                       Tuổi
                     </span>
                     <input
                       type="number"
                       min={12}
                       max={100}
-                      value={age}
-                      onChange={e => setAge(Number(e.target.value))}
-                      className="h-12 w-full rounded-xl border border-border bg-background px-4 font-mono text-lg font-bold text-foreground focus:border-[#fcc100] focus:outline-none"
+                      id="metric-age"
+                      inputMode="numeric"
+                      value={age || ''}
+                      onChange={e => { setAge(Number(e.target.value)); if (fieldErrors.age) setFieldErrors(f => ({ ...f, age: undefined })); }}
+                      aria-invalid={fieldErrors.age ? true : undefined}
+                      aria-describedby={fieldErrors.age ? 'metric-age-error' : undefined}
+                      className={cn('h-12 w-full rounded-xl border bg-background px-4 tabular-nums text-lg font-bold text-foreground focus:border-[#fcc100] focus:outline-none', fieldErrors.age ? 'border-destructive' : 'border-border')}
                     />
+                    {fieldErrors.age && <span id="metric-age-error" className="block text-xs text-destructive">{fieldErrors.age}</span>}
                   </label>
 
                   <label className="space-y-1.5">
-                    <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span className="block text-sm font-semibold text-foreground">
                       Chiều cao (cm)
                     </span>
                     <input
                       type="number"
                       min={100}
                       max={250}
-                      value={heightCm}
-                      onChange={e => setHeightCm(Number(e.target.value))}
-                      className="h-12 w-full rounded-xl border border-border bg-background px-4 font-mono text-lg font-bold text-foreground focus:border-[#fcc100] focus:outline-none"
+                      id="metric-height"
+                      inputMode="decimal"
+                      value={heightCm || ''}
+                      onChange={e => { setHeightCm(Number(e.target.value)); if (fieldErrors.height) setFieldErrors(f => ({ ...f, height: undefined })); }}
+                      aria-invalid={fieldErrors.height ? true : undefined}
+                      aria-describedby={fieldErrors.height ? 'metric-height-error' : undefined}
+                      className={cn('h-12 w-full rounded-xl border bg-background px-4 tabular-nums text-lg font-bold text-foreground focus:border-[#fcc100] focus:outline-none', fieldErrors.height ? 'border-destructive' : 'border-border')}
                     />
+                    {fieldErrors.height && <span id="metric-height-error" className="block text-xs text-destructive">{fieldErrors.height}</span>}
                   </label>
 
                   <label className="space-y-1.5">
-                    <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span className="block text-sm font-semibold text-foreground">
                       Cân nặng (kg)
                     </span>
                     <input
@@ -402,18 +455,23 @@ export function OnboardingWizard({
                       min={25}
                       max={250}
                       step="0.5"
-                      value={weightKg}
-                      onChange={e => setWeightKg(Number(e.target.value))}
-                      className="h-12 w-full rounded-xl border border-border bg-background px-4 font-mono text-lg font-bold text-foreground focus:border-[#fcc100] focus:outline-none"
+                      id="metric-weight"
+                      inputMode="decimal"
+                      value={weightKg || ''}
+                      onChange={e => { setWeightKg(Number(e.target.value)); if (fieldErrors.weight) setFieldErrors(f => ({ ...f, weight: undefined })); }}
+                      aria-invalid={fieldErrors.weight ? true : undefined}
+                      aria-describedby={fieldErrors.weight ? 'metric-weight-error' : undefined}
+                      className={cn('h-12 w-full rounded-xl border bg-background px-4 tabular-nums text-lg font-bold text-foreground focus:border-[#fcc100] focus:outline-none', fieldErrors.weight ? 'border-destructive' : 'border-border')}
                     />
+                    {fieldErrors.weight && <span id="metric-weight-error" className="block text-xs text-destructive">{fieldErrors.weight}</span>}
                   </label>
                 </div>
 
                 {/* Live BMI indicator */}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/40 px-4 py-3 text-xs">
                   <span className="text-muted-foreground">Chỉ số BMI ước tính:</span>
-                  <span className="font-mono text-sm font-bold text-foreground">
-                    {liveBmi} · <span className="text-[#9c7200] dark:text-[#fcc100]">{liveBmiLabel}</span>
+                  <span className="tabular-nums text-sm font-bold text-foreground">
+                    {heightCm >= 100 && weightKg >= 25 ? liveBmi : '—'} · <span className="text-[#8a6500] dark:text-[#fcc100]">{heightCm >= 100 && weightKg >= 25 ? liveBmiLabel : 'Nhập thông số hợp lệ'}</span>
                   </span>
                 </div>
               </div>
@@ -429,7 +487,7 @@ export function OnboardingWizard({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setStep(3)}
+                  onClick={() => { if (validateMetrics()) setStep(3); }}
                   className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-[#fcc100] px-7 text-sm font-bold text-black transition-colors hover:bg-[#ffd429]"
                 >
                   <span>Tiếp tục</span>
@@ -443,10 +501,10 @@ export function OnboardingWizard({
           {step === 3 && (
             <div className="space-y-6">
               <div className="space-y-2 text-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fcc100]/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#9c7200] dark:text-[#fcc100]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fcc100]/15 px-3 py-1 text-xs font-semibold text-[#8a6500] dark:text-[#fcc100]">
                   <Dumbbell size={12} /> Tần suất luyện tập
                 </span>
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                <h1 tabIndex={-1} className="font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
                   Bạn dự định tập bao nhiêu buổi / tuần?
                 </h1>
                 <p className="text-sm text-muted-foreground">
@@ -461,6 +519,8 @@ export function OnboardingWizard({
                     <button
                       key={item.factor}
                       type="button"
+                      aria-pressed={activityFactor === item.factor}
+                      disabled={saving}
                       onClick={() => setActivityFactor(item.factor)}
                       className={cn(
                         'flex w-full cursor-pointer items-start justify-between gap-4 rounded-xl border p-4 text-left transition-all',
@@ -472,7 +532,7 @@ export function OnboardingWizard({
                       <div className="space-y-1">
                         <p className="text-sm font-bold text-foreground">{item.title}</p>
                         <p className="text-xs text-muted-foreground">{item.subtitle}</p>
-                        <p className="font-mono text-[11px] font-semibold text-[#9c7200] dark:text-[#fcc100]">
+                        <p className="tabular-nums text-[11px] font-semibold text-[#8a6500] dark:text-[#fcc100]">
                           {item.recLabel}
                         </p>
                       </div>
@@ -492,7 +552,7 @@ export function OnboardingWizard({
               </div>
 
               {error && (
-                <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-xs text-destructive">
+                <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-xs text-destructive">
                   {error}
                 </p>
               )}
@@ -500,6 +560,7 @@ export function OnboardingWizard({
               <div className="flex items-center justify-between pt-2">
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => setStep(2)}
                   className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-muted"
                 >
@@ -515,12 +576,12 @@ export function OnboardingWizard({
                   {saving ? (
                     <>
                       <Loader2 size={16} className="animate-spin" />
-                      <span>Đang tính &amp; lưu kế hoạch...</span>
+                      <span>Đang lưu mục tiêu...</span>
                     </>
                   ) : (
                     <>
                       <Sparkles size={16} />
-                      <span>Tạo kế hoạch của tôi</span>
+                      <span>Lưu mục tiêu & xem gợi ý</span>
                     </>
                   )}
                 </button>
@@ -535,11 +596,11 @@ export function OnboardingWizard({
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
                   <Check size={24} strokeWidth={3} />
                 </div>
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                  Kế hoạch cá nhân của bạn đã sẵn sàng!
+                <h1 tabIndex={-1} className="font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
+                  Đã lưu mục tiêu của bạn!
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  Toàn bộ chỉ số đã được lưu vào tài khoản SmartGym và đồng bộ sang Trợ lý AI, Kế hoạch &amp; Tổng quan.
+                  Thông số đã được lưu vào tài khoản. Bạn có thể xem giáo án đề xuất và đặt lịch tập ở bước tiếp theo.
                 </p>
               </div>
 
@@ -547,25 +608,25 @@ export function OnboardingWizard({
               <div className="space-y-5 rounded-2xl border border-[#fcc100]/50 bg-card p-6">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="rounded-xl border border-border bg-background p-3.5 text-center">
-                    <span className="block font-mono text-[10px] uppercase text-muted-foreground">Calo mục tiêu</span>
-                    <span className="mt-1 block font-mono text-xl font-black text-[#9c7200] dark:text-[#fcc100]">
+                    <span className="block text-xs text-muted-foreground">Calo mục tiêu</span>
+                    <span className="mt-1 block font-display tabular-nums text-2xl font-black text-[#8a6500] dark:text-[#fcc100]">
                       {result.targetCalories}
                     </span>
                     <span className="text-[11px] text-muted-foreground">kcal / ngày</span>
                   </div>
                   <div className="rounded-xl border border-border bg-background p-3.5 text-center">
-                    <span className="block font-mono text-[10px] uppercase text-muted-foreground">TDEE</span>
-                    <span className="mt-1 block font-mono text-xl font-bold text-foreground">{result.tdee}</span>
+                    <span className="block text-xs text-muted-foreground">TDEE</span>
+                    <span className="mt-1 block font-display tabular-nums text-2xl font-black text-foreground">{result.tdee}</span>
                     <span className="text-[11px] text-muted-foreground">BMR {result.bmr}</span>
                   </div>
                   <div className="rounded-xl border border-border bg-background p-3.5 text-center">
-                    <span className="block font-mono text-[10px] uppercase text-muted-foreground">BMI</span>
-                    <span className="mt-1 block font-mono text-xl font-bold text-foreground">{result.bmi}</span>
+                    <span className="block text-xs text-muted-foreground">BMI</span>
+                    <span className="mt-1 block font-display tabular-nums text-2xl font-black text-foreground">{result.bmi}</span>
                     <span className="text-[11px] text-muted-foreground">{result.weightKg} kg</span>
                   </div>
                   <div className="rounded-xl border border-border bg-background p-3.5 text-center">
-                    <span className="block font-mono text-[10px] uppercase text-muted-foreground">Nước uống</span>
-                    <span className="mt-1 flex items-center justify-center gap-1 font-mono text-xl font-bold text-sky-600 dark:text-sky-400">
+                    <span className="block text-xs text-muted-foreground">Nước uống</span>
+                    <span className="mt-1 flex items-center justify-center gap-1 font-display tabular-nums text-2xl font-black text-foreground">
                       <Droplets size={15} /> {result.waterMl}
                     </span>
                     <span className="text-[11px] text-muted-foreground">ml / ngày</span>
@@ -573,7 +634,7 @@ export function OnboardingWizard({
                 </div>
 
                 {/* Macro breakdown */}
-                <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted/40 p-3.5 text-center font-mono text-xs">
+                <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted/40 p-3.5 text-center tabular-nums text-xs">
                   <div>
                     <span className="block text-muted-foreground">Đạm (Protein)</span>
                     <strong className="text-base text-foreground">{result.macros.proteinGrams}g</strong>
@@ -590,7 +651,7 @@ export function OnboardingWizard({
 
                 {/* Recommended template */}
                 <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                     LỘ TRÌNH TẬP ĐỀ XUẤT DÀNH CHO BẠN
                   </span>
                   <h2 className="mt-1 text-base font-bold text-foreground">{recInfo.name}</h2>
@@ -602,7 +663,7 @@ export function OnboardingWizard({
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <Link
                   href={`/ke-hoach-tap?template=${encodeURIComponent(liveTemplate?.id ?? result.recommendedTemplateId)}`}
-                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#fcc100] px-5 text-sm font-bold text-black no-underline transition-colors hover:bg-[#ffd429]"
+                  className="inline-flex min-h-12 shrink-0 sm:flex-1 items-center justify-center gap-2 rounded-xl bg-[#fcc100] px-5 text-sm font-bold text-black no-underline transition-colors hover:bg-[#ffd429]"
                 >
                   <Dumbbell size={16} />
                   <span>Bắt đầu lộ trình đề xuất</span>
@@ -610,7 +671,7 @@ export function OnboardingWizard({
                 </Link>
                 <Link
                   href={aiMenuHref}
-                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-semibold text-foreground no-underline transition-colors hover:bg-muted"
+                  className="inline-flex min-h-12 shrink-0 sm:flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-semibold text-foreground no-underline transition-colors hover:bg-muted"
                 >
                   <MessageSquare size={15} />
                   <span>Nhờ AI lập thực đơn</span>
@@ -621,7 +682,7 @@ export function OnboardingWizard({
                   href="/app"
                   className="text-xs font-semibold text-muted-foreground underline hover:text-foreground"
                 >
-                  Vào trang Tổng quan (/app)
+                  Vào trang Tổng quan
                 </Link>
               </div>
             </div>

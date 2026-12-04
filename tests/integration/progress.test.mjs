@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { request } from 'node:https';
 import { createHash,generateKeyPairSync,randomBytes,randomUUID } from 'node:crypto';
@@ -69,8 +69,9 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
   }
   let manual,manualKey,scheduled,occurrenceId;
   await t.test('migration replay/checksum and cross-service database access are enforced',async()=>{
-    const rows=(await db.query('SELECT version,checksum FROM progress_migrations ORDER BY version')).rows;assert.equal(rows.length,2);
-    for(const row of rows){const sql=await readFile(`backend/apps/progress/migrations/${String(row.version).padStart(3,'0')}_${row.version===1?'workout_logs':'body_goals'}.sql`,'utf8');assert.equal(row.checksum,createHash('sha256').update(sql).digest('hex'));}
+    const files=(await readdir('backend/apps/progress/migrations')).filter(name=>/^\d{3}_[a-z_]+\.sql$/.test(name)).sort();
+    const rows=(await db.query('SELECT version,checksum FROM progress_migrations ORDER BY version')).rows;assert.equal(rows.length,files.length);
+    for(const [i,row] of rows.entries()){assert.equal(row.version,i+1);const sql=await readFile('backend/apps/progress/migrations/'+files[i],'utf8');assert.equal(row.checksum,createHash('sha256').update(sql).digest('hex'));}
     await db.query("UPDATE progress_migrations SET checksum='changed' WHERE version=2");await assert.rejects(migrate(db),/history mismatch/);await db.query('UPDATE progress_migrations SET checksum=$1 WHERE version=2',[rows[1].checksum]);await migrate(db);
     await assert.rejects(db.query('SELECT * FROM workout_schedules'),e=>e.code==='42P01');
     for(const database of ['postgres','workout_progress_test']){const url=new URL(urls.progress_test);url.pathname='/'+database;const forbidden=connectDatabase(url.href);try{await assert.rejects(forbidden.query('SELECT 1'),e=>e.code==='42501');}finally{await forbidden.close();}}
@@ -134,6 +135,21 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
     await checked(base+'&cursor='+firstCursor,{user:other},400);await checked(root+'?limit=1&cursor='+firstCursor,{user:subject},400);
     await checked(root+'?from=bad',{},400);await checked(root+'?from=2020-01-02T00:00:00Z&to=2020-01-01T00:00:00Z',{},400);await checked(root+'?exerciseId=bad%27',{},400);await checked(root+'?unknown=1',{},400);
   });
+  await t.test('T84 AI studio logs keep their summary, are listable by source and their summary cannot be changed',async()=>{
+    const subject=randomUUID(),ai={source:'LIVE',poseExerciseId:'squat',repCount:14,formStatus:'ASSESSED',modelVersion:'mediapipe-0.10',activeSeconds:95};
+    const body={performedAt:'2020-02-01T08:00:00Z',durationSeconds:95,notes:'Tập với AI',sets:[{exerciseId:'bodyweight_squat',ordinal:1,repetitions:14}],aiSummary:ai};
+    const key=randomUUID(),log=(await checked(root,{...post(body,key),user:subject},201,'WorkoutLog')).body;
+    assert.equal(log.source,'AI');assert.deepEqual(log.aiSummary,ai);assert.equal(log.sets[0].repetitions,14);
+    assert.deepEqual((await checked(root,{...post(body,key),user:subject},201)).body.id,log.id);
+    await checked(root,{...post({...body,aiSummary:{...ai,repCount:0}}),user:subject},422);await checked(root,{...post({...body,occurrenceId:randomUUID()}),user:subject},422);
+    await checked(root,{...post({...body,aiSummary:undefined,notes:'Tay'}),user:subject},201);
+    const only=(await checked(root+'?source=AI',{user:subject},200,'WorkoutLogPage')).body.items;assert.deepEqual(only.map(x=>x.id),[log.id]);
+    await checked(root+'?source=BAD',{user:subject},400);
+    const path=root+'/'+log.id;await checked(path,{method:'PUT',match:'"v1"',user:subject,body:{...body,aiSummary:{...ai,repCount:20}}},409);
+    const edited=(await checked(path,{method:'PUT',match:'"v1"',user:subject,body:{...body,aiSummary:undefined,notes:'Sửa ghi chú'}},200,'WorkoutLog')).body;
+    assert.equal(edited.source,'AI');assert.deepEqual(edited.aiSummary,ai);
+    await assert.rejects(db.query(`INSERT INTO workout_logs(id,owner_user_id,performed_at,source_type,source_snapshot) VALUES($1,$2,now(),'AI','{}')`,[randomUUID(),subject]),e=>e.constraint==='workout_logs_check');
+  });
   await t.test('soft delete preserves snapshot/exercises, hides reads, supports restore and preserves occurrence reservation across receipt expiry',async()=>{
     const subject=randomUUID(),occ=await occurrence(subject),key=randomUUID(),body={...input,occurrenceId:occ,sets:[input.sets[0]]};
     const log=(await checked(root,{...post(body,key),user:subject},201)).body;
@@ -151,12 +167,58 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
   });
   await t.test('fitness metrics calculator (BMI/BMR/TDEE/Macro) and admin stats enforce auth/role',async()=>{
     await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age:25,heightCm:175,weightKg:70,activityFactor:1.55,goal:'maintain'}},200);
+    for (const age of [0, 11, 25.5, 101]) await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age,heightCm:175,weightKg:70,activityFactor:1.375,goal:'maintain'}},422);
+    const precise=(await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age:25,heightCm:170,weightKg:65,activityFactor:1.375,goal:'maintain'}},200)).body;
+    assert.equal(precise.tdee,Math.round(precise.bmr*1.375));
     const calc=(await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age:25,heightCm:175,weightKg:70,activityFactor:1.55,goal:'cut'}},200)).body;
     assert.equal(calc.bmi,22.9);assert.equal(calc.bmiCategory,'NORMAL');assert.ok(calc.bmr>1500);assert.ok(calc.tdee>calc.bmr);assert.ok(calc.macros.proteinGrams>0);
     await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age:5,heightCm:175,weightKg:70,activityFactor:1.55,goal:'cut'}},422);
     await checked('/api/v1/admin/progress/stats',{user:owner,role:'USER'},403);
     const stats=(await checked('/api/v1/admin/progress/stats',{user:owner,role:'ADMIN'},200)).body;
     assert.ok(stats.totalLogs>=1);assert.ok(stats.activeUsers>=1);
+  });
+  await t.test('T88 weigh-ins: goal save is one transaction, weigh-ins are added, listed, owner-scoped and deleted',async()=>{
+    const subject=randomUUID(),m='/api/v1/progress/metrics/measurements',goal={sex:'female',age:30,heightCm:160,weightKg:60,activityFactor:1.375,goal:'maintain'};
+    await checked(m,{method:'POST',body:{weightKg:61},user:subject},422);
+    assert.equal((await checked(m,{method:'POST',body:{weightKg:61},user:subject},422)).body.code,'HEIGHT_REQUIRED');
+    const first=(await checked(m,{method:'POST',body:{weightKg:61.04,heightCm:160,measuredAt:new Date(Date.now()-86400000).toISOString()},user:subject},201,'BodyMeasurement')).body;
+    assert.equal(first.weightKg,61);assert.equal(first.bmi,23.8);
+    assert.equal((await checked(m,{method:'POST',body:{weightKg:64},user:subject},201,'BodyMeasurement')).body.bmi,25,'without a goal the height of the last weigh-in is reused');
+    for(const body of [{weightKg:24},{weightKg:'70',heightCm:160},{weightKg:70,heightCm:160,extra:1},{weightKg:70,heightCm:160,measuredAt:'yesterday'}])await checked(m,{method:'POST',body,user:subject},422);
+    assert.equal((await checked(m,{method:'POST',body:{weightKg:70,heightCm:160,measuredAt:new Date(Date.now()+3600000).toISOString()},user:subject},422)).body.code,'MEASURED_AT_IN_FUTURE');
+    let saved=(await checked('/api/v1/progress/metrics/goal',{method:'PUT',body:goal,user:subject},200,'BodyGoal')).body;
+    assert.equal(saved.history.length,3,'goal save records a weigh-in');
+    saved=(await checked('/api/v1/progress/metrics/goal',{method:'PUT',body:goal,user:subject},200,'BodyGoal')).body;
+    assert.equal(saved.history.length,3,'same weight again within 12 hours is not recorded twice');
+    const next=(await checked(m,{method:'POST',body:{weightKg:59.5,notes:'  sáng  '},user:subject},201,'BodyMeasurement')).body;
+    assert.equal(next.bmi,23.2,'BMI uses the saved goal height');assert.equal(next.notes,'sáng');
+    const list=(await checked(m+'?limit=2',{user:subject},200,'BodyMeasurementList')).body.items;
+    assert.deepEqual(list.map(x=>x.id)[0],next.id);assert.equal(list.length,2);
+    await checked(m+'?limit=0',{user:subject},422);await checked(m+'?limit=366',{user:subject},422);
+    await checked(m+'/'+next.id,{method:'DELETE',user:randomUUID()},404);
+    await checked(m+'/not-a-uuid',{method:'DELETE',user:subject},404);
+    await checked(m+'/'+next.id,{method:'DELETE',user:subject},204);
+    await checked(m+'/'+next.id,{method:'DELETE',user:subject},404);
+    assert.equal((await checked(m,{user:subject},200)).body.items.length,3);
+    assert.equal((await checked(m,{user:randomUUID()},200)).body.items.length,0);
+  });
+  await t.test('T89 food diary per local day: add, list a day or range with totals, owner-scoped delete, validation',async()=>{
+    const subject=randomUUID(),e='/api/v1/progress/nutrition/entries';
+    const a=(await checked(e,{method:'POST',body:{date:'2026-12-04',name:' Cơm trắng ',calories:170,proteinG:3.54,carbsG:37,fatG:0.4},user:subject},201,'NutritionEntry')).body;
+    assert.equal(a.name,'Cơm trắng');assert.equal(a.proteinG,3.5);assert.equal(a.date,'2026-12-04');
+    await checked(e,{method:'POST',body:{date:'2026-12-04',name:'Ức gà',calories:248,proteinG:46},user:subject},201,'NutritionEntry');
+    await checked(e,{method:'POST',body:{date:'2026-12-03',name:'Chuối',calories:105},user:subject},201,'NutritionEntry');
+    for(const body of [{date:'2026-02-30',name:'x',calories:1},{date:'2026-12-04',name:'',calories:1},{date:'2026-12-04',name:'x',calories:-1},{date:'2026-12-04',name:'x',calories:5001},{date:'2026-12-04',name:'x',calories:1,sugar:2},{date:'2026-12-04',name:'x'.repeat(121),calories:1}])
+      await checked(e,{method:'POST',body,user:subject},422);
+    const day=(await checked(e+'?date=2026-12-04',{user:subject},200,'NutritionEntryPage')).body;
+    assert.equal(day.items.length,2);assert.deepEqual(day.days,[{date:'2026-12-04',calories:418,proteinG:49.5,carbsG:37,fatG:0.4,count:2}]);
+    const range=(await checked(e+'?from=2026-12-01&to=2026-12-07',{user:subject},200,'NutritionEntryPage')).body;
+    assert.deepEqual(range.days.map(d=>d.date),['2026-12-03','2026-12-04']);
+    await checked(e+'?from=2026-12-01&to=2027-01-05',{user:subject},422);await checked(e+'?from=2026-12-07&to=2026-12-01',{user:subject},422);await checked(e,{user:subject},422);
+    assert.equal((await checked(e+'?date=2026-12-04',{user:randomUUID()},200)).body.items.length,0);
+    await checked(e+'/'+a.id,{method:'DELETE',user:randomUUID()},404);
+    await checked(e+'/'+a.id,{method:'DELETE',user:subject},204);
+    assert.equal((await checked(e+'?date=2026-12-04',{user:subject},200)).body.items.length,1);
   });
   await t.test('database constraints reject non-finite weights and duplicate occurrence reservations directly',async()=>{
     const set=(await db.query('SELECT * FROM log_sets LIMIT 1')).rows[0];for(const value of ['NaN','Infinity','-Infinity'])await assert.rejects(db.query('UPDATE log_sets SET weight_kg=$2 WHERE id=$1',[set.id,value]),e=>e.code==='23514');

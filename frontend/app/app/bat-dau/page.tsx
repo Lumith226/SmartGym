@@ -13,5 +13,5 @@ export default async function OnboardingPage() {
   if (!profile) return <AuthUnavailable retry="/app/bat-dau" />;
   const templatesRes = await catalog('/api/v1/program-templates').catch(() => null);
   const programTemplates = Array.isArray(templatesRes?.items) ? templatesRes.items : [];
-  return <OnboardingWizard displayName={profile.displayName} programTemplates={programTemplates} />;
+  return <OnboardingWizard userId={profile.id} displayName={profile.displayName} programTemplates={programTemplates} />;
 }

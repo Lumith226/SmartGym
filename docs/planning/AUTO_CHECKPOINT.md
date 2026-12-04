@@ -1,3 +1,32 @@
+## Goal audit tập luyện — 2026-12-04 — IN_PROGRESS
+
+### Cập nhật lượt tiếp tục T87 (ưu tiên hơn các gạch đầu dòng cũ bên dưới)
+
+- Người dùng giao lại audit + tự refactor đến hoàn thành. Goal tool vẫn báo paused do trạng thái app cũ; create_goal từ chối vì goal cũ chưa xong. Không coi đó là lý do ngừng việc đã được giao; chưa đánh dấu complete.
+- Browser + DB đã lưu đúng 1 log OCCURRENCE: `2db10e18-ec9f-46ac-9ed4-30772c65c1dd`, occurrence `a4c29fd9-841e-4ac0-9537-f6cd9e287ed8`, một Plank 37s/0kg/RPE7; session `c94cd741-2718-4321-abbe-001cba4e48d1` PARTIALLY_COMPLETED v6. Không tick hiệp còn lại. Đóng/mở lại giữ bản nháp và paused. UI lịch mới đã hiện đúng trạng thái/tên buổi.
+- Web/Workout/Progress đã deploy phần read model trạng thái phiên, validation, resume sessionStorage theo owner/buổi, manual diary blank measurements, nhãn AI và chuyển Video/consent/account draft. Workout32/32 và Gateway10/10 PASS; measurement/local result4/4 PASS; contracts/boundaries PASS. Progress17PASS/2FAIL (gồm suite cha) do ca T89 nutrition ngày lệch bên ngoài T87; giữ nguyên mã nutrition. Pose fixture ban đầu thiếu client TLS progress, đã bổ sung fixture client thật; đang chạy lại.
+- Browser đã áp dụng custom2buổi 06:30 từ05/12 đến15/01; FullBody07:30 cùng khoảng3buổi. Thử FullBody06:30 bịoverlap, DB chứng minh zero partial schedules trước retry. Sửa rule Monday07:30→08:30→07:30 giữ occurrence ID; hủy riêng Monday07/12 `f068aab6-3ac5-42de-bcf0-735d8c4f1c94` thành CANCELED, CTA start/AI biến mất.
+- MỚI CHƯA DEPLOY: migration008_program_schedule_origin.sql + applicationId marker phân biệt apply cảprogram với lịch lẻ. running/unapply chỉ xử lý marker; archive vẫn chặn mọi lịch active. Program edit snapshot giữ session đã bắt đầu, bumpversion và event. UI progress đổi thành số bài cólog7ngày (không suy ra buổi hoàn thành từ tập hợp bài).
+- Jobs đang chạy: Workout session67932 log `.local/training-audit-workout-current.log`; Pose20731 log `.local/training-audit-pose-tests.log`; Docker build91342 log `.local/training-audit-origin-build.log`. Kiểm kết quả trước chạy lại. Nếu PASS build, recreate workout/materializer/relay/web bằng compose --env-file .env -f infra/compose.yaml --no-deps, restartgateway/edge. Không down-v/remove-orphans.
+- Tiếp theo: xác minh migration008/tagged backfill, UI lịch lẻ không đánh dấu applied/gỡprogram không hủy lịchlẻ; hoàn tất cancelrule/unapply và browser khác điểmvào/tậpmanual/reps; kiểmAI tới giới hạn thật, tổnghợpma trận trong TRAINING_FLOWS_AUDIT.md. Không tuyên bố AI inference hoặc toàngoal đạt khi còn thiếubằngchứng.
+- Không commit/không sửa Chương2. Workspace có thay đổi song song T89 nutrition; không ghi đè. Browser activity đã đóng bằng completion; handle planTab trong CUA hiện tại còn dùng được nếu chưa reset, tab1/iab2.
+
+- Mục tiêu nguyên vẹn: audit + refactor Lập lịch tập, Chuẩn bị tập, Tập thông thường và Tập với AI. Cho phép ghi rõ giới hạn engine/video Pose, không bỏ qua các phần độc lập. Chatbot ngoài phạm vi.
+- Đã đọc bàn giao T86 và xác minh nhiều thay đổi chưa commit; giữ nguyên chúng, không sửa Chương 2, không commit.
+- Ma trận: `docs/reviews/TRAINING_FLOWS_AUDIT.md`, task T87.
+- Đợt sửa đầu: Gateway nhận `workout-sessions`; POST phiên có CSRF/key ổn định; nhật ký chỉ lấy hiệp đã làm, gửi occurrenceId, key/thời điểm ổn định; chặn gửi lặp; lỗi đồng bộ session không phủ nhận log đã lưu; cảnh báo đóng ở màn hình tổng kết.
+- Frontend `pnpm --filter @smartgym/web exec tsc --noEmit` PASS, log `.local/training-audit-typecheck.log`. Chưa triển khai đợt sửa T87 hoặc xác minh browser/DB. Test route phiên được thêm vào member-access suite, cần build Gateway rồi chạy.
+- Tiếp theo: kiểm payload log/validation và retry body, vòng đời pause/resume/rest, hợp nhất hai điểm bắt đầu buổi; audit lịch theo ma trận; test service, build/deploy, browser/DB; sau đó Pose. Không coi goal đã đạt.
+
+## Refactor completion pass — 2026-12-04
+
+- Người dùng yêu cầu hoàn tất phần còn lại. Giữ nguyên mọi thay đổi sẵn có trong `docs/chuong-2/`; không sửa khu vực này.
+- Phạm vi hiện tại: T71 (nền tảng 5 service), T79 (Playwright/audit), T78 (tài liệu ngoài Chương 2). T62 RustFS và T26/T27/T36/T28–T30 vẫn giữ blocker nếu thiếu điều kiện bên ngoài.
+- Kiểm tra đầu tiên: build Progress/Notification/Catalog/Identity/Pose PASS trên Node 24.22.3 qua pnpm (có cảnh báo engine do shell ngoài đang Node 26.13.1); `check:boundaries` PASS; `check:contracts` PASS với 112 operation IDs và 5 AI handoff tests.
+- T71 build nền tảng hiện PASS; integration: Progress 17/17 PASS, Notification 11/11 PASS, Gateway 10/10 PASS, Catalog pose-link targeted PASS. Identity suite còn lỗi thật ở limiter fallback (hai Identity instance dùng MemoryRateLimiter riêng nên 12/12 được phép thay vì 10/12) và các test sau đó bị nhiễm trạng thái; Pose lifecycle đã vượt lỗi thiếu `ws`/verifier fixture nhưng còn fail ở Nest LoggerModule của in-process Identity fixture.
+- Root cause Catalog: public pose-link query không lọc link đã unassign; đã thêm lọc `exercise_id`, lifecycle PUBLISHED và enabled khi `publicOnly=true`.
+- Đã thêm `ws@8.23.0` vào frontend devDependencies/lockfile và cập nhật Pose integration fixture dùng InternalVerifier T68.
+
 ## ADR 0031 — 2026-12-04
 
 - Người dùng chốt: Gateway mỏng, bỏ lớp BFF và bỏ Passport. ADR 0031 ACCEPTED; ADR 0028/0029 ghi thay một phần; plan và TASKS thêm T80–T83 (R5b), T67 phụ thuộc T80 T83.
@@ -80,3 +109,9 @@
 - Calendar rule form now has real checkbox inputs for weekdays, accessible labels, persistent success feedback, and expected action labels.
 - Browser weekly flow now passes form interaction and success feedback but still fails because the test expects direct `<li>` children while the current calendar layout uses nested card/grid markup. This requires aligning test semantics with the intended responsive UI, not masking it with invalid markup.
 - C2 remains incomplete; session browser E2E and final UI/UX audit are still pending.
+
+### T87 — xác minh mới nhất
+Gateway build PASS; member-access 7/7 PASS tại .local/training-audit-access-test.log; git diff --check theo các file T87 PASS. Cần tiếp tục audit và deploy theo ma trận, goal vẫn active.
+
+### T87 — đợt vòng đời phiên
+Đã sửa occurrence StartSession mở ActiveWorkoutSession thật, đóng băng payload retry, queue ETag session, pause dừng nghỉ, tiếp tục trước hoàn thành. Typecheck PASS; Docker Web/Gateway build PASS. test:workout đang chạy handle 48696. Deploy đang chạy; xem .local/training-audit-deploy.log và handle tool gần nhất. Tiếp theo xác nhận deploy/test rồi browser+DB; số liệu hiệp clamp/resume/timer còn phải audit. Goal chưa hoàn tất.

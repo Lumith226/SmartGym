@@ -66,6 +66,7 @@ export class Sessions {
     const digest = JSON.stringify({ occurrenceId });
     const operation = 'session:start';
     return this.db.transaction(async ({ orm }) => {
+      await orm.execute(sql`SELECT pg_advisory_xact_lock(73021, hashtext(${owner}))`);
       await orm.execute(sql`SELECT pg_advisory_xact_lock(73022, hashtext(${owner}))`);
       const idempotency = and(eq(workoutIdempotency.ownerUserId, owner), eq(workoutIdempotency.operation, operation), eq(workoutIdempotency.key, key));
       const [replay] = await orm.select({ fingerprint: workoutIdempotency.fingerprint, response: workoutIdempotency.response })
@@ -74,6 +75,10 @@ export class Sessions {
         if (replay.fingerprint !== digest) reject(409, 'IDEMPOTENCY_CONFLICT');
         return replay.response as Record<string, unknown>;
       }
+      const [occurrence] = await orm.select().from(workoutOccurrences)
+        .where(and(eq(workoutOccurrences.ownerUserId, owner), eq(workoutOccurrences.id, occurrenceId)));
+      if (!occurrence) reject(404, 'NOT_FOUND');
+      if (occurrence.status !== 'SCHEDULED') reject(409, 'OCCURRENCE_NOT_ACTIVE');
       const [existing] = await orm.select().from(workoutSessions).where(and(eq(workoutSessions.ownerUserId, owner),
         eq(workoutSessions.occurrenceId, occurrenceId), inArray(workoutSessions.status, ACTIVE)));
       if (existing) {
@@ -85,10 +90,6 @@ export class Sessions {
         }
         return document(existing);
       }
-      const [occurrence] = await orm.select().from(workoutOccurrences)
-        .where(and(eq(workoutOccurrences.ownerUserId, owner), eq(workoutOccurrences.id, occurrenceId)));
-      if (!occurrence) reject(404, 'NOT_FOUND');
-      if (occurrence.status !== 'SCHEDULED') reject(409, 'OCCURRENCE_NOT_ACTIVE');
       const id = randomUUID(), now = this.now();
       const snapshot = occurrence.planSnapshot as { planId: string };
       await orm.insert(workoutSessions).values({
@@ -105,6 +106,7 @@ export class Sessions {
 
   async update(owner: string, id: string, version: number, status: Status, observation?: unknown) {
     return this.db.transaction(async ({ orm }) => {
+      await orm.execute(sql`SELECT pg_advisory_xact_lock(73021, hashtext(${owner}))`);
       const row = await this.row(orm, owner, id, true);
       if (row.version !== version) reject(412, 'VERSION_MISMATCH');
       sessionTransition(row.status, status);

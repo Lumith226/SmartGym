@@ -113,11 +113,11 @@ export function UserMenu({ align = 'side', className }: UserMenuProps) {
 
   const initials = React.useMemo(() => {
     if (!profile?.displayName) return isLoggedIn ? 'SG' : null;
-    const parts = profile.displayName.trim().split(/\s+/);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
-    return profile.displayName.slice(0, 2).toUpperCase();
+    // Initials come from letters/digits only, so "<b>x</b> 💪 Nguyễn" does not render "<N".
+    const parts = profile.displayName.split(/\s+/).map(part => part.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
+    if (!parts.length) return 'SG';
+    if (parts.length >= 2) return (Array.from(parts[0])[0] + Array.from(parts[parts.length - 1])[0]).toUpperCase();
+    return Array.from(parts[0]).slice(0, 2).join('').toUpperCase();
   }, [profile?.displayName, isLoggedIn]);
 
   return (

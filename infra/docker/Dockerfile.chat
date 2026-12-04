@@ -18,6 +18,7 @@ COPY backend/libs/common/src backend/libs/common/src
 COPY backend/apps/chat/tsconfig.json backend/apps/chat/
 COPY backend/apps/chat/src backend/apps/chat/src
 COPY backend/apps/chat/data backend/apps/chat/data
+COPY backend/apps/chat/migrations backend/apps/chat/migrations
 COPY backend/nest-cli.json backend/
 RUN pnpm --filter @smartgym/chat build
 WORKDIR /app/backend/apps/chat

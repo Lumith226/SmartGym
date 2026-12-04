@@ -20,6 +20,7 @@ const PURGE=[
   {label:'notifications',sql:'DELETE FROM notifications WHERE user_id = $1'},
   {label:'notification_preferences',sql:'DELETE FROM notification_preferences WHERE user_id = $1'},
   {label:'occurrence_projection',sql:'DELETE FROM occurrence_projection WHERE owner_user_id = $1'},
+  {label:'occurrence_completions',sql:'DELETE FROM occurrence_completions WHERE owner_user_id = $1'},
 ];
 type Response={status(code:number):Response;json(value:unknown):void;setHeader(name:string,value:string):void};
 @Catch() class Problems implements ExceptionFilter{

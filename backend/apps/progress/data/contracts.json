@@ -146,9 +146,18 @@
             },
             "minItems": 1,
             "maxItems": 200
+          },
+          "aiSummary": {
+            "$ref": "#/components/schemas/AiStudioSummary"
           }
         },
-        "description": "Lược đồ dữ liệu WorkoutLogInput của SmartGym Web."
+        "description": "Lược đồ dữ liệu WorkoutLogInput của SmartGym Web.",
+        "not": {
+          "required": [
+            "occurrenceId",
+            "aiSummary"
+          ]
+        }
       },
       "WorkoutLog": {
         "type": "object",
@@ -197,7 +206,8 @@
             "enum": [
               "MANUAL",
               "OCCURRENCE",
-              "POSE"
+              "POSE",
+              "AI"
             ]
           },
           "poseResultId": {
@@ -220,6 +230,10 @@
           "poseSummary": {
             "$ref": "#/components/schemas/ImportedPoseSummary",
             "readOnly": true
+          },
+          "aiSummary": {
+            "$ref": "#/components/schemas/AiStudioSummary",
+            "readOnly": true
           }
         },
         "allOf": [
@@ -238,6 +252,23 @@
               "required": [
                 "poseResultId",
                 "poseSummary"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source": {
+                  "const": "AI"
+                }
+              },
+              "required": [
+                "source"
+              ]
+            },
+            "then": {
+              "required": [
+                "aiSummary"
               ]
             }
           }
@@ -593,6 +624,37 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647
+          },
+          "session": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "SCHEDULED",
+                  "STARTED",
+                  "PAUSED",
+                  "COMPLETED",
+                  "PARTIALLY_COMPLETED",
+                  "SKIPPED",
+                  "ABANDONED"
+                ]
+              }
+            }
+          },
+          "planName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
         },
         "description": "Lược đồ dữ liệu WorkoutOccurrence của SmartGym Web."
@@ -709,6 +771,89 @@
           }
         },
         "description": "Lược đồ dữ liệu WorkoutLoggedSet của SmartGym Web."
+      },
+      "AiStudioSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "poseExerciseId",
+          "repCount",
+          "formStatus"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "VIDEO",
+              "LIVE"
+            ]
+          },
+          "poseExerciseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+          },
+          "repCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "formStatus": {
+            "type": "string",
+            "enum": [
+              "ASSESSED",
+              "INSUFFICIENT_EVIDENCE",
+              "UNSUPPORTED"
+            ]
+          },
+          "modelVersion": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,120}$"
+          },
+          "activeSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 14400
+          },
+          "feedbackVi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "labels": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "nameVi",
+                "kind"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]{1,80}$"
+                },
+                "nameVi": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "error",
+                    "attribute"
+                  ]
+                }
+              }
+            },
+            "description": "Các nhãn tư thế AI đã nhận ra trong lượt tập."
+          }
+        },
+        "description": "Tóm tắt một lượt tập trong phòng tập AI, lưu kèm nhật ký nguồn AI (ADR 0034)."
       },
       "WorkoutLoggedSetView": {
         "type": "object",

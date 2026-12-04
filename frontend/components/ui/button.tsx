@@ -3,27 +3,31 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 
+/** The one button of SmartGym: yellow only for the screen's main action, 44px tall on phones. */
 const buttonVariants = cva(
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-[4px] px-5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-60 active:scale-[0.99] cursor-pointer',
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-semibold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
   {
     variants: {
       variant: {
-        default: 'bg-[#fcc100] text-black hover:bg-[#ffd429]',
-        primary: 'bg-[#fcc100] text-black hover:bg-[#ffd429]',
-        dark: 'bg-[#1f1f1f] text-white border border-white/10 hover:bg-[#2a2a2a]',
-        secondary: 'border border-border bg-muted text-foreground hover:border-foreground/30 hover:bg-accent',
-        outline: 'border border-border bg-transparent text-foreground hover:bg-muted',
-        ghost: 'text-foreground hover:bg-muted',
+        default: 'bg-primary font-bold text-primary-foreground hover:bg-[#ffd429]',
+        primary: 'bg-primary font-bold text-primary-foreground hover:bg-[#ffd429]',
+        accent: 'border border-primary/60 bg-primary/10 text-foreground hover:bg-primary/20',
+        outline: 'border border-border bg-card text-foreground hover:bg-muted',
+        secondary: 'border border-border bg-muted text-foreground hover:bg-accent',
+        ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        danger: 'border border-destructive/40 text-destructive hover:bg-destructive/10',
+        dark: 'border border-white/10 bg-[#1f1f1f] text-white hover:bg-[#2a2a2a]',
         pill: 'rounded-full bg-muted text-foreground hover:bg-foreground/10',
-        link: 'text-[#d69d00] dark:text-[#fcc100] underline-offset-4 hover:underline p-0 min-h-0',
+        link: 'h-auto p-0 text-primary-ink underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 px-5 py-2',
-        sm: 'min-h-8 h-8 px-3.5 text-xs',
-        lg: 'min-h-12 h-12 px-7 text-base',
-        icon: 'h-9 w-9 min-h-9 p-0',
+        default: 'h-11 px-4 sm:h-10',
+        sm: 'h-9 px-3 text-xs',
+        lg: 'h-12 px-6 text-base',
+        icon: 'h-11 w-11 p-0 sm:h-9 sm:w-9',
       },
     },
+    compoundVariants: [{ variant: 'link', className: 'h-auto px-0' }],
     defaultVariants: { variant: 'default', size: 'default' },
   },
 );
@@ -37,17 +41,9 @@ export interface ButtonProps
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : 'button';
-    return (
-      <Comp
-        ref={ref}
-        className={cn(buttonVariants({ variant, size }), className)}
-        {...props}
-      />
-    );
+    return <Comp ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
   },
 );
 Button.displayName = 'Button';
 
 export { buttonVariants };
-
-

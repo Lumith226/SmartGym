@@ -13,12 +13,14 @@ import { createTestTls } from '../../backend/apps/identity/test/tls.cjs';
 import { createInternalKeys } from '../helpers/internal-keys.mjs';
 import { INTERNAL_ISSUER, signJwt } from '../../backend/libs/common/dist/index.js';
 import { connectDatabase } from '../../backend/apps/catalog/dist/database.js';
+import { connectDatabase as connectWorkout } from '../../backend/apps/workout/dist/database.js';
 import { migrate as migrateCatalog } from '../../backend/apps/catalog/dist/migrate.js';
 import { importSnapshot } from '../../backend/apps/catalog/dist/import.js';
 import { migrate } from '../../backend/apps/workout/dist/migrate.js';
 import { fingerprint } from '../../backend/apps/workout/dist/modules/plans/plans.service.js';
 import { Schedules } from '../../backend/apps/workout/dist/modules/scheduling/schedules.service.js';
 import { Sessions, sessionTransition } from '../../backend/apps/workout/dist/modules/sessions/sessions.service.js';
+import { ScheduleChanges } from '../../backend/apps/workout/dist/modules/scheduling/schedule-changes.service.js';
 
 function sessionErrorCode(error) { return error?.getResponse?.()?.code; }
 import { OutboxRelay } from '../../backend/apps/workout/dist/outbox.js';
@@ -46,7 +48,7 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
   await catalogDb.query('REVOKE CONNECT ON DATABASE postgres FROM PUBLIC');
   await catalogDb.query('REVOKE CONNECT ON DATABASE workout_private FROM PUBLIC');
   const url = new URL(pg.connectionString); url.username = 'workout_runtime'; url.password = password; url.pathname = '/workout_private';
-  const db = connectDatabase(url.href); cleanup.push(() => db.close());
+  const db = connectWorkout(url.href); cleanup.push(() => db.close());
   const legacyOwner = randomUUID(), legacyId = randomUUID(), legacyKey = randomUUID();
   const legacyBody = { name: 'Kế hoạch trước migration lịch', exercises: [{ exerciseId: 'bodyweight_squat', sets: 1, targetReps: 10 }] };
   const legacyReceipt = { ...legacyBody, id: legacyId, status: 'ACTIVE', version: 1, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
@@ -353,10 +355,23 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
     const resumed = await sessions.update(subject, first.id, paused.version, 'STARTED');
     const completed = await sessions.update(subject, first.id, resumed.version, 'COMPLETED', { confirmed: false });
     assert.equal(completed.status, 'COMPLETED');
+    const calendar = new Schedules(db);
+    assert.deepEqual((await calendar.occurrence(subject, occurrence)).session, {id:first.id,status:'COMPLETED'});
+    const visible = await calendar.occurrences(subject,{from:'2027-12-02T00:00:00Z',to:'2027-12-03T00:00:00Z'});
+    assert.equal(visible.items.find(item=>item.id===occurrence).session.status,'COMPLETED');
+    await assert.rejects(()=>calendar.occurrence(randomUUID(),occurrence),error=>sessionErrorCode(error)==='NOT_FOUND');
     await assert.rejects(() => sessions.update(subject, first.id, completed.version, 'STARTED'), error => sessionErrorCode(error) === 'SESSION_INVALID_TRANSITION');
     const rows = (await db.query("SELECT payload FROM outbox_events WHERE aggregate_id=$1 ORDER BY aggregate_version", [first.id])).rows;
     assert.deepEqual(rows.map(row => row.payload.data.status), ['STARTED', 'PAUSED', 'STARTED', 'COMPLETED']);
     assert.ok(rows.every(row => row.payload.type === 'workout.session.changed.v1'));
+    const changes=new ScheduleChanges(db,()=>new Date('2027-12-01T02:00:00Z'));
+    const pinned=await calendar.occurrence(subject,occurrence);
+    await assert.rejects(()=>changes.changeOccurrence(subject,occurrence,pinned.version),error=>sessionErrorCode(error)==='OCCURRENCE_STARTED');
+    const changed=await changes.update(subject,schedule.id,schedule.version,{planId:currentPlan.id,timeZone:'UTC',startDate:'2027-12-02',startLocalTime:'11:00',durationMinutes:60,recurrence:'ONCE'});
+    assert.equal((await calendar.occurrence(subject,occurrence)).startAt,pinned.startAt);
+    await changes.cancel(subject,schedule.id,changed.version);
+    assert.equal((await calendar.occurrence(subject,occurrence)).status,'SCHEDULED');
+    assert.equal((await sessions.get(subject,first.id)).status,'COMPLETED');
   });
 
   await t.test('outbox failure rolls back the schedule, occurrences and idempotency receipt', async () => {

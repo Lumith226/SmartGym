@@ -149,6 +149,8 @@ services:
       retries: 5
 
   broker:
+    # Restart with Docker like the services that depend on it; otherwise reminders and outbox stall.
+    restart: unless-stopped
     mem_limit: ${SMARTGYM_BROKER_MEMORY:-768m}
     cpus: ${SMARTGYM_BROKER_CPUS:-2.0}
     pids_limit: 384
@@ -299,7 +301,7 @@ services:
     # names stay as aliases so service DATABASE_URL values do not change.
     networks:
       default:
-        aliases: [catalog-db, identity-db, notification-db, workout-db, progress-db, pose-db]
+        aliases: [catalog-db, identity-db, notification-db, workout-db, progress-db, pose-db, chat-db]
     environment:
       POSTGRES_USER: smartgym_admin
       POSTGRES_DB: postgres
@@ -310,11 +312,12 @@ services:
       WORKOUT_DB_PASSWORD: ${WORKOUT_DB_PASSWORD:?Set WORKOUT_DB_PASSWORD}
       PROGRESS_DB_PASSWORD: ${PROGRESS_DB_PASSWORD:?Set PROGRESS_DB_PASSWORD}
       POSE_DB_PASSWORD: ${POSE_DB_PASSWORD:?Set POSE_DB_PASSWORD}
+      CHAT_DB_PASSWORD: ${CHAT_DB_PASSWORD:?Set CHAT_DB_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_admin -d postgres && psql -U smartgym_admin -d postgres -tAc \"SELECT count(*) FROM pg_database WHERE datname LIKE 'smartgym_%'\" | grep -qx 6"]
+      test: ["CMD-SHELL", "pg_isready -U smartgym_admin -d postgres && psql -U smartgym_admin -d postgres -tAc \"SELECT count(*) FROM pg_database WHERE datname LIKE 'smartgym_%'\" | grep -qx 7"]
       interval: 3s
       timeout: 5s
       retries: 30
@@ -693,6 +696,7 @@ services:
       IDENTITY_PURGE_PROGRESS_ORIGIN: https://progress:3445
       IDENTITY_PURGE_NOTIFICATION_ORIGIN: https://notification:3003
       IDENTITY_PURGE_POSE_ORIGIN: https://pose:3443
+      IDENTITY_PURGE_CHAT_ORIGIN: https://chat:3446
       IDENTITY_DATABASE_URL: ${IDENTITY_DATABASE_URL:?Set IDENTITY_DATABASE_URL}
     depends_on:
       identity:
@@ -704,7 +708,7 @@ services:
       notification:
         condition: service_healthy
     restart: on-failure
-    # T72: Pose is called when it is up; the saga retries any participant that is down.
+    # T72: Pose and Chat are called when they are up; the saga retries any participant that is down.
     command: ["node", "dist/deletion-main.js"]
 
     healthcheck:
@@ -940,6 +944,7 @@ services:
       BFF_AUTH_ENABLED: "true"
       # `next start` (T67): Server Components read the profile through the Gateway (ADR 0031).
       WEB_GATEWAY_ORIGIN: https://gateway:3100
+      BFF_WEB_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
       WEB_GATEWAY_CA_FILE: /run/secrets/ca.crt
       WEB_CATALOG_MEDIA_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
       BFF_POSE_STUDIO_ENGINE_ORIGIN: ${SMARTGYM_POSE_ENGINE_ORIGIN:-https://pose-engine:8001}
@@ -1002,8 +1007,14 @@ services:
       BFF_RAG_ENABLED: ${SMARTGYM_WEB_RAG_ENABLED:-true}
       SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
       SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
+      # Must match the rag provider (KB_LLM_PROVIDER), or every question fails with RAG_PROVIDER_MISMATCH.
+      SMARTGYM_CHAT_PROVIDER: ${SMARTGYM_CHAT_PROVIDER:-ollama}
+      # Chat history per account (ADR 0032); migrated at start-up.
+      DATABASE_URL: ${CHAT_DATABASE_URL:?Set CHAT_DATABASE_URL}
     expose: ["3446"]
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_started
       pose:

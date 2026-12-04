@@ -3,11 +3,16 @@ import { X509Certificate, createHash, createPublicKey, generateKeyPairSync, rand
 import { access, mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { parseEnv, promisify } from 'node:util';
 import { prepareComposeRagIndex } from './prepare-compose-rag-index.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = resolve(root, '.local/compose');
+// Read the KB release and other paths from the repo .env (the shell may not have them), so a rerun
+// copies the same KB the rag image was built for. Values already set in the shell win.
+try {
+  for (const [key, value] of Object.entries(parseEnv(await readFile(join(root, '.env'), 'utf8')))) process.env[key] ??= value;
+} catch (error) { if (error.code !== 'ENOENT') throw error; }
 const services = ['catalog', 'identity', 'notification', 'workout', 'progress', 'pose'];
 const roles = [...services, 'web', 'gateway', 'edge', 'chat', 'broker', 'mail', 'rag', 'catalog-objects', 'pose-objects'];
 const openssl = process.env.OPENSSL_BINARY || 'openssl';
@@ -205,7 +210,7 @@ const brokerDir = join(directory, 'broker');
 const authFile = join(directory, 'broker-credentials.json');
 const publishers = {
   identity: 'identity\\.email-action\\.requested\\.v1',
-  workout: 'workout\\.occurrence\\.changed\\.v1',
+  workout: 'workout\\.(occurrence|session)\\.changed\\.v1',
   catalog: 'catalog\\.exercise\\.(published|updated|unpublished)\\.v1',
 };
 const names = [...Object.keys(publishers), 'notification'];
@@ -229,7 +234,7 @@ for (const name of names) {
 }
 for (const [kind, queueBase, routingKeys] of [
   ['email', 'smartgym.notification.email', ['identity.email-action.requested.v1']],
-  ['workout', 'smartgym.notification.workout', ['workout.occurrence.changed.v1']],
+  ['workout', 'smartgym.notification.workout', ['workout.occurrence.changed.v1', 'workout.session.changed.v1']],
   ['catalog', 'smartgym.rag.catalog', ['catalog.exercise.published.v1', 'catalog.exercise.updated.v1', 'catalog.exercise.unpublished.v1']],
 ]) {
   const dlx = 'smartgym.' + kind + '.dlx.v1';
@@ -263,7 +268,7 @@ for (const name of names) {
   await saveIfMissing(join(directory, name + '.infrastructure.env'), envText(values));
 }
 const database = { SMARTGYM_WEB_ORIGIN: webOrigin, POSTGRES_ADMIN_PASSWORD: secret() };
-for (const name of services) {
+for (const name of [...services, 'chat']) {
   const password = secret();
   database[name.toUpperCase() + '_DB_PASSWORD'] = password;
   database[name.toUpperCase() + '_DATABASE_URL'] = 'postgresql://smartgym_' + name + ':' + password + '@' + name + '-db:5432/smartgym_' + name;

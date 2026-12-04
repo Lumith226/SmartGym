@@ -8,8 +8,10 @@ import type { CatalogClient } from './catalog-client.js';
 export type ItemInput = { exerciseId: string; sets: number; targetReps?: number; targetDurationSeconds?: number; restSeconds?: number };
 export type PlanInput = { name: string; description?: string; exercises: ItemInput[] };
 export type Item = ItemInput & { exerciseNameVi: string };
-export type Plan = PlanInput & { id: string; status: 'ACTIVE' | 'ARCHIVED'; version: number; createdAt: string; updatedAt: string; exercises: Item[] };
-type Row = Record<string, unknown> & { id: string; title: string; description: string | null; status: Plan['status']; version: number; created_at: Date; updated_at: Date; items: Item[] };
+export type Plan = PlanInput & { id: string; status: 'ACTIVE' | 'ARCHIVED'; version: number; createdAt: string; updatedAt: string; exercises: Item[];
+  programId?: string; programWeekday?: number };
+type Row = Record<string, unknown> & { id: string; title: string; description: string | null; status: Plan['status']; version: number; created_at: Date; updated_at: Date; items: Item[];
+  program_id: string | null; program_weekday: number | null };
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
   if (value && typeof value === 'object') return '{' + Object.entries(value).filter(([, item]) => item !== undefined).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
@@ -22,7 +24,8 @@ const select = `SELECT p.*,coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_bu
   'targetDurationSeconds',i.target_duration_seconds,'restSeconds',i.rest_seconds)) ORDER BY i.sort_order)
   FROM workout_plan_items i WHERE i.plan_id=p.id),'[]'::jsonb) AS items FROM workout_plans p`;
 const document = (row: Row): Plan => ({ id: row.id, name: row.title, ...(row.description === null ? {} : { description: row.description }),
-  status: row.status, version: row.version, exercises: row.items, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString() });
+  status: row.status, version: row.version, exercises: row.items, createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(),
+  ...(row.program_id ? { programId: row.program_id, programWeekday: row.program_weekday! } : {}) });
 
 export async function getOwnedPlan(db: SqlClient, owner: string, id: string, lock = false) {
   const row = (await db.query<Row>(select + ' WHERE p.owner_user_id=$1 AND p.id=$2' + (lock ? ' FOR UPDATE OF p' : ''), [owner, id])).rows[0];
@@ -30,7 +33,7 @@ export async function getOwnedPlan(db: SqlClient, owner: string, id: string, loc
   return document(row);
 }
 
-async function saveItems(orm: Orm, id: string, items: Item[]) {
+export async function saveItems(orm: Orm, id: string, items: Item[]) {
   if (!items.length) return;
   await orm.insert(workoutPlanItems).values(items.map((item, index) => ({
     id: randomUUID(), planId: id, sortOrder: index, exerciseId: item.exerciseId, titleSnapshot: item.exerciseNameVi, targetSets: item.sets,
@@ -69,7 +72,8 @@ export class Plans {
     return { items, nextCursor: rows.length > limit ? Buffer.from(JSON.stringify({ scope, after: items.at(-1)!.id })).toString('base64url') : null };
   }
 
-  private async snapshots(input: PlanInput, old: Item[] = []) {
+  /** Exercise names from the Catalog, falling back to the old snapshot when an exercise left it. */
+  async snapshots(input: Pick<PlanInput, 'exercises'>, old: Item[] = []) {
     const refs = await this.catalog(input.exercises.map(item => item.exerciseId));
     return input.exercises.map(item => {
       const current = refs.find(ref => ref.exerciseId === item.exerciseId);

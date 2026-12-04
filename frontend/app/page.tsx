@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowRight, Check, Search, Star } from 'lucide-react';
+import { ArrowRight, Check, Search } from 'lucide-react';
 import { publicMetadata } from './catalog-public';
 import { optionalProfile } from './auth/session';
 
@@ -90,30 +90,23 @@ export default async function Home({ searchParams }: { searchParams?: Promise<Re
           >
             <span>SMARTGYM AI TRAINING</span>
             <span className="text-white/20">|</span>
-            <span className="inline-flex items-center gap-0.5 text-[#fcc100]" aria-hidden="true">
-              <Star size={11} className="fill-[#fcc100]" />
-              <Star size={11} className="fill-[#fcc100]" />
-              <Star size={11} className="fill-[#fcc100]" />
-              <Star size={11} className="fill-[#fcc100]" />
-              <Star size={11} className="fill-[#fcc100]" />
-            </span>
             <span>AI POSE 2D · THƯ VIỆN 3D · TRỢ LÝ RAG</span>
           </div>
 
           {/* Boostcamp Condensed 2-Line Display H1 */}
           <h1
-            className="mt-7 font-display font-black uppercase tracking-[-0.02em] text-[#f3f1ec]"
+            className="mt-7 font-display font-black uppercase tracking-[-0.02em] text-[#f3f1ec] text-balance"
             style={{
               fontSize: 'clamp(36px, 5.2vw, 84px)',
               lineHeight: 1.04,
             }}
           >
-            <span className="bc-line-clip sm:whitespace-nowrap">
+            <span className="bc-line-clip text-balance sm:whitespace-nowrap">
               <span style={{ '--bc-delay': '0.2s' } as React.CSSProperties}>
                 NỀN TẢNG TẬP LUYỆN
               </span>
             </span>
-            <span className="bc-line-clip sm:whitespace-nowrap">
+            <span className="bc-line-clip text-balance sm:whitespace-nowrap">
               <span style={{ '--bc-delay': '0.29s' } as React.CSSProperties}>
                 NGƯỜI TẬP <span className="text-[#fcc100]">THỰC SỰ</span> CẦN.
               </span>
@@ -206,7 +199,7 @@ export default async function Home({ searchParams }: { searchParams?: Promise<Re
                   </span>
                   <div>
                     <p className="text-[13px] font-bold leading-tight text-white">Push / Pull / Legs</p>
-                    <p className="mt-0.5 text-[11px] text-[#8f8c85]">5 buổi/tuần · ★ 4.9</p>
+                    <p className="mt-0.5 text-[11px] text-[#8f8c85]">5 buổi/tuần · 55 phút</p>
                   </div>
                 </div>
                 <span className="text-[12px] font-bold text-[#fcc100]">Tập</span>
@@ -277,7 +270,7 @@ export default async function Home({ searchParams }: { searchParams?: Promise<Re
           <div data-bc-reveal="" className="grid items-end gap-8 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <h2
-                className="font-display font-black uppercase tracking-[-0.01em] text-[#f3f1ec]"
+                className="font-display font-black uppercase tracking-[-0.01em] text-[#f3f1ec] text-balance"
                 style={{
                   fontSize: 'clamp(34px, 4.4vw, 62px)',
                   lineHeight: 1.06,

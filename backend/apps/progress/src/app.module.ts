@@ -6,6 +6,7 @@ import { createProgressLogsModule } from './modules/logs/logs.module.js';
 import { createProgressSummaryModule } from './modules/summary/summary.module.js';
 import { createProgressHealthModule } from './modules/progress-health.module.js';
 import { createProgressMetricsModule } from './modules/metrics/metrics.module.js';
+import { createProgressNutritionModule } from './modules/nutrition/nutrition.module.js';
 
 @Module({})
 export class ProgressModule {
@@ -17,6 +18,7 @@ export class ProgressModule {
         createProgressLogsModule(logs, OwnerGuard),
         createProgressSummaryModule(summaries, OwnerGuard),
         createProgressMetricsModule(db, OwnerGuard, AdminGuard),
+        createProgressNutritionModule(db, OwnerGuard),
       ],
     };
   }

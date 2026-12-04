@@ -1,22 +1,10 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect,useRef,useState,type FormEvent } from 'react';
 import { workout,type Page,type Plan,type PlanItem } from './api';
 import { Confirm,Feedback,useCreateKey,useResource,useUnsaved } from './shared';
 
-export function PlanList({status,cursor}:{status:string;cursor?:string}){
-  const query=new URLSearchParams({status,limit:'20'});if(cursor)query.set('cursor',cursor);
-  const {data,error,retry}=useResource<Page<Plan>>('workout-plans?'+query);
-  return <><div className="workout-actions"><Link href="/app/chuong-trinh/moi">Tạo chương trình</Link><Link href="/app/lich">Lịch tập</Link></div>
-    <nav aria-label="Trạng thái chương trình"><Link href="/app/chuong-trinh" aria-current={status==='ACTIVE'?'page':undefined}>Đang hoạt động</Link>{' · '}
-      <Link href="/app/chuong-trinh?status=ARCHIVED" aria-current={status==='ARCHIVED'?'page':undefined}>Đã lưu trữ</Link></nav>
-    {!!error?<Feedback error={error} retry={retry}/>:!data?<p role="status">Đang tải chương trình…</p>:<>
-      {!data.items.length?<p>Chưa có chương trình trong danh sách này. Bạn có thể tạo chương trình đầu tiên từ các bài trong thư viện.</p>:
-      <ul className="workout-list" aria-label="Danh sách chương trình">{data.items.map(plan=><li key={plan.id}><Link href={'/app/chuong-trinh/'+plan.id}><strong>{plan.name}</strong></Link>
-        <p>{plan.exercises.length} bài · {plan.status==='ACTIVE'?'Đang hoạt động':'Đã lưu trữ'}</p></li>)}</ul>}
-      {data.nextCursor&&<Link href={'/app/chuong-trinh?'+new URLSearchParams({status,cursor:data.nextCursor})}>Trang tiếp</Link>}
-    </>}{cursor&&<p><Link href={'/app/chuong-trinh?status='+status}>Về trang đầu</Link></p>}</>;
-}
 type Choice={id:string;nameVi:string;slug:string};
 export function ExercisePicker({add,disabled}:{add:(value:Choice)=>void;disabled:boolean}){
   const [draft,setDraft]=useState(''),[query,setQuery]=useState(''),[cursor,setCursor]=useState('');
@@ -34,10 +22,12 @@ type Row=PlanItem&{rowKey:string};
 export function PlanEditor({id}:{id?:string}){
   const [plan,setPlan]=useState<Plan>(),[etag,setEtag]=useState<string|null>(null),[name,setName]=useState(''),[description,setDescription]=useState(''),[rows,setRows]=useState<Row[]>([]);
   const [loaded,setLoaded]=useState(!id),[loadError,setLoadError]=useState<unknown>(),[error,setError]=useState<unknown>(),[dirty,setDirty]=useState(false),[pending,setPending]=useState(false),[success,setSuccess]=useState('');
-  const active=useRef(false),createKey=useCreateKey();useUnsaved(dirty);
+  const active=useRef(false),createKey=useCreateKey(),router=useRouter();useUnsaved(dirty);
   async function load(signal?:AbortSignal){
     if(!id)return;setLoadError(undefined);
     try{const result=await workout<Plan>('workout-plans/'+id,{signal});if(signal?.aborted)return;
+      // A day of a weekly program is edited on the program's page (ADR 0033).
+      if(result.data.programId){router.replace('/ke-hoach-tap/cua-toi/'+result.data.programId);return;}
       setPlan(result.data);setEtag(result.etag);setName(result.data.name);setDescription(result.data.description??'');setRows(result.data.exercises.map((row,i)=>({...row,rowKey:String(i)})));setDirty(false);setLoaded(true);setError(undefined);
     }catch(e){if(!signal?.aborted)setLoadError(e);}
   }
@@ -52,8 +42,8 @@ export function PlanEditor({id}:{id?:string}){
   }
   if(loadError)return <Feedback error={loadError} retry={()=>void load()}/>;
   if(!loaded)return <p role="status">Đang tải chương trình…</p>;
-  return <><p><Link href="/app/chuong-trinh">Tất cả chương trình</Link></p>{archived&&<p className="workout-note">Chương trình đã lưu trữ, giữ lại để xem lịch sử.</p>}
-    {plan&&<div className="workout-actions"><Link href={'/app/chuong-trinh/'+plan.id}>Mở chương trình đã lưu</Link>{!archived&&<Link href={'/app/lich?planId='+plan.id}>Lên lịch chương trình này</Link>}{archived&&<Link href="/app/chuong-trinh?status=ARCHIVED">Xem chương trình đã lưu trữ</Link>}</div>}
+  return <>{archived&&<p className="workout-note">Chương trình đã lưu trữ, giữ lại để xem lịch sử.</p>}
+    {plan&&<div className="workout-actions">{!archived&&<Link href={'/app/lich?planId='+plan.id}>Lên lịch chương trình này</Link>}{archived&&<Link href="/ke-hoach-tap/cua-toi?status=ARCHIVED">Xem kế hoạch đã lưu trữ</Link>}</div>}
     {!!error&&<Feedback error={error}/>}{success&&<p role="status">{success}</p>}
     <form className="workout-form" aria-label="Chương trình tập" onSubmit={save}>
       <fieldset disabled={pending||archived}><legend>Thông tin chương trình</legend>

@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {Database,SqlClient} from '../../database.js';
-import {InvalidEvent,NotificationContact,PreferencesInput,parseOccurrence,parsePreferences} from '../../contracts.js';
+import {InvalidEvent,NotificationContact,PreferencesInput,parsePreferences,parseWorkoutEvent,type SessionEvent} from '../../contracts.js';
 import {backoffs,canonical,DeliveryError,Job,Outcome} from '../delivery/jobs.js';
 
 type Projection=Record<string,unknown>&{occurrence_id:string;owner_user_id:string;version:number;status:string;starts_at:Date;ends_at:Date;time_zone:string};
@@ -14,16 +14,21 @@ async function preferences(client:SqlClient,owner:string):Promise<Preferences>{
 }
 function enabled(pref:Preferences,channel:string){return channel==='IN_APP'?pref.reminder_in_app_enabled:pref.reminder_email_enabled;}
 function dueAt(projection:Projection,pref:Preferences){return new Date(new Date(projection.starts_at).getTime()-pref.lead_minutes*60000);}
-function cancellation(projection:Projection,pref:Preferences,channel:string,now:Date):string|null{
-  return projection.status!=='SCHEDULED'?'OCCURRENCE_CANCELED':new Date(projection.starts_at)<=now?'OCCURRENCE_STARTED':!enabled(pref,channel)?'PREFERENCE_DISABLED':null;
+/** True once a session of this occurrence was completed or partly completed (T87). */
+async function completed(client:SqlClient,occurrenceId:string){
+  return (await client.query('SELECT 1 FROM occurrence_completions WHERE occurrence_id=$1',[occurrenceId])).rows.length>0;
+}
+function cancellation(projection:Projection,pref:Preferences,channel:string,now:Date,done=false):string|null{
+  return projection.status!=='SCHEDULED'?'OCCURRENCE_CANCELED':done?'OCCURRENCE_COMPLETED':new Date(projection.starts_at)<=now?'OCCURRENCE_STARTED':!enabled(pref,channel)?'PREFERENCE_DISABLED':null;
 }
 async function schedule(client:SqlClient,p:Projection,pref:Preferences,now:Date){
   // Never revoke SENDING: SMTP may already have accepted it. A CLAIMED worker loses its token.
   const superseded=(await client.query<{id:string;attempts:number}>(`UPDATE delivery_jobs SET status='CANCELED',error_code='OCCURRENCE_SUPERSEDED',lease_token=NULL,lease_until=NULL,updated_at=$3
     WHERE purpose='WORKOUT_REMINDER' AND source_ref=$1 AND source_version<$2 AND status IN('PENDING','RETRY','CLAIMED') RETURNING id,attempts`,[p.occurrence_id,p.version,now])).rows;
   for(const job of superseded)await client.query("UPDATE delivery_attempts SET outcome='CANCELED' WHERE delivery_job_id=$1 AND attempt_no=$2 AND outcome='CLAIMED'",[job.id,job.attempts]);
+  const done=await completed(client,p.occurrence_id);
   for(const channel of ['IN_APP','EMAIL']){
-    const reason=cancellation(p,pref,channel,now),id=randomUUID();
+    const reason=cancellation(p,pref,channel,now,done),id=randomUUID();
     await client.query(`INSERT INTO delivery_jobs(id,owner_user_id,channel,purpose,source_ref,source_version,expires_at,due_at,status,provider_idempotency_key,error_code,created_at,updated_at)
       VALUES($1,$2,$3,'WORKOUT_REMINDER',$4,$5,$6,$7,$8,$9,$10,$11,$11)
       ON CONFLICT(channel,purpose,source_ref,source_version) DO UPDATE SET due_at=EXCLUDED.due_at,expires_at=EXCLUDED.expires_at,
@@ -39,7 +44,9 @@ async function schedule(client:SqlClient,p:Projection,pref:Preferences,now:Date)
 export class ReminderInbox{
   constructor(private readonly db:Database,private readonly now=()=>new Date()){}
   async accept(buffer:Buffer){
-    const event=parseOccurrence(buffer),d=event.data,hash=createHash('sha256').update(canonical(event)).digest('hex'),now=this.now();
+    const parsed=parseWorkoutEvent(buffer);
+    if(parsed.kind==='session')return this.session(parsed.event);
+    const event=parsed.event,d=event.data,hash=createHash('sha256').update(canonical(event)).digest('hex'),now=this.now();
     await this.db.transaction(async client=>{
       await ownerLock(client,d.userId);
       const inserted=await client.query(`INSERT INTO inbox_events(consumer,event_id,payload_hash,received_at,processed_at,outcome)
@@ -61,6 +68,34 @@ export class ReminderInbox{
       [d.occurrenceId,d.userId,event.aggregateVersion,d.status,new Date(d.startAt),new Date(d.endAt),d.timeZone,now])).rows[0];
       if(!p)throw new InvalidEvent('Conflicting occurrence owner or version');
       await schedule(client,p,await preferences(client,d.userId),now);
+    });
+  }
+  /** A completed or partly completed session ends the reminders of its occurrence; other states change nothing. */
+  private async session(event:SessionEvent){
+    const d=event.data,hash=createHash('sha256').update(canonical(event)).digest('hex'),now=this.now();
+    await this.db.transaction(async client=>{
+      await ownerLock(client,d.userId);
+      const inserted=await client.query(`INSERT INTO inbox_events(consumer,event_id,payload_hash,received_at,processed_at,outcome)
+        VALUES($1,$2,$3,$4,$4,'ACCEPTED') ON CONFLICT DO NOTHING RETURNING event_id`,[CONSUMER,event.id,hash,now]);
+      if(!inserted.rows.length){
+        const prior=(await client.query<{payload_hash:string}>('SELECT payload_hash FROM inbox_events WHERE consumer=$1 AND event_id=$2',[CONSUMER,event.id])).rows[0];
+        if(prior.payload_hash!==hash)throw new InvalidEvent('Event ID reused');return;
+      }
+      if(!d.occurrenceId||!['COMPLETED','PARTIALLY_COMPLETED'].includes(d.status)){
+        await client.query("UPDATE inbox_events SET outcome='IGNORED_STATE' WHERE consumer=$1 AND event_id=$2",[CONSUMER,event.id]);return;
+      }
+      const owner=(await client.query<{owner_user_id:string}>('SELECT owner_user_id FROM occurrence_projection WHERE occurrence_id=$1',[d.occurrenceId])).rows[0];
+      if(owner&&owner.owner_user_id!==d.userId)throw new InvalidEvent('Session owner differs from occurrence owner');
+      const recorded=(await client.query(`INSERT INTO occurrence_completions(occurrence_id,owner_user_id,session_id,completed_at,recorded_at)
+        VALUES($1,$2,$3,$4,$5) ON CONFLICT(occurrence_id) DO NOTHING RETURNING occurrence_id`,[d.occurrenceId,d.userId,d.sessionId,new Date(d.completedAt??event.occurredAt),now])).rows;
+      if(!recorded.length){
+        const prior=(await client.query<{owner_user_id:string}>('SELECT owner_user_id FROM occurrence_completions WHERE occurrence_id=$1',[d.occurrenceId])).rows[0];
+        if(prior.owner_user_id!==d.userId)throw new InvalidEvent('Session owner differs from occurrence owner');
+      }
+      // Never revoke SENDING: SMTP may already have accepted it. A CLAIMED worker loses its token.
+      const canceled=(await client.query<{id:string;attempts:number}>(`UPDATE delivery_jobs SET status='CANCELED',error_code='OCCURRENCE_COMPLETED',lease_token=NULL,lease_until=NULL,updated_at=$2
+        WHERE purpose='WORKOUT_REMINDER' AND source_ref=$1 AND owner_user_id=$3 AND status IN('PENDING','RETRY','CLAIMED') RETURNING id,attempts`,[d.occurrenceId,now,d.userId])).rows;
+      for(const job of canceled)await client.query("UPDATE delivery_attempts SET outcome='CANCELED' WHERE delivery_job_id=$1 AND attempt_no=$2 AND outcome='CLAIMED'",[job.id,job.attempts]);
     });
   }
 }
@@ -100,7 +135,7 @@ export class ReminderWorker{
   private async eligible(client:SqlClient,job:ReminderJob,now:Date){
     const p=(await client.query<Projection>('SELECT * FROM occurrence_projection WHERE occurrence_id=$1 AND owner_user_id=$2',[job.source_ref,job.owner_user_id])).rows[0];
     const pref=await preferences(client,job.owner_user_id);
-    const reason=!p||p.version!==job.source_version?'OCCURRENCE_SUPERSEDED':cancellation(p,pref,job.channel,now);
+    const reason=!p||p.version!==job.source_version?'OCCURRENCE_SUPERSEDED':cancellation(p,pref,job.channel,now,await completed(client,job.source_ref));
     if(reason){await this.finish(client,job,'CANCELED',reason,now);return;}
     if(dueAt(p,pref)>now){await this.finish(client,job,'RETRY','PREFERENCE_DEFERRED',now);await client.query('UPDATE delivery_jobs SET due_at=$2 WHERE id=$1',[job.id,dueAt(p,pref)]);return;}
     return p;
@@ -127,7 +162,7 @@ export class ReminderWorker{
         // The token also fences cancellation before any attempt was created.
         job.lease_token=randomUUID();
         const p=(await client.query<Projection>('SELECT * FROM occurrence_projection WHERE occurrence_id=$1 AND owner_user_id=$2',[job.source_ref,job.owner_user_id])).rows[0],pref=await preferences(client,job.owner_user_id);
-        const reason=!p||p.version!==job.source_version?'OCCURRENCE_SUPERSEDED':cancellation(p,pref,job.channel,now);
+        const reason=!p||p.version!==job.source_version?'OCCURRENCE_SUPERSEDED':cancellation(p,pref,job.channel,now,await completed(client,job.source_ref));
         if(reason){await client.query("UPDATE delivery_jobs SET status='CANCELED',error_code=$2,updated_at=$3 WHERE id=$1",[job.id,reason,now]);return;}
         const updated=(await client.query<ReminderJob>(`UPDATE delivery_jobs SET status='CLAIMED',attempts=attempts+1,lease_token=$2,lease_until=$3::timestamptz+interval '60 seconds',updated_at=$3 WHERE id=$1 RETURNING *`,[job.id,job.lease_token,now])).rows[0];
         await client.query("INSERT INTO delivery_attempts(id,delivery_job_id,attempt_no,at,outcome) VALUES($1,$2,$3,$4,'CLAIMED')",[randomUUID(),job.id,updated.attempts,now]);return updated;

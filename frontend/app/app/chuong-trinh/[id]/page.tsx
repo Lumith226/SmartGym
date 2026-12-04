@@ -17,11 +17,11 @@ export default async function EditPlan({ params }: { params: Promise<{ id: strin
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="flex flex-col gap-2">
         <Link
-          href="/ke-hoach-tap"
+          href="/ke-hoach-tap/cua-toi"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline self-start"
         >
           <ArrowLeft className="size-3.5" />
-          Về danh sách kế hoạch
+          Về kế hoạch của tôi
         </Link>
         <div className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
@@ -29,7 +29,7 @@ export default async function EditPlan({ params }: { params: Promise<{ id: strin
           </span>
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Chỉnh sửa chương trình
+              Chỉnh sửa buổi tập
             </h1>
             <p className="text-xs text-muted-foreground sm:text-sm">
               Cập nhật tên, bài tập và cấu trúc giáo án tập luyện.

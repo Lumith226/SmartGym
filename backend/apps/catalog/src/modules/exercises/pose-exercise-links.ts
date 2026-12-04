@@ -14,7 +14,9 @@ export async function listPoseLinks(db: SqlClient, publicOnly: boolean) {
        WHERE exercise_id = e.id
        ORDER BY (version = e.current_published_version) DESC NULLS LAST, version DESC LIMIT 1
      ) r ON true
+     WHERE ($1::boolean = false OR (l.exercise_id IS NOT NULL AND e.lifecycle = 'PUBLISHED' AND COALESCE(l.enabled, true)))
      ORDER BY l.pose_id`,
+    [publicOnly],
   );
   return { items: rows };
 }

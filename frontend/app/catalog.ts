@@ -37,6 +37,7 @@ export type CatalogFacets = {
   difficulties: Record<string, number>;
   equipment: Record<string, number>;
   muscleGroups: Record<string, number>;
+  muscleGroupsTotal?: number;
 };
 
 export type Exercise = ExerciseCard & {

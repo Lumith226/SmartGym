@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { LoggerModule } from 'nestjs-pino';
 import type { DynamicModule } from '@nestjs/common';
+import { ApplicationConfig, HttpAdapterHost } from '@nestjs/core';
 
 /** Request and response fields that may carry credentials or personal data. */
 export const REDACTED_PATHS = [
@@ -38,7 +39,7 @@ export interface LoggerOptions { service: string; level?: string }
  * Health probes are not logged to keep noise down.
  */
 export function loggerModule({ service, level = process.env.LOG_LEVEL ?? 'info' }: LoggerOptions): DynamicModule {
-  return LoggerModule.forRoot({
+  const base = LoggerModule.forRoot({
     pinoHttp: {
       level,
       base: { service },
@@ -49,11 +50,17 @@ export function loggerModule({ service, level = process.env.LOG_LEVEL ?? 'info' 
         return traceId ? { traceId } : {};
       },
       autoLogging: { ignore: req => (req.url ?? '').startsWith('/health') },
-      // URLs can contain search terms or ids; keep the path only.
       serializers: {
         req: req => ({ id: req.id, method: req.method, path: String(req.url ?? '').split('?')[0] }),
         res: res => ({ statusCode: res.statusCode }),
       },
     },
   });
+  // nestjs-pino 5 injects ApplicationConfig into LoggerModule but its dynamic module
+  // does not import the core provider. Supplying it here makes in-process and HTTP
+  // bootstrap behave identically across Nest 12 adapters.
+  return {
+    ...base,
+    providers: [...(base.providers ?? []), ApplicationConfig, HttpAdapterHost],
+  };
 }

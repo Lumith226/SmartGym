@@ -9,7 +9,10 @@ import {
   Eye,
   EyeOff,
   LogOut,
+  MailCheck,
+  ArrowRight,
 } from 'lucide-react';
+import { fieldError } from './validation';
 import { safeReturnPath } from './navigation';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -17,6 +20,7 @@ import { cn } from '../../lib/utils';
 import { toast } from '../../lib/toast';
 
 const errors: Record<string, string> = {
+  EMAIL_ALREADY_REGISTERED: 'Email này đã được đăng ký. Hãy đăng nhập hoặc đặt lại mật khẩu nếu bạn đã quên.',
   INVALID_CREDENTIALS: 'Email hoặc mật khẩu chưa đúng.',
   EMAIL_UNVERIFIED: 'Email chưa được xác minh. Hãy kiểm tra hộp thư hoặc yêu cầu gửi lại liên kết.',
   ACTION_EXPIRED: 'Liên kết đã hết hạn hoặc đã được sử dụng. Hãy yêu cầu liên kết mới.',
@@ -24,7 +28,7 @@ const errors: Record<string, string> = {
   RATE_LIMITED: 'Bạn đã thử quá nhiều lần. Hãy đợi 15 phút rồi thử lại.',
   UNAUTHENTICATED: 'Phiên đăng nhập đã hết hiệu lực. Hãy đăng nhập lại.',
   CSRF_REJECTED: 'Không thể xác nhận yêu cầu. Hãy tải lại trang rồi thử lại.',
-  AUTH_UNAVAILABLE: 'Dịch vụ tài khoản đang bảo trì trên môi trường local này.',
+  AUTH_UNAVAILABLE: 'Dịch vụ tài khoản đang gián đoạn. Vui lòng thử lại sau ít phút.',
 };
 
 type Result = { ok: boolean; code?: string; data?: unknown };
@@ -64,7 +68,7 @@ function useCommand() {
         const msg = errors[code] ?? 'Dịch vụ tài khoản đang gián đoạn. Bạn có thể thử lại sau.';
         setError(msg);
         setErrorCode(code);
-        toast.error('Lỗi xác thực', msg);
+        if (code !== 'VALIDATION_ERROR') toast.error('Lỗi xác thực', msg);
         return { ok: false, code };
       }
       return { ok: true, data };
@@ -108,12 +112,14 @@ type Field = {
   description?: string;
 };
 
-function Fields({
+export function Fields({
   fields,
   disabled = false,
+  fieldErrors = {},
 }: {
   fields: Field[];
   disabled?: boolean;
+  fieldErrors?: Record<string, string>;
 }) {
   const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
 
@@ -146,10 +152,14 @@ function Fields({
                 minLength={field.minLength}
                 maxLength={field.maxLength ?? 120}
                 defaultValue={field.value}
-                aria-describedby={field.description ? `field-${field.name}-help` : field.autoComplete === 'new-password' ? 'password-help' : undefined}
+                aria-invalid={Boolean(fieldErrors[field.name])}
+                aria-describedby={[fieldErrors[field.name] ? `field-${field.name}-error` : '', field.description ? `field-${field.name}-help` : field.autoComplete === 'new-password' ? 'password-help' : ''].filter(Boolean).join(' ') || undefined}
+                onInvalid={event => { event.currentTarget.setCustomValidity(fieldError(field, event.currentTarget.value)); }}
+                onInput={event => { event.currentTarget.setCustomValidity(''); }}
                 className={cn(
                   'h-11 rounded-xl border border-border/70 bg-muted/40 px-3.5 text-[14px] text-foreground shadow-xs transition-all placeholder:text-muted-foreground hover:border-border hover:bg-muted/70 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-primary/20',
                   isPassword && 'pr-10',
+                  fieldErrors[field.name] && 'border-destructive focus-visible:border-destructive',
                 )}
               />
               {isPassword && (
@@ -165,6 +175,7 @@ function Fields({
                 </button>
               )}
             </div>
+            {fieldErrors[field.name] && <p id={`field-${field.name}-error`} className="text-xs font-medium text-destructive">{fieldErrors[field.name]}</p>}
             {field.forgotLink && (
               <div className="text-right">
                 <Link
@@ -198,7 +209,7 @@ const newPassword: Field = {
   name: 'password',
   label: 'Mật khẩu',
   type: 'password',
-  placeholder: '••••••••',
+  placeholder: 'Nhập mật khẩu',
   autoComplete: 'new-password',
   minLength: 8,
   maxLength: 128,
@@ -217,6 +228,14 @@ export function AccountForm({
 }) {
   const command = useCommand();
   const [success, setSuccess] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [submittedEmail, setSubmittedEmail] = useState('');
+  const [resendIn, setResendIn] = useState(0);
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn(value => Math.max(0, value - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
 
   const settings = {
     register: {
@@ -263,6 +282,19 @@ export function AccountForm({
     event.preventDefault();
     const form = event.currentTarget;
     const body = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const invalid: Record<string, string> = {};
+    for (const field of settings.fields) {
+      const message = fieldError(field, body[field.name] ?? '');
+      if (message) invalid[field.name] = message;
+    }
+    setFieldErrors(invalid);
+    command.clearError();
+    if (Object.keys(invalid).length) {
+      (form.elements.namedItem(Object.keys(invalid)[0]) as HTMLInputElement)?.focus();
+      return;
+    }
+    body.email = body.email.trim();
+    if (body.displayName) body.displayName = body.displayName.trim();
     const res = await command.send('/api/v1/auth/' + settings.endpoint, body);
     if (res.ok) {
       window.dispatchEvent(new Event('smartgym:auth-changed'));
@@ -272,7 +304,8 @@ export function AccountForm({
       } else if (kind === 'register') {
         toast.info('Đã gửi yêu cầu', 'Vui lòng kiểm tra email để xác minh tài khoản.');
         setSuccess(true);
-        form.reset();
+        setSubmittedEmail(body.email);
+        setResendIn(60);
       } else {
         toast.info('Đã gửi yêu cầu', 'Vui lòng kiểm tra hộp thư email của bạn.');
         setSuccess(true);
@@ -283,25 +316,56 @@ export function AccountForm({
 
   return (
     <div className="space-y-4">
+      {kind === 'register' && success ? (
+        <section aria-label="Chờ xác minh email" className="space-y-5 rounded-2xl border border-primary/30 bg-primary/5 p-5 sm:p-6">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-foreground"><MailCheck className="size-6" aria-hidden="true" /></div>
+          <div role="status" className="space-y-2">
+            <h3 className="text-xl font-bold tracking-tight">Kiểm tra email của bạn</h3>
+            <p className="text-sm leading-relaxed text-muted-foreground">Nếu địa chỉ hợp lệ, liên kết xác minh sẽ được gửi đến <strong className="break-all text-foreground">{submittedEmail}</strong>.</p>
+          </div>
+          <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+            <li>Mở thư từ SmartGym, kiểm tra cả thư mục thư rác.</li>
+            <li>Mở liên kết và bấm xác nhận địa chỉ email.</li>
+            <li>Đăng nhập để bắt đầu thiết lập kế hoạch tập.</li>
+          </ol>
+          <Button asChild className="h-11 w-full rounded-xl"><Link href={'/dang-nhap?next=' + encodeURIComponent(safeReturnPath(next))}>Đến trang đăng nhập <ArrowRight className="size-4" aria-hidden="true" /></Link></Button>
+          <Button type="button" variant="outline" disabled={command.pending || resendIn > 0} className="h-11 w-full rounded-xl" onClick={async () => {
+            if ((await command.send('/api/v1/auth/verification-requests', { email: submittedEmail })).ok) {
+              setResendIn(60);
+              toast.info('Đã gửi yêu cầu', 'Vui lòng kiểm tra email mới nhất trong hộp thư.');
+            }
+          }}>{command.pending ? 'Đang gửi…' : resendIn > 0 ? `Gửi lại sau ${resendIn} giây` : 'Gửi lại email xác minh'}</Button>
+          <button type="button" disabled={command.pending} className="block w-full text-center text-sm font-medium underline underline-offset-4 disabled:opacity-50" onClick={() => { setSuccess(false); setFieldErrors({}); command.clearError(); }}>Nhập sai email? Đổi địa chỉ</button>
+        </section>
+      ) : (
       <form
         method="post"
+        noValidate
         className="account-form space-y-4"
         onSubmit={submit}
         aria-busy={command.pending}
+        onChange={event => {
+          const name = event.target instanceof HTMLInputElement ? event.target.name : '';
+          setFieldErrors(previous => { const next = { ...previous }; delete next[name]; return next; });
+          command.clearError();
+          setSuccess(false);
+        }}
       >
         <Fields
-          fields={settings.fields}
-          disabled={!command.ready}
+          fields={settings.fields.map(field => field.name === 'email' && submittedEmail ? { ...field, value: submittedEmail } : field)}
+          disabled={!command.ready || command.pending}
+          fieldErrors={fieldErrors}
         />
         {kind === 'register' && <PasswordHelp />}
         <Button
           type="submit"
           disabled={!command.ready || command.pending}
-          className="mt-2 h-11 w-full rounded-xl bg-primary text-xs font-semibold text-primary-foreground shadow-[0_0_20px_rgba(99,102,241,0.3)] transition-all hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+          className="mt-2 h-11 w-full rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
         >
           {command.pending ? 'Đang xử lý…' : settings.button}
         </Button>
       </form>
+      )}
 
       {command.error && (
         <div
@@ -312,6 +376,7 @@ export function AccountForm({
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
           <div className="space-y-1">
             <p className="m-0">{command.error}</p>
+            {command.errorCode === 'EMAIL_ALREADY_REGISTERED' && <p className="flex flex-wrap gap-3"><Link href={'/dang-nhap?next=' + encodeURIComponent(safeReturnPath(next))} className="font-semibold underline underline-offset-4">Đăng nhập</Link><Link href="/quen-mat-khau" className="font-semibold underline underline-offset-4">Quên mật khẩu?</Link></p>}
             {command.errorCode === 'EMAIL_UNVERIFIED' && (
               <p className="m-0">
                 <Link href="/xac-minh-email" className="font-semibold text-red-800 underline">
@@ -330,7 +395,7 @@ export function AccountForm({
         </div>
       )}
 
-      {success && (
+      {success && kind !== 'register' && (
         <div
           role="status"
           className="form-success flex items-start gap-2.5 rounded-md border border-emerald-500/20 bg-emerald-50/80 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-emerald-800"
@@ -381,6 +446,10 @@ export function ActionTokenForm({ kind }: { kind: 'verify' | 'reset' }) {
     setMismatch('');
     const values = new FormData(event.currentTarget);
     const password = String(values.get('newPassword') ?? '');
+    if (kind === 'reset') {
+      const message = fieldError({ ...newPassword, label: 'Mật khẩu mới' }, password);
+      if (message) { setMismatch(message); return; }
+    }
     if (kind === 'reset' && password !== values.get('confirmPassword')) {
       setMismatch('Hai mật khẩu chưa khớp nhau.');
       return;
@@ -436,6 +505,7 @@ export function ActionTokenForm({ kind }: { kind: 'verify' | 'reset' }) {
         <form
           key={token}
           method="post"
+          noValidate
           className="account-form space-y-4"
           onSubmit={submit}
           aria-busy={command.pending}
@@ -496,8 +566,17 @@ export function ProfileForm({ displayName, timeZone }: { displayName: string; ti
     event.preventDefault();
     setSuccess(false);
     const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    const name = event.currentTarget.elements.namedItem('displayName') as HTMLInputElement | null;
+    if (name && !values.displayName.trim()) {
+      name.setCustomValidity('Tên hiển thị không được chỉ gồm khoảng trắng.');
+      name.reportValidity();
+      return;
+    }
+    values.displayName = values.displayName.trim();
+    values.timeZone = values.timeZone.trim();
     if ((await command.send('/api/v1/me', values, 'PATCH')).ok) {
       setSuccess(true);
+      window.dispatchEvent(new Event('smartgym:auth-changed'));
       router.refresh();
     }
   }
@@ -509,36 +588,80 @@ export function ProfileForm({ displayName, timeZone }: { displayName: string; ti
         className="account-form space-y-4"
         onSubmit={submit}
         aria-busy={command.pending}
-        onChange={() => {
+        onChange={event => {
+          if (event.target instanceof HTMLInputElement) event.target.setCustomValidity('');
           setSuccess(false);
           command.clearError();
         }}
       >
         <Fields
           disabled={!command.ready || command.pending}
-          fields={[
-            { name: 'displayName', label: 'Tên hiển thị', value: displayName, autoComplete: 'name' },
-            { name: 'timeZone', label: 'Múi giờ', value: timeZone, maxLength: 80, description: 'Ở Việt Nam, nhập Asia/Ho_Chi_Minh.' },
-          ]}
+          fields={[{ name: 'displayName', label: 'Tên hiển thị', value: displayName, autoComplete: 'name' }]}
         />
+        <TimeZoneSelect value={timeZone} disabled={!command.ready || command.pending} />
         <Button type="submit" disabled={!command.ready || command.pending} className="w-full sm:w-auto">
           {command.pending ? 'Đang lưu…' : 'Lưu hồ sơ'}
         </Button>
       </form>
       {command.error && (
-        <p role="alert" aria-label="Lỗi biểu mẫu" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+        <p role="alert" aria-label="Lỗi biểu mẫu" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">
           {command.errorCode === 'VALIDATION_ERROR'
-            ? 'Kiểm tra tên hiển thị và múi giờ. Ví dụ: Asia/Ho_Chi_Minh.'
+            ? 'Tên hiển thị cần từ 1 đến 120 ký tự và múi giờ phải chọn trong danh sách.'
             : command.error}
         </p>
       )}
       <div role="status">
         {success && (
-          <p className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">
+          <p className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" /> Đã lưu hồ sơ.
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+const PREFERRED_ZONES = ['Asia/Ho_Chi_Minh', 'Asia/Bangkok', 'Asia/Singapore', 'Asia/Tokyo', 'Europe/London', 'America/New_York', 'UTC'];
+
+function zoneOffset(zone: string) {
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'shortOffset' })
+      .formatToParts(new Date()).find(part => part.type === 'timeZoneName')?.value ?? '';
+  } catch { return ''; }
+}
+
+/** IANA time-zone picker: the API only accepts IANA ids, so the user picks instead of typing one. */
+function TimeZoneSelect({ value, disabled }: { value: string; disabled: boolean }) {
+  const [zones, setZones] = useState<string[]>(() => Array.from(new Set([value, ...PREFERRED_ZONES])));
+  const [browserZone, setBrowserZone] = useState('');
+  useEffect(() => {
+    const supported = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
+    setZones(Array.from(new Set([value, ...PREFERRED_ZONES, ...supported])));
+    setBrowserZone(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '');
+  }, [value]);
+  const label = (zone: string) => `${zone === 'Asia/Ho_Chi_Minh' ? 'Việt Nam — ' : ''}${zone.replace(/_/g, ' ')}${zoneOffset(zone) ? ` (${zoneOffset(zone)})` : ''}`;
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor="field-timeZone" className="text-[13px] font-semibold text-foreground/90">Múi giờ</label>
+      <select
+        id="field-timeZone"
+        name="timeZone"
+        required
+        disabled={disabled}
+        defaultValue={value}
+        aria-describedby="field-timeZone-help"
+        className="h-11 w-full rounded-xl border border-border/70 bg-muted/40 px-3 text-[14px] text-foreground shadow-xs transition-all hover:border-border focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-50"
+      >
+        <optgroup label="Thường dùng">
+          {zones.filter(zone => PREFERRED_ZONES.includes(zone) || zone === value).map(zone => <option key={zone} value={zone}>{label(zone)}</option>)}
+        </optgroup>
+        <optgroup label="Tất cả múi giờ">
+          {zones.filter(zone => !PREFERRED_ZONES.includes(zone) && zone !== value).map(zone => <option key={zone} value={zone}>{label(zone)}</option>)}
+        </optgroup>
+      </select>
+      <p id="field-timeZone-help" className="text-sm text-muted-foreground">
+        Dùng để hiển thị giờ lịch tập và nhắc nhở.{browserZone && browserZone !== value ? ` Thiết bị của bạn đang ở ${browserZone.replace(/_/g, ' ')}.` : ''}
+      </p>
     </div>
   );
 }

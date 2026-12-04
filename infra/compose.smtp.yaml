@@ -1,0 +1,16 @@
+# Optional real SMTP. Supply the sender settings in .env and write the app password
+# to .local/compose/notification/smtp-password (never commit it).
+# Add this file LAST when starting the existing stack. Mailpit stays available but
+# Notification sends through this provider instead.
+services:
+  notification:
+    environment:
+      SMTP_HOST: ${SMARTGYM_SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMARTGYM_SMTP_PORT:-465}
+      SMTP_SECURE: ${SMARTGYM_SMTP_SECURE:-true}
+      SMTP_USER: ${SMARTGYM_SMTP_USER:?Set SMARTGYM_SMTP_USER}
+      SMTP_FROM: ${SMARTGYM_SMTP_FROM:?Set SMARTGYM_SMTP_FROM}
+      SMTP_PASSWORD_FILE: /run/secrets/smtp-password
+      # Public providers use the system trust store, not the local Mailpit CA.
+      SMTP_CA_FILE: ""
+      NOTIFICATION_ALLOW_LOOPBACK_PLAINTEXT: "false"

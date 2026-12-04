@@ -8,7 +8,6 @@ import {
   Check,
   Clock,
   ExternalLink,
-  Flame,
   Loader2,
   Pause,
   Play,
@@ -20,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { measuredSetError, measuredSetPayload } from '../lib/training-log';
 
 export type ActiveExerciseInput = {
   exerciseId: string;
@@ -75,6 +75,8 @@ export function ActiveWorkoutSession({
   exercises,
   historyMap,
   poseLinks = {},
+  ownerId,
+  storageKey,
   occurrenceId,
   onClose,
   onSaved,
@@ -85,12 +87,32 @@ export function ActiveWorkoutSession({
   exercises: ActiveExerciseInput[];
   historyMap: Record<string, ExerciseHistoryStats>;
   poseLinks?: Record<string, string>;
+  ownerId: string;
+  storageKey?: string;
   occurrenceId?: string;
   onClose: () => void;
   onSaved: (logId: string, exerciseIds: string[]) => void;
 }) {
+  const draftKey = `smartgym:workout:${ownerId}:${occurrenceId ?? storageKey ?? templateTitle + ':' + dayLabel}`;
+  const fingerprint = JSON.stringify(exercises);
+  const [resume] = React.useState(() => {
+    try {
+      const value = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null');
+      if (value?.fingerprint !== fingerprint || Date.now() - value.savedAt > 86400000 || !Array.isArray(value.liveExercises) || value.liveExercises.length !== exercises.length) return null;
+      if (!value.liveExercises.every((ex:LiveExercise,i:number)=>ex.exerciseId===exercises[i].exerciseId && Array.isArray(ex.liveSets) && ex.liveSets.length>0 && ex.liveSets.length<=200)) return null;
+      return value as {liveExercises:LiveExercise[];sessionKey:string;logKey:string;performedAt:string;elapsedSec:number;paused:boolean;restLeft:number;restTotal:number;notes:string;rpe:number;phase:'active'|'summary';frozenLog:string|null};
+    } catch { return null; }
+  });
+  const sessionCreateKey = React.useRef(resume?.sessionKey ?? newKey('workout-session'));
+  const logCreateKey = React.useRef(resume?.logKey ?? newKey('active-session'));
+  const performedAt = React.useRef(resume?.performedAt ?? new Date().toISOString());
+  const saveActive = React.useRef(false);
+  const frozenLog = React.useRef<string | null>(resume?.frozenLog ?? null);
+  const serverVersion = React.useRef<number | null>(null);
+  const serverSession = React.useRef<{id:string;status:string}|null>(null);
+  const sessionQueue = React.useRef<Promise<void>>(Promise.resolve());
   const [liveExercises, setLiveExercises] = React.useState<LiveExercise[]>(() =>
-    exercises.map((ex, idx) => {
+    resume?.liveExercises.map(ex=>({...ex,liveSets:ex.liveSets.map(s=>({...s,weightKg:s.weightKg??NaN,reps:s.reps??NaN,durationSeconds:s.durationSeconds??NaN}))})) ?? exercises.map((ex, idx) => {
       const prev = historyMap[ex.exerciseId];
       const isDuration = Boolean(ex.targetDurationSeconds && !ex.targetReps);
       return {
@@ -116,45 +138,65 @@ export function ActiveWorkoutSession({
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/v1/workout-sessions', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'idempotency-key': newKey('workout-session') }, body: JSON.stringify({ occurrenceId }) });
+        const res = await fetch('/api/v1/workout-sessions', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1', 'idempotency-key': sessionCreateKey.current }, body: JSON.stringify({ occurrenceId }) });
         const body = await res.json().catch(() => null);
         if (!res.ok || !body?.id) throw new Error(body?.code ?? String(res.status));
-        if (!cancelled) { setSessionId(body.id); setSessionVersion(body.version); setSessionNotice('Đã đồng bộ buổi tập.'); }
+        // A create retry can replay an older representation. Read the current version before transitions.
+        const fresh=await fetch(`/api/v1/workout-sessions/${body.id}`,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(16000)});
+        const current=fresh.ok?await fresh.json():body;
+        if (!cancelled) { serverSession.current={id:current.id,status:current.status};serverVersion.current = current.version; setSessionStatus(current.status); setPaused(current.status === 'PAUSED'); setSessionNotice('Đã đồng bộ buổi tập.'); }
       } catch { if (!cancelled) setSessionNotice('Không đồng bộ được buổi tập; nhật ký vẫn được lưu an toàn.'); }
+      finally { if(!cancelled)setStarting(false); }
     })();
     return () => { cancelled = true; };
   }, [occurrenceId]);
 
   // Elapsed workout timer
-  const [elapsedSec, setElapsedSec] = React.useState(0);
-  const [paused, setPaused] = React.useState(false);
+  const [elapsedSec, setElapsedSec] = React.useState(resume?.elapsedSec ?? 0);
+  const [paused, setPaused] = React.useState(resume?.paused ?? false);
 
   // Rest countdown timer
-  const [restLeft, setRestLeft] = React.useState<number>(0);
-  const [restTotal, setRestTotal] = React.useState<number>(0);
+  const [restLeft, setRestLeft] = React.useState<number>(resume?.restLeft ?? 0);
+  const [restTotal, setRestTotal] = React.useState<number>(resume?.restTotal ?? 0);
   const [restFinishedFlash, setRestFinishedFlash] = React.useState(false);
 
   // Phase: active -> summary -> saved
-  const [phase, setPhase] = React.useState<'active' | 'summary' | 'saved'>('active');
-  const [rpe, setRpe] = React.useState<number>(7);
-  const [notes, setNotes] = React.useState<string>('');
+  const [phase, setPhase] = React.useState<'active' | 'summary' | 'saved'>(resume?.phase ?? 'active');
+  const [rpe, setRpe] = React.useState<number>(resume?.rpe ?? 7);
+  const [notes, setNotes] = React.useState<string>(resume?.notes ?? '');
   const [saving, setSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [savedLogId, setSavedLogId] = React.useState<string | null>(null);
   const [sessionId, setSessionId] = React.useState<string | null>(null);
   const [sessionVersion, setSessionVersion] = React.useState<number | null>(null);
   const [sessionNotice, setSessionNotice] = React.useState<string | null>(null);
+  const [sessionStatus, setSessionStatus] = React.useState<string>('');
+  const [starting,setStarting]=React.useState(Boolean(occurrenceId));
+  const terminalSession = ['COMPLETED','PARTIALLY_COMPLETED','SKIPPED'].includes(sessionStatus);
+  React.useEffect(() => {
+    try {
+      if (phase === 'saved' || terminalSession) { sessionStorage.removeItem(draftKey); return; }
+      sessionStorage.setItem(draftKey, JSON.stringify({fingerprint,savedAt:Date.now(),liveExercises,sessionKey:sessionCreateKey.current,logKey:logCreateKey.current,performedAt:performedAt.current,elapsedSec,paused,restLeft,restTotal,notes,rpe,phase,frozenLog:frozenLog.current}));
+    } catch { /* Browser storage can be unavailable; the open session remains usable. */ }
+  },[draftKey,fingerprint,liveExercises,elapsedSec,paused,restLeft,restTotal,notes,rpe,phase,saving,terminalSession]);
+  React.useEffect(() => {
+    if (phase === 'saved' || !liveExercises.some(ex=>ex.liveSets.some(s=>s.done))) return;
+    const warn=(event:BeforeUnloadEvent)=>event.preventDefault();
+    window.addEventListener('beforeunload',warn);
+    return()=>window.removeEventListener('beforeunload',warn);
+  },[phase,liveExercises]);
 
   // Elapsed timer effect
   React.useEffect(() => {
     if (paused || phase !== 'active') return;
-    const t = setInterval(() => setElapsedSec(s => s + 1), 1000);
+    const started=Date.now(),base=elapsedSec;
+    const t = setInterval(() => setElapsedSec(base+Math.floor((Date.now()-started)/1000)), 1000);
     return () => clearInterval(t);
   }, [paused, phase]);
 
   // Rest timer effect
   React.useEffect(() => {
-    if (restLeft <= 0 || phase !== 'active') return;
+    if (paused || restLeft <= 0 || phase !== 'active') return;
     const t = setInterval(() => {
       setRestLeft(prev => {
         if (prev <= 1) {
@@ -166,13 +208,15 @@ export function ActiveWorkoutSession({
       });
     }, 1000);
     return () => clearInterval(t);
-  }, [restLeft, phase]);
+  }, [restLeft, phase, paused]);
 
   // Computed live stats
   const totals = React.useMemo(() => {
     let totalSets = 0;
     let doneSets = 0;
     let totalReps = 0;
+    let totalDurationSeconds = 0;
+    let doneExercises = 0;
     let totalVolumeKg = 0;
     const prList: { exerciseId: string; nameVi: string; reason: string }[] = [];
 
@@ -186,6 +230,7 @@ export function ActiveWorkoutSession({
       for (const s of ex.liveSets) {
         if (!s.done) continue;
         doneSets += 1;
+        if(s.isDuration)totalDurationSeconds += s.durationSeconds;
         exDoneCount += 1;
         if (!s.isDuration) {
           totalReps += s.reps;
@@ -198,6 +243,7 @@ export function ActiveWorkoutSession({
       }
 
       if (exDoneCount > 0) {
+        doneExercises += 1;
         const prev = historyMap[ex.exerciseId];
         if (prev) {
           if (exMaxWeight > 0 && exMaxWeight > prev.maxWeightKg) {
@@ -223,17 +269,23 @@ export function ActiveWorkoutSession({
       }
     }
 
-    const durationMinutes = Math.max(1, Math.round(elapsedSec / 60));
-    const estimatedKcal = Math.round(durationMinutes * 5.8 + doneSets * 4 + totalVolumeKg * 0.015);
-    return { totalSets, doneSets, totalReps, totalVolumeKg, estimatedKcal, prList };
+    return { totalSets, doneSets, totalReps, totalDurationSeconds, totalVolumeKg, doneExercises, prList };
   }, [liveExercises, elapsedSec, historyMap]);
 
-  async function updateServerSession(status: 'PAUSED' | 'STARTED' | 'COMPLETED' | 'ABANDONED') {
-    if (!sessionId || sessionVersion === null) return;
-    const res = await fetch(`/api/v1/workout-sessions/${sessionId}`, { method: 'PATCH', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1', 'if-match': `"v${sessionVersion}"` }, body: JSON.stringify({ status }) });
-    const body = await res.json().catch(() => null);
-    if (!res.ok || !body?.version) throw new Error(body?.code ?? String(res.status));
-    setSessionVersion(body.version);
+  function updateServerSession(status: 'PAUSED' | 'STARTED' | 'COMPLETED' | 'PARTIALLY_COMPLETED' | 'ABANDONED'): Promise<void> {
+    const next = sessionQueue.current.catch(() => undefined).then(async () => {
+      if (!serverSession.current || serverVersion.current === null) return;
+      if(serverSession.current.status===status)return;
+      const res = await fetch(`/api/v1/workout-sessions/${serverSession.current.id}`, { method: 'PATCH', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1', 'if-match': `"v${serverVersion.current}"` }, body: JSON.stringify({ status }) });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.version) throw new Error(body?.code ?? String(res.status));
+      serverVersion.current = body.version;
+      serverSession.current.status=body.status;
+      setSessionStatus(body.status);
+      setSessionVersion(body.version);
+    });
+    sessionQueue.current = next;
+    return next;
   }
 
   function updateSet(exIdx: number, setId: string, patch: Partial<LiveSet>) {
@@ -253,6 +305,9 @@ export function ActiveWorkoutSession({
     const ex = liveExercises[exIdx];
     const target = ex?.liveSets.find(s => s.id === setId);
     if (!ex || !target) return;
+    const error = measuredSetError(target);
+    if (!target.done && error) { setSaveError(ex.nameVi + ': ' + error); return; }
+    setSaveError(null);
     const nextDone = !target.done;
     updateSet(exIdx, setId, { done: nextDone });
     if (nextDone && ex.restSeconds > 0) {
@@ -296,6 +351,8 @@ export function ActiveWorkoutSession({
   }
 
   async function handleSaveWorkout() {
+    if (saveActive.current || starting || terminalSession) return;
+    saveActive.current = true;
     setSaving(true);
     setSaveError(null);
     try {
@@ -310,21 +367,19 @@ export function ActiveWorkoutSession({
       const ordinalByEx = new Map<string, number>();
       const completedExIds = new Set<string>();
 
-      // Prefer checked sets; if user finished without ticking individual sets, include all sets
-      const useOnlyDone = totals.doneSets > 0;
+      // Planned sets are never evidence that the user performed them.
       for (const ex of liveExercises) {
         for (const s of ex.liveSets) {
-          if (useOnlyDone && !s.done) continue;
+          if (!s.done) continue;
+          const error = measuredSetError(s);
+          if (error) { setSaveError(ex.nameVi + ': ' + error); return; }
           const ord = (ordinalByEx.get(ex.exerciseId) ?? 0) + 1;
           ordinalByEx.set(ex.exerciseId, ord);
           completedExIds.add(ex.exerciseId);
           setsPayload.push({
             exerciseId: ex.exerciseId,
             ordinal: ord,
-            ...(s.isDuration
-              ? { durationSeconds: Math.max(1, Math.min(14400, Math.round(s.durationSeconds))) }
-              : { repetitions: Math.max(1, Math.min(500, Math.round(s.reps))) }),
-            ...(s.weightKg > 0 ? { weightKg: Math.min(1000, Number(s.weightKg)) } : {}),
+            ...measuredSetPayload(s),
             rpe,
           });
         }
@@ -336,6 +391,7 @@ export function ActiveWorkoutSession({
         return;
       }
 
+      if (setsPayload.length > 200) { setSaveError('Một nhật ký tối đa 200 hiệp. Hãy chia thành các buổi riêng.'); return; }
       const fullNotes = [
         `Phiên tập từ "${templateTitle}" — ${dayLabel}: ${dayTitle}`,
         totals.prList.length > 0 ? `PR mới: ${totals.prList.map(p => p.nameVi).join(', ')}` : '',
@@ -345,39 +401,43 @@ export function ActiveWorkoutSession({
         .join('\n')
         .slice(0, 2000);
 
+      frozenLog.current ??= JSON.stringify({
+        performedAt: performedAt.current, ...(occurrenceId ? { occurrenceId } : {}),
+        durationSeconds: Math.max(1, Math.min(14400, elapsedSec)), notes: fullNotes, sets: setsPayload,
+      });
       const res = await fetch('/api/v1/progress/logs', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
           'content-type': 'application/json',
           'x-smartgym-csrf': '1',
-          'idempotency-key': newKey('active-session'),
+          'idempotency-key': logCreateKey.current,
         },
-        body: JSON.stringify({
-          performedAt: new Date(Date.now() - 1000).toISOString(),
-          durationSeconds: Math.max(60, Math.min(14400, elapsedSec || 1800)),
-          notes: fullNotes,
-          sets: setsPayload,
-        }),
+        body: frozenLog.current,
       });
 
       const body = await res.json().catch(() => null);
       if (!res.ok || !body?.id) {
+        if ([400, 403, 422].includes(res.status)) { frozenLog.current = null; logCreateKey.current = newKey('active-session'); }
         setSaveError(`Không thể lưu nhật ký (${body?.code ?? res.status}). Hãy thử lại.`);
         return;
       }
 
-      await updateServerSession('COMPLETED');
+      // A separate session update must not turn a durable log into a failed save.
+      try { if (paused) await updateServerSession('STARTED'); await updateServerSession(totals.doneSets < totals.totalSets ? 'PARTIALLY_COMPLETED' : 'COMPLETED'); }
+      catch { setSessionNotice('Nhật ký đã lưu. Trạng thái hoàn thành buổi tập chưa đồng bộ.'); }
       setSavedLogId(body.id);
       setPhase('saved');
       onSaved(body.id, [...completedExIds]);
     } catch {
-      setSaveError('Lỗi kết nối tới dịch vụ Nhật ký. Dữ liệu phiên tập vẫn được giữ nguyên.');
+      setSaveError('Chưa xác nhận được kết quả lưu. Khi thử lại, hệ thống gửi nguyên kết quả đã chốt để tránh nhật ký trùng.');
     } finally {
+      saveActive.current = false;
       setSaving(false);
     }
   }
 
+  if (terminalSession && phase !== 'saved') return <div role="dialog" aria-modal="true" aria-label="Buổi tập đã kết thúc" className="fixed inset-0 z-50 grid place-items-center bg-background/95 p-6"><section className="max-w-lg space-y-4 rounded-xl border border-border bg-card p-6"><h2 className="text-xl font-bold">Buổi tập này đã kết thúc</h2><p>Kết quả đã được ghi nhận trước đó. Mở nhật ký để xem hoặc chỉnh kết quả; không cần tạo thêm nhật ký cho cùng buổi.</p><Link className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground" href="/app/nhat-ky">Xem nhật ký</Link><button className="ml-3 min-h-11 px-4" onClick={onClose}>Đóng</button></section></div>;
   return (
     <div
       role="dialog"
@@ -385,6 +445,7 @@ export function ActiveWorkoutSession({
       aria-label={`Phiên tập trực tiếp: ${dayTitle}`}
       className="fixed inset-0 z-50 flex flex-col bg-background"
     >
+      {saveError && phase === 'active' && <p role="alert" className="border-b border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{saveError}</p>}
       {/* TOP STICKY BAR */}
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -410,6 +471,7 @@ export function ActiveWorkoutSession({
               {phase === 'active' && (
                 <button
                   type="button"
+                  disabled={starting}
                   onClick={() => { const next = !paused; setPaused(next); void updateServerSession(next ? 'PAUSED' : 'STARTED').catch(() => setSessionNotice('Chưa đồng bộ được trạng thái tạm dừng.')); }}
                   aria-label={paused ? 'Tiếp tục đồng hồ' : 'Tạm dừng đồng hồ'}
                   className="ml-1 text-muted-foreground hover:text-foreground"
@@ -436,8 +498,9 @@ export function ActiveWorkoutSession({
             <button
               type="button"
               onClick={() => {
-                if (phase === 'active' && totals.doneSets > 0) {
-                  if (!window.confirm('Bạn có chắc muốn thoát phiên tập chưa lưu?')) return;
+                if (saving) return;
+                if (phase !== 'saved' && totals.doneSets > 0) {
+                  if (!window.confirm('Đóng phiên tập chưa lưu? Số liệu được giữ tạm trong tab này để tiếp tục khi mở lại cùng buổi.')) return;
                 }
                 onClose();
               }}
@@ -561,7 +624,7 @@ export function ActiveWorkoutSession({
                           </Link>
                         )}
                         <Link
-                          href={`/bai-tap/${ex.slug}`}
+                          href={ex.slug ? `/bai-tap/${ex.slug}` : '/bai-tap?q=' + encodeURIComponent(ex.nameVi)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex h-8 items-center gap-1 rounded-[4px] border border-border bg-background px-2.5 text-[11px] font-medium text-muted-foreground no-underline hover:text-foreground"
@@ -573,9 +636,9 @@ export function ActiveWorkoutSession({
                     </div>
 
                     <div className="p-3 sm:p-4">
-                      <div className="grid grid-cols-[40px_1fr_92px_92px_48px_32px] items-center gap-2 pb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <div className="grid grid-cols-[24px_minmax(0,1fr)_minmax(0,1fr)_40px_28px] sm:grid-cols-[40px_1fr_92px_92px_48px_32px] items-center gap-2 pb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                         <span>Hiệp</span>
-                        <span>Buổi trước</span>
+                        <span className="hidden sm:block">Buổi trước</span>
                         <span>Tạ (kg)</span>
                         <span>{ex.liveSets[0]?.isDuration ? 'Giây' : 'Số lần'}</span>
                         <span className="text-center">Xong</span>
@@ -587,7 +650,7 @@ export function ActiveWorkoutSession({
                           <div
                             key={s.id}
                             className={cn(
-                              'grid grid-cols-[40px_1fr_92px_92px_48px_32px] items-center gap-2 rounded-[4px] px-1 py-1.5 transition-colors',
+                              'grid grid-cols-[24px_minmax(0,1fr)_minmax(0,1fr)_40px_28px] sm:grid-cols-[40px_1fr_92px_92px_48px_32px] items-center gap-2 rounded-[4px] px-1 py-1.5 transition-colors',
                               s.done ? 'bg-emerald-500/10' : 'bg-background/60',
                             )}
                           >
@@ -595,7 +658,7 @@ export function ActiveWorkoutSession({
                               {sIdx + 1}
                             </span>
 
-                            <span className="truncate font-mono text-[11px] text-muted-foreground">
+                            <span className="hidden truncate font-mono text-[11px] text-muted-foreground sm:block">
                               {prevLabel}
                             </span>
 
@@ -605,9 +668,9 @@ export function ActiveWorkoutSession({
                               max={1000}
                               step="0.5"
                               aria-label={`Mức tạ hiệp ${sIdx + 1}`}
-                              value={s.weightKg}
+                              value={Number.isFinite(s.weightKg) ? s.weightKg : ''}
                               onChange={e =>
-                                updateSet(exIdx, s.id, { weightKg: Math.max(0, Number(e.target.value)) })
+                                updateSet(exIdx, s.id, { weightKg: e.target.valueAsNumber })
                               }
                               className="h-9 w-full rounded-[4px] border border-border bg-background px-2 font-mono text-xs text-foreground"
                             />
@@ -616,12 +679,12 @@ export function ActiveWorkoutSession({
                               <input
                                 type="number"
                                 min={1}
-                                max={3600}
+                                max={14400}
                                 aria-label={`Số giây hiệp ${sIdx + 1}`}
-                                value={s.durationSeconds}
+                                value={Number.isFinite(s.durationSeconds) ? s.durationSeconds : ''}
                                 onChange={e =>
                                   updateSet(exIdx, s.id, {
-                                    durationSeconds: Math.max(1, Number(e.target.value)),
+                                    durationSeconds: e.target.valueAsNumber,
                                   })
                                 }
                                 className="h-9 w-full rounded-[4px] border border-border bg-background px-2 font-mono text-xs text-foreground"
@@ -632,9 +695,9 @@ export function ActiveWorkoutSession({
                                 min={1}
                                 max={500}
                                 aria-label={`Số lần hiệp ${sIdx + 1}`}
-                                value={s.reps}
+                                value={Number.isFinite(s.reps) ? s.reps : ''}
                                 onChange={e =>
-                                  updateSet(exIdx, s.id, { reps: Math.max(1, Number(e.target.value)) })
+                                  updateSet(exIdx, s.id, { reps: e.target.valueAsNumber })
                                 }
                                 className="h-9 w-full rounded-[4px] border border-border bg-background px-2 font-mono text-xs text-foreground"
                               />
@@ -643,7 +706,8 @@ export function ActiveWorkoutSession({
                             <button
                               type="button"
                               onClick={() => toggleSetDone(exIdx, s.id)}
-                              aria-label={`Hoàn thành hiệp ${sIdx + 1}`}
+                              aria-label={`Hoàn thành hiệp ${sIdx + 1} — ${ex.nameVi}`}
+                              aria-pressed={s.done}
                               className={cn(
                                 'mx-auto flex h-9 w-10 cursor-pointer items-center justify-center rounded-[4px] border transition-colors',
                                 s.done
@@ -716,16 +780,16 @@ export function ActiveWorkoutSession({
                 <div className="rounded-[4px] border border-border bg-background p-4 text-center">
                   <Check size={16} className="mx-auto text-blue-500" />
                   <p className="mt-1 font-mono text-xl font-bold text-foreground">
-                    {totals.doneSets || totals.totalSets} hiệp
+                    {totals.doneSets}/{totals.totalSets} hiệp
                   </p>
-                  <p className="text-[11px] text-muted-foreground">{totals.totalReps} reps</p>
+                  <p className="text-[11px] text-muted-foreground">{totals.totalReps} lần{totals.totalDurationSeconds>0?' · '+totals.totalDurationSeconds+' giây thực hiện':''}</p>
                 </div>
                 <div className="rounded-[4px] border border-border bg-background p-4 text-center">
-                  <Flame size={16} className="mx-auto text-orange-500" />
+                  <Check size={16} className="mx-auto text-orange-500" />
                   <p className="mt-1 font-mono text-xl font-bold text-foreground">
-                    ~{totals.estimatedKcal} kcal
+                    {totals.doneExercises}/{liveExercises.length} bài
                   </p>
-                  <p className="text-[11px] text-muted-foreground">Calo ước tính</p>
+                  <p className="text-[11px] text-muted-foreground">Bài có hiệp hoàn thành</p>
                 </div>
               </div>
 
@@ -756,6 +820,8 @@ export function ActiveWorkoutSession({
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(val => (
                         <button
                           key={val}
+                          disabled={saving || frozenLog.current !== null}
+                          aria-pressed={rpe === val}
                           type="button"
                           onClick={() => setRpe(val)}
                           className={cn(
@@ -777,6 +843,7 @@ export function ActiveWorkoutSession({
                     </label>
                     <textarea
                       rows={3}
+                      disabled={saving || frozenLog.current !== null}
                       value={notes}
                       onChange={e => setNotes(e.target.value)}
                       placeholder="Cảm giác cơ bắp, kỹ thuật cần cải thiện hoặc mục tiêu tạ tuần tới..."
@@ -785,7 +852,7 @@ export function ActiveWorkoutSession({
                   </div>
 
                   {saveError && (
-                    <p className="rounded-[4px] border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                    <p role="alert" className="rounded-[4px] border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                       {saveError}
                     </p>
                   )}
@@ -793,6 +860,7 @@ export function ActiveWorkoutSession({
                   <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
                     <button
                       type="button"
+                      disabled={saving || frozenLog.current !== null}
                       onClick={() => setPhase('active')}
                       className="h-10 cursor-pointer rounded-[4px] border border-border px-4 text-xs font-semibold text-foreground hover:bg-muted"
                     >
@@ -800,7 +868,7 @@ export function ActiveWorkoutSession({
                     </button>
                     <button
                       type="button"
-                      disabled={saving}
+                      disabled={saving || starting || totals.doneSets === 0}
                       onClick={() => void handleSaveWorkout()}
                       className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[4px] bg-[#fcc100] px-6 text-xs font-bold text-black hover:bg-[#ffd429] disabled:opacity-60"
                     >

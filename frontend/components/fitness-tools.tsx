@@ -1,22 +1,15 @@
 ﻿'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
-import { Activity, ArrowUpRight, BookmarkCheck, Calculator, Check, Droplets, Dumbbell, Flame, History, Loader2, MessageSquare, Plus, RotateCcw, Scale, Sparkles, X } from 'lucide-react';
+import { BookmarkCheck, Check, Loader2 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { NutritionDiary } from '../app/progress/nutrition-diary';
+import { WeightPanel } from '../app/progress/weight-panel';
 
 type Gender = 'male' | 'female';
 type ActivityLevel = '1.2' | '1.375' | '1.55' | '1.725' | '1.9';
 type GoalType = 'cut' | 'maintain' | 'bulk';
 
-type FoodLogItem = {
-  id: string;
-  name: string;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-};
 
 const ACTIVITY_OPTIONS: { value: ActivityLevel; label: string }[] = [
   { value: '1.2', label: 'Ít vận động' },
@@ -32,19 +25,6 @@ const GOAL_OPTIONS: { key: GoalType; label: string; delta: number }[] = [
   { key: 'bulk', label: 'Tăng cơ', delta: 300 },
 ];
 
-const QUICK_FOOD_PRESETS: Omit<FoodLogItem, 'id'>[] = [
-  { name: 'Ức gà áp chảo · 150g', calories: 248, protein: 46, carbs: 0, fat: 5 },
-  { name: 'Cơm trắng · 1 chén', calories: 170, protein: 3.5, carbs: 37, fat: 0.4 },
-  { name: 'Khoai lang luộc · 150g', calories: 129, protein: 2.4, carbs: 30, fat: 0.2 },
-  { name: 'Trứng luộc · 2 quả', calories: 155, protein: 13, carbs: 1.1, fat: 11 },
-  { name: 'Whey Protein · 1 muỗng', calories: 120, protein: 24, carbs: 3, fat: 1.5 },
-  { name: 'Thịt bò thăn · 100g', calories: 201, protein: 29, carbs: 0, fat: 9 },
-  { name: 'Yến mạch · 50g', calories: 194, protein: 6.5, carbs: 34, fat: 3.2 },
-  { name: 'Chuối chín · 1 quả', calories: 105, protein: 1.3, carbs: 27, fat: 0.4 },
-];
-
-const STORAGE_KEY = 'smartgym_macro_tracker_v1';
-const SAMPLE_FOOD_IDS = new Set(['seed-1', 'seed-2', 'seed-3']);
 
 function getBmiStatus(bmi: number) {
   if (bmi < 18.5) {
@@ -80,9 +60,9 @@ function getBmiStatus(bmi: number) {
 }
 
 export function FitnessTools({
-  programTemplates = [],
+  zone = 'Asia/Ho_Chi_Minh',
 }: {
-  programTemplates?: { id: string; title: string; subtitle?: string; daysPerWeek?: number; level?: string; recommendedTier?: string | null }[];
+  zone?: string;
 } = {}) {
   const [activeTool, setActiveTool] = React.useState<'bmi' | 'macro' | 'one_rm' | 'body_fat'>('bmi');
 
@@ -103,41 +83,13 @@ export function FitnessTools({
   const [waistCm, setWaistCm] = React.useState<number>(80);
   const [hipCm, setHipCm] = React.useState<number>(94);
 
-  const [foodLogs, setFoodLogs] = React.useState<FoodLogItem[]>([]);
-  const [foodLogsLoaded, setFoodLogsLoaded] = React.useState(false);
-  const [customName, setCustomName] = React.useState('');
-  const [customCal, setCustomCal] = React.useState('');
-  const [customP, setCustomP] = React.useState('');
-  const [customC, setCustomC] = React.useState('');
-  const [customF, setCustomF] = React.useState('');
-
-  React.useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) setFoodLogs(parsed.filter(item => !SAMPLE_FOOD_IDS.has(item?.id)));
-      }
-    } catch {}
-    setFoodLogsLoaded(true);
-  }, []);
-
-  React.useEffect(() => {
-    if (!foodLogsLoaded) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(foodLogs));
-    } catch {}
-  }, [foodLogs, foodLogsLoaded]);
-
   const [serverMetrics, setServerMetrics] = React.useState<{
     bmi: number; bmr: number; tdee: number; targetCalories: number;
     waterMl?: number; recommendedTemplateId?: string;
     macros: { proteinGrams: number; carbsGrams: number; fatGrams: number };
   } | null>(null);
   const [savedGoalAt, setSavedGoalAt] = React.useState<string | null>(null);
-  const [weightHistory, setWeightHistory] = React.useState<
-    { id: string; measuredAt: string; weightKg: number; bmi: number; notes: string | null }[]
-  >([]);
+  const [weightVersion, setWeightVersion] = React.useState(0);
   const [savingGoal, setSavingGoal] = React.useState(false);
   const [saveGoalMsg, setSaveGoalMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
 
@@ -147,7 +99,6 @@ export function FitnessTools({
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (!data) return;
-        if (Array.isArray(data.history)) setWeightHistory(data.history);
         const g = data.goal;
         if (g && typeof g.bmi === 'number') {
           if (g.sex === 'male' || g.sex === 'female') setGender(g.sex);
@@ -194,7 +145,7 @@ export function FitnessTools({
         setServerMetrics(data.goal);
         setSavedGoalAt(data.goal.updatedAt ?? new Date().toISOString());
       }
-      if (Array.isArray(data?.history)) setWeightHistory(data.history);
+      setWeightVersion(v => v + 1);
       setSaveGoalMsg({
         ok: true,
         text: 'Đã lưu mục tiêu vào tài khoản! Trợ lý AI và Tổng quan sẽ dùng chỉ số này để tư vấn cho bạn.',
@@ -249,88 +200,6 @@ export function FitnessTools({
   const targetProtein = serverMetrics?.macros.proteinGrams ?? Math.round((targetCalories * 0.32) / 4);
   const targetCarbs = serverMetrics?.macros.carbsGrams ?? Math.round((targetCalories * 0.43) / 4);
   const targetFat = serverMetrics?.macros.fatGrams ?? Math.round((targetCalories * 0.25) / 9);
-  const waterMl = serverMetrics?.waterMl ?? Math.round((safeWeight * 35) / 50) * 50;
-  const recommendedTemplateId =
-    serverMetrics?.recommendedTemplateId ??
-    (Number(activity) <= 1.25
-      ? 'home_no_equip'
-      : Number(activity) <= 1.45
-        ? 'full_body'
-        : goal === 'bulk' && Number(activity) >= 1.7
-          ? 'push_pull_legs'
-          : 'upper_lower');
-
-  const TEMPLATE_NAMES: Record<string, string> = {
-    full_body: 'Full Body 3 ngày / tuần',
-    upper_lower: 'Upper / Lower 4 ngày / tuần',
-    push_pull_legs: 'Push / Pull / Legs 6 ngày',
-    home_no_equip: 'Tập tại nhà không cần tạ',
-  };
-  const liveRecommended =
-    programTemplates.find(t => t.recommendedTier === recommendedTemplateId) ??
-    programTemplates.find(t => t.id === recommendedTemplateId);
-  const recommendedTitle = liveRecommended?.title ?? TEMPLATE_NAMES[recommendedTemplateId] ?? 'Full Body 3 ngày / tuần';
-  const goalLabelVi = goal === 'cut' ? 'Giảm mỡ' : goal === 'bulk' ? 'Tăng cơ' : 'Duy trì cân nặng';
-  const activityLabelVi = ACTIVITY_OPTIONS.find(a => a.value === activity)?.label ?? 'Tập vừa';
-  const profileSummaryText = `Hồ sơ cơ thể của tôi: ${gender === 'male' ? 'Nam' : 'Nữ'}, ${safeAge} tuổi, cao ${Math.round(safeHeightM * 100)}cm, nặng ${safeWeight}kg (BMI ${bmi.toFixed(1)} - ${bmiStatus.label}), mức vận động "${activityLabelVi}", TDEE ${tdee} kcal. Mục tiêu: ${goalLabelVi} với ${targetCalories} kcal/ngày (${targetProtein}g đạm, ${targetCarbs}g tinh bột, ${targetFat}g béo, ${waterMl}ml nước).`;
-
-  const aiPrompts = [
-    {
-      label: 'Gợi ý thực đơn Việt Nam 1 ngày',
-      prompt: `${profileSummaryText}\nHãy lập giúp tôi thực đơn 1 ngày (sáng, trưa, tối, bữa phụ) bằng các món ăn Việt Nam phổ biến sao cho khớp sát mục tiêu ${targetCalories} kcal và ${targetProtein}g đạm.`,
-    },
-    {
-      label: 'Tư vấn chọn lịch tập phù hợp',
-      prompt: `${profileSummaryText}\nVới chỉ số và mức vận động này, tôi nên tập theo lịch 3 buổi (Full Body), 4 buổi (Upper/Lower), 6 buổi (PPL) hay tập tại nhà? Giải thích ngắn gọn lý do.`,
-    },
-    {
-      label: 'Dinh dưỡng trước & sau buổi tập',
-      prompt: `${profileSummaryText}\nTôi nên ăn gì trước khi tập 60 phút và sau buổi tập để tối ưu mục tiêu ${goalLabelVi}?`,
-    },
-  ];
-
-  const totals = foodLogs.reduce(
-    (acc, item) => ({
-      calories: acc.calories + item.calories,
-      protein: +(acc.protein + item.protein).toFixed(1),
-      carbs: +(acc.carbs + item.carbs).toFixed(1),
-      fat: +(acc.fat + item.fat).toFixed(1),
-    }),
-    { calories: 0, protein: 0, carbs: 0, fat: 0 },
-  );
-
-  function addPresetFood(preset: Omit<FoodLogItem, 'id'>) {
-    setFoodLogs(prev => [
-      ...prev,
-      { ...preset, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` },
-    ]);
-  }
-
-  function handleAddCustomFood(e: React.FormEvent) {
-    e.preventDefault();
-    const name = customName.trim();
-    if (!name) return;
-    const p = Math.max(0, Number(customP) || 0);
-    const c = Math.max(0, Number(customC) || 0);
-    const f = Math.max(0, Number(customF) || 0);
-    const cal = Math.max(0, Number(customCal) || Math.round(p * 4 + c * 4 + f * 9));
-    setFoodLogs(prev => [
-      ...prev,
-      {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        name,
-        calories: cal,
-        protein: p,
-        carbs: c,
-        fat: f,
-      },
-    ]);
-    setCustomName('');
-    setCustomCal('');
-    setCustomP('');
-    setCustomC('');
-    setCustomF('');
-  }
 
   return (
     <div className="w-full space-y-6">
@@ -614,309 +483,80 @@ export function FitnessTools({
         </div>
       )}
 
-      {/* CHẾ ĐỘ 2: CALORIES & MACRO TRACKER */}
+      {activeTool === 'bmi' && <WeightPanel zone={zone} version={weightVersion} />}
+
+      {/* CHẾ ĐỘ 2: NHẬT KÝ ĂN UỐNG (T89: lưu theo ngày trong tài khoản) */}
       {activeTool === 'macro' && (
-        <div className="space-y-6">
-          {/* Khối trên: Cấu hình mục tiêu & Bảng đồng hồ Calo/Macro */}
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-            {/* Cột trái: Cấu hình mục tiêu */}
-            <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-xs backdrop-blur-sm md:col-span-5">
-              <div className="space-y-5">
-                <div>
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Mục tiêu thể hình
-                  </span>
-                  <div className="mt-2.5 grid grid-cols-3 rounded-xl border border-border/80 bg-muted/50 p-1 text-xs font-semibold">
-                    {GOAL_OPTIONS.map(g => (
-                      <button
-                        key={g.key}
-                        type="button"
-                        onClick={() => setGoal(g.key)}
-                        className={cn(
-                          'cursor-pointer rounded-lg py-2 transition-all font-semibold text-center',
-                          goal === g.key
-                            ? 'bg-[#fcc100] text-black shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground',
-                        )}
+        <NutritionDiary
+          zone={zone}
+          targetsSaved={Boolean(savedGoalAt)}
+          targets={{ calories: targetCalories, protein: targetProtein, carbs: targetCarbs, fat: targetFat }}
+          settings={
+                <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-xs backdrop-blur-sm h-full">
+                  <div className="space-y-5">
+                    <div>
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Mục tiêu thể hình
+                      </span>
+                      <div className="mt-2.5 grid grid-cols-3 rounded-xl border border-border/80 bg-muted/50 p-1 text-xs font-semibold">
+                        {GOAL_OPTIONS.map(g => (
+                          <button
+                            key={g.key}
+                            type="button"
+                            onClick={() => setGoal(g.key)}
+                            className={cn(
+                              'cursor-pointer rounded-lg py-2 transition-all font-semibold text-center',
+                              goal === g.key
+                                ? 'bg-[#fcc100] text-black shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground',
+                            )}
+                          >
+                            {g.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+    
+                    <div>
+                      <label htmlFor="smartgym-activity" className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Mức độ vận động
+                      </label>
+                      <select
+                        id="smartgym-activity"
+                        value={activity}
+                        onChange={e => setActivity(e.target.value as ActivityLevel)}
+                        className="mt-2 h-10 w-full rounded-xl border border-border bg-muted/50 px-3.5 text-xs font-medium text-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none focus:ring-2 focus:ring-[#e0183a]/20"
                       >
-                        {g.label}
-                      </button>
-                    ))}
+                        {ACTIVITY_OPTIONS.map(opt => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+    
+                  <div className="mt-6 grid grid-cols-2 gap-3 border-t border-border/80 pt-4">
+                    <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
+                      <span className="block text-[11px] font-medium text-muted-foreground">
+                        Chuyển hóa nền (BMR)
+                      </span>
+                      <strong className="mt-0.5 block text-base font-extrabold text-foreground">
+                        {bmr.toLocaleString('vi-VN')} kcal
+                      </strong>
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
+                      <span className="block text-[11px] font-medium text-muted-foreground">
+                        Tiêu hao (TDEE)
+                      </span>
+                      <strong className="mt-0.5 block text-base font-extrabold text-foreground">
+                        {tdee.toLocaleString('vi-VN')} kcal
+                      </strong>
+                    </div>
                   </div>
                 </div>
-
-                <div>
-                  <label htmlFor="smartgym-activity" className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Mức độ vận động
-                  </label>
-                  <select
-                    id="smartgym-activity"
-                    value={activity}
-                    onChange={e => setActivity(e.target.value as ActivityLevel)}
-                    className="mt-2 h-10 w-full rounded-xl border border-border bg-muted/50 px-3.5 text-xs font-medium text-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none focus:ring-2 focus:ring-[#e0183a]/20"
-                  >
-                    {ACTIVITY_OPTIONS.map(opt => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="mt-6 grid grid-cols-2 gap-3 border-t border-border/80 pt-4">
-                <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
-                  <span className="block text-[11px] font-medium text-muted-foreground">
-                    Chuyển hóa nền (BMR)
-                  </span>
-                  <strong className="mt-0.5 block text-base font-extrabold text-foreground">
-                    {bmr.toLocaleString('vi-VN')} kcal
-                  </strong>
-                </div>
-                <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
-                  <span className="block text-[11px] font-medium text-muted-foreground">
-                    Tiêu hao (TDEE)
-                  </span>
-                  <strong className="mt-0.5 block text-base font-extrabold text-foreground">
-                    {tdee.toLocaleString('vi-VN')} kcal
-                  </strong>
-                </div>
-              </div>
-            </div>
-
-            {/* Cột phải: Bảng đồng hồ Calo & 3 thanh Macro */}
-            <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-xs backdrop-blur-sm md:col-span-7">
-              <div className="flex flex-wrap items-baseline justify-between gap-4">
-                <div>
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Đã nạp hôm nay
-                  </span>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
-                      {totals.calories.toLocaleString('vi-VN')}
-                    </span>
-                    <span className="text-sm font-semibold text-muted-foreground">
-                      / {targetCalories.toLocaleString('vi-VN')} kcal
-                    </span>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-primary">
-                    Còn lại
-                  </span>
-                  <strong className="mt-1 block text-2xl font-extrabold tracking-tight text-primary sm:text-3xl">
-                    {Math.max(0, targetCalories - totals.calories).toLocaleString('vi-VN')} kcal
-                  </strong>
-                </div>
-              </div>
-
-              {/* Thanh tiến độ năng lượng với dải màu Indigo */}
-              <div className="my-6 h-2.5 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  style={{ width: `${Math.min(100, (totals.calories / targetCalories) * 100)}%` }}
-                  className="h-full rounded-full bg-linear-to-r from-[#e0183a] to-[#c41230] transition-all duration-300"
-                />
-              </div>
-
-              {/* 3 cột Macro */}
-              <div className="grid grid-cols-1 gap-4 border-t border-border/80 pt-5 sm:grid-cols-3 sm:gap-6">
-                <div>
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xs font-semibold text-foreground">Đạm (Protein)</span>
-                    <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                      {totals.protein}/{targetProtein}g
-                    </span>
-                  </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                    <div
-                      style={{
-                        width: `${Math.min(100, (totals.protein / Math.max(1, targetProtein)) * 100)}%`,
-                      }}
-                      className="h-full rounded-full bg-emerald-500 transition-all"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xs font-semibold text-foreground">Tinh bột (Carbs)</span>
-                    <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
-                      {totals.carbs}/{targetCarbs}g
-                    </span>
-                  </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                    <div
-                      style={{
-                        width: `${Math.min(100, (totals.carbs / Math.max(1, targetCarbs)) * 100)}%`,
-                      }}
-                      className="h-full rounded-full bg-amber-500 transition-all"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xs font-semibold text-foreground">Chất béo (Fat)</span>
-                    <span className="text-xs font-semibold text-sky-600 dark:text-sky-400">
-                      {totals.fat}/{targetFat}g
-                    </span>
-                  </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                    <div
-                      style={{
-                        width: `${Math.min(100, (totals.fat / Math.max(1, targetFat)) * 100)}%`,
-                      }}
-                      className="h-full rounded-full bg-sky-500 transition-all"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Khối dưới: Danh sách bữa ăn & Thêm món */}
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-            {/* Chọn nhanh hoặc tự nhập món ăn */}
-            <div className="space-y-6 rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-xs backdrop-blur-sm md:col-span-5">
-              <div>
-                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Thêm nhanh món ăn
-                </span>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {QUICK_FOOD_PRESETS.map(item => (
-                    <button
-                      key={item.name}
-                      type="button"
-                      onClick={() => addPresetFood(item)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border/80 bg-muted/40 px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:border-primary/40 hover:bg-muted"
-                    >
-                      <Plus size={12} className="text-primary" />
-                      <span>{item.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <form onSubmit={handleAddCustomFood} className="space-y-3.5 border-t border-border/80 pt-5">
-                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tự nhập món ăn
-                </span>
-                <input
-                  placeholder="Tên món ăn..."
-                  value={customName}
-                  onChange={e => setCustomName(e.target.value)}
-                  required
-                  className="h-10 w-full rounded-xl border border-border bg-muted/50 px-3.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none focus:ring-2 focus:ring-[#e0183a]/20"
-                />
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <input
-                    type="number"
-                    min={0}
-                    placeholder="Kcal"
-                    value={customCal}
-                    onChange={e => setCustomCal(e.target.value)}
-                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.5"
-                    placeholder="Đạm (g)"
-                    value={customP}
-                    onChange={e => setCustomP(e.target.value)}
-                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.5"
-                    placeholder="Carb (g)"
-                    value={customC}
-                    onChange={e => setCustomC(e.target.value)}
-                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.5"
-                    placeholder="Fat (g)"
-                    value={customF}
-                    onChange={e => setCustomF(e.target.value)}
-                    className="h-9 rounded-xl border border-border bg-muted/50 px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all focus:border-[#fcc100] focus:bg-card focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="h-10 w-full cursor-pointer rounded-xl bg-[#e0183a] text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#c41230]"
-                >
-                  Thêm vào hôm nay
-                </button>
-              </form>
-            </div>
-
-            {/* Danh sách bữa ăn đã thêm */}
-            <div className="rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-xs backdrop-blur-sm md:col-span-7">
-              <div className="flex items-center justify-between border-b border-border/80 pb-3.5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Bữa ăn hôm nay ({foodLogs.length})
-                </span>
-                {foodLogs.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setFoodLogs([])}
-                    className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
-                  >
-                    <RotateCcw size={13} />
-                    <span>Đặt lại</span>
-                  </button>
-                )}
-              </div>
-
-              {foodLogs.length === 0 ? (
-                <div className="py-16 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-                    <Flame size={20} />
-                  </div>
-                  <p className="m-0 mt-3 text-sm font-semibold text-foreground">
-                    Chưa có thực phẩm nào được ghi nhận hôm nay
-                  </p>
-                  <p className="m-0 mt-1 text-xs text-muted-foreground">
-                    Chọn các món ăn nhanh hoặc tự nhập ở bảng bên trái.
-                  </p>
-                </div>
-              ) : (
-                <ul className="m-0 divide-y divide-border/60 list-none p-0">
-                  {foodLogs.map(item => (
-                    <li key={item.id} className="m-0 flex items-center justify-between py-3.5">
-                      <div>
-                        <span className="block text-sm font-semibold text-foreground">
-                          {item.name}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                          {item.protein}g đạm · {item.carbs}g tinh bột · {item.fat}g chất béo
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
-                          {item.calories} kcal
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setFoodLogs(prev => prev.filter(x => x.id !== item.id))}
-                          aria-label={`Xoá ${item.name}`}
-                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                        >
-                          <X size={15} />
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </div>
+          }
+        />
       )}
 
       {/* CHẾ ĐỘ 3: TÍNH 1RM (ONE REP MAX) */}

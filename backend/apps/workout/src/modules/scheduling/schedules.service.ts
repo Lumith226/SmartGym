@@ -13,17 +13,19 @@ export type ScheduleRow = Record<string, unknown> & { id: string; owner_user_id:
   status: 'ACTIVE' | 'CANCELED'; version: number; plan_snapshot: Snapshot; conflicts: unknown[] };
 export type OccurrenceRow = Record<string, unknown> & { id: string; owner_user_id: string; schedule_id: string; starts_at: Date; ends_at: Date;
   time_zone: string; status: 'SCHEDULED' | 'CANCELED'; version: number; plan_snapshot: Snapshot; local_date: string; occurrence_key: string; overridden: boolean };
-export const scheduleSelect = `SELECT s.*,s.start_date::text AS starts_on,s.end_date::text AS ends_on,to_char(s.local_start,'HH24:MI') AS local_time,
+export const scheduleSelect = `SELECT s.*,(SELECT p.title FROM workout_plans p WHERE p.id=s.plan_id AND p.owner_user_id=s.owner_user_id) AS plan_name,s.start_date::text AS starts_on,s.end_date::text AS ends_on,to_char(s.local_start,'HH24:MI') AS local_time,
   coalesce((SELECT jsonb_agg(jsonb_build_object('status','CONFLICT','localDate',c.local_date::text,
     'startAt',c.starts_at,'endAt',c.ends_at,'code',c.code) ORDER BY c.local_date) FROM schedule_conflicts c WHERE c.schedule_id=s.id),'[]'::jsonb) AS conflicts
   FROM workout_schedules s`;
 export const scheduleInput = (row: ScheduleRow): ScheduleInput => ({ planId: row.plan_id, timeZone: row.time_zone, startDate: row.starts_on,
   ...(row.ends_on ? { endDate: row.ends_on } : {}), startLocalTime: row.local_time, durationMinutes: row.duration_minutes,
   recurrence: row.mode, ...(row.weekdays ? { weekdays: row.weekdays } : {}) });
-const document = (row: ScheduleRow) => ({ id: row.id, ...scheduleInput(row), status: row.status, version: row.version, projectionConflicts: row.conflicts });
+const document = (row: ScheduleRow) => ({ id: row.id, ...scheduleInput(row), status: row.status, version: row.version, projectionConflicts: row.conflicts, ...(typeof row.plan_name==='string'?{planName:row.plan_name}:{}) });
 export const occurrenceDocument = (row: OccurrenceRow) => ({ id: row.id, scheduleId: row.schedule_id, planId: row.plan_snapshot.planId,
   plannedExercises: row.plan_snapshot.exercises, startAt: row.starts_at.toISOString(), endAt: row.ends_at.toISOString(),
-  timeZone: row.time_zone, status: row.status, version: row.version });
+  timeZone: row.time_zone, status: row.status, version: row.version, ...(row.session ? {session:row.session} : {}), ...(typeof row.plan_name==='string'?{planName:row.plan_name}:{}) });
+const occurrenceSelect = `SELECT o.*,(SELECT p.title FROM workout_plans p WHERE p.id=(o.plan_snapshot->>'planId')::uuid AND p.owner_user_id=o.owner_user_id) AS plan_name,(SELECT jsonb_build_object('id',ws.id,'status',ws.status) FROM workout_sessions ws
+  WHERE ws.owner_user_id=o.owner_user_id AND ws.occurrence_id=o.id ORDER BY ws.created_at DESC,ws.id DESC LIMIT 1) AS session FROM workout_occurrences o`;
 
 export async function lockOwner(db: SqlClient, owner: string) { await db.query('SELECT pg_advisory_xact_lock(73021,hashtext($1))', [owner]); }
 
@@ -54,6 +56,34 @@ export async function occurrenceEvent(db: SqlClient, id: string) {
   await db.query(`INSERT INTO outbox_events(event_id,type,schema_version,aggregate_id,aggregate_version,occurred_at,correlation_id,payload,traceparent)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [event.id, event.type, event.schemaVersion, event.aggregateId, event.aggregateVersion,
     event.occurredAt, event.correlationId, JSON.stringify(event), traceHeaders.traceparent ?? null]);
+}
+
+/**
+ * Inserts one schedule and its projected occurrences inside the caller's transaction, which must
+ * already hold the owner lock. Programs reuse it to schedule every day of a week atomically.
+ */
+export async function insertSchedule(db: SqlClient, owner: string, input: ScheduleInput, now: Date, applicationId?:string) {
+  if (input.endDate && input.endDate < Temporal.Instant.fromEpochMilliseconds(now.getTime()).toZonedDateTimeISO(input.timeZone).toPlainDate().toString()) reject(422, 'SCHEDULE_IN_PAST');
+  if (input.recurrence === 'ONCE' && Temporal.Instant.compare(resolveLocal(input.startDate, input.startLocalTime, input.timeZone),
+    Temporal.Instant.fromEpochMilliseconds(now.getTime())) <= 0) reject(422, 'SCHEDULE_IN_PAST');
+  const plan = await getOwnedPlan(db, owner, input.planId, true);
+  if (plan.status !== 'ACTIVE') reject(409, 'PLAN_ARCHIVED');
+  const id = randomUUID(), snapshot = { planId: plan.id, exercises: plan.exercises };
+  await db.query(`INSERT INTO workout_schedules(id,owner_user_id,plan_id,mode,time_zone,start_date,end_date,local_start,duration_minutes,weekdays,plan_snapshot,program_application_id)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, [id, owner, plan.id, input.recurrence, input.timeZone, input.startDate,
+    input.endDate ?? null, input.startLocalTime, input.durationMinutes, input.weekdays ?? null, JSON.stringify(snapshot),applicationId??null]);
+  for (const candidate of project(input, now)) await insertOccurrence(db, owner, id, input.timeZone, snapshot, candidate);
+  return id;
+}
+
+/** Cancels a schedule and its future occurrences inside the caller's transaction. */
+export async function cancelSchedule(db: SqlClient, id: string, now: Date) {
+  await db.query("UPDATE workout_schedules SET status='CANCELED',version=version+1,updated_at=now() WHERE id=$1", [id]);
+  const canceled = (await db.query<{ id: string }>(`UPDATE workout_occurrences SET status='CANCELED',version=version+1,updated_at=now()
+    WHERE schedule_id=$1 AND status='SCHEDULED' AND starts_at>$2
+      AND NOT EXISTS(SELECT 1 FROM workout_sessions ws WHERE ws.occurrence_id=workout_occurrences.id AND ws.status NOT IN ('SCHEDULED','ABANDONED')) RETURNING id`, [id, now])).rows;
+  for (const item of canceled) await occurrenceEvent(db, item.id);
+  await db.query('DELETE FROM schedule_conflicts WHERE schedule_id=$1', [id]);
 }
 
 function pagination(query: Record<string, unknown>, fields: string[]) {
@@ -114,17 +144,7 @@ export class Schedules {
         await lockOwner(db, owner);
         const prior = await this.replay(db, owner, key, digest);
         if (prior) return prior;
-        const now = this.now();
-        if (input.endDate && input.endDate < Temporal.Instant.fromEpochMilliseconds(now.getTime()).toZonedDateTimeISO(input.timeZone).toPlainDate().toString()) reject(422, 'SCHEDULE_IN_PAST');
-        if (input.recurrence === 'ONCE' && Temporal.Instant.compare(resolveLocal(input.startDate, input.startLocalTime, input.timeZone),
-          Temporal.Instant.fromEpochMilliseconds(now.getTime())) <= 0) reject(422, 'SCHEDULE_IN_PAST');
-        const plan = await getOwnedPlan(db, owner, input.planId, true);
-        if (plan.status !== 'ACTIVE') reject(409, 'PLAN_ARCHIVED');
-        const id = randomUUID(), snapshot = { planId: plan.id, exercises: plan.exercises };
-        await db.query(`INSERT INTO workout_schedules(id,owner_user_id,plan_id,mode,time_zone,start_date,end_date,local_start,duration_minutes,weekdays,plan_snapshot)
-          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [id, owner, plan.id, input.recurrence, input.timeZone, input.startDate,
-          input.endDate ?? null, input.startLocalTime, input.durationMinutes, input.weekdays ?? null, JSON.stringify(snapshot)]);
-        for (const candidate of project(input, now)) await insertOccurrence(db, owner, id, input.timeZone, snapshot, candidate);
+        const id = await insertSchedule(db, owner, input, this.now());
         const result = await this.get(owner, id, db);
         await db.query("DELETE FROM workout_idempotency WHERE owner_user_id=$1 AND operation='schedule:create' AND key=$2 AND expires_at<=now()", [owner, key]);
         await db.query(`INSERT INTO workout_idempotency(owner_user_id,operation,key,fingerprint,response) VALUES($1,'schedule:create',$2,$3,$4)`,
@@ -138,7 +158,7 @@ export class Schedules {
   }
 
   async occurrence(owner: string, id: string, db: SqlClient = this.db) {
-    const row = (await db.query<OccurrenceRow>('SELECT * FROM workout_occurrences WHERE owner_user_id=$1 AND id=$2', [owner, id])).rows[0];
+    const row = (await db.query<OccurrenceRow>(occurrenceSelect+' WHERE o.owner_user_id=$1 AND o.id=$2', [owner, id])).rows[0];
     if (!row) reject(404, 'NOT_FOUND');
     return occurrenceDocument(row);
   }
@@ -151,7 +171,7 @@ export class Schedules {
     const scope = fingerprint([owner, from.toString(), to.toString(), limit]);
     const cursor = cursorOf(query.cursor, scope);
     if (cursor && (typeof cursor.start !== 'string' || !dateTime.test(cursor.start) || !Number.isFinite(Date.parse(cursor.start)))) reject(400, 'INVALID_CURSOR');
-    const rows = (await this.db.query<OccurrenceRow>(`SELECT * FROM workout_occurrences WHERE owner_user_id=$1 AND starts_at>=$2 AND starts_at<$3
+    const rows = (await this.db.query<OccurrenceRow>(occurrenceSelect+` WHERE o.owner_user_id=$1 AND starts_at>=$2 AND starts_at<$3
       AND ($4::timestamptz IS NULL OR (starts_at,id)>($4::timestamptz,$5::uuid)) ORDER BY starts_at,id LIMIT $6`,
       [owner, from.toString(), to.toString(), cursor?.start ?? null, cursor?.id ?? null, limit + 1])).rows;
     return { items: rows.slice(0, limit).map(occurrenceDocument), nextCursor: rows.length > limit ? encodeCursor(scope, rows[limit - 1].id, rows[limit - 1].starts_at.toISOString()) : null };

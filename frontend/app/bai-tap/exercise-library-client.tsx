@@ -220,7 +220,7 @@ export function ExerciseLibraryClient({
     const allPill = {
       id: 'all',
       label: 'Tất cả',
-      count: facets?.total ?? totalCount,
+      count: facets?.muscleGroupsTotal ?? facets?.total ?? totalCount,
     };
 
     const groupPills = muscleGroups.map(g => ({
@@ -261,7 +261,7 @@ export function ExerciseLibraryClient({
           <h1 className="text-[32px] font-bold leading-[1.08] tracking-[-0.8px] text-foreground">
             Thư viện bài tập
           </h1>
-          <span className="font-mono text-sm text-muted-foreground">({totalFilteredCount})</span>
+          <span className="tabular-nums text-sm text-muted-foreground">({totalFilteredCount})</span>
 
           {activeMuscle !== 'all' && (
             <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
@@ -337,7 +337,7 @@ export function ExerciseLibraryClient({
             <SlidersHorizontal size={13} aria-hidden="true" />
             <span>Bộ lọc</span>
             {activeFilterCount > 0 && (
-              <span className="rounded-full bg-primary px-1.5 font-mono text-[10px] font-bold text-primary-foreground">
+              <span className="rounded-full bg-primary px-1.5 tabular-nums text-[10px] font-bold text-primary-foreground">
                 {activeFilterCount}
               </span>
             )}
@@ -367,12 +367,13 @@ export function ExerciseLibraryClient({
               type="button"
               onClick={() => setViewMode('grid')}
               className={cn(
-                'flex h-7 w-7 cursor-pointer items-center justify-center rounded-[3px] transition-colors',
+                'flex h-9 w-9 sm:h-7 sm:w-7 cursor-pointer items-center justify-center rounded-[3px] transition-colors',
                 viewMode === 'grid'
                   ? 'bg-[#fcc100] text-black'
                   : 'text-muted-foreground hover:text-foreground',
               )}
               aria-label="Xem dạng lưới"
+              aria-pressed={viewMode === 'grid'}
             >
               <Grid size={13} />
             </button>
@@ -380,12 +381,13 @@ export function ExerciseLibraryClient({
               type="button"
               onClick={() => setViewMode('list')}
               className={cn(
-                'flex h-7 w-7 cursor-pointer items-center justify-center rounded-[3px] transition-colors',
+                'flex h-9 w-9 sm:h-7 sm:w-7 cursor-pointer items-center justify-center rounded-[3px] transition-colors',
                 viewMode === 'list'
                   ? 'bg-[#fcc100] text-black'
                   : 'text-muted-foreground hover:text-foreground',
               )}
               aria-label="Xem dạng danh sách"
+              aria-pressed={viewMode === 'list'}
             >
               <List size={13} />
             </button>
@@ -418,14 +420,14 @@ export function ExerciseLibraryClient({
             {openFilterMenu === 'muscle' && (
               <div className="absolute left-0 top-11 z-40 w-[380px] rounded-[8px] border border-border bg-popover p-3 shadow-xl">
                 <div className="mb-2 flex items-center justify-between px-1">
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <span className="tabular-nums text-[11px] font-semibold text-muted-foreground">
                     Chọn nhóm cơ
                   </span>
                   {activeMuscle !== 'all' && (
                     <button
                       type="button"
                       onClick={() => { navigate({ muscleGroupId: '' }); setOpenFilterMenu(null); }}
-                      className="cursor-pointer text-xs font-semibold text-[#856000] hover:underline dark:text-[#fcc100]"
+                      className="cursor-pointer text-xs font-semibold text-[#8a6500] hover:underline dark:text-[#fcc100]"
                     >
                       Tất cả
                     </button>
@@ -438,20 +440,22 @@ export function ExerciseLibraryClient({
                       <button
                         key={pill.id}
                         type="button"
-                        disabled={pending}
+                        aria-pressed={active}
+                        disabled={pending || (pill.id !== 'all' && !active && pill.count === 0)}
+                        title={pill.id !== 'all' && pill.count === 0 ? 'Chưa có bài tập cho nhóm cơ này' : undefined}
                         onClick={() => {
                           navigate({ muscleGroupId: pill.id === 'all' ? '' : pill.id });
                           setOpenFilterMenu(null);
                         }}
                         className={cn(
-                          'flex cursor-pointer items-center justify-between rounded-[4px] px-2.5 py-2 text-left text-xs transition-colors',
+                          'flex cursor-pointer items-center justify-between rounded-[4px] px-2.5 py-2 text-left text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40',
                           active
                             ? 'bg-[#fcc100] font-semibold text-black'
                             : 'text-foreground hover:bg-muted',
                         )}
                       >
                         <span className="truncate">{pill.label}</span>
-                        <span className={cn('font-mono text-[11px]', active ? 'text-black/70' : 'text-muted-foreground')}>
+                        <span className={cn('tabular-nums text-[11px]', active ? 'text-black/70' : 'text-muted-foreground')}>
                           {pill.count}
                         </span>
                       </button>
@@ -477,7 +481,7 @@ export function ExerciseLibraryClient({
             >
               <span>Loại hình</span>
               {selectedTypes.length > 0 && (
-                <span className="rounded bg-[#fcc100] px-1.5 font-mono text-[11px] font-bold text-black">
+                <span className="rounded bg-[#fcc100] px-1.5 tabular-nums text-[11px] font-bold text-black">
                   {selectedTypes.length}
                 </span>
               )}
@@ -491,19 +495,19 @@ export function ExerciseLibraryClient({
                   return (
                     <label
                       key={type.id}
-                      className="flex cursor-pointer items-center justify-between rounded-[4px] px-2.5 py-2 text-sm text-foreground hover:bg-muted"
+                      className="flex cursor-pointer items-center justify-between rounded-[4px] px-2.5 py-2 text-sm text-foreground hover:bg-muted has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40"
                     >
                       <span className="flex items-center gap-2.5">
                         <input
                           type="checkbox"
-                          disabled={pending}
+                          disabled={pending || (count === 0 && !checked)}
                           checked={checked}
                           onChange={() => toggleFilter('workoutTypes', 'workoutType', selectedTypes, type.id)}
                           className="size-4 accent-[#fcc100]"
                         />
                         <span className={checked ? 'font-semibold' : ''}>{type.label}</span>
                       </span>
-                      <span className="font-mono text-xs text-muted-foreground">{count}</span>
+                      <span className="tabular-nums text-xs text-muted-foreground">{count}</span>
                     </label>
                   );
                 })}
@@ -526,7 +530,7 @@ export function ExerciseLibraryClient({
             >
               <span>Độ khó</span>
               {selectedDifficulties.length > 0 && (
-                <span className="rounded bg-[#fcc100] px-1.5 font-mono text-[11px] font-bold text-black">
+                <span className="rounded bg-[#fcc100] px-1.5 tabular-nums text-[11px] font-bold text-black">
                   {selectedDifficulties.length}
                 </span>
               )}
@@ -536,22 +540,23 @@ export function ExerciseLibraryClient({
               <div className="absolute left-0 top-11 z-40 w-60 rounded-[8px] border border-border bg-popover p-2.5 shadow-xl">
                 {DIFFICULTY_LEVELS.map(level => {
                   const checked = selectedDifficulties.includes(level.id);
+                  const count = facets?.difficulties?.[String(level.id)] ?? 0;
                   return (
                     <label
                       key={level.id}
-                      className="flex cursor-pointer items-center justify-between rounded-[4px] px-2.5 py-2 text-sm text-foreground hover:bg-muted"
+                      className="flex cursor-pointer items-center justify-between rounded-[4px] px-2.5 py-2 text-sm text-foreground hover:bg-muted has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40"
                     >
                       <span className="flex items-center gap-2.5">
                         <input
                           type="checkbox"
-                          disabled={pending}
+                          disabled={pending || (count === 0 && !checked)}
                           checked={checked}
                           onChange={() => toggleFilter('difficulties', 'difficulty', selectedDifficulties, level.id)}
                           className="size-4 accent-[#fcc100]"
                         />
                         <span className={checked ? 'font-semibold' : ''}>{level.label}</span>
                       </span>
-                      <span className="font-mono text-xs text-muted-foreground">{level.text}</span>
+                      <span className="tabular-nums text-xs text-muted-foreground">{count}</span>
                     </label>
                   );
                 })}
@@ -575,7 +580,7 @@ export function ExerciseLibraryClient({
               >
                 <span>Dụng cụ</span>
                 {selectedEquipment.length > 0 && (
-                  <span className="rounded bg-[#fcc100] px-1.5 font-mono text-[11px] font-bold text-black">
+                  <span className="rounded bg-[#fcc100] px-1.5 tabular-nums text-[11px] font-bold text-black">
                     {selectedEquipment.length}
                   </span>
                 )}
@@ -590,19 +595,19 @@ export function ExerciseLibraryClient({
                       return (
                         <label
                           key={item.id}
-                          className="flex cursor-pointer items-center justify-between rounded-[4px] px-2.5 py-2 text-sm text-foreground hover:bg-muted"
+                          className="flex cursor-pointer items-center justify-between rounded-[4px] px-2.5 py-2 text-sm text-foreground hover:bg-muted has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40"
                         >
                           <span className="flex items-center gap-2.5">
                             <input
                               type="checkbox"
-                              disabled={pending}
+                              disabled={pending || (count === 0 && !checked)}
                               checked={checked}
                               onChange={() => toggleFilter('equipmentIds', 'equipmentId', selectedEquipment, item.id)}
                               className="size-4 accent-[#fcc100]"
                             />
                             <span className={checked ? 'font-semibold' : ''}>{item.labelVi}</span>
                           </span>
-                          <span className="font-mono text-xs text-muted-foreground">{count}</span>
+                          <span className="tabular-nums text-xs text-muted-foreground">{count}</span>
                         </label>
                       );
                     })}
@@ -619,7 +624,7 @@ export function ExerciseLibraryClient({
             <button
               type="button"
               onClick={() => { resetAllFilters(); setOpenFilterMenu(null); }}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#856000] hover:underline dark:text-[#fcc100]"
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#8a6500] hover:underline dark:text-[#fcc100]"
             >
               <RotateCcw size={13} aria-hidden="true" />
               <span>Xóa bộ lọc ({activeFilterCount})</span>
@@ -658,16 +663,20 @@ export function ExerciseLibraryClient({
               <p className="text-sm font-semibold text-foreground">
                 Không có bài tập phù hợp
               </p>
+              <p className="mt-1.5 max-w-sm px-4 text-sm text-muted-foreground">
+                {urlQuery
+                  ? `Không tìm thấy “${urlQuery}”. Thử từ khóa ngắn hơn, viết không dấu, tên tiếng Anh (ví dụ “push up”) hoặc bỏ bớt bộ lọc.`
+                  : 'Bộ lọc đang chọn quá hẹp. Bỏ bớt một bộ lọc để xem thêm bài tập.'}
+              </p>
               <Button variant="outline" size="sm" onClick={resetAllFilters} className="mt-4">
                 Đặt lại bộ lọc
               </Button>
             </div>
           ) : viewMode === 'grid' ? (
-            <div className="mb-10 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <div className="mb-10 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {paginatedExercises.map((exercise, index) => {
-                const diffObj =
-                  DIFFICULTY_LEVELS.find(d => d.id === exercise.difficulty) ||
-                  DIFFICULTY_LEVELS[1];
+                const diffObj = DIFFICULTY_LEVELS.find(d => d.id === exercise.difficulty);
+                const typeLabel = WORKOUT_TYPES.find(t => t.id === exercise.workoutType)?.label.replace(/ \(.*\)$/, '');
                 const mediaImage = exercise.media?.find(m => m.kind === 'IMAGE')?.url;
                 const hasPose = Object.hasOwn(poseLinks, exercise.id);
                 const primaryMuscle = exercise.primaryMuscleIds?.[0]
@@ -691,7 +700,7 @@ export function ExerciseLibraryClient({
                           href={'/app/tap-ai?exercise=' + encodeURIComponent(poseLinks[exercise.id])}
                           onClick={event => event.stopPropagation()}
                           aria-label={`Tập AI Pose: ${exercise.nameVi}`}
-                          className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-[4px] bg-black/80 px-2 py-0.5 text-[11px] font-bold text-[#fcc100] no-underline backdrop-blur-xs transition-colors hover:bg-black"
+                          className="absolute top-1.5 right-1.5 z-10 inline-flex min-h-9 items-center gap-1 rounded-[4px] bg-black/80 px-2.5 text-[11px] font-bold text-[#fcc100] no-underline backdrop-blur-xs transition-colors hover:bg-black"
                         >
                           <Camera size={11} aria-hidden="true" />
                           <span>AI Pose</span>
@@ -720,18 +729,20 @@ export function ExerciseLibraryClient({
                     {/* Boostcamp .pg-card Body */}
                     <div className="flex flex-1 flex-col justify-between p-3.5">
                       <div>
-                        <span
-                          className={cn(
-                            'inline-block rounded-[4px] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider',
-                            isEasy
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-                              : 'bg-[#fcc100]/15 text-[#856000] dark:text-[#fcc100]',
-                          )}
-                        >
-                          {diffObj.label}
-                        </span>
+                        {diffObj && (
+                          <span
+                            className={cn(
+                              'inline-block rounded-[4px] px-2 py-0.5 text-[11px] font-semibold',
+                              isEasy
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                : 'bg-[#fcc100]/15 text-[#8a6500] dark:text-[#fcc100]',
+                            )}
+                          >
+                            {diffObj.label}
+                          </span>
+                        )}
 
-                        <h3 className="mt-2 text-[15px] font-bold leading-snug text-foreground line-clamp-1 group-hover:text-[#856000] dark:group-hover:text-[#fcc100]">
+                        <h3 className="mt-2 text-[15px] font-bold leading-snug text-foreground line-clamp-1 group-hover:text-[#8a6500] dark:group-hover:text-[#fcc100]">
                           {exercise.nameVi}
                         </h3>
 
@@ -740,12 +751,13 @@ export function ExerciseLibraryClient({
                         </p>
                       </div>
 
-                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-2.5 font-mono text-[11px] text-muted-foreground">
-                        <span>{diffObj.text}</span>
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-2.5 tabular-nums text-[11px] text-muted-foreground">
+                        <span className="truncate font-sans">{typeLabel ?? ''}</span>
                         <Link
                           href={`/bai-tap/${exercise.slug || exercise.id}`}
+                          aria-label={`Chi tiết: ${exercise.nameVi}`}
                           onClick={event => event.stopPropagation()}
-                          className="inline-flex items-center gap-1 font-sans text-xs font-semibold text-foreground/85 no-underline hover:text-[#856000] dark:hover:text-[#fcc100]"
+                          className="-my-2 inline-flex min-h-10 items-center gap-1 px-1 font-sans text-xs font-semibold text-foreground/85 no-underline hover:text-[#8a6500] dark:hover:text-[#fcc100]"
                         >
                           <span>Chi tiết</span>
                           <ArrowRight size={12} aria-hidden="true" />
@@ -762,9 +774,7 @@ export function ExerciseLibraryClient({
               {paginatedExercises.map((exercise, index) => {
                 const mediaImage = exercise.media?.find(m => m.kind === 'IMAGE')?.url;
                 const hasPose = Object.hasOwn(poseLinks, exercise.id);
-                const diffObj =
-                  DIFFICULTY_LEVELS.find(d => d.id === exercise.difficulty) ||
-                  DIFFICULTY_LEVELS[1];
+                const diffObj = DIFFICULTY_LEVELS.find(d => d.id === exercise.difficulty);
                 return (
                   <article
                     key={exercise.id}
@@ -793,12 +803,12 @@ export function ExerciseLibraryClient({
                         <h4 className="truncate text-sm font-semibold text-foreground group-hover:text-primary">
                           {exercise.nameVi}
                         </h4>
-                        <span className="font-mono text-[11px] text-muted-foreground">{diffObj.text}</span>
+                        {diffObj && <span className="tabular-nums text-[11px] text-muted-foreground">{diffObj.text}</span>}
                         {hasPose && (
                           <Link
                             href={'/app/tap-ai?exercise=' + encodeURIComponent(poseLinks[exercise.id])}
                             onClick={event => event.stopPropagation()}
-                            className="rounded-[4px] bg-[#fcc100] px-2 py-0.5 text-[10px] font-bold text-black no-underline"
+                            className="-my-1.5 inline-flex min-h-8 items-center rounded-[4px] bg-[#fcc100] px-2.5 text-[10px] font-bold text-black no-underline"
                           >
                             AI Pose
                           </Link>
@@ -811,8 +821,9 @@ export function ExerciseLibraryClient({
                     <div className="flex shrink-0 items-center pr-2">
                       <Link
                         href={`/bai-tap/${exercise.slug || exercise.id}`}
+                        aria-label={`Chi tiết: ${exercise.nameVi}`}
                         onClick={event => event.stopPropagation()}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-foreground/80 no-underline hover:text-primary"
+                        className="-my-2 inline-flex min-h-10 items-center gap-1 px-1 text-xs font-medium text-foreground/80 no-underline hover:text-primary"
                       >
                         <span>Chi tiết</span>
                         <ArrowRight size={12} aria-hidden="true" />
@@ -827,7 +838,7 @@ export function ExerciseLibraryClient({
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="font-mono text-xs text-muted-foreground">
+              <div className="tabular-nums text-xs text-muted-foreground">
                 Trang {currentPage} / {totalPages}
               </div>
 
@@ -851,7 +862,7 @@ export function ExerciseLibraryClient({
                       aria-current={active ? 'page' : undefined}
                       onClick={() => navigate({ page: String(page) })}
                       className={cn(
-                        'inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-full px-2.5 font-mono text-xs font-semibold transition-colors',
+                        'inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-full px-2.5 tabular-nums text-xs font-semibold transition-colors',
                         active
                           ? 'bg-foreground text-background'
                           : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -868,7 +879,7 @@ export function ExerciseLibraryClient({
                   onClick={() => navigate({ page: String(currentPage + 1) })}
                   className="inline-flex h-8 cursor-pointer items-center justify-center rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground hover:border-foreground disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Sau →
+                  Sau
                 </button>
               </div>
             </div>

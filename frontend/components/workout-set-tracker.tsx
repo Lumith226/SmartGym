@@ -53,7 +53,7 @@ export function WorkoutSetTracker({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#856000] dark:text-[#fcc100]">
+        <span className="text-[10px] font-extrabold text-[#8a6500] dark:text-[#fcc100]">
           {restDuration > 0 ? 'Đếm hiệp và nghỉ' : 'Đếm hiệp'}
         </span>
         <div className="flex gap-1">
@@ -99,7 +99,7 @@ export function WorkoutSetTracker({
       </div>
 
       <div className="flex items-center justify-between border-t border-border/60 pt-2 text-xs">
-        {restDuration > 0 && <span className="font-mono text-muted-foreground">
+        {restDuration > 0 && <span className="tabular-nums text-muted-foreground">
           {timerRunning ? `Nghỉ: ${timeLeft}s` : `Nghỉ giữa hiệp: ${restDuration}s`}
         </span>}
         <div className="flex items-center gap-2">

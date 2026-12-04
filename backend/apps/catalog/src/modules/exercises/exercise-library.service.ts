@@ -9,6 +9,8 @@ function invalid(message: string): never {
   throw new HttpException(message, 400);
 }
 
+type LibraryCard = Awaited<ReturnType<ExerciseLibraryService['list']>>['items'][number];
+
 @Injectable()
 export class ExerciseLibraryService {
   constructor(@Inject('DATABASE') private readonly database: Database) {}
@@ -58,7 +60,55 @@ export class ExerciseLibraryService {
     return { items: result.rows };
   }
 
-  async facets() {
+  /**
+   * Facet counts. Without filters they cover the whole library; with filters each dimension is
+   * counted over the exercises matching every *other* active filter, so "Ngực 5" means picking
+   * Ngực next really yields 5 results.
+   */
+  async facets(query: Record<string, unknown> = {}) {
+    const active = ['q', 'muscleGroupId', 'equipmentId', 'workoutType', 'focusArea', 'difficulty', 'workoutTypes', 'equipmentIds', 'difficulties']
+      .filter(key => query[key] !== undefined && query[key] !== '');
+    if (active.length) return this.filteredFacets(Object.fromEntries(active.map(key => [key, query[key]])));
+    return this.globalFacets();
+  }
+
+  private async matchingCards(query: Record<string, unknown>) {
+    const cards: LibraryCard[] = [];
+    for (let page = 1; page <= 50; page++) {
+      const result = await this.list({ ...query, limit: '100', page: String(page) });
+      cards.push(...result.items);
+      if (page >= result.totalPages) break;
+    }
+    return cards;
+  }
+
+  private async filteredFacets(query: Record<string, unknown>) {
+    const without = (...keys: string[]) => Object.fromEntries(Object.entries(query).filter(([key]) => !keys.includes(key)));
+    const tally = (cards: LibraryCard[], pick: (card: LibraryCard) => unknown[]) => {
+      const counts: Record<string, number> = {};
+      for (const card of cards) for (const key of new Set(pick(card).filter(value => value !== undefined && value !== null).map(String))) counts[key] = (counts[key] ?? 0) + 1;
+      return counts;
+    };
+    const [all, byMuscle, byType, byDifficulty, byEquipment, byFocus] = await Promise.all([
+      this.matchingCards(query),
+      this.matchingCards(without('muscleGroupId')),
+      this.matchingCards(without('workoutType', 'workoutTypes')),
+      this.matchingCards(without('difficulty', 'difficulties')),
+      this.matchingCards(without('equipmentId', 'equipmentIds')),
+      this.matchingCards(without('focusArea')),
+    ]);
+    return {
+      total: all.length,
+      workoutTypes: tally(byType, card => [card.workoutType]),
+      focusAreas: tally(byFocus, card => [card.focusArea]),
+      difficulties: tally(byDifficulty, card => [card.difficulty]),
+      equipment: tally(byEquipment, card => card.equipmentIds ?? []),
+      muscleGroups: tally(byMuscle, card => [...(card.primaryMuscleIds ?? []), ...(card.secondaryMuscleIds ?? [])]),
+      muscleGroupsTotal: byMuscle.length,
+    };
+  }
+
+  private async globalFacets() {
     const totalRes = await this.database.query<{ count: string }>(
       "SELECT count(*)::text AS count FROM exercises WHERE lifecycle='PUBLISHED'",
     );
@@ -146,7 +196,9 @@ export class ExerciseLibraryService {
     };
     const sort = String(query.sort ?? 'default');
     if (!Object.hasOwn(orders, sort) || (sort !== 'default' && query.cursor !== undefined)) invalid('Sắp xếp không hợp lệ');
-    const order = orders[sort];
+    // With a keyword and the default sort, best matches (name hits, then other fields, then typos) come first.
+    // Keyset cursors still walk by id, so relevance only applies to page-based browsing.
+    const order = sort === 'default' && q && query.cursor === undefined ? 'rank, ' + orders.default : orders[sort];
     const filters = [
       q,
       query.muscleGroupId ?? '',
@@ -175,15 +227,12 @@ export class ExerciseLibraryService {
     const offset = query.cursor !== undefined ? 0 : (pageNumber - 1) * limit;
     // Count and page share a single snapshot and the same filter predicates.
     const result = await this.database.query<{ revision: string; total: string; documents: Exercise[] }>(
-      `WITH matching AS (
-        SELECT e.id, r.document FROM exercises e
+      `WITH filtered AS (
+        SELECT e.id, r.document, r.search_key, r.search_document FROM exercises e
           JOIN exercise_revisions r ON r.exercise_id=e.id AND r.version=e.current_published_version
           WHERE e.lifecycle='PUBLISHED'
             AND ($1::text IS NULL OR EXISTS(SELECT 1 FROM revision_muscle_groups g WHERE g.exercise_id=e.id AND g.version=r.version AND g.group_id=$1))
             AND ($2::text IS NULL OR EXISTS(SELECT 1 FROM revision_equipment g WHERE g.exercise_id=e.id AND g.version=r.version AND g.equipment_id=$2))
-            AND (strpos(r.search_key,catalog_search_key($3))>0
-              OR ($13::text <> '' AND r.search_document @@ to_tsquery('simple'::regconfig,$13))
-              OR (length($3) >= 4 AND word_similarity(catalog_search_key($3),r.search_key) >= 0.5))
             AND ($6::text IS NULL OR r.document->>'workoutType' = $6)
             AND ($7::text IS NULL OR r.document->>'focusArea' = $7)
             AND ($8::int IS NULL OR (r.document->>'difficulty')::int = $8)
@@ -191,11 +240,34 @@ export class ExerciseLibraryService {
             AND ($11::text[] IS NULL OR EXISTS(SELECT 1 FROM revision_equipment g
               WHERE g.exercise_id=e.id AND g.version=r.version AND g.equipment_id = ANY($11)))
             AND ($12::int[] IS NULL OR (r.document->>'difficulty')::int = ANY($12))
+        ), strict AS (
+          SELECT id, document,
+            CASE WHEN strpos(catalog_search_key(coalesce(document->>'nameVi','') || ' ' || coalesce(document->>'nameEn','')), catalog_search_key($3)) > 0 THEN 0
+                 WHEN $13::text <> '' AND to_tsvector('simple'::regconfig, catalog_search_key(coalesce(document->>'nameVi','') || ' ' || coalesce(document->>'nameEn','')))
+                   @@ to_tsquery('simple'::regconfig,$13) THEN 1 ELSE 2 END::float AS rank
+          FROM filtered
+          WHERE strpos(search_key,catalog_search_key($3))>0
+            OR ($13::text <> '' AND search_document @@ to_tsquery('simple'::regconfig,$13))
+        ), fuzzy_scored AS (
+          -- Typo fallback ("plnak" → Plank): only for a single word with no strict hit.
+          SELECT id, document, word_similarity(catalog_search_key($3),
+              catalog_search_key(coalesce(document->>'nameVi','') || ' ' || coalesce(document->>'nameEn',''))) AS score
+          FROM filtered
+          WHERE length($3) >= 4 AND position(' ' IN $3) = 0 AND NOT EXISTS (SELECT 1 FROM strict)
+        ), fuzzy AS (
+          -- Keep only names about as close as the best one, so a weak partial match does not tag along.
+          SELECT id, document, (4 - score)::float AS rank FROM fuzzy_scored
+          WHERE score >= 0.3 AND score >= (SELECT max(score) FROM fuzzy_scored) - 0.05
+            -- Trigrams alone tie "plnak" with "Plyo"; also require one word of the name to hold most typed letters.
+            AND EXISTS (SELECT 1 FROM regexp_split_to_table(catalog_search_key(coalesce(document->>'nameVi','') || ' ' || coalesce(document->>'nameEn','')), ' ') AS w(word)
+              WHERE (SELECT count(*) FROM regexp_split_to_table(catalog_search_key($3), '') AS c(ch) WHERE strpos(w.word, c.ch) > 0)
+                >= 0.8 * length(catalog_search_key($3)))
+        ), matching AS (SELECT * FROM strict UNION ALL SELECT * FROM fuzzy
         )
         SELECT coalesce((SELECT revision FROM publication_revisions ORDER BY aggregate_version DESC LIMIT 1), 'empty') AS revision,
         (SELECT count(*)::text FROM matching) AS total,
         coalesce((SELECT jsonb_agg(page.document ORDER BY ${order}) FROM (
-          SELECT id, document FROM matching WHERE id COLLATE "C" > $4 COLLATE "C"
+          SELECT id, document, rank FROM matching WHERE id COLLATE "C" > $4 COLLATE "C"
           ORDER BY ${order} OFFSET $9 LIMIT $5
         ) page), '[]'::jsonb) AS documents`,
       [

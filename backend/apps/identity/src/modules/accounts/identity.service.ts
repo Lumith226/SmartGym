@@ -1,7 +1,7 @@
 import { context, propagation } from '@opentelemetry/api';
 import { randomUUID } from 'node:crypto';
 import { HttpException } from '@nestjs/common';
-import { MemoryRateLimiter, type RateLimiter } from '@smartgym/common';
+import type { RateLimiter } from '@smartgym/common';
 import { Database, SqlClient } from '../../database.js';
 import { hashPassword, verifyPassword, isLegacyPasswordHash, hashSecret, opaqueSecret, IdentityKeys } from './crypto.js';
 import { correlationId } from '../../request-context.js';
@@ -26,6 +26,23 @@ export interface IdentityOptions {
   limiter?: RateLimiter;
 }
 const LIMIT_WINDOW_MS = 15 * 60 * 1000;
+class DatabaseRateLimiter implements RateLimiter {
+  constructor(private readonly database: Database, private readonly now: () => number) {}
+  async hit(key: string, max: number, windowMs: number) {
+    const now = new Date(this.now());
+    return this.database.transaction(async client => {
+      const existing = (await client.query<{ window_started_at: Date; hits: number }>(
+        'SELECT window_started_at,hits FROM identity_rate_limits WHERE bucket_hash=$1 FOR UPDATE', [key],
+      )).rows[0];
+      const expired = !existing || new Date(existing.window_started_at).getTime() + windowMs <= now.getTime();
+      const hits = expired ? 1 : Number(existing.hits) + 1;
+      const started = expired ? now : existing.window_started_at;
+      await client.query(`INSERT INTO identity_rate_limits(bucket_hash,window_started_at,hits) VALUES($1,$2,$3)
+        ON CONFLICT(bucket_hash) DO UPDATE SET window_started_at=EXCLUDED.window_started_at,hits=EXCLUDED.hits`, [key, started, hits]);
+      return { allowed: hits <= max, hits, retryAfterSeconds: Math.max(1, Math.ceil((new Date(started).getTime() + windowMs - now.getTime()) / 1000)) };
+    });
+  }
+}
 
 export class Identity {
   private readonly dummy: Promise<string>;
@@ -33,7 +50,7 @@ export class Identity {
   readonly now: () => Date;
   constructor(readonly database: Database, readonly options: IdentityOptions) {
     this.now = options.now ?? (() => new Date());
-    this.limiter = options.limiter ?? new MemoryRateLimiter(() => this.now().getTime());
+    this.limiter = options.limiter ?? new DatabaseRateLimiter(database, () => this.now().getTime());
     this.dummy = hashPassword(opaqueSecret());
   }
   async initialize() { await this.dummy; }
@@ -85,7 +102,7 @@ export class Identity {
       const inserted = await client.query<User>(`INSERT INTO users(id,email,email_normalized,display_name,created_at,updated_at)
         VALUES($1,$2,$2,$3,$4,$4) ON CONFLICT(email_normalized) DO NOTHING RETURNING *`, [randomUUID(), email, body.displayName.trim(), now]);
       const user = inserted.rows[0];
-      if (!user) return;
+      if (!user) denied('EMAIL_ALREADY_REGISTERED', 409);
       await client.query('INSERT INTO credentials(user_id,password_hash,password_changed_at) VALUES($1,$2,$3)', [user.id, encoded, now]);
       await this.createAction(client, user.id, 'VERIFY_EMAIL', now);
       await this.audit(client, user, 'REGISTER', now);
@@ -309,7 +326,7 @@ export class Identity {
       if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
       const now = this.now();
       const role = body.role === 'ADMIN' ? 'ADMIN' : 'USER';
-      const timeZone = body.timeZone ?? 'Asia/Bangkok';
+      const timeZone = body.timeZone ?? 'Asia/Ho_Chi_Minh';
       const inserted = await client.query<User>(
         `INSERT INTO users(id,email,email_normalized,display_name,time_zone,role,status,email_verified_at,created_at,updated_at)
          VALUES($1,$2,$2,$3,$4,$5,'ACTIVE',$6,$6,$6) ON CONFLICT(email_normalized) DO NOTHING RETURNING *`,

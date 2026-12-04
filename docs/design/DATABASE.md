@@ -97,7 +97,8 @@ Publish kiểm dữ liệu và quyền media, cập nhật publication, slug, ev
 
 | Bảng | Trường và ràng buộc |
 |---|---|
-| `workout_plans` | id PK, owner_user_id, title, description tùy chọn, status, version. Index owner/status. |
+| `workout_programs` | id PK, owner_user_id, name 1–120, source_template_id tùy chọn, duration_weeks 1–52, status ACTIVE/ARCHIVED, version. Index owner/status/id. [ADR 0033](../adr/0033-workout-program-aggregate.md) |
+| `workout_plans` | id PK, owner_user_id, title, description tùy chọn, status, version, program_id FK tùy chọn, program_weekday 1–7 tùy chọn (cùng null hoặc cùng có). Index owner/status. Unique (program_id, program_weekday) khi ACTIVE. |
 | `workout_plan_items` | id PK, plan_id FK, sort_order, exercise_id, title_snapshot, target_sets, target_reps tùy chọn, target_duration_seconds tùy chọn, rest_seconds tùy chọn. Unique (plan_id,sort_order). CHECK đúng một trong target_reps và target_duration_seconds. Duration 1–3600 giây. |
 | `workout_idempotency` | T13 tạo owner_user_id/key PK, fingerprint canonical, response JSONB và expires_at 24 giờ. Receipt cùng transaction với plan/items, replay owner sau restart. |
 | `workout_schedules` | id PK, owner_user_id, plan_id FK, mode ONCE/WEEKLY, time_zone IANA, local_start, duration_minutes, weekdays ISO nếu WEEKLY, start_date, end_date tùy chọn, status ACTIVE/CANCELED, version. Index owner/status. |
@@ -109,6 +110,8 @@ Occurrence đang hoạt động có exclusion GiST trên owner_user_id WITH = v�
 T13 có migration `001_workout_plans.sql` trong database Workout, khóa migration 73020 và checksum lịch sử. API `name` ánh xạ `title`, `exerciseNameVi` ánh xạ `title_snapshot`. Snapshot giữ tên đã xác minh từ Catalog. T14 bổ sung schedule/occurrence ở migration 002 và kiểm active schedule trước archive dưới owner lock rồi plan lock. [ADR 0013](../adr/0013-workout-plan-implementation.md)
 
 Migration 002 bổ sung snapshot vào schedule, occurrence và outbox. `workout_idempotency` có thêm `operation`, khóa cũ được backfill `plan:create` và giữ receipt cũ. Tạo schedule dùng `schedule:create`. Khóa owner 73021 chạy trước khóa plan, GiST `workout_no_overlap` chặn cả ghi trực tiếp gây overlap. Mỗi occurrence có event duy nhất theo type/aggregate/version. Relay dùng các cột lease/token/attempt/status của outbox. T15 thêm migration 003, readiness và startup hiện yêu cầu migration 3. [ADR 0014](../adr/0014-workout-schedule-time.md)
+
+Migration 007 thêm `workout_programs` và gắn plan vào chương trình theo thứ trong tuần, backfill từ tiền tố tên `"<chương trình> — T2: …"`; plan trùng thứ giữ là buổi lẻ. Startup, readiness và materializer yêu cầu migration 8. [ADR 0033](../adr/0033-workout-program-aggregate.md)
 
 Migration 003 thêm next_projection_at, last_projected_at và projection_error vào workout_schedules, cùng index due và (schedule_id,local_date,id). Materializer triển khai 35 ngày theo IANA zone, khóa theo user khi mở rộng, đọc lại due/status rồi dùng occurrence key để retry. Mỗi rule commit riêng, lỗi ngoài overlap rollback và giữ checkpoint thành công cũ, retry sau một phút. Conflict dùng savepoint, không tạo outbox cho ngày lỗi. Danh sách conflict đổi làm tăng version lịch. [ADR 0015](../adr/0015-workout-schedule-reconciliation.md) DST gap tiến tới instant hợp lệ đầu tiên, giờ local lặp chọn instant sớm hơn. Dời giữ ID/key, hủy ghi trạng thái và version. Chỉnh lịch không sửa occurrence quá khứ. Khi mở rộng horizon xuất hiện xung đột, lưu projection conflict để UI hiển thị. Progress lưu snapshot lịch lúc xác nhận log và giữ quyền sở hữu trạng thái hoàn thành.
 

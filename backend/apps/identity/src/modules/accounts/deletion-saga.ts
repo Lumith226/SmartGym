@@ -15,8 +15,8 @@ import type { Database } from '../../database.js';
  * COMPLETED. After `maxAttempts` the saga is FAILED and needs an operator.
  */
 export type StepStatus = 'PENDING' | 'PURGED';
-export type Participant = 'workout' | 'progress' | 'notification' | 'pose';
-const PARTICIPANTS: readonly Participant[] = ['workout', 'progress', 'notification', 'pose'];
+export type Participant = 'workout' | 'progress' | 'notification' | 'pose' | 'chat';
+const PARTICIPANTS: readonly Participant[] = ['workout', 'progress', 'notification', 'pose', 'chat'];
 
 export function deletionParticipants(env = process.env): Participant[] {
   const list = (env.IDENTITY_DELETION_PARTICIPANTS ?? PARTICIPANTS.join(',')).split(',').map(name => name.trim()).filter(Boolean);

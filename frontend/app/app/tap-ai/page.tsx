@@ -57,12 +57,14 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
 
   return (
     <PoseStudio
-      key={exercise.id}
+      ownerId={profile.id}
+      key={profile.id+':'+exercise.id}
       initialExercise={exercise.id}
       initialExercises={exercises}
       disabledExerciseIds={[...enabledMap].filter(([, enabled]) => !enabled).map(([id]) => id)}
       exerciseFromLink={Boolean(exerciseFromLink)}
       libraryExercises={libraryExercises}
+      catalogIds={Object.fromEntries((linksRes?.items ?? []).filter((link: any) => link.poseId && link.exerciseId).map((link: any) => [link.poseId as string, link.exerciseId as string]))}
     />
   );
 }

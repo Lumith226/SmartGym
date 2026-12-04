@@ -4,91 +4,96 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  ArrowDownUp,
   ArrowLeft,
-  BookOpen,
   CalendarRange,
   Camera,
   ChevronDown,
   Dumbbell,
-  Image,
-  Layers,
   LayoutGrid,
   LogOut,
   Menu,
   PanelLeftClose,
-  Plus,
   ShieldCheck,
-  Users,
-  Wrench,
   X,
 } from 'lucide-react';
 import { ThemeToggle } from '../../components/theme-toggle';
 import { LogoutButton } from '../auth/forms';
 import { cn } from '../../lib/utils';
 
-type NavChild = { href: string; label: string };
-type NavItem = {
-  href: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  children?: NavChild[];
-};
+type NavLink = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+type NavGroup = { id: string; label: string; icon: React.ComponentType<{ className?: string }>; children: { href: string; label: string }[] };
+type NavEntry = NavLink | NavGroup;
 
-const navigation: { title: string; items: NavItem[] }[] = [
+/** Sidebar: one link for the overview, then one dropdown per area of work. */
+const navigation: NavEntry[] = [
+  { href: '/admin', label: 'Tổng quan', icon: LayoutGrid },
   {
-    title: 'Biên tập',
-    items: [
-      { href: '/admin', label: 'Tổng quan', icon: LayoutGrid },
-      { href: '/admin/bai-tap', label: 'Kho bài tập', icon: Dumbbell },
-      { href: '/admin/bai-tap/moi', label: 'Thêm bài tập', icon: Plus },
-      {
-        href: '/admin/lo-trinh-mau',
-        label: 'Chương trình',
-        icon: CalendarRange,
-        children: [
-          { href: '/admin/chuong-trinh/danh-muc', label: 'Danh mục (Mục)' },
-          { href: '/admin/lo-trinh-mau', label: 'Danh sách chương trình' },
-        ],
-      },
-      { href: '/admin/phong-tap', label: 'Phòng tập', icon: Camera },
+    id: 'exercises',
+    label: 'Bài tập',
+    icon: Dumbbell,
+    children: [
+      { href: '/admin/bai-tap', label: 'Kho bài tập' },
+      { href: '/admin/bai-tap/moi', label: 'Thêm bài tập' },
+      { href: '/admin/noi-dung/muscle-group', label: 'Nhóm cơ' },
+      { href: '/admin/noi-dung/equipment', label: 'Dụng cụ' },
+      { href: '/admin/noi-dung/media', label: 'Media' },
     ],
   },
   {
-    title: 'Danh mục',
-    items: [
-      { href: '/admin/noi-dung/muscle-group', label: 'Nhóm cơ', icon: Layers },
-      { href: '/admin/noi-dung/equipment', label: 'Dụng cụ', icon: Wrench },
-      { href: '/admin/noi-dung/media', label: 'Media', icon: Image },
+    id: 'programs',
+    label: 'Chương trình',
+    icon: CalendarRange,
+    children: [
+      { href: '/admin/lo-trinh-mau', label: 'Danh sách chương trình' },
+      { href: '/admin/chuong-trinh/danh-muc', label: 'Danh mục (Mục)' },
     ],
   },
   {
-    title: 'Vận hành',
-    items: [
-      { href: '/admin/nguoi-dung', label: 'Người dùng', icon: Users },
-      { href: '/admin/tri-thuc', label: 'Kho tri thức AI', icon: BookOpen },
-      { href: '/admin/nhap-xuat', label: 'Nhập và xuất nội dung', icon: ArrowDownUp },
-      { href: '/admin/nhat-ky', label: 'Nhật ký thay đổi', icon: ShieldCheck },
+    id: 'ai',
+    label: 'AI',
+    icon: Camera,
+    children: [
+      { href: '/admin/phong-tap', label: 'Phòng tập AI' },
+      { href: '/admin/tri-thuc', label: 'Kho tri thức AI' },
+    ],
+  },
+  {
+    id: 'system',
+    label: 'Hệ thống',
+    icon: ShieldCheck,
+    children: [
+      { href: '/admin/nguoi-dung', label: 'Người dùng' },
+      { href: '/admin/nhap-xuat', label: 'Nhập và xuất nội dung' },
+      { href: '/admin/nhat-ky', label: 'Nhật ký thay đổi' },
     ],
   },
 ];
 
+const isGroup = (entry: NavEntry): entry is NavGroup => 'children' in entry;
+
+/** `/admin/bai-tap` also covers an exercise's own pages, but not the "add" page. */
+function isActive(pathname: string, href: string) {
+  if (href === '/admin') return pathname === href;
+  if (href === '/admin/bai-tap') return pathname === href || (pathname.startsWith(href + '/') && !pathname.startsWith('/admin/bai-tap/moi'));
+  return pathname === href || pathname.startsWith(href + '/');
+}
+
 const COLLAPSED_STORAGE_KEY = 'smartgym.cms.sidebarCollapsed';
 
 function getBreadcrumb(pathname: string) {
-  if (pathname === '/admin') return 'Biên tập / Tổng quan';
-  if (pathname.startsWith('/admin/noi-dung/muscle-group')) return 'Danh mục / Nhóm cơ';
-  if (pathname.startsWith('/admin/noi-dung/equipment')) return 'Danh mục / Dụng cụ';
-  if (pathname.startsWith('/admin/noi-dung/media')) return 'Danh mục / Media';
-  if (pathname === '/admin/bai-tap/moi') return 'Biên tập / Thêm bài tập';
-  if (pathname.startsWith('/admin/bai-tap')) return 'Biên tập / Kho bài tập';
-  if (pathname.startsWith('/admin/chuong-trinh/danh-muc')) return 'Biên tập / Danh mục chương trình';
-  if (pathname.startsWith('/admin/lo-trinh-mau')) return 'Biên tập / Danh sách chương trình';
-  if (pathname.startsWith('/admin/phong-tap')) return 'Biên tập / Phòng tập';
-  if (pathname.startsWith('/admin/nguoi-dung')) return 'Vận hành / Quản lý người dùng';
-  if (pathname.startsWith('/admin/tri-thuc')) return 'Vận hành / Kho tri thức AI';
-  if (pathname.startsWith('/admin/nhap-xuat')) return 'Vận hành / Nhập & Xuất';
-  if (pathname.startsWith('/admin/nhat-ky')) return 'Vận hành / Nhật ký kiểm toán';
+  if (pathname === '/admin') return 'Tổng quan';
+  if (pathname.startsWith('/admin/noi-dung/muscle-group')) return 'Bài tập / Nhóm cơ';
+  if (pathname.startsWith('/admin/noi-dung/equipment')) return 'Bài tập / Dụng cụ';
+  if (pathname.startsWith('/admin/noi-dung/media')) return 'Bài tập / Media';
+  if (pathname === '/admin/bai-tap/moi') return 'Bài tập / Thêm bài tập';
+  if (pathname.startsWith('/admin/bai-tap')) return 'Bài tập / Kho bài tập';
+  if (pathname.startsWith('/admin/chuong-trinh/danh-muc')) return 'Chương trình / Danh mục';
+  if (pathname.startsWith('/admin/lo-trinh-mau')) return 'Chương trình / Danh sách chương trình';
+  if (pathname.startsWith('/admin/phong-tap')) return 'AI / Phòng tập AI';
+  if (pathname.startsWith('/admin/nguoi-dung')) return 'Hệ thống / Người dùng';
+  if (pathname.startsWith('/admin/tri-thuc')) return 'AI / Kho tri thức AI';
+  if (pathname.startsWith('/admin/nhap-xuat')) return 'Hệ thống / Nhập và xuất';
+  if (pathname.startsWith('/admin/nhat-ky')) return 'Hệ thống / Nhật ký thay đổi';
   return 'Quản trị nội dung';
 }
 
@@ -104,9 +109,10 @@ export function AdminShell({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [collapsed, setCollapsed] = React.useState(false);
-  const [programsOpen, setProgramsOpen] = React.useState(
-    () => pathname.startsWith('/admin/lo-trinh-mau') || pathname.startsWith('/admin/chuong-trinh'),
-  );
+  // Groups the user opened or closed by hand; the group of the current page is open unless closed.
+  const [toggled, setToggled] = React.useState<Record<string, boolean>>({});
+  const groupOpen = (group: NavGroup) =>
+    toggled[group.id] ?? group.children.some(c => isActive(pathname, c.href));
   const menuButton = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
@@ -238,103 +244,92 @@ export function AdminShell({
           </div>
 
           {/* Danh mục điều hướng */}
-          <nav aria-label="Điều hướng CMS" className="space-y-5">
-            {navigation.map((group) => (
-              <div key={group.title} className="space-y-1">
-                {collapsed ? (
-                  <div
-                    className="my-2 h-px bg-border/60 mx-1"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/75">
-                    {group.title}
-                  </p>
-                )}
-
-                {group.items.map(({ href, label, icon: Icon, children }) => {
-                  if (children && children.length > 0 && !collapsed) {
-                    const groupActive = children.some(c => pathname === c.href || pathname.startsWith(c.href + '/'));
-                    return (
-                      <div key={label} className="space-y-1">
-                        <button
-                          type="button"
-                          aria-expanded={programsOpen}
-                          onClick={() => setProgramsOpen(v => !v)}
-                          className={cn(
-                            'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-all duration-150',
-                            groupActive
-                              ? 'bg-primary/10 text-primary font-semibold'
-                              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                          )}
-                        >
-                          <span className="flex items-center gap-2.5 truncate">
-                            <Icon className="size-4 shrink-0" />
-                            <span className="truncate">{label}</span>
-                          </span>
-                          <ChevronDown
-                            className={cn(
-                              'size-3.5 shrink-0 transition-transform duration-150',
-                              programsOpen && 'rotate-180',
-                            )}
-                          />
-                        </button>
-                        {programsOpen && (
-                          <div className="ml-4 space-y-0.5 border-l border-border/70 pl-2.5">
-                            {children.map(sub => {
-                              const subActive = pathname === sub.href || pathname.startsWith(sub.href + '/');
-                              return (
-                                <Link
-                                  key={sub.href}
-                                  href={sub.href}
-                                  aria-current={subActive ? 'page' : undefined}
-                                  className={cn(
-                                    'block rounded-md px-2.5 py-1.5 text-xs transition-colors',
-                                    subActive
-                                      ? 'bg-primary/15 text-primary font-semibold'
-                                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                                  )}
-                                >
-                                  {sub.label}
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  const active =
-                    pathname === href ||
-                    (href === '/admin/bai-tap' &&
-                      pathname.startsWith(href + '/') &&
-                      pathname !== '/admin/bai-tap/moi') ||
-                    Boolean(children?.some(c => pathname === c.href));
-                  return (
-                    <Link
-                      key={href}
-                      href={href}
-                      title={collapsed ? label : undefined}
-                      aria-label={label}
-                      aria-current={active ? 'page' : undefined}
-                      className={cn(
-                        'flex items-center gap-2.5 rounded-lg text-xs font-medium transition-all duration-150',
-                        collapsed
-                          ? 'h-9 w-9 mx-auto justify-center p-0'
-                          : 'px-2.5 py-2',
-                        active
-                          ? 'bg-primary/15 text-primary font-semibold border border-primary/30 shadow-xs'
-                          : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                      )}
-                    >
+          <nav aria-label="Điều hướng CMS" className="space-y-1">
+            {navigation.map(entry => {
+              if (!isGroup(entry)) {
+                const { href, label, icon: Icon } = entry;
+                const active = isActive(pathname, href);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    title={collapsed ? label : undefined}
+                    aria-label={label}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex items-center gap-2.5 rounded-lg text-xs font-medium transition-all duration-150',
+                      collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'px-2.5 py-2',
+                      active
+                        ? 'border border-primary/30 bg-primary/15 font-semibold text-primary shadow-xs'
+                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                    )}
+                  >
+                    <Icon className="size-4 shrink-0" />
+                    {!collapsed && <span className="truncate">{label}</span>}
+                  </Link>
+                );
+              }
+              const { id, label, icon: Icon, children } = entry;
+              const groupActive = children.some(c => isActive(pathname, c.href));
+              if (collapsed) {
+                const target = children.find(c => isActive(pathname, c.href)) ?? children[0];
+                return (
+                  <Link
+                    key={id}
+                    href={target.href}
+                    title={label + ' — ' + children.map(c => c.label).join(', ')}
+                    aria-label={label}
+                    className={cn(
+                      'mx-auto flex h-9 w-9 items-center justify-center rounded-lg transition-all duration-150',
+                      groupActive ? 'border border-primary/30 bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                    )}
+                  >
+                    <Icon className="size-4 shrink-0" />
+                  </Link>
+                );
+              }
+              const open = groupOpen(entry);
+              return (
+                <div key={id} className="space-y-1">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={'cms-nav-' + id}
+                    onClick={() => setToggled(t => ({ ...t, [id]: !open }))}
+                    className={cn(
+                      'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-all duration-150',
+                      groupActive ? 'bg-primary/10 font-semibold text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                    )}
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
                       <Icon className="size-4 shrink-0" />
-                      {!collapsed && <span className="truncate">{label}</span>}
-                    </Link>
-                  );
-                })}
-              </div>
-            ))}
+                      <span className="truncate">{label}</span>
+                    </span>
+                    <ChevronDown className={cn('size-3.5 shrink-0 transition-transform duration-150', open && 'rotate-180')} />
+                  </button>
+                  {open && (
+                    <div id={'cms-nav-' + id} className="ml-4 space-y-0.5 border-l border-border/70 pl-2.5">
+                      {children.map(sub => {
+                        const subActive = isActive(pathname, sub.href);
+                        return (
+                          <Link
+                            key={sub.href}
+                            href={sub.href}
+                            aria-current={subActive ? 'page' : undefined}
+                            className={cn(
+                              'block rounded-md px-2.5 py-1.5 text-xs transition-colors',
+                              subActive ? 'bg-primary/15 font-semibold text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                            )}
+                          >
+                            {sub.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </nav>
         </div>
 

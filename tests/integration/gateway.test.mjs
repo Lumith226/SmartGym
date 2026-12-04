@@ -95,19 +95,19 @@ test('forwards method, path, body and status, and presents the gateway client ce
       res.end(JSON.stringify({ received: Buffer.concat(chunks).toString('utf8') }));
     });
   };
-  const response = await call('/ui/forms/plan?x=1', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"name":"Push"}' });
+  const response = await call('/dang-ky?x=1', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"name":"Push"}' });
   assert.equal(response.status, 201);
   assert.deepEqual(JSON.parse(response.body), { received: '{"name":"Push"}' });
   assert.deepEqual(response.headers['set-cookie'], ['a=1; Secure', 'b=2; Secure']);
   assert.equal(seen[0].method, 'POST');
-  assert.equal(seen[0].url, '/ui/forms/plan?x=1');
+  assert.equal(seen[0].url, '/dang-ky?x=1');
   assert.equal(seen[0].fingerprint, new X509Certificate(tls.clients.gateway.cert).fingerprint256);
 });
 
 test('replaces client-supplied forwarding headers with the real peer address', async () => {
   seen.length = 0;
   upstreamHandler = (_req, res) => res.end('ok');
-  const response = await call('/ui/me', { headers: {
+  const response = await call('/dang-nhap', { headers: {
     'x-forwarded-for': '203.0.113.9', 'x-smartgym-client-ip': '203.0.113.9', 'x-real-ip': '203.0.113.9',
     forwarded: 'for=203.0.113.9', 'x-request-id': 'bad id with spaces', connection: 'keep-alive, x-secret', 'x-secret': 'drop-me',
     'x-smartgym-request-id': '00000000-0000-0000-0000-000000000000',
@@ -130,7 +130,7 @@ test('replaces client-supplied forwarding headers with the real peer address', a
   let accessLog;
   for (let attempt = 0; attempt < 30; attempt++) {
     accessLog = output.split('\n').flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } })
-      .find(entry => entry.req?.path === '/ui/me' && entry.res);
+      .find(entry => entry.req?.path === '/dang-nhap' && entry.res);
     if (accessLog) break;
     await delay(50);
   }
@@ -153,7 +153,7 @@ test('streams server-sent events without buffering', async () => {
   };
   const started = Date.now();
   const first = await new Promise((resolveFirst, reject) => {
-    const req = request({ host: '127.0.0.1', port: gatewayPort, path: '/ui/stream', ca: tls.ca, agent: false }, res => {
+    const req = request({ host: '127.0.0.1', port: gatewayPort, path: '/?stream=1', ca: tls.ca, agent: false }, res => {
       res.once('data', chunk => { resolveFirst({ chunk: chunk.toString(), elapsed: Date.now() - started }); res.destroy(); });
     });
     req.on('error', reject);
@@ -168,7 +168,7 @@ test('stops the upstream request when the client disconnects', async () => {
   const upstreamClosed = new Promise(resolveClosed => { closed = resolveClosed; });
   upstreamHandler = (req, res) => { res.writeHead(200); res.write('start'); req.socket.on('close', closed); };
   await new Promise((resolveCall, reject) => {
-    const req = request({ host: '127.0.0.1', port: gatewayPort, path: '/slow', ca: tls.ca, agent: false }, res => {
+    const req = request({ host: '127.0.0.1', port: gatewayPort, path: '/?slow=1', ca: tls.ca, agent: false }, res => {
       res.once('data', () => { res.destroy(); resolveCall(); });
     });
     req.on('error', reject);
@@ -216,7 +216,7 @@ test('BFF routes stay in the gateway and fail closed when the BFF is disabled', 
   seen.length = 0;
   for (const path of ['/api/v1/me', '/api/v1/workout-plans', '/api/v1/admin/exercises']) {
     const response = await call(path);
-    assert.equal(response.status, 503, path);
+    assert.equal(response.status, path === '/api/v1/me' ? 503 : 401, path);
     assert.equal(response.headers['cache-control'], 'no-store');
   }
   assert.equal((await call('/internal/v1/identity/jwks')).status, 404);
@@ -228,7 +228,7 @@ test('returns a problem response when the upstream is down, and ready turns 503'
   gateway.kill();
   await once(gateway, 'exit');
   await startGateway(dead);
-  const response = await call('/ui/exercises');
+  const response = await call('/dang-nhap');
   assert.equal(response.status, 502);
   assert.match(response.headers['content-type'], /application\/problem\+json/);
   assert.equal(JSON.parse(response.body).code, 'UPSTREAM_UNAVAILABLE');

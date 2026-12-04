@@ -19,7 +19,7 @@ export const ATTEMPTS_HEADER='x-smartgym-attempts';
 export class EmailConsumer {
   private connection?:ChannelModel;private channel?:ConfirmChannel;private closing=false;
   ready=false;
-  constructor(private readonly inbox:{accept(buffer:Buffer):Promise<void>},private readonly queue='smartgym.notification.email.v1',private readonly producer='identity',private readonly routingKey='identity.email-action.requested.v1',private readonly retryExchange='smartgym.email.retry.v1'){}
+  constructor(private readonly inbox:{accept(buffer:Buffer):Promise<void>},private readonly queue='smartgym.notification.email.v1',private readonly producer='identity',private readonly routingKeys:string|string[]='identity.email-action.requested.v1',private readonly retryExchange='smartgym.email.retry.v1'){}
   /** Sends the message to the delay queue; false when it already used every attempt. */
   private async retry(channel:ConfirmChannel,message:ConsumeMessage):Promise<boolean>{
     const attempts=Number(message.properties.headers?.[ATTEMPTS_HEADER]??0)+1;
@@ -42,7 +42,7 @@ export class EmailConsumer {
           try{
             if(message.content.length>16384)throw new InvalidEvent('Oversized broker message');
             const event=JSON.parse(message.content.toString('utf8'));
-            if(!event||message.properties.appId!==this.producer||message.properties.messageId!==event.id||message.fields.routingKey!==this.routingKey||message.properties.contentType!=='application/json')throw new InvalidEvent('Broker envelope mismatch');
+            if(!event||message.properties.appId!==this.producer||message.properties.messageId!==event.id||![this.routingKeys].flat().includes(message.fields.routingKey)||message.properties.contentType!=='application/json')throw new InvalidEvent('Broker envelope mismatch');
             const parent = propagation.extract(ROOT_CONTEXT, message.properties.headers ?? {});
             await trace.getTracer('smartgym.notification').startActiveSpan(
               'notification consume', { kind: SpanKind.CONSUMER }, parent,
@@ -64,5 +64,5 @@ export class EmailConsumer {
   async close(){if(this.closing)return;this.closing=true;this.ready=false;await this.connection?.close().catch(()=>{});this.connection=undefined;this.channel=undefined;}
 }
 export class WorkoutConsumer extends EmailConsumer{
-  constructor(inbox:{accept(buffer:Buffer):Promise<void>}){super(inbox,'smartgym.notification.workout.v1','workout','workout.occurrence.changed.v1','smartgym.workout.retry.v1');}
+  constructor(inbox:{accept(buffer:Buffer):Promise<void>}){super(inbox,'smartgym.notification.workout.v1','workout',['workout.occurrence.changed.v1','workout.session.changed.v1'],'smartgym.workout.retry.v1');}
 }

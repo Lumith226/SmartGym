@@ -1,5 +1,7 @@
 'use client';
 
+import { CONTENT_WIDTH } from './layout-width';
+
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -32,6 +34,7 @@ import {
 import { useUiStore } from '../lib/ui-store';
 import { cn } from '../lib/utils';
 import { UserMenu } from './user-menu';
+import { NotificationBell } from '../app/notifications/views';
 
 type DropdownLink = {
   href: string;
@@ -265,14 +268,13 @@ export function Sidebar() {
         </DialogContent>
       </Dialog>
 
-      {/* Boostcamp-Inspired Sticky Top Header (72px, Obsidian/Light adaptive + Gold #FCC100 CTA) */}
       <header
         className={cn(
-          'sticky top-0 z-50 w-full border-b transition-[background-color,border-color,box-shadow] duration-300 backdrop-blur-md',
+          'sticky top-0 z-50 w-full border-b bg-card',
           scrolled
-            ? 'border-border bg-background/95 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.28)] dark:border-white/[0.1] dark:bg-black/95 dark:shadow-[0_10px_30px_-10px_rgba(0,0,0,0.75)]'
-            : 'border-border/60 bg-background/90 dark:border-white/[0.06] dark:bg-black/90',
-          'text-foreground dark:text-white',
+            ? 'border-border/60 shadow-[0_3px_10px_rgba(15,23,42,0.10)] supports-[backdrop-filter:blur(1px)]:bg-card/78 supports-[backdrop-filter:blur(1px)]:backdrop-blur-[10px] dark:shadow-[0_3px_10px_rgba(0,0,0,0.36)] dark:supports-[backdrop-filter:blur(1px)]:bg-card/84'
+            : 'border-border/60',
+          'text-foreground',
         )}
       >
         {/* Top edge route-transition progress bar (#fcc100 Boostcamp Gold) */}
@@ -280,39 +282,34 @@ export function Sidebar() {
           <div
             key={navRunId}
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 right-0 left-0 z-[60] h-[3px] origin-left bg-[#fcc100] shadow-[0_0_12px_rgba(252,193,0,0.85)]"
+            className="pointer-events-none absolute top-0 right-0 left-0 z-[60] h-0.5 origin-left bg-primary"
             style={{
               animation: 'bc-nav-sweep 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards',
             }}
           />
         )}
 
-        <div className="flex h-[72px] w-full items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-10">
+        <div className={cn(CONTENT_WIDTH, "flex h-14 items-center justify-between gap-2 sm:gap-4")}>
           {/* Brand */}
           <Link
             href="/"
             aria-label="SmartGym Trang chủ"
             className="inline-flex min-w-0 items-center gap-2.5 text-foreground no-underline dark:text-white"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#fcc100] font-display text-xs font-black tracking-tighter text-black">
-              SG
-            </span>
-            <span className="truncate font-display text-base font-extrabold tracking-[0.08em] uppercase">
-              SMARTGYM
-            </span>
+            <span className="truncate font-display text-base font-bold tracking-tight sm:text-lg">SmartGym</span>
           </Link>
 
           {/* Desktop Navigation: Boostcamp-style clean grouped dropdowns */}
           <nav
             ref={navRef}
             aria-label="Điều hướng chính"
-            className="hidden h-full items-center gap-2 lg:flex xl:gap-4"
+            className="hidden h-full items-center gap-3 lg:flex xl:gap-6"
           >
             <Link
               href="/app"
               aria-current={isOverviewActive ? 'page' : undefined}
               className={cn(
-                'relative inline-flex h-full items-center whitespace-nowrap px-3 text-[15px] font-semibold no-underline transition-colors duration-200',
+                'relative inline-flex h-full items-center whitespace-nowrap px-1.5 text-sm font-medium no-underline transition-colors duration-200',
                 isOverviewActive
                   ? 'text-[#856000] dark:text-[#fcc100]'
                   : 'text-muted-foreground hover:text-foreground dark:text-zinc-200 dark:hover:text-[#fcc100]',
@@ -337,7 +334,7 @@ export function Sidebar() {
                     aria-haspopup="menu"
                     onClick={() => setOpenGroup(isOpen ? null : group.id)}
                     className={cn(
-                      'inline-flex h-full cursor-pointer items-center gap-1.5 whitespace-nowrap px-3 text-[15px] font-semibold transition-colors duration-200',
+                      'inline-flex h-full cursor-pointer items-center gap-1.5 whitespace-nowrap px-1.5 text-sm font-medium transition-colors duration-200',
                       active || isOpen
                         ? 'text-[#856000] dark:text-[#fcc100]'
                         : 'text-muted-foreground hover:text-foreground dark:text-zinc-200 dark:hover:text-[#fcc100]',
@@ -414,7 +411,7 @@ export function Sidebar() {
               href="/hoi-dap"
               aria-current={isChatActive ? 'page' : undefined}
               className={cn(
-                'relative inline-flex h-full items-center whitespace-nowrap px-3 text-[15px] font-semibold no-underline transition-colors duration-200',
+                'relative inline-flex h-full items-center whitespace-nowrap px-1.5 text-sm font-medium no-underline transition-colors duration-200',
                 isChatActive
                   ? 'text-[#856000] dark:text-[#fcc100]'
                   : 'text-muted-foreground hover:text-foreground dark:text-zinc-200 dark:hover:text-[#fcc100]',
@@ -431,12 +428,14 @@ export function Sidebar() {
               onClick={() => setSearchOpen(true)}
               aria-label="Tìm kiếm nhanh (Ctrl+K)"
               title="Tìm kiếm nhanh (Ctrl+K)"
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:text-zinc-300 dark:hover:bg-[#1f1f1f] dark:hover:text-white"
+              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:text-zinc-300 dark:hover:bg-[#1f1f1f] dark:hover:text-white"
             >
               <Search size={17} aria-hidden="true" />
             </button>
 
-            <ThemeToggle className="h-10 w-10 rounded-[4px] border-transparent bg-transparent text-muted-foreground hover:border-transparent hover:bg-muted hover:text-foreground dark:text-zinc-300 dark:hover:bg-[#1f1f1f] dark:hover:text-white" />
+            <ThemeToggle className="size-9 rounded-full border-transparent bg-transparent text-muted-foreground hover:border-transparent hover:bg-muted hover:text-foreground dark:text-zinc-300 dark:hover:bg-[#1f1f1f] dark:hover:text-white" />
+
+            <NotificationBell />
 
             <UserMenu align="bottom" />
 
@@ -444,8 +443,10 @@ export function Sidebar() {
               href="/app/tap-ai"
               aria-current={isPoseActive ? 'page' : undefined}
               className={cn(
-                'bc-cta-sheen ml-1 hidden h-10 items-center gap-2 rounded-[4px] bg-[#fcc100] px-5 text-[14px] font-semibold text-black no-underline transition-colors hover:bg-[#ffd429] sm:inline-flex',
-                isPoseActive && 'bg-[#ffd429]',
+                'ml-1 hidden h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold no-underline transition-colors sm:inline-flex',
+                isPoseActive
+                  ? 'border border-primary/50 bg-primary/10 text-primary-ink'
+                  : 'bg-primary text-primary-foreground hover:bg-primary/85',
               )}
             >
               <Camera size={15} aria-hidden="true" />

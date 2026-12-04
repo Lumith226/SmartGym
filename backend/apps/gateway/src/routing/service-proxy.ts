@@ -80,7 +80,9 @@ export class ServiceRouter {
       const outgoing = send(new URL(path, upstream.url), { method: req.method, headers, agent: upstream.agent, ...upstream.config.tls }, reply => {
         const status = reply.statusCode ?? 502;
         if (status >= 500) { reply.resume(); reject(new Error('upstream ' + status)); return; }
-        res.writeHead(status, { ...forwardResponseHeaders(reply.headers), 'x-content-type-options': 'nosniff' });
+        res.writeHead(status, { ...forwardResponseHeaders(reply.headers),
+          ...(res.getHeader('cache-control') === 'private, no-store' ? { 'cache-control': 'private, no-store' } : {}),
+          'x-content-type-options': 'nosniff' });
         pipeline(reply, res, () => undefined);
         resolve();
       });

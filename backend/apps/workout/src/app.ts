@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { authenticate, verifyCaller, type AuthConfig, type WorkoutRequest } from './auth.js';
 import type { Database } from './database.js';
 import type { CatalogClient } from './modules/plans/catalog-client.js';
+import { Programs } from './modules/programs/programs.service.js';
 import { Plans } from './modules/plans/plans.service.js';
 import { Schedules } from './modules/scheduling/schedules.service.js';
 import { ScheduleChanges } from './modules/scheduling/schedule-changes.service.js';
@@ -23,6 +24,7 @@ const PURGE = [
   { label: 'workout_schedules', sql: 'DELETE FROM workout_schedules WHERE owner_user_id = $1' },
   { label: 'workout_plan_items', sql: 'DELETE FROM workout_plan_items WHERE plan_id IN (SELECT id FROM workout_plans WHERE owner_user_id = $1)' },
   { label: 'workout_plans', sql: 'DELETE FROM workout_plans WHERE owner_user_id = $1' },
+  { label: 'workout_programs', sql: 'DELETE FROM workout_programs WHERE owner_user_id = $1' },
   { label: 'workout_idempotency', sql: 'DELETE FROM workout_idempotency WHERE owner_user_id = $1' },
 ];
 
@@ -46,6 +48,7 @@ export async function createWorkoutApp(db: Database, auth: AuthConfig, catalog: 
   const plans = new Plans(db, catalog);
   const schedules = new Schedules(db, now);
   const changes = new ScheduleChanges(db, now);
+  const programs = new Programs(db, plans, now);
   class OwnerGuard implements CanActivate {
     async canActivate(context: ExecutionContext) {
       const req = context.switchToHttp().getRequest<WorkoutRequest>();
@@ -65,7 +68,7 @@ export async function createWorkoutApp(db: Database, auth: AuthConfig, catalog: 
     async canActivate(context:ExecutionContext){const req=context.switchToHttp().getRequest<WorkoutRequest>();req.actor=await authenticate(req,auth,'progress');return true;}
   }
 
-  const appModule = WorkoutModule.register(db, plans, schedules, changes, OwnerGuard, ProgressGuard, ProbeGuard);
+  const appModule = WorkoutModule.register(db, plans, schedules, changes, programs, OwnerGuard, ProgressGuard, ProbeGuard);
 
   const httpsOptions = { ...auth.tls, requestCert: true, rejectUnauthorized: true, minVersion: 'TLSv1.2' as const };
   const app = await NestFactory.create<NestExpressApplication>(appModule, { bufferLogs: true, bodyParser: false, httpsOptions });

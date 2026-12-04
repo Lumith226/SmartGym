@@ -38,13 +38,13 @@ const KB = 1024, MB = 1024 * KB;
 
 export const ROUTES: Route[] = [
   { name: 'workout', upstream: 'workout', access: 'user', audience: 'workout', sameOrigin: true, timeoutMs: 7000, maxBodyBytes: 64 * KB,
-    match: path => /^\/api\/v1\/workout-(plans|schedules|occurrences)(\/|$)/.test(path) },
+    match: path => /^\/api\/v1\/workout-(plans|programs|schedules|occurrences|sessions)(\/|$)/.test(path) },
   { name: 'progress', upstream: 'progress', access: 'user', audience: 'progress', sameOrigin: true, timeoutMs: 7000, maxBodyBytes: 64 * KB,
     match: prefix('/api/v1/progress') },
   { name: 'notifications', upstream: 'notification', access: 'user', audience: 'notification', sameOrigin: true, timeoutMs: 7000, maxBodyBytes: 64 * KB,
     match: path => /^\/api\/v1\/(notifications|notification-preferences)(\/|$)/.test(path) },
   // Chat service (T82): JSON answers within 45 s; the Ollama runtime warm-up may take up to 70 s.
-  { name: 'chat', upstream: 'chat', access: 'user', audience: 'chat', sameOrigin: true, timeoutMs: 75000, maxBodyBytes: 128 * KB,
+  { name: 'chat', upstream: 'chat', access: 'user', audience: 'chat', sameOrigin: true, timeoutMs: 75000, maxBodyBytes: 512 * KB,
     match: prefix('/api/v1/chat') },
   { name: 'exercise-summaries', upstream: 'catalog-public', access: 'public', sameOrigin: false, timeoutMs: 3000, maxBodyBytes: 0,
     match: (path, method) => method === 'GET' && path === '/api/v1/exercises' },

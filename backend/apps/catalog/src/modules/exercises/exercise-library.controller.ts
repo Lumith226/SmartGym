@@ -26,7 +26,7 @@ export class ExerciseLibraryController {
   programTemplates() { return this.library.programTemplates(); }
 
   @Get('api/v1/exercises/facets')
-  facets() { return this.library.facets(); }
+  facets(@Query() query: Record<string, unknown>) { return this.library.facets(query); }
 
   @Get('api/v1/exercises')
   list(@Query() query: Record<string, unknown>, @Res({ passthrough: true }) response: LibraryResponse) {

@@ -27,7 +27,7 @@ test('readiness and HTTP200 unavailable keep question; insufficient evidence is 
 });
 test('real owner/Pose API attaches raw; summary/practice/score keep missing policy and duplicate source identity',async({context,page})=>{
   const owner=await login(context,page),first=await seedChatPose(stack.poseDb,owner),second=await seedChatPose(stack.poseDb,owner);
-  await page.goto(stack.url+'/app/tap-ai/ket-qua/'+first.id);await page.getByRole('link',{name:'Hỏi SmartGym về kết quả này'}).click();await expect(page.getByRole('region',{name:'Kết quả được gắn'})).toContainText('Squat');
+  await page.goto(stack.url+'/hoi-dap?resultId='+first.id);await expect(page.getByRole('region',{name:'Kết quả được gắn'})).toContainText('Squat');
   await page.goto(stack.url+'/hoi-dap?resultId='+first.id+'&resultId='+second.id);await expect(page.getByRole('region',{name:'Kết quả được gắn'}).getByRole('link')).toHaveCount(2);
   for(const task of ['summary','practice','score']){await page.getByLabel('Bạn muốn hỏi về',{exact:true}).selectOption(task);const before=await answers(page).count();await send(page,'Nhận xét kỹ thuật trong buổi tập');await expect(answers(page)).toHaveCount(before+1);expect(stack.chatProvider.last().records).toHaveLength(2);expect(stack.chatProvider.last().records[0].source_id).toBe(stack.chatProvider.last().records[1].source_id);expect(stack.chatProvider.last().records.every(r=>r.simulated===false)).toBe(true);}
   await expect(answers(page).last()).toContainText('Chưa có bảng quy tắc điểm được phê duyệt');await expect(answers(page).last()).toContainText('Đã bỏ qua bản ghi trùng');expect(stack.poseSummary.storageCalls()).toBe(0);

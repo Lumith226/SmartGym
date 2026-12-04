@@ -5,7 +5,8 @@ import type { Answer, Task, Turn } from './chat';
 export type StoredConversation = {
   id: string;
   title: string;
-  turns: Turn[];
+  /** Undefined until the conversation is opened (the list carries titles only). */
+  turns?: Turn[];
   createdAt: number;
   updatedAt: number;
 };

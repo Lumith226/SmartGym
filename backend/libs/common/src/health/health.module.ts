@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Module, UseGuards, type CanActivate, type DynamicModule, type Type } from '@nestjs/common';
+import { Controller, Get, Header, Inject, Module, UseGuards, type CanActivate, type DynamicModule, type Type } from '@nestjs/common';
 import { HealthCheck, HealthCheckService, HealthIndicatorService, TerminusModule } from '@nestjs/terminus';
 
 /** A readiness probe: resolve when the dependency works, throw (or time out) when it does not. */
@@ -38,13 +38,16 @@ export class HealthController {
 
   /** Liveness: the process is running. Never checks dependencies, so a database outage does not restart every pod. */
   @Get('live')
+  @Header('Cache-Control', 'no-store')
   live(): { status: 'ok' } {
     return { status: 'ok' };
   }
 
   /** Readiness: 200 when every dependency answers, 503 otherwise. */
   @Get('ready')
-  @HealthCheck()
+  // Same `no-store` as every other SmartGym response, not Terminus' own no-cache header.
+  @HealthCheck({ noCache: false })
+  @Header('Cache-Control', 'no-store')
   ready() {
     const timeoutMs = this.options.timeoutMs ?? 2000;
     return this.health.check(Object.entries(this.options.checks).map(([name, check]) => async () => {

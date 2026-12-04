@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 const api = JSON.parse(await readFile(new URL('docs/api/openapi.yaml', root), 'utf8'));
-const names = new Set(['Jwks', 'Problem', 'WorkoutPlanCreate', 'WorkoutPlan', 'WorkoutPlanPage', 'ExerciseRefBatch', 'ExerciseRefList',
+const names = new Set(['Jwks', 'Problem', 'WorkoutPlanCreate', 'WorkoutPlan', 'WorkoutPlanPage', 'WorkoutProgramInput', 'WorkoutProgram', 'WorkoutProgramPage', 'WorkoutProgramApply', 'ExerciseRefBatch', 'ExerciseRefList',
   'WorkoutScheduleCreate', 'WorkoutSchedule', 'WorkoutSchedulePage', 'WorkoutOccurrence', 'WorkoutOccurrencePage', 'WorkoutOccurrenceChange', 'WorkoutSessionStart', 'WorkoutSessionUpdate', 'WorkoutSession']);
 for (const name of names) for (const match of JSON.stringify(api.components.schemas[name]).matchAll(/#\/components\/schemas\/(\w+)/g)) names.add(match[1]);
 const content = JSON.stringify({ $id: 'workout-contract', components: { schemas: Object.fromEntries([...names].map(name => [name, api.components.schemas[name]])) } }, null, 2) + '\n';

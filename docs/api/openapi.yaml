@@ -86,13 +86,23 @@
         },
         "responses": {
           "202": {
-            "description": "Đã tiếp nhận. Phản hồi trung tính kể cả khi email đã được đăng ký."
+            "description": "Đã tạo tài khoản chờ xác minh email."
           },
           "400": {
             "$ref": "#/components/responses/Error400"
           },
           "403": {
             "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "description": "Email đã được đăng ký. Problem.code = EMAIL_ALREADY_REGISTERED.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "422": {
             "$ref": "#/components/responses/Error422"
@@ -4382,6 +4392,21 @@
               "maxLength": 1024
             },
             "description": "Tham số cursor (query)."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "Chỉ lấy nhật ký có nguồn này, ví dụ AI cho trang Kết quả tập.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MANUAL",
+                "OCCURRENCE",
+                "POSE",
+                "AI"
+              ]
+            }
           }
         ],
         "responses": {
@@ -10166,13 +10191,19 @@
                     ]
                   },
                   "age": {
-                    "type": "number"
+                    "type": "integer",
+                    "minimum": 12,
+                    "maximum": 100
                   },
                   "heightCm": {
-                    "type": "number"
+                    "type": "number",
+                    "minimum": 100,
+                    "maximum": 250
                   },
                   "weightKg": {
-                    "type": "number"
+                    "type": "number",
+                    "minimum": 25,
+                    "maximum": 250
                   },
                   "activityFactor": {
                     "type": "number"
@@ -10868,6 +10899,1496 @@
         ],
         "x-bff-implementation": "backend/apps/gateway/src/bff/auth.mjs",
         "description": "Đổi refresh token trong cookie __Host-sg_rt lấy cặp token mới; token cũ bị thu hồi. Dùng lại token đã thu hồi sẽ thu hồi cả family (POST /api/v1/auth/refresh)."
+      }
+    },
+    "/api/v1/workout-programs": {
+      "get": {
+        "tags": [
+          "Workout"
+        ],
+        "operationId": "listWorkoutPrograms",
+        "summary": "Liệt kê chương trình tập theo tuần",
+        "x-requirements": [
+          "WKT-004"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "ARCHIVED"
+              ]
+            },
+            "description": "Tham số status (query)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "description": "Tham số limit (query)."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            "description": "Tham số cursor (query)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutProgramPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "description": "Liệt kê chương trình tập theo tuần (GET /api/v1/workout-programs)."
+      },
+      "post": {
+        "tags": [
+          "Workout"
+        ],
+        "operationId": "createWorkoutProgram",
+        "summary": "Tạo chương trình tập theo tuần",
+        "x-requirements": [
+          "WKT-004"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._-]+$"
+            },
+            "description": "Một khóa mới cho một thao tác nghiệp vụ mới. Giữ nguyên khóa và body khi gửi lại."
+          },
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin chính xác tại BFF cho request trình duyệt làm thay đổi trạng thái."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutProgramInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thao tác thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutProgram"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Đường dẫn canonical hoặc đường dẫn xem tài nguyên vừa tạo."
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"v[1-9][0-9]*\"$",
+                  "examples": [
+                    "\"v3\""
+                  ]
+                },
+                "description": "Phiên bản hiện tại cho thao tác có điều kiện."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "description": "Tạo chương trình tập theo tuần (POST /api/v1/workout-programs)."
+      }
+    },
+    "/api/v1/workout-programs/{programId}": {
+      "get": {
+        "tags": [
+          "Workout"
+        ],
+        "operationId": "getWorkoutProgram",
+        "summary": "Đọc chương trình tập theo tuần",
+        "x-requirements": [
+          "WKT-004"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tham số programId (path)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutProgram"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"v[1-9][0-9]*\"$",
+                  "examples": [
+                    "\"v3\""
+                  ]
+                },
+                "description": "Phiên bản hiện tại cho thao tác có điều kiện."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "description": "Đọc chương trình tập theo tuần (GET /api/v1/workout-programs/{programId})."
+      },
+      "put": {
+        "tags": [
+          "Workout"
+        ],
+        "operationId": "updateWorkoutProgram",
+        "summary": "Thay thế nội dung chương trình tập theo tuần",
+        "x-requirements": [
+          "WKT-004"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tham số programId (path)."
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"v[1-9][0-9]*\"$",
+              "examples": [
+                "\"v3\""
+              ]
+            },
+            "description": "Strong ETag từ lần đọc tài nguyên gần nhất."
+          },
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin chính xác tại BFF cho request trình duyệt làm thay đổi trạng thái."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutProgramInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutProgram"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"v[1-9][0-9]*\"$",
+                  "examples": [
+                    "\"v3\""
+                  ]
+                },
+                "description": "Phiên bản hiện tại cho thao tác có điều kiện."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-error-codes": {
+          "409": [
+            "SCHEDULE_OVERLAP"
+          ]
+        },
+        "description": "Thay thế nội dung chương trình tập theo tuần (PUT /api/v1/workout-programs/{programId})."
+      },
+      "delete": {
+        "tags": [
+          "Workout"
+        ],
+        "operationId": "archiveWorkoutProgram",
+        "summary": "Lưu trữ chương trình tập theo tuần",
+        "x-requirements": [
+          "WKT-004"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tham số programId (path)."
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"v[1-9][0-9]*\"$",
+              "examples": [
+                "\"v3\""
+              ]
+            },
+            "description": "Strong ETag từ lần đọc tài nguyên gần nhất."
+          },
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin chính xác tại BFF cho request trình duyệt làm thay đổi trạng thái."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Thao tác thành công."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-error-codes": {
+          "409": [
+            "ACTIVE_SCHEDULE_EXISTS"
+          ]
+        },
+        "description": "Lưu trữ chương trình tập theo tuần (DELETE /api/v1/workout-programs/{programId})."
+      }
+    },
+    "/api/v1/workout-programs/{programId}/apply": {
+      "post": {
+        "tags": [
+          "Workout"
+        ],
+        "operationId": "applyWorkoutProgram",
+        "summary": "Áp dụng chương trình tập vào lịch",
+        "x-requirements": [
+          "WKT-004"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tham số programId (path)."
+          },
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin chính xác tại BFF cho request trình duyệt làm thay đổi trạng thái."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutProgramApply"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutProgram"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"v[1-9][0-9]*\"$",
+                  "examples": [
+                    "\"v3\""
+                  ]
+                },
+                "description": "Phiên bản hiện tại cho thao tác có điều kiện."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "x-error-codes": {
+          "409": [
+            "PROGRAM_ALREADY_APPLIED",
+            "PROGRAM_ARCHIVED",
+            "SCHEDULE_OVERLAP"
+          ],
+          "422": [
+            "PROGRAM_EMPTY",
+            "VALIDATION_ERROR"
+          ]
+        },
+        "description": "Áp dụng chương trình tập vào lịch (POST /api/v1/workout-programs/{programId}/apply)."
+      }
+    },
+    "/api/v1/workout-programs/{programId}/unapply": {
+      "post": {
+        "tags": [
+          "Workout"
+        ],
+        "operationId": "unapplyWorkoutProgram",
+        "summary": "Hủy lịch của chương trình tập",
+        "x-requirements": [
+          "WKT-004"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tham số programId (path)."
+          },
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin chính xác tại BFF cho request trình duyệt làm thay đổi trạng thái."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutProgram"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"v[1-9][0-9]*\"$",
+                  "examples": [
+                    "\"v3\""
+                  ]
+                },
+                "description": "Phiên bản hiện tại cho thao tác có điều kiện."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "description": "Hủy lịch của chương trình tập (POST /api/v1/workout-programs/{programId}/unapply)."
+      }
+    },
+    "/api/v1/progress/metrics/goal": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "getBodyGoal",
+        "summary": "Đọc mục tiêu thể hình và 10 lần cân gần nhất",
+        "description": "Trả `goal: null` khi chưa lưu.",
+        "x-requirements": [
+          "PRG-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mục tiêu và lịch sử cân.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyGoal"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "saveBodyGoal",
+        "summary": "Lưu mục tiêu thể hình",
+        "description": "Tính lại chỉ số và lưu trong một transaction; ghi thêm một lần cân trừ khi cùng cân nặng đã ghi trong 12 giờ qua (T88).",
+        "x-requirements": [
+          "PRG-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin tại Web BFF chống CSRF."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sex",
+                  "age",
+                  "heightCm",
+                  "weightKg",
+                  "activityFactor",
+                  "goal"
+                ],
+                "properties": {
+                  "sex": {
+                    "type": "string",
+                    "enum": [
+                      "male",
+                      "female"
+                    ]
+                  },
+                  "age": {
+                    "type": "integer",
+                    "minimum": 12,
+                    "maximum": 100
+                  },
+                  "heightCm": {
+                    "type": "number",
+                    "minimum": 100,
+                    "maximum": 250
+                  },
+                  "weightKg": {
+                    "type": "number",
+                    "minimum": 25,
+                    "maximum": 250
+                  },
+                  "activityFactor": {
+                    "type": "number"
+                  },
+                  "goal": {
+                    "type": "string",
+                    "enum": [
+                      "cut",
+                      "maintain",
+                      "bulk"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mục tiêu đã lưu.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyGoal"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/progress/metrics/measurements": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "listBodyMeasurements",
+        "summary": "Lịch sử cân nặng",
+        "description": "Mới nhất trước; `limit` 1–365, mặc định 90 (T88).",
+        "x-requirements": [
+          "PRG-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365,
+              "default": 90
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Các lần cân.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyMeasurementList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "addBodyMeasurement",
+        "summary": "Ghi cân nặng",
+        "description": "Không đổi mục tiêu. BMI tính theo chiều cao của mục tiêu, hoặc `heightCm` khi chưa có (`HEIGHT_REQUIRED`). `MEASURED_AT_IN_FUTURE` khi thời điểm ở tương lai (T88).",
+        "x-requirements": [
+          "PRG-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin tại Web BFF chống CSRF."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BodyMeasurementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Lần cân đã ghi.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyMeasurement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/progress/metrics/measurements/{measurementId}": {
+      "delete": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "deleteBodyMeasurement",
+        "summary": "Xóa một lần cân",
+        "description": "Chỉ xóa lần cân của chính người dùng (T88).",
+        "x-requirements": [
+          "PRG-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin tại Web BFF chống CSRF."
+          },
+          {
+            "name": "measurementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xóa."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/progress/nutrition/entries": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "listNutritionEntries",
+        "summary": "Nhật ký ăn uống theo ngày",
+        "description": "Một ngày (`date`) hoặc khoảng `from`..`to` tối đa 31 ngày, kèm tổng theo ngày (T89).",
+        "x-requirements": [
+          "PRG-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Một ngày địa phương."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Ngày đầu."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Ngày cuối, gồm cả ngày này."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Món ăn và tổng theo ngày.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionEntryPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "addNutritionEntry",
+        "summary": "Thêm món ăn",
+        "description": "Tối đa 100 món mỗi ngày (`NUTRITION_DAY_FULL`, 409) (T89).",
+        "x-requirements": [
+          "PRG-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin tại Web BFF chống CSRF."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NutritionEntryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Món đã thêm.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/progress/nutrition/entries/{entryId}": {
+      "delete": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "deleteNutritionEntry",
+        "summary": "Xóa món ăn",
+        "description": "Chỉ xóa món của chính người dùng (T89).",
+        "x-requirements": [
+          "PRG-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin tại Web BFF chống CSRF."
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xóa."
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/chat/usage": {
+      "get": {
+        "operationId": "getChatUsage",
+        "summary": "Read the shared daily Gemini quota",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quota used today; enabled false when the chat provider is not Gemini",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatUsage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "503": {
+            "description": "RAG gateway unavailable"
+          }
+        },
+        "description": "Calls used today against the daily Gemini limit shared by every user (GET /api/v1/chat/usage). One answer may use more than one call."
+      }
+    },
+    "/api/v1/chat/conversations": {
+      "get": {
+        "operationId": "listChatConversations",
+        "summary": "List the signed-in account's saved conversations (newest 50, titles only)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved conversations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatConversationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "503": {
+            "description": "Chat history store unavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAllChatConversations",
+        "summary": "Delete every saved conversation of the signed-in account",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Number deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deleted"
+                  ],
+                  "properties": {
+                    "deleted": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          }
+        }
+      }
+    },
+    "/api/v1/chat/conversations/{conversationId}": {
+      "parameters": [
+        {
+          "name": "conversationId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getChatConversation",
+        "summary": "Read one saved conversation with its turns",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatConversation"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "description": "No conversation with this id for the signed-in account"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveChatConversation",
+        "summary": "Create or replace a conversation (the client picks the UUID)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatConversationWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatConversationSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "description": "No conversation with this id for the signed-in account"
+          },
+          "413": {
+            "description": "Conversation over 512 KiB"
+          },
+          "422": {
+            "description": "Invalid title or turns"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "renameChatConversation",
+        "summary": "Rename a conversation",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Renamed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatConversationSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "description": "No conversation with this id for the signed-in account"
+          },
+          "422": {
+            "description": "Invalid title"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteChatConversation",
+        "summary": "Delete a conversation",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "description": "No conversation with this id for the signed-in account"
+          }
+        }
       }
     }
   },
@@ -13210,6 +14731,15 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "programId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "programWeekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
           }
         },
         "description": "Lược đồ dữ liệu WorkoutPlan của SmartGym Web."
@@ -13421,6 +14951,11 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647
+          },
+          "planName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
         },
         "description": "Lược đồ dữ liệu WorkoutSchedule của SmartGym Web."
@@ -13486,6 +15021,37 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647
+          },
+          "session": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "SCHEDULED",
+                  "STARTED",
+                  "PAUSED",
+                  "COMPLETED",
+                  "PARTIALLY_COMPLETED",
+                  "SKIPPED",
+                  "ABANDONED"
+                ]
+              }
+            }
+          },
+          "planName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
         },
         "description": "Lược đồ dữ liệu WorkoutOccurrence của SmartGym Web."
@@ -13602,9 +15168,18 @@
             },
             "minItems": 1,
             "maxItems": 200
+          },
+          "aiSummary": {
+            "$ref": "#/components/schemas/AiStudioSummary"
           }
         },
-        "description": "Lược đồ dữ liệu WorkoutLogInput của SmartGym Web."
+        "description": "Lược đồ dữ liệu WorkoutLogInput của SmartGym Web.",
+        "not": {
+          "required": [
+            "occurrenceId",
+            "aiSummary"
+          ]
+        }
       },
       "WorkoutLog": {
         "type": "object",
@@ -13653,7 +15228,8 @@
             "enum": [
               "MANUAL",
               "OCCURRENCE",
-              "POSE"
+              "POSE",
+              "AI"
             ]
           },
           "poseResultId": {
@@ -13676,6 +15252,10 @@
           "poseSummary": {
             "$ref": "#/components/schemas/ImportedPoseSummary",
             "readOnly": true
+          },
+          "aiSummary": {
+            "$ref": "#/components/schemas/AiStudioSummary",
+            "readOnly": true
           }
         },
         "allOf": [
@@ -13694,6 +15274,23 @@
               "required": [
                 "poseResultId",
                 "poseSummary"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "source": {
+                  "const": "AI"
+                }
+              },
+              "required": [
+                "source"
+              ]
+            },
+            "then": {
+              "required": [
+                "aiSummary"
               ]
             }
           }
@@ -17365,6 +18962,784 @@
             "format": "date-time"
           }
         }
+      },
+      "WorkoutProgramDayInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "weekday",
+          "title",
+          "exercises"
+        ],
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutPlanItemInput"
+            },
+            "minItems": 1,
+            "maxItems": 40
+          }
+        },
+        "description": "Một buổi của chương trình: thứ trong tuần (1 = thứ Hai), tên buổi và bài tập."
+      },
+      "WorkoutProgramDay": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "weekday",
+          "planId",
+          "title",
+          "exercises"
+        ],
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutPlanItem"
+            },
+            "minItems": 1,
+            "maxItems": 40
+          }
+        },
+        "description": "Buổi của chương trình, gắn với một WorkoutPlan."
+      },
+      "WorkoutProgramInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "durationWeeks",
+          "days"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "sourceTemplateId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,80}$"
+          },
+          "durationWeeks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 52
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutProgramDayInput"
+            },
+            "minItems": 0,
+            "maxItems": 7
+          }
+        },
+        "description": "Nội dung chương trình tập: tên, số tuần và tối đa một buổi mỗi thứ."
+      },
+      "WorkoutProgramApply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "timeZone",
+          "startDate",
+          "startLocalTime"
+        ],
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "examples": [
+              "Asia/Bangkok"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "startLocalTime": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          }
+        },
+        "description": "Áp dụng chương trình vào lịch từ một ngày, trong durationWeeks tuần."
+      },
+      "WorkoutProgram": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "durationWeeks",
+          "status",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "days"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "sourceTemplateId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,80}$"
+          },
+          "durationWeeks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 52
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutProgramDay"
+            },
+            "maxItems": 7
+          },
+          "schedule": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "startDate",
+              "startLocalTime",
+              "timeZone",
+              "scheduleIds"
+            ],
+            "properties": {
+              "startDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "endDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "startLocalTime": {
+                "type": "string",
+                "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "examples": [
+                  "Asia/Bangkok"
+                ]
+              },
+              "scheduleIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "minItems": 1,
+                "maxItems": 7
+              },
+              "variedTimes": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "description": "Chương trình tập: một kế hoạch cho mỗi thứ trong tuần và lịch đang chạy nếu đã áp dụng."
+      },
+      "WorkoutProgramPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutProgram"
+            }
+          },
+          "nextCursor": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Lược đồ dữ liệu WorkoutProgramPage của SmartGym Web."
+      },
+      "BodyMeasurement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "measuredAt",
+          "weightKg",
+          "bmi",
+          "notes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "weightKg": {
+            "type": "number",
+            "minimum": 25,
+            "maximum": 250
+          },
+          "bmi": {
+            "type": "number"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "BodyMeasurementInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "weightKg"
+        ],
+        "properties": {
+          "weightKg": {
+            "type": "number",
+            "minimum": 25,
+            "maximum": 250
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Mặc định là lúc gửi. Không ở tương lai, tối đa 5 năm trước."
+          },
+          "heightCm": {
+            "type": "number",
+            "minimum": 100,
+            "maximum": 250,
+            "description": "Chỉ cần khi chưa lưu mục tiêu; dùng để tính BMI."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "BodyMeasurementList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 365,
+            "items": {
+              "$ref": "#/components/schemas/BodyMeasurement"
+            }
+          }
+        }
+      },
+      "BodyGoal": {
+        "type": "object",
+        "description": "Mục tiêu và chỉ số đã tính (BMI, BMR, TDEE, calo, macro, nước).",
+        "required": [
+          "goal",
+          "history"
+        ],
+        "properties": {
+          "goal": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/BodyMeasurement"
+            }
+          }
+        }
+      },
+      "NutritionEntryInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "name",
+          "calories"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Ngày địa phương của người dùng."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "calories": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "proteinG": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "carbsG": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "fatG": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500
+          }
+        }
+      },
+      "NutritionEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "date",
+          "name",
+          "calories",
+          "proteinG",
+          "carbsG",
+          "fatG",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "name": {
+            "type": "string"
+          },
+          "calories": {
+            "type": "number"
+          },
+          "proteinG": {
+            "type": "number"
+          },
+          "carbsG": {
+            "type": "number"
+          },
+          "fatG": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NutritionEntryPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to",
+          "items",
+          "days"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionEntry"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "date",
+                "calories",
+                "proteinG",
+                "carbsG",
+                "fatG",
+                "count"
+              ],
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "calories": {
+                  "type": "number"
+                },
+                "proteinG": {
+                  "type": "number"
+                },
+                "carbsG": {
+                  "type": "number"
+                },
+                "fatG": {
+                  "type": "number"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "AiStudioSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "poseExerciseId",
+          "repCount",
+          "formStatus"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "VIDEO",
+              "LIVE"
+            ]
+          },
+          "poseExerciseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+          },
+          "repCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "formStatus": {
+            "type": "string",
+            "enum": [
+              "ASSESSED",
+              "INSUFFICIENT_EVIDENCE",
+              "UNSUPPORTED"
+            ]
+          },
+          "modelVersion": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,120}$"
+          },
+          "activeSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 14400
+          },
+          "feedbackVi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "labels": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "nameVi",
+                "kind"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]{1,80}$"
+                },
+                "nameVi": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "error",
+                    "attribute"
+                  ]
+                }
+              }
+            },
+            "description": "Các nhãn tư thế AI đã nhận ra trong lượt tập."
+          }
+        },
+        "description": "Tóm tắt một lượt tập trong phòng tập AI, lưu kèm nhật ký nguồn AI (ADR 0034)."
+      },
+      "ChatUsage": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enabled"
+            ],
+            "properties": {
+              "enabled": {
+                "const": false
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "dailyLimit",
+              "usedToday",
+              "remainingToday",
+              "perMinuteLimit",
+              "resetsAt"
+            ],
+            "properties": {
+              "enabled": {
+                "const": true
+              },
+              "dailyLimit": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "usedToday": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "remainingToday": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "perMinuteLimit": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "resetsAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "ChatConversationSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "turnCount",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "turnCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "ChatConversationList": {
+        "type": "object",
+        "required": [
+          "items",
+          "retentionDays"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/ChatConversationSummary"
+            }
+          },
+          "retentionDays": {
+            "type": "integer",
+            "const": 90
+          }
+        }
+      },
+      "ChatTurn": {
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "answer": {
+            "type": "object"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "durationMs": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "ChatConversationWrite": {
+        "type": "object",
+        "required": [
+          "title",
+          "turns"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "turns": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/ChatTurn"
+            }
+          }
+        }
+      },
+      "ChatConversation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ChatConversationSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "turns"
+            ],
+            "properties": {
+              "turns": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ChatTurn"
+                }
+              }
+            }
+          }
+        ]
       }
     }
   },

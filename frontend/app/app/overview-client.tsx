@@ -3,23 +3,11 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Temporal } from '@js-temporal/polyfill';
-import {
-  Activity,
-  ArrowRight,
-  CalendarDays,
-  Camera,
-  Check,
-  Droplets,
-  Dumbbell,
-  Flame,
-  MessageSquare,
-  Plus,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { Camera, Check, Droplets, MessageSquare, Play, Plus, X } from 'lucide-react';
 import { type Occurrence, type Page } from '../workout/api';
 import { Feedback, useResource } from '../workout/shared';
-import { addDays, label, localInstant } from '../workout/time';
+import { addDays, localInstant } from '../workout/time';
+import { splitPlanName } from '../workout/calendar';
 import { numberLabel, sourceLabel, type Log, type Summary } from '../progress/types';
 
 type OverviewClientProps = {
@@ -36,6 +24,14 @@ function shortWeekday(isoDate: string): string {
     return names[date.dayOfWeek - 1] ?? isoDate.slice(5);
   } catch {
     return isoDate.slice(5);
+  }
+}
+
+function fullWeekday(isoDate: string): string {
+  try {
+    return ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'][Temporal.PlainDate.from(isoDate).dayOfWeek - 1];
+  } catch {
+    return isoDate;
   }
 }
 
@@ -106,6 +102,9 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
   const logs = logsRes.data?.items ?? [];
   const upcoming = (upcomingRes.data?.items ?? []).filter(d => d.status === 'SCHEDULED');
   const savedPlansCount = plansRes.data?.items?.length ?? 0;
+  const next = upcoming[0];
+  const nextName = splitPlanName(next?.planName);
+  const nextMinutes = next ? Math.round((Date.parse(next.endAt) - Date.parse(next.startAt)) / 60000) : 0;
 
   const step1Done = Boolean(bodyGoal);
   const step2Done = savedPlansCount > 0 || upcoming.length > 0;
@@ -124,387 +123,327 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
     : '/hoi-dap';
 
   const series = summary?.series ?? [];
-  const maxWorkouts = Math.max(1, ...series.map(d => d.workoutCount));
+
+  const [clock, setClock] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    setClock(Date.now());
+    const t = window.setInterval(() => setClock(Date.now()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const localDate = (instant: string) => {
+    try { return Temporal.Instant.from(instant).toZonedDateTimeISO(zone).toPlainDate().toString(); } catch { return ''; }
+  };
+  const localTime = (instant: string) => {
+    try { return Temporal.Instant.from(instant).toZonedDateTimeISO(zone).toPlainTime().toString().slice(0, 5); } catch { return ''; }
+  };
+  const nextDate = next ? localDate(next.startAt) : '';
+  const nextWhen = !next ? '' : nextDate === today ? 'Hôm nay' : nextDate === addDays(today, 1) ? 'Ngày mai' : fullWeekday(nextDate);
+  const countdown = (() => {
+    if (!next || clock === null) return '';
+    const minutes = Math.round((Date.parse(next.startAt) - clock) / 60000);
+    if (minutes <= 0) return 'Đến giờ tập';
+    if (minutes < 60) return `Còn ${minutes} phút`;
+    const h = Math.floor(minutes / 60), m = minutes % 60;
+    if (h < 24) return m ? `Còn ${h} giờ ${m} phút` : `Còn ${h} giờ`;
+    return `Còn ${Math.round(h / 24)} ngày`;
+  })();
+
+  const rhythm = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(today, i - 3);
+    const done = series.find(d => d.date === date)?.workoutCount ?? 0;
+    const planned = upcoming.filter(o => localDate(o.startAt) === date).length;
+    return { date, done, planned, isToday: date === today, isPast: date < today };
+  });
+
+  const macroTotal = bodyGoal ? bodyGoal.macros.proteinGrams * 4 + bodyGoal.macros.carbsGrams * 4 + bodyGoal.macros.fatGrams * 9 : 0;
+  const macroParts = bodyGoal ? [
+    { key: 'Đạm', grams: bodyGoal.macros.proteinGrams, kcal: bodyGoal.macros.proteinGrams * 4, tone: 'bg-[#fcc100]' },
+    { key: 'Tinh bột', grams: bodyGoal.macros.carbsGrams, kcal: bodyGoal.macros.carbsGrams * 4, tone: 'bg-foreground/70' },
+    { key: 'Chất béo', grams: bodyGoal.macros.fatGrams, kcal: bodyGoal.macros.fatGrams * 9, tone: 'bg-foreground/30' },
+  ] : [];
+
+  const laterSessions = upcoming.slice(next ? 1 : 0, 5);
+  const linkCls = 'inline-flex min-h-11 items-center text-sm font-semibold text-[#8a6500] underline-offset-4 hover:underline dark:text-[#fcc100] sm:min-h-0';
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {showGoalError && (
-        <section role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
-          <p className="text-destructive">Chưa tải được mục tiêu cơ thể. Các dữ liệu khác vẫn có thể sử dụng.</p>
-          <button type="button" className="rounded-[4px] border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted" onClick={() => window.location.reload()}>Thử lại</button>
+        <section role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+          <p className="text-destructive">Chưa tải được mục tiêu cơ thể. Các dữ liệu khác vẫn dùng được.</p>
+          <button type="button" className="min-h-11 rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted sm:min-h-8" onClick={() => window.location.reload()}>Thử lại</button>
         </section>
       )}
-      {/* ─── 0A. COMPACT ONBOARDING PROGRESS BAR ─── */}
-      {showOnboarding && (
-        <section
-          aria-label="Tiến trình bắt đầu nhanh"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-[#fcc100]/45 bg-card px-4 py-3 sm:px-5"
-        >
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="inline-flex items-center gap-1 rounded bg-[#fcc100]/15 px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-[#9c7200] dark:text-[#fcc100]">
-              <Sparkles size={12} /> {completedSteps}/3 bước khởi đầu
-            </span>
-            <div className="flex flex-wrap items-center gap-2.5 text-muted-foreground">
-              <span className={step1Done ? 'inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium' : 'inline-flex items-center gap-1 text-foreground font-semibold'}>
-                {step1Done && <Check size={12} strokeWidth={3} />} 1. Chỉ số &amp; Mục tiêu
-              </span>
-              <span>·</span>
-              <span className={step2Done ? 'inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium' : !step1Done ? '' : 'text-foreground font-semibold'}>
-                {step2Done && <Check size={12} strokeWidth={3} />} 2. Lập lịch tuần
-              </span>
-              <span>·</span>
-              <span className={step3Done ? 'inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium' : step1Done && step2Done ? 'text-foreground font-semibold' : ''}>
-                {step3Done && <Check size={12} strokeWidth={3} />} 3. Tập buổi đầu
-              </span>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-2">
+      {showOnboarding && (
+        <section aria-label="Các bước bắt đầu" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3 sm:px-5">
+          <ol className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            {([['Chỉ số và mục tiêu', step1Done], ['Lập lịch tuần', step2Done], ['Tập buổi đầu', step3Done]] as const).map(([text, ok], i) => (
+              <li key={text} className={ok ? 'inline-flex items-center gap-1.5 text-muted-foreground line-through decoration-muted-foreground/40' : 'inline-flex items-center gap-1.5 font-semibold text-foreground'}>
+                <span className={ok ? 'flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'flex h-5 w-5 items-center justify-center rounded-full bg-[#fcc100] text-[11px] font-bold text-black'}>
+                  {ok ? <Check size={12} strokeWidth={3} /> : i + 1}
+                </span>
+                {text}
+              </li>
+            ))}
+          </ol>
+          <div className="flex items-center gap-1">
             <Link
-              href={
-                !step1Done
-                  ? '/cong-cu'
-                  : !step2Done
-                    ? (bodyGoal ? `/ke-hoach-tap/${encodeURIComponent(bodyGoal.recommendedTemplateId)}` : '/ke-hoach-tap')
-                    : '/ke-hoach-tap'
-              }
-              className="inline-flex h-8 items-center gap-1 rounded-[4px] bg-[#fcc100] px-3 text-xs font-bold text-black no-underline hover:bg-[#ffd429]"
+              href={!step1Done ? '/cong-cu' : !step2Done ? (bodyGoal ? `/ke-hoach-tap/${encodeURIComponent(bodyGoal.recommendedTemplateId)}` : '/ke-hoach-tap') : '/ke-hoach-tap'}
+              className="inline-flex h-11 items-center rounded-md bg-[#fcc100] px-4 text-sm font-bold text-black no-underline hover:bg-[#ffd429] sm:h-9"
             >
-              <span>{!step1Done ? 'Tính chỉ số ngay' : !step2Done ? 'Chọn kế hoạch' : 'Bắt đầu tập'}</span>
-              <ArrowRight size={12} />
+              {!step1Done ? 'Tính chỉ số' : !step2Done ? 'Chọn kế hoạch' : 'Bắt đầu tập'}
             </Link>
             <button
               type="button"
-              onClick={() => {
-                setOnboardingDismissed(true);
-                try { window.localStorage.setItem('smartgym_onboarding_dismissed', '1'); } catch {}
-              }}
-              aria-label="Ẩn thanh tiến trình"
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+              onClick={() => { setOnboardingDismissed(true); try { window.localStorage.setItem('smartgym_onboarding_dismissed', '1'); } catch {} }}
+              aria-label="Ẩn các bước bắt đầu"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground sm:h-9 sm:w-9"
             >
-              <X size={14} />
+              <X size={16} />
             </button>
           </div>
         </section>
       )}
 
-      {/* ─── 0B. MỤC TIÊU DINH DƯỠNG & CƠ THỂ ĐÃ LƯU (TỪ CÔNG CỤ) ─── */}
-      {bodyGoal && (
-        <section
-          aria-label="Mục tiêu cơ thể và dinh dưỡng hôm nay"
-          className="rounded-[4px] border border-border bg-card p-4 sm:p-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-              <div>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#9c7200] dark:text-[#fcc100]">
-                  MỤC TIÊU: {goalLabelVi.toUpperCase()}
-                </span>
-                <p className="mt-0.5 text-base font-bold text-foreground">
-                  {numberLabel(bodyGoal.targetCalories)} kcal / ngày{' '}
-                  <span className="font-mono text-xs font-normal text-muted-foreground">
-                    (TDEE {numberLabel(bodyGoal.tdee)})
-                  </span>
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-foreground">
-                <span>Đạm: <strong>{bodyGoal.macros.proteinGrams}g</strong></span>
-                <span>Carb: <strong>{bodyGoal.macros.carbsGrams}g</strong></span>
-                <span>Béo: <strong>{bodyGoal.macros.fatGrams}g</strong></span>
-                <span className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400">
-                  <Droplets size={13} /> <strong>{bodyGoal.waterMl}ml</strong>
-                </span>
-              </div>
+      {/* Buổi tiếp theo — the one loud element on this page */}
+      <section aria-labelledby="next-session-title" className="relative overflow-hidden rounded-xl border border-border bg-card">
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#fcc100]" />
+        {upcomingRes.error ? (
+          <div className="p-6 pl-8"><Feedback error={upcomingRes.error} retry={upcomingRes.retry} /></div>
+        ) : !upcomingRes.data ? (
+          <div className="space-y-3 p-6 pl-8">
+            <div className="h-4 w-32 animate-pulse rounded bg-muted" />
+            <div className="h-10 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="h-24 animate-pulse rounded bg-muted" />
+          </div>
+        ) : next ? (
+          <div className="grid gap-6 p-6 pl-8 sm:p-8 sm:pl-10 lg:grid-cols-[1fr_auto] lg:items-end">
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">Buổi tiếp theo</span>
+                <span>{nextWhen}, {localTime(next.startAt)}{nextMinutes > 0 ? `, ${nextMinutes} phút` : ''}</span>
+                {countdown && <span className="rounded-full bg-[#fcc100]/15 px-2.5 py-0.5 text-xs font-semibold text-[#8a6500] dark:text-[#fcc100]">{countdown}</span>}
+              </p>
+              <h2 id="next-session-title" className="mt-3 font-display text-3xl font-black leading-[1.08] tracking-[-0.02em] text-foreground text-balance sm:text-[44px]">
+                {nextName.day.replace(/^(T[2-7]|CN): /, '')}
+              </h2>
+              {nextName.program && <p className="mt-2 text-sm text-muted-foreground">Thuộc kế hoạch {nextName.program}</p>}
+              {next.plannedExercises.length > 0 && (
+                <ol className="mt-6 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
+                  {next.plannedExercises.slice(0, 6).map((ex, i) => (
+                    <li key={ex.exerciseId + i} className="flex items-baseline gap-3 text-sm">
+                      <span className="w-5 shrink-0 font-display text-base font-black tabular-nums text-[#8a6500] dark:text-[#fcc100]">{i + 1}</span>
+                      <span className="min-w-0 flex-1 truncate font-medium text-foreground">{ex.exerciseNameVi}</span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">
+                        {ex.sets} × {ex.targetReps ? `${ex.targetReps}` : ex.targetDurationSeconds ? `${ex.targetDurationSeconds}s` : '—'}
+                      </span>
+                    </li>
+                  ))}
+                  {next.plannedExercises.length > 6 && (
+                    <li className="text-sm text-muted-foreground">và {next.plannedExercises.length - 6} bài nữa</li>
+                  )}
+                </ol>
+              )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
               <Link
-                href={aiConsultHref}
-                className="inline-flex h-8 items-center gap-1.5 rounded-[4px] bg-[#fcc100] px-3 text-xs font-bold text-black no-underline hover:bg-[#ffd429]"
+                href={'/app/lich/buoi/' + next.id}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#fcc100] px-6 text-sm font-bold text-black no-underline transition-colors hover:bg-[#ffd429] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fcc100]"
               >
-                <MessageSquare size={12} />
-                <span>Hỏi AI thực đơn</span>
+                <Play size={16} className="fill-current" aria-hidden="true" />
+                Bắt đầu buổi tập
               </Link>
               <Link
-                href="/cong-cu"
-                className="inline-flex h-8 items-center gap-1 rounded-[4px] border border-border px-3 text-xs font-semibold text-foreground no-underline hover:bg-muted"
+                href="/app/tap-ai"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-border px-6 text-sm font-semibold text-foreground no-underline hover:bg-muted"
               >
-                <span>Cập nhật chỉ số</span>
+                <Camera size={16} aria-hidden="true" />
+                Tập với camera AI
               </Link>
             </div>
           </div>
-        </section>
-      )}
-      {/* ─── 1. BOOSTCAMP 4-CELL HAIRLINE KPI GRID ─── */}
-      <section aria-label="Chỉ số 7 ngày qua" className="space-y-3">
-        <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          Chỉ số 7 ngày qua ({shortDayMonth(weekStart)} – {shortDayMonth(today)})
-        </h2>
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[4px] border border-border bg-border lg:grid-cols-4">
-          <div className="bg-card px-5 py-4">
-            <div className="flex items-center justify-between font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              <span>Buổi tập (7 ngày)</span>
-              <Activity size={14} className="text-[#fcc100]" aria-hidden="true" />
+        ) : (
+          <div className="flex flex-col gap-5 p-6 pl-8 sm:flex-row sm:items-center sm:justify-between sm:p-8 sm:pl-10">
+            <div>
+              <p className="text-sm font-semibold text-foreground">Buổi tiếp theo</p>
+              <h2 id="next-session-title" className="mt-2 font-display text-2xl font-black tracking-[-0.02em] text-foreground sm:text-3xl">Bạn chưa có buổi nào trong 7 ngày tới</h2>
+              <p className="mt-2 max-w-prose text-sm text-muted-foreground">Chọn một kế hoạch rồi đặt lịch, SmartGym sẽ nhắc bạn trước giờ tập.</p>
             </div>
-            <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
-              {summary ? numberLabel(summary.workoutCount) : '—'}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Hoàn thành trong tuần</p>
+            <Link href="/ke-hoach-tap" className="inline-flex h-12 shrink-0 items-center justify-center rounded-md bg-[#fcc100] px-6 text-sm font-bold text-black no-underline hover:bg-[#ffd429]">
+              Chọn kế hoạch tập
+            </Link>
           </div>
-
-          <div className="bg-card px-5 py-4">
-            <div className="flex items-center justify-between font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              <span>Tổng số Rep</span>
-              <Flame size={14} className="text-[#f97316]" aria-hidden="true" />
-            </div>
-            <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
-              {summary ? numberLabel(summary.totalRepetitions) : '—'}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Tích lũy trong tuần</p>
-          </div>
-
-          <div className="bg-card px-5 py-4">
-            <div className="flex items-center justify-between font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              <span>Khối lượng (rep × kg)</span>
-              <Dumbbell size={14} className="text-[#fcc100]" aria-hidden="true" />
-            </div>
-            <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
-              {summary ? numberLabel(summary.totalVolumeKg) : '—'}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Tổng tải trọng ghi nhận</p>
-          </div>
-
-          <div className="bg-card px-5 py-4">
-            <div className="flex items-center justify-between font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              <span>Lịch 7 ngày tới</span>
-              <CalendarDays size={14} className="text-[#fcc100]" aria-hidden="true" />
-            </div>
-            <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
-              {upcomingRes.data ? numberLabel(upcoming.length) : '—'}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {upcoming.length > 0 ? 'Buổi tập đã lên lịch' : 'Chưa có buổi sắp tới'}
-            </p>
-          </div>
-        </div>
+        )}
       </section>
 
-      {/* ─── 2. MAIN ASYMMETRIC WORKSPACE (7/5 SPLIT) ─── */}
+      {/* Nhịp tuần + số liệu */}
+      <section aria-labelledby="rhythm-title" className="rounded-xl border border-border bg-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="rhythm-title" className="font-display text-lg font-bold text-foreground">Nhịp tuần</h2>
+          <Link href="/app/tien-do" className={linkCls}>Xem tiến độ</Link>
+        </div>
+        {summaryRes.error ? (
+          <div className="mt-4"><Feedback error={summaryRes.error} retry={summaryRes.retry} /></div>
+        ) : (
+          <>
+            <ol className="mt-4 grid grid-cols-7 gap-1.5 sm:gap-2">
+              {rhythm.map(day => {
+                const state = day.done > 0 ? 'done' : day.planned > 0 ? 'planned' : day.isPast ? 'missed' : 'rest';
+                const desc = state === 'done' ? `đã tập ${day.done} buổi` : state === 'planned' ? `có ${day.planned} buổi đã lên lịch` : 'không có buổi tập';
+                return (
+                  <li
+                    key={day.date}
+                    aria-label={`${fullWeekday(day.date)} ${shortDayMonth(day.date)}: ${desc}`}
+                    className={
+                      'flex flex-col items-center gap-2 rounded-lg px-1 py-3 text-center ' +
+                      (day.isToday ? 'bg-foreground text-background' : 'bg-muted/50 text-foreground')
+                    }
+                  >
+                    <span className={'text-[11px] font-semibold ' + (day.isToday ? 'text-background/70' : 'text-muted-foreground')}>
+                      {day.isToday ? <><span className="sm:hidden">Nay</span><span className="hidden sm:inline">Hôm nay</span></> : shortWeekday(day.date)}
+                    </span>
+                    <span className="font-display text-lg font-black tabular-nums leading-none">{day.date.slice(8)}</span>
+                    <span
+                      aria-hidden="true"
+                      className={
+                        'flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ' +
+                        (state === 'done' ? 'bg-[#fcc100] text-black'
+                          : state === 'planned' ? 'border-2 border-dashed border-[#fcc100] text-[#8a6500] dark:text-[#fcc100]'
+                          : 'text-transparent')
+                      }
+                    >
+                      {state === 'done' ? (day.done > 1 ? day.done : <Check size={12} strokeWidth={3} />) : state === 'planned' ? day.planned : '·'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-[#fcc100]" />Đã tập</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-2 border-dashed border-[#fcc100]" />Đã lên lịch</span>
+            </div>
+
+            <dl className="mt-6 grid grid-cols-3 divide-x divide-border border-t border-border pt-5">
+              {[
+                ['Buổi đã tập', summary ? numberLabel(summary.workoutCount) : '—', '7 ngày qua'],
+                ['Tổng số rep', summary ? numberLabel(summary.totalRepetitions) : '—', '7 ngày qua'],
+                ['Khối lượng', summary && summary.totalVolumeKg > 0 ? numberLabel(summary.totalVolumeKg) + ' kg' : '—', summary && summary.totalVolumeKg === 0 ? 'Chưa có bài dùng tạ' : 'rep × kg'],
+              ].map(([k, v, hint], i) => (
+                <div key={k} className={i === 0 ? 'pr-3' : 'px-3 sm:px-5'}>
+                  <dt className="text-xs text-muted-foreground">{k}</dt>
+                  <dd className="mt-1 font-display text-2xl font-black tabular-nums text-foreground sm:text-3xl">{v}</dd>
+                  <dd className="mt-0.5 text-xs text-muted-foreground">{hint}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* LEFT COLUMN (7 cols): Weekly Activity Chart + Recent Workouts */}
-        <div className="space-y-6 lg:col-span-7">
-          {/* Weekly Activity Bar Chart */}
-          <section aria-label="Nhịp tập 7 ngày gần đây" className="rounded-[10px] border border-border bg-card p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-foreground">Nhịp tập 7 ngày gần đây</h2>
-                <p className="text-xs text-muted-foreground">
-                  Số buổi tập hoàn thành mỗi ngày
-                </p>
+        {/* Nhật ký gần đây */}
+        <section aria-labelledby="logs-title" className="rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="logs-title" className="font-display text-lg font-bold text-foreground">Đã tập gần đây</h2>
+            <Link href="/app/nhat-ky" className={linkCls}>Tất cả nhật ký</Link>
+          </div>
+          {logsRes.error ? (
+            <div className="mt-4"><Feedback error={logsRes.error} retry={logsRes.retry} /></div>
+          ) : !logsRes.data ? (
+            <div className="mt-4 space-y-2.5"><div className="h-14 animate-pulse rounded bg-muted" /><div className="h-14 animate-pulse rounded bg-muted" /></div>
+          ) : logs.length === 0 ? (
+            <div className="mt-4 rounded-lg border border-dashed border-border p-5">
+              <p className="text-sm font-medium text-foreground">Chưa có buổi tập nào được ghi lại</p>
+              <p className="mt-1 text-sm text-muted-foreground">Tập với camera AI hoặc tự ghi một buổi để bắt đầu theo dõi tiến độ.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link href="/app/tap-ai" className="inline-flex h-11 items-center gap-1.5 rounded-md bg-[#fcc100] px-4 text-sm font-semibold text-black no-underline hover:bg-[#ffd429] sm:h-9"><Camera size={15} aria-hidden="true" />Tập với camera AI</Link>
+                <Link href="/app/nhat-ky/moi" className="inline-flex h-11 items-center gap-1.5 rounded-md border border-border px-4 text-sm font-semibold text-foreground no-underline hover:bg-muted sm:h-9"><Plus size={15} aria-hidden="true" />Ghi buổi tập</Link>
               </div>
-              <Link
-                href="/app/tien-do"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-primary no-underline hover:underline"
-              >
-                <span>Chi tiết tiến độ</span>
-                <ArrowRight size={13} aria-hidden="true" />
-              </Link>
             </div>
-
-            {summaryRes.error ? (
-              <div className="mt-4">
-                <Feedback error={summaryRes.error} retry={summaryRes.retry} />
-              </div>
-            ) : !summary ? (
-              <div className="mt-6 grid h-36 grid-cols-7 items-end gap-3">
-                {Array.from({ length: 7 }).map((_, i) => (
-                  <div key={i} className="h-12 animate-pulse rounded bg-muted" />
-                ))}
-              </div>
-            ) : (
-              <div className="mt-6 grid h-36 grid-cols-7 items-end gap-2 sm:gap-3">
-                {series.map(day => {
-                  const pct = day.workoutCount > 0 ? Math.max(18, Math.round((day.workoutCount / maxWorkouts) * 100)) : 8;
-                  const isToday = day.date === today;
-                  return (
-                    <div key={day.date} className="flex h-full flex-col items-center justify-end gap-2">
-                      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                        {day.workoutCount > 0 ? day.workoutCount : ''}
-                      </span>
-                      <div className="flex w-full flex-1 items-end justify-center">
-                        <div
-                          title={`${day.date}: ${day.workoutCount} buổi, ${day.repetitions} rep`}
-                          style={{ height: `${pct}%` }}
-                          className={
-                            day.workoutCount > 0
-                              ? 'w-full max-w-[36px] rounded-t bg-[#f97316] transition-all'
-                              : 'w-full max-w-[36px] rounded-t bg-muted'
-                          }
-                        />
+          ) : (
+            <ul className="mt-3 divide-y divide-border">
+              {logs.map(log => {
+                const exercises = [...new Set(log.sets.map(s => s.exerciseNameVi))];
+                const d = localDate(log.performedAt);
+                return (
+                  <li key={log.id}>
+                    <Link href={'/app/nhat-ky/' + log.id} className="group flex min-h-14 items-center gap-4 py-3 no-underline">
+                      <div className="flex w-12 shrink-0 flex-col items-center rounded-md bg-muted/60 py-1.5">
+                        <span className="font-display text-lg font-black leading-none tabular-nums text-foreground">{d.slice(8)}</span>
+                        <span className="mt-0.5 text-[10px] text-muted-foreground">th {Number(d.slice(5, 7))}</span>
                       </div>
-                      <span
-                        className={
-                          isToday
-                            ? 'font-mono text-[11px] font-bold text-primary'
-                            : 'font-mono text-[11px] text-muted-foreground'
-                        }
-                      >
-                        {shortWeekday(day.date)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-foreground group-hover:underline">{exercises.length > 0 ? exercises.join(', ') : 'Buổi tập'}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{localTime(log.performedAt)}, {log.sets.length} set, {sourceLabel[log.source].toLowerCase()}</p>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
-          {/* Recent Workout Logs */}
-          <section aria-label="Nhật ký tập gần đây" className="rounded-[10px] border border-border bg-card p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-foreground">Nhật ký tập gần đây</h2>
-                <p className="text-xs text-muted-foreground">Các buổi tập ghi nhận trong 30 ngày qua</p>
+        <div className="space-y-6 lg:col-span-5">
+          {/* Dinh dưỡng */}
+          {bodyGoal && (
+            <section aria-labelledby="nutrition-title" className="rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="nutrition-title" className="font-display text-lg font-bold text-foreground">Năng lượng mỗi ngày</h2>
+                <Link href="/cong-cu" className={linkCls}>Cập nhật chỉ số</Link>
               </div>
-              <Link
-                href="/app/nhat-ky"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-primary no-underline hover:underline"
-              >
-                <span>Tất cả nhật ký</span>
-                <ArrowRight size={13} aria-hidden="true" />
-              </Link>
+              <p className="mt-3 flex items-baseline gap-2">
+                <span className="font-display text-4xl font-black tabular-nums text-foreground">{numberLabel(bodyGoal.targetCalories)}</span>
+                <span className="text-sm text-muted-foreground">kcal, mục tiêu {goalLabelVi.toLowerCase()}</span>
+              </p>
+              <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                {macroParts.map(p => <span key={p.key} className={p.tone} style={{ width: `${(p.kcal / Math.max(1, macroTotal)) * 100}%` }} />)}
+              </div>
+              <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                {macroParts.map(p => (
+                  <div key={p.key}>
+                    <dt className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className={'h-2 w-2 rounded-full ' + p.tone} />{p.key}</dt>
+                    <dd className="mt-0.5 font-semibold tabular-nums text-foreground">{p.grams} g</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+                <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Droplets size={15} aria-hidden="true" />Nước: <strong className="font-semibold text-foreground">{numberLabel(bodyGoal.waterMl)} ml</strong></span>
+                <Link href={aiConsultHref} className="inline-flex h-11 items-center gap-1.5 rounded-md border border-border px-3.5 text-sm font-semibold text-foreground no-underline hover:bg-muted sm:h-9">
+                  <MessageSquare size={14} aria-hidden="true" />Gợi ý thực đơn
+                </Link>
+              </div>
+            </section>
+          )}
+
+          {/* Lịch sắp tới */}
+          <section aria-labelledby="later-title" className="rounded-xl border border-border bg-card p-5 sm:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="later-title" className="font-display text-lg font-bold text-foreground">Sau đó</h2>
+              <Link href="/app/lich" className={linkCls}>Mở lịch</Link>
             </div>
-
-            {logsRes.error ? (
-              <div className="mt-4">
-                <Feedback error={logsRes.error} retry={logsRes.retry} />
-              </div>
-            ) : !logsRes.data ? (
-              <div className="mt-4 space-y-2.5">
-                <div className="h-14 animate-pulse rounded bg-muted" />
-                <div className="h-14 animate-pulse rounded bg-muted" />
-              </div>
-            ) : logs.length === 0 ? (
-              <div className="mt-4 flex flex-col items-start justify-between gap-4 rounded-lg border border-dashed border-border bg-muted/30 p-5 sm:flex-row sm:items-center">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Chưa có buổi tập nào được ghi lại</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Tập với AI Pose hoặc tự ghi nhanh để bắt đầu theo dõi tiến độ tuần.
-                  </p>
-                </div>
-                <div className="flex shrink-0 flex-wrap gap-2">
-                  <Link
-                    href="/app/tap-ai"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-[2px] bg-[#fcc100] px-3.5 text-xs font-semibold text-black no-underline hover:bg-[#ffd429]"
-                  >
-                    <Camera size={14} aria-hidden="true" />
-                    <span>Tập AI Pose</span>
-                  </Link>
-                  <Link
-                    href="/app/nhat-ky/moi"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-[2px] border border-border bg-card px-3.5 text-xs font-semibold text-foreground no-underline hover:border-foreground"
-                  >
-                    <Plus size={14} aria-hidden="true" />
-                    <span>Ghi buổi tập</span>
-                  </Link>
-                </div>
-              </div>
+            {!upcomingRes.data ? (
+              <div className="mt-4 h-12 animate-pulse rounded bg-muted" />
+            ) : laterSessions.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">Không có buổi nào khác trong 7 ngày tới.</p>
             ) : (
-              <ul className="mt-4 divide-y divide-border">
-                {logs.map(log => {
-                  const exercises = [...new Set(log.sets.map(s => s.exerciseNameVi))];
+              <ul className="mt-2 divide-y divide-border">
+                {laterSessions.map(item => {
+                  const d = localDate(item.startAt);
                   return (
-                    <li key={log.id} className="py-3 first:pt-0 last:pb-0">
-                      <Link
-                        href={'/app/nhat-ky/' + log.id}
-                        className="group flex items-center justify-between gap-4 no-underline"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-foreground group-hover:text-primary">
-                              {label(log.performedAt, zone)}
-                            </span>
-                            <span className="rounded bg-muted px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
-                              {sourceLabel[log.source]}
-                            </span>
-                          </div>
-                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                            {exercises.length > 0 ? exercises.join(' · ') : `${log.sets.length} set`}
-                          </p>
-                        </div>
-                        <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                          {log.sets.length} set →
+                    <li key={item.id}>
+                      <Link href={'/app/lich/buoi/' + item.id} className="group flex min-h-12 items-center gap-3 py-2.5 no-underline">
+                        <span className="w-20 shrink-0 text-xs text-muted-foreground">
+                          <span className="block font-semibold text-foreground">{d === today ? 'Hôm nay' : d === addDays(today, 1) ? 'Ngày mai' : shortWeekday(d) + ' ' + shortDayMonth(d)}</span>
+                          {localTime(item.startAt)}
                         </span>
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground group-hover:underline">{splitPlanName(item.planName).day.replace(/^(T[2-7]|CN): /, '')}</span>
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{item.plannedExercises.length} bài</span>
                       </Link>
                     </li>
                   );
                 })}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        {/* RIGHT COLUMN (5 cols): Upcoming Sessions + Compact Quick Actions */}
-        <div className="space-y-6 lg:col-span-5">
-          {/* Upcoming Sessions */}
-          <section aria-label="Lịch tập sắp tới" className="rounded-[10px] border border-border bg-card p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-foreground">Lịch tập sắp tới</h2>
-                <p className="text-xs text-muted-foreground">Trong 7 ngày tiếp theo</p>
-              </div>
-              <Link
-                href="/app/lich"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-primary no-underline hover:underline"
-              >
-                <span>Mở lịch</span>
-                <ArrowRight size={13} aria-hidden="true" />
-              </Link>
-            </div>
-
-            {upcomingRes.error ? (
-              <div className="mt-4">
-                <Feedback error={upcomingRes.error} retry={upcomingRes.retry} />
-              </div>
-            ) : !upcomingRes.data ? (
-              <div className="mt-4 space-y-2.5">
-                <div className="h-12 animate-pulse rounded bg-muted" />
-                <div className="h-12 animate-pulse rounded bg-muted" />
-              </div>
-            ) : upcoming.length === 0 ? (
-              <div className="mt-4 rounded-lg border border-dashed border-border bg-muted/30 p-5">
-                <p className="text-sm font-medium text-foreground">Chưa có buổi tập nào được lên lịch</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Chọn giáo án 7 ngày hoặc tạo lịch tập cá nhân để duy trì nhịp độ.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Link
-                    href="/ke-hoach-tap"
-                    className="inline-flex h-8 items-center gap-1 rounded-[4px] bg-[#fcc100] px-3.5 text-xs font-bold text-black no-underline hover:bg-[#ffd429]"
-                  >
-                    <span>Chọn kế hoạch tập</span>
-                    <ArrowRight size={12} />
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <ul className="mt-4 divide-y divide-border">
-                {upcoming.slice(0, 6).map(item => (
-                  <li key={item.id} className="py-3 first:pt-0 last:pb-0">
-                    <Link
-                      href={'/app/lich/buoi/' + item.id}
-                      className="group flex items-center justify-between gap-3 no-underline"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-foreground group-hover:text-primary">
-                          {label(item.startAt, zone)}
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {item.plannedExercises.length} bài tập theo kế hoạch
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-xs font-semibold text-primary">Xem →</span>
-                    </Link>
-                  </li>
-                ))}
               </ul>
             )}
           </section>

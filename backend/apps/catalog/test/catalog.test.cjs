@@ -4,6 +4,7 @@ const { readFile } = require('node:fs/promises');
 const { join } = require('node:path');
 const { createHash } = require('node:crypto');
 const { PGlite } = require('@electric-sql/pglite');
+const { pg_trgm } = require('@electric-sql/pglite/contrib/pg_trgm');
 const Ajv2020 = require('ajv/dist/2020').default;
 const addFormats = require('ajv-formats');
 
@@ -14,7 +15,7 @@ test('Catalog migration, atomic import and HTTP contract over PostgreSQL', async
   const networkDatabase = process.env.CATALOG_TEST_DATABASE_URL
     ? (await import('../dist/database.js')).connectDatabase(process.env.CATALOG_TEST_DATABASE_URL)
     : null;
-  const pg = networkDatabase ?? new PGlite();
+  const pg = networkDatabase ?? new PGlite({ extensions: { pg_trgm } });
   const wrap = client => ({
     query: async (sql, values) => {
       if (!values) {
@@ -152,6 +153,10 @@ test('Catalog migration, atomic import and HTTP contract over PostgreSQL', async
   await t.test('upgrades version-one data without rewriting migration history', async () => {
     // Reconstruct the committed v1 schema in this test-only database, retaining its source rows.
     await database.transaction(async client => {
+      // Undo 019 (full-text search) first: its generated column depends on catalog_search_key.
+      await client.query(`DROP INDEX IF EXISTS exercise_revisions_search_document, exercise_revisions_search_trgm;
+        ALTER TABLE exercise_revisions DROP COLUMN IF EXISTS search_document;
+        DELETE FROM catalog_migrations WHERE version IN (19,20)`);
       await client.query(`DROP TABLE IF EXISTS program_template_categories;
         DROP TABLE IF EXISTS program_templates;
         DROP INDEX IF EXISTS exercises_lifecycle, exercise_revisions_title, catalog_audit_created_at;
@@ -217,6 +222,10 @@ test('Catalog migration, atomic import and HTTP contract over PostgreSQL', async
   });
   await t.test('metadata-only legacy READY uploads are queued for byte verification during migration', async () => {
     await database.transaction(async client => {
+      // Undo 019 (full-text search) first: its generated column depends on catalog_search_key.
+      await client.query(`DROP INDEX IF EXISTS exercise_revisions_search_document, exercise_revisions_search_trgm;
+        ALTER TABLE exercise_revisions DROP COLUMN IF EXISTS search_document;
+        DELETE FROM catalog_migrations WHERE version IN (19,20)`);
       await client.query(`DROP TABLE IF EXISTS program_template_categories;
         DROP TABLE IF EXISTS program_templates;
         DROP INDEX IF EXISTS exercises_lifecycle, exercise_revisions_title, catalog_audit_created_at;

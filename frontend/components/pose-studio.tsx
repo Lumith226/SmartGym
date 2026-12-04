@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import * as React from 'react';
 import dynamic from 'next/dynamic';
@@ -45,7 +45,6 @@ const RagDock = dynamic(
   { ssr: false },
 );
 import { cn } from '../lib/utils';
-import { saveTrainingResult, type TrainingResult } from '../lib/training-results';
 import { toast } from '../lib/toast';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from './ui/dialog';
@@ -57,17 +56,22 @@ import {
 } from '../lib/pose-video-draft';
 
 export function PoseStudio({
+  ownerId,
   initialExercise = 'squat',
   initialExercises = DEFAULT_V4_EXERCISES,
   disabledExerciseIds = noDisabledExercises,
   exerciseFromLink = false,
   libraryExercises = [],
+  catalogIds = {},
 }: {
+  ownerId: string;
   initialExercise?: V4ExerciseConfig['id'];
   initialExercises?: V4ExerciseConfig[];
   disabledExerciseIds?: string[];
   exerciseFromLink?: boolean;
   libraryExercises?: { id: string; name: string; slug: string }[];
+  /** Pose exercise id to Catalog exercise id, so a counted session can become a log. */
+  catalogIds?: Record<string, string>;
 }) {
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [panelOpen, setPanelOpen] = React.useState(false);
@@ -76,10 +80,18 @@ export function PoseStudio({
   }, []);
 
   const [exercises, setExercises] = React.useState<V4ExerciseConfig[]>(initialExercises);
+  const exercisesRef = React.useRef(exercises);
+  exercisesRef.current = exercises;
   const [selectedId, setSelectedId] = React.useState<V4ExerciseConfig['id']>(initialExercise);
   const [exercisePickerOpen, setExercisePickerOpen] = React.useState(false);
   const [exerciseQuery, setExerciseQuery] = React.useState('');
   const pickerRef = React.useRef<HTMLDivElement | null>(null);
+  const idlePickerRef = React.useRef<HTMLButtonElement | null>(null);
+  /** Opens the exercise list just above the picker button of the waiting screen. */
+  const idlePickerStyle = (): React.CSSProperties | undefined => {
+    const box = idlePickerRef.current?.getBoundingClientRect();
+    return box ? { left: box.left, bottom: window.innerHeight - box.top + 8, width: Math.max(box.width, 288) } : undefined;
+  };
   const [source, setSource] = React.useState<'camera' | 'video'>('camera');
   const [mirrored, setMirrored] = React.useState(true);
 
@@ -115,7 +127,6 @@ export function PoseStudio({
 
   const [repCount, setRepCount] = React.useState(0);
   const [measuredRepCount, setMeasuredRepCount] = React.useState<number | null>(null);
-  const [savingResult, setSavingResult] = React.useState(false);
   const [displayFps, setDisplayFps] = React.useState('—');
   const [analysisFps, setAnalysisFps] = React.useState('—');
   const [roundtripMs, setRoundtripMs] = React.useState('—');
@@ -134,6 +145,10 @@ export function PoseStudio({
   const videoChoiceRef = React.useRef(0);
   const videoDraftRef = React.useRef<{ id: string; time: number } | null>(null);
   const resumeTimeRef = React.useRef<number | null>(null);
+  // ADR 0034: every counted session is saved to the log by itself, no save button.
+  const aiSessionRef = React.useRef<{ key: string; startedAt: number; baseline: number; reps: number; labels: Map<string, { key: string; nameVi: string; kind: 'error' | 'attribute' }>; usable: boolean } | null>(null);
+  const aiBaselineRef = React.useRef(0);
+  const aiFlushRef = React.useRef<(keepalive?: boolean) => void>(() => {});
   const poseConfigurationRef = React.useRef({ exerciseId: initialExercise, source: 'camera' as 'camera' | 'video' });
   const generationRef = React.useRef(0);
   const frameIdRef = React.useRef(0);
@@ -233,6 +248,8 @@ export function PoseStudio({
   );
 
   const clearObservations = React.useCallback((clearWhole = false) => {
+    aiFlushRef.current();
+    aiBaselineRef.current = 0;
     setLiveResult(null);
     pointsRef.current = [];
     poseReceivedAtRef.current = 0;
@@ -251,7 +268,7 @@ export function PoseStudio({
     (nextExerciseId: string, nextSource: 'camera' | 'video', clearWhole = false, keepObservations = false) => {
       poseConfigurationRef.current = { exerciseId: nextExerciseId, source: nextSource };
       const draft = videoDraftRef.current;
-      if (draft && nextSource === 'video') savePoseVideoPosition({ ...draft, exerciseId: nextExerciseId });
+      if (draft && nextSource === 'video') savePoseVideoPosition(ownerId, { ...draft, exerciseId: nextExerciseId });
       generationRef.current += 1;
       configuredRef.current = false;
       setConfigured(false);
@@ -287,6 +304,7 @@ export function PoseStudio({
   }, []);
 
   const stopMedia = React.useCallback(() => {
+    aiFlushRef.current();
     pauseAnalysis();
     pointsRef.current = [];
     if (streamRef.current) {
@@ -339,7 +357,7 @@ export function PoseStudio({
     const draft = videoDraftRef.current;
     if (!draft || resumeTimeRef.current !== null) return;
     if (video && video.readyState > 0) draft.time = video.currentTime;
-    savePoseVideoPosition({ ...draft, exerciseId: poseConfigurationRef.current.exerciseId });
+    savePoseVideoPosition(ownerId, { ...draft, exerciseId: poseConfigurationRef.current.exerciseId });
   }, []);
 
   const listCameraDevices = React.useCallback(async () => {
@@ -506,6 +524,24 @@ export function PoseStudio({
             setRoundtripMs(`${Math.round(now - pending.captureAt)} ms`);
             setRepCount(Number(message.rep_count) || 0);
             setMeasuredRepCount(Number.isInteger(message.rep_count) && message.rep_count >= 0 ? message.rep_count : null);
+            if (Number.isInteger(message.rep_count) && message.rep_count >= 0) {
+              const count = message.rep_count as number;
+              if (count < aiBaselineRef.current) aiBaselineRef.current = 0;
+              let session = aiSessionRef.current;
+              if (!session && count > aiBaselineRef.current) {
+                session = aiSessionRef.current = { key: crypto.randomUUID(), startedAt: Date.now(), baseline: aiBaselineRef.current, reps: 0, labels: new Map(), usable: false };
+              }
+              if (session) {
+                session.reps = Math.max(0, count - session.baseline);
+                if (message.result?.quality?.usable !== false && message.found) session.usable = true;
+                for (const row of (message.result?.label_results ?? []) as LabelResultRow[]) {
+                  if (!row.detected || session.labels.size >= 40) continue;
+                  const known = exercisesRef.current.find(item => item.id === poseConfigurationRef.current.exerciseId)?.labels.find(label => label.key === row.key);
+                  const nameVi = String(known?.name_vi ?? row.key).slice(0, 120);
+                  if (/^[a-z0-9_]{1,80}$/.test(row.key)) session.labels.set(row.key, { key: row.key, nameVi, kind: (row.kind ?? known?.kind) === 'error' ? 'error' : 'attribute' });
+                }
+              }
+            }
             setPoseStatusText(
               message.found
                 ? ({ READY: 'SẴN SÀNG', IN_REP: 'ĐANG TRONG LƯỢT' } as Record<string, string>)[
@@ -554,7 +590,7 @@ export function PoseStudio({
   React.useEffect(() => {
     const choice = videoChoiceRef.current;
     let mounted = true;
-    void loadPoseVideoDraft().then(draft => {
+    void loadPoseVideoDraft(ownerId).then(draft => {
       if (!draft || !mounted || videoDraftRef.current || choice !== videoChoiceRef.current) return;
       const retainedExercise = initialExercises.find(exercise => exercise.id === draft.exerciseId);
       const exerciseId = exerciseFromLink ? initialExercise : retainedExercise?.id ?? initialExercise;
@@ -831,9 +867,10 @@ export function PoseStudio({
 
   function handleSelectVideoFile(file: File | undefined) {
     if (!file || busyWhole) return;
+    if (!file.type.startsWith('video/') || file.size === 0 || file.size > 100*1024*1024) { setNotice('Chọn tệp video không rỗng, tối đa 100 MB.','error'); return; }
     const choice = ++videoChoiceRef.current;
     const id = window.crypto.randomUUID();
-    void savePoseVideoDraft(file, { id, time: 0, exerciseId: selectedId }).catch(() => {
+    void savePoseVideoDraft(ownerId, file, { id, time: 0, exerciseId: selectedId }).catch(() => {
       if (videoRef.current && choice === videoChoiceRef.current) {
         setNotice('Video dùng được trên trang này. Trình duyệt chưa lưu được tệp để mở lại.', 'error');
       }
@@ -846,7 +883,7 @@ export function PoseStudio({
     videoDraftRef.current = null;
     resumeTimeRef.current = null;
     setVideoFile(null);
-    if (source === 'video') void clearPoseVideoDraft();
+    if (source === 'video') void clearPoseVideoDraft(ownerId);
     stopMedia();
   }
 
@@ -857,7 +894,11 @@ export function PoseStudio({
       return;
     }
     const choice = ++videoChoiceRef.current;
-    const draft = await loadPoseVideoDraft().catch(() => null);
+    checkpointVideo(videoRef.current);
+    stopMedia();
+    setSource('video');
+    setNotice('Chọn video để xem trước. Video chỉ được gửi tới máy chủ khi bạn bắt đầu phân tích.');
+    const draft = await loadPoseVideoDraft(ownerId).catch(() => null);
     if (!videoRef.current || choice !== videoChoiceRef.current) return;
     if (draft) {
       showVideo(draft.file, draft.id, draft.time, selectedId);
@@ -1030,38 +1071,59 @@ export function PoseStudio({
     a.click();
   }
 
-  async function handleSaveResult() {
-    if (!activeResult || savingResult) return;
-    const entry: TrainingResult = {
-      id: crypto.randomUUID(),
-      exerciseId: selectedId,
-      exerciseName: activeExercise.name,
-      source,
-      scope: viewScope,
-      savedAt: new Date().toISOString(),
-      repCount: viewScope === 'live' ? measuredRepCount : null,
-      feedback: activeResult.feedback_vi ?? null,
-      result: activeResult,
-    };
-    setSavingResult(true);
-    try {
-      const response = await fetch('/api/v1/me', { cache: 'no-store' });
-      if (response.status === 401) {
-        toast.info('Đăng nhập để lưu kết quả tập');
-        return;
-      }
-      if (!response.ok) throw new Error('Profile unavailable');
-      const profile = await response.json();
-      if (typeof profile.id !== 'string' || !profile.id) throw new Error('Invalid profile');
-      saveTrainingResult(profile.id, entry);
-      toast.success('Đã lưu vào Kết quả tập');
-    } catch {
-      toast.error('Chưa lưu được kết quả tập. Hãy thử lại.');
-    } finally {
-      setSavingResult(false);
+  /** Sends one AI session to the Progress log. The key makes retries and a second flush of the same session harmless. */
+  const saveAiLog = React.useCallback((key: string, poseExerciseId: string, aiSource: 'LIVE' | 'VIDEO', reps: number, startedAt: number, extra: { usable: boolean; labels: { key: string; nameVi: string; kind: 'error' | 'attribute' }[]; feedback?: string | null }, keepalive = false) => {
+    const exercise = exercisesRef.current.find(item => item.id === poseExerciseId);
+    const catalogId = catalogIds[poseExerciseId] ?? libraryExercises.find(item => item.slug && item.slug === exercise?.catalogSlug)?.id;
+    if (!catalogId || reps < 1) {
+      if (reps >= 1 && !keepalive) toast.info('Bài này chưa liên kết thư viện nên chưa lưu được vào nhật ký.');
+      return;
     }
-  }
+    const seconds = Math.round((Date.now() - startedAt) / 1000);
+    const feedback = extra.feedback?.trim().slice(0, 500);
+    const body = {
+      performedAt: new Date(startedAt).toISOString(),
+      ...(seconds >= 1 && seconds <= 14400 ? { durationSeconds: seconds } : {}),
+      notes: 'Tập với AI',
+      sets: [{ exerciseId: catalogId, ordinal: 1, repetitions: Math.min(reps, 500) }],
+      aiSummary: {
+        source: aiSource, poseExerciseId, repCount: Math.min(reps, 500),
+        formStatus: !exercise?.label_count ? 'UNSUPPORTED' : extra.usable ? 'ASSESSED' : 'INSUFFICIENT_EVIDENCE',
+        ...(exercise?.version && /^[A-Za-z0-9._-]{1,120}$/.test(exercise.version) ? { modelVersion: exercise.version } : {}),
+        ...(seconds >= 1 && seconds <= 14400 ? { activeSeconds: seconds } : {}),
+        ...(feedback ? { feedbackVi: feedback } : {}),
+        labels: extra.labels.slice(0, 40),
+      },
+    };
+    void fetch('/api/v1/progress/logs', {
+      method: 'POST', keepalive, cache: 'no-store', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-SmartGym-CSRF': '1', 'Idempotency-Key': key },
+      body: JSON.stringify(body),
+    }).then(async response => {
+      if (keepalive) return;
+      if (response.status === 401) { toast.info('Đăng nhập để lưu buổi tập AI vào nhật ký.'); return; }
+      if (!response.ok) throw new Error('save failed');
+      const log = await response.json().catch(() => null);
+      toast.success(`Đã lưu ${body.aiSummary.repCount} rep ${exercise?.name ?? ''} vào kết quả tập.`.replace('  ', ' '), log?.id ? 'Xem lại trong Kết quả tập.' : undefined);
+    }).catch(() => { if (!keepalive) toast.error('Chưa lưu được buổi tập AI. Kiểm tra kết nối rồi tập tiếp, lượt sau sẽ được lưu.'); });
+  }, [catalogIds, libraryExercises]);
 
+  React.useEffect(() => {
+    aiFlushRef.current = (keepalive = false) => {
+      const session = aiSessionRef.current;
+      aiSessionRef.current = null;
+      if (!session || session.reps < 1) return;
+      aiBaselineRef.current = session.baseline + session.reps;
+      const { exerciseId, source: mediaSource } = poseConfigurationRef.current;
+      saveAiLog(session.key, exerciseId, mediaSource === 'video' ? 'VIDEO' : 'LIVE', session.reps, session.startedAt, { usable: session.usable, labels: [...session.labels.values()] }, keepalive);
+    };
+  }, [saveAiLog]);
+
+  React.useEffect(() => {
+    const flush = () => aiFlushRef.current(true);
+    window.addEventListener('pagehide', flush);
+    return () => { window.removeEventListener('pagehide', flush); aiFlushRef.current(true); };
+  }, []);
 
   // Tóm tắt kết quả quan sát
   const lookup = React.useMemo(() => {
@@ -1132,6 +1194,7 @@ export function PoseStudio({
       )}
     >
       {/* ===== NỀN: VIDEO TOÀN MÀN HÌNH + KHUNG XƯƠNG PHÂN TÍCH TRỰC TIẾP ===== */}
+      <div className="absolute inset-0">
       <video
         ref={videoRef}
         muted={videoMuted}
@@ -1190,6 +1253,8 @@ export function PoseStudio({
         )}
       />
 
+      </div>
+
       <input
         ref={fileInputRef}
         type="file"
@@ -1201,19 +1266,63 @@ export function PoseStudio({
         }}
       />
 
-      {/* ===== MÀN HÌNH CHỜ: Nút tối giản ở giữa, bấm để mở nguồn đang chọn ===== */}
+      {/* ===== MÀN HÌNH CHỜ: khung ngắm cố định tỷ lệ, thanh điều khiển cùng chiều rộng ===== */}
       {!hasMedia && (
-        <button
-          type="button"
-          disabled={mediaBusy}
-          onClick={() =>
-            source === 'camera' ? void handleOpenCamera() : fileInputRef.current?.click()
-          }
-          aria-label={source === 'camera' ? 'Mở camera' : 'Chọn video'}
-          className="absolute left-1/2 top-[45%] flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[10px] bg-[#fcc100] text-black shadow-[0_18px_40px_-12px_rgba(252,193,0,0.45)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 hover:bg-[#ffd429] active:scale-95 disabled:opacity-50"
-        >
-          {source === 'camera' ? <Camera size={32} strokeWidth={2} /> : <Upload size={32} strokeWidth={2} />}
-        </button>
+        <div className="absolute inset-0 z-10 flex items-center justify-center [container-type:size]">
+          <div className="flex w-[min(100cqw_-_2rem,(100cqh_-_13rem)_*_0.75)] flex-col gap-3 sm:w-[min(100cqw_-_4rem,90rem,(100cqh_-_9rem)_*_16_/_9)]">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-border bg-card text-foreground sm:aspect-video">
+              <div className="absolute inset-x-0 top-0 z-10 px-6 pt-6 pr-36 sm:px-8 sm:pt-8 sm:pr-40">
+                <h1 className="text-sm font-semibold text-foreground sm:text-lg">Chuẩn bị tập với AI</h1>
+              </div>
+              {['left-3 top-3 border-l-4 border-t-4 rounded-tl-lg', 'right-3 top-3 border-r-4 border-t-4 rounded-tr-lg', 'left-3 bottom-3 border-l-4 border-b-4 rounded-bl-lg', 'right-3 bottom-3 border-r-4 border-b-4 rounded-br-lg'].map(c => (
+                <span key={c} aria-hidden="true" className={cn('absolute size-7 border-foreground/25 sm:size-10', c)} />
+              ))}
+              <svg viewBox="0 0 120 260" className="absolute left-1/2 top-[46%] h-[72%] -translate-x-1/2 -translate-y-1/2 sm:top-1/2 sm:h-[74%] text-foreground/30" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeWidth="1.6" strokeDasharray="5 5" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="60" cy="24" rx="13" ry="16" /><path d="M54 41 C54 46 52 48 46 49 C36 51 31 55 30 63 C29 79 27 97 25 115 C24 125 22 135 21 145 C20 151 24 153 26 148 C29 137 32 123 34 111 C36 99 38 87 39 77 C40 91 40 105 41 117 C41 127 40 135 41 143 C41 169 43 195 45 221 C45 233 44 243 43 249 C42 255 50 256 54 251 C55 237 56 209 57 185 C58 175 59 165 60 159 C61 165 62 175 63 185 C64 209 65 237 66 251 C70 256 78 255 77 249 C76 243 75 233 75 221 C77 195 79 169 79 143 C80 135 79 127 79 117 C80 105 80 91 81 77 C82 87 84 99 86 111 C88 123 91 137 94 148 C96 153 100 151 99 145 C98 135 96 125 95 115 C93 97 91 79 90 63 C89 55 84 51 74 49 C68 48 66 46 66 41 Z" /></svg>
+              <button type="button" onClick={() => setSettingsOpen(true)}
+                title={connection === 'ready' ? 'Máy chủ AI' + (runtime ? ': ' + runtime : '') : undefined}
+                className="absolute right-6 top-6 z-10 inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-border bg-card/90 px-3 text-xs font-semibold text-foreground hover:bg-card sm:right-8 sm:top-8">
+                <span aria-hidden="true" className={cn('size-2 rounded-full', connection === 'ready' ? 'bg-emerald-500' : connection === 'checking' ? 'bg-amber-500 animate-pulse' : 'bg-rose-500')} />
+                {connection === 'ready' ? 'AI sẵn sàng' : connection === 'login' ? 'Cần đăng nhập' : connection === 'retrying' ? 'Mất kết nối AI' : 'Đang kết nối AI'}
+              </button>
+              <p className="absolute inset-x-0 bottom-6 px-6 text-center text-xs font-medium text-muted-foreground sm:bottom-8 sm:text-sm">{source === 'camera' ? 'Căn camera để thấy cả người từ đầu đến chân' : 'Chọn video thấy rõ toàn bộ động tác'}</p>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                <button ref={idlePickerRef} type="button" disabled={busyWhole} aria-haspopup="listbox" aria-expanded={exercisePickerOpen}
+                  onMouseDown={e => e.stopPropagation()} onClick={() => setExercisePickerOpen(v => !v)}
+                  className="group flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 text-left transition-colors hover:border-foreground/30 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"><Dumbbell size={18} aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-base font-semibold text-foreground">{activeExercise.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{activeExercise.subtitle ? activeExercise.subtitle + ', ' : ''}bấm để đổi bài</span>
+                  </span>
+                  <ChevronDown size={18} aria-hidden="true" className={cn('shrink-0 text-muted-foreground transition-transform', exercisePickerOpen && 'rotate-180')} />
+                </button>
+
+                <div className="flex flex-wrap items-stretch gap-2">
+                  <div role="radiogroup" aria-label="Nguồn hình" className="flex h-12 shrink-0 items-center gap-1 rounded-lg bg-muted p-1">
+                    {(['camera', 'video'] as const).map(kind => (
+                      <button key={kind} type="button" role="radio" aria-checked={source === kind} disabled={mediaBusy || busyWhole}
+                        onClick={() => { if (kind === 'camera') { if (source !== 'camera') setSource('camera'); } else void handleVideoMode(); }}
+                        className={cn('inline-flex h-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-semibold transition-colors sm:px-3',
+                          source === kind ? 'bg-card text-foreground shadow-sm ring-1 ring-border' : 'text-muted-foreground hover:text-foreground')}>
+                        {kind === 'camera' ? <Camera size={16} aria-hidden="true" /> : <Upload size={16} aria-hidden="true" />}
+                        {kind === 'camera' ? 'Camera' : 'Tải video'}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" disabled={mediaBusy}
+                    onClick={() => source === 'camera' ? void handleOpenCamera() : fileInputRef.current?.click()}
+                    className="inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 text-base sm:px-6 font-bold text-primary-foreground transition-colors hover:bg-[#ffd429] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40 lg:flex-none">
+                    {source === 'camera' ? <Camera size={20} aria-hidden="true" /> : <Upload size={20} aria-hidden="true" />}
+                    {mediaBusy ? 'Đang mở...' : source === 'camera' ? 'Mở camera' : 'Chọn video'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* ===== THANH TRÊN: CHỌN BÀI TẬP + NGUỒN + KẾT NỐI ===== */}
@@ -1230,6 +1339,7 @@ export function PoseStudio({
               className={cn(
                 'group flex h-10 cursor-pointer items-center gap-2.5 rounded-[4px] px-3.5 text-xs font-semibold transition-all hover:bg-card active:scale-[0.98]',
                 glass,
+                !hasMedia && 'hidden',
                 exercisePickerOpen && 'border-[#fcc100] ring-2 ring-[#fcc100]/20 bg-card',
               )}
             >
@@ -1245,7 +1355,7 @@ export function PoseStudio({
 
             {/* Menu Popover chọn & tìm kiếm bài tập */}
             {exercisePickerOpen && (
-              <div className="absolute left-0 top-full mt-2 z-50 w-72 sm:w-80 overflow-hidden rounded-[10px] border border-border bg-card/98 p-2 shadow-2xl backdrop-blur-2xl dark:border-white/[0.12] dark:bg-[#141413]/98 animate-in fade-in zoom-in-95 duration-150">
+              <div style={hasMedia ? undefined : idlePickerStyle()} className={cn(hasMedia ? 'absolute left-0 top-full mt-2 w-72 sm:w-80' : 'fixed', 'z-50 overflow-hidden rounded-[10px] border border-border bg-card/98 p-2 shadow-2xl backdrop-blur-2xl dark:border-white/[0.12] dark:bg-[#141413]/98 animate-in fade-in zoom-in-95 duration-150')}>
                 {/* Ô tìm kiếm */}
                 <div className="relative mb-2">
                   <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground/45" />
@@ -1338,7 +1448,7 @@ export function PoseStudio({
                             <Check size={14} className="shrink-0 text-black" />
                           )}
                           {!canSelect && (
-                            <span className="shrink-0 text-[10px] font-mono text-muted-foreground/60">
+                            <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/60">
                               ✕ Khóa
                             </span>
                           )}
@@ -1362,11 +1472,18 @@ export function PoseStudio({
             )}
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-2">
-            <div className={cn('flex h-10 items-center gap-1 rounded-[4px] p-1', glass)}>
+          <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+            {hasMedia && (
+              <span className={cn('inline-flex h-10 items-center gap-2 rounded-md px-3 text-xs font-semibold', glass)}>
+                <span aria-hidden="true" className={cn('size-2 rounded-full', running || busyWhole ? 'bg-emerald-500' : 'bg-amber-500')} />
+                {busyWhole ? 'Đang phân tích video' : running ? 'Đang phân tích' : activeResult ? 'Đã dừng phân tích' : 'Xem trước'}
+              </span>
+            )}
+            <div className={cn('flex h-10 items-center gap-1 rounded-[4px] p-1', glass, (!hasMedia || running || busyWhole) && 'hidden')}>
               <button
                 type="button"
                 onClick={() => void handleOpenCamera()}
+                aria-label="Dùng camera"
                 aria-pressed={source === 'camera'}
                 className={cn(
                   'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-3 text-xs font-semibold transition-all',
@@ -1381,6 +1498,7 @@ export function PoseStudio({
               <button
                 type="button"
                 onClick={() => void handleVideoMode()}
+                aria-label="Dùng video"
                 aria-pressed={source === 'video'}
                 className={cn(
                   'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-3 text-xs font-semibold transition-all',
@@ -1402,7 +1520,8 @@ export function PoseStudio({
               className={cn(
                 'inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] transition-all',
                 glass,
-                panelOpen && 'border-[#fcc100]/60 bg-[#fcc100]/15 text-[#9c7200] dark:text-[#fcc100]',
+                panelOpen && 'border-primary/60 bg-primary/15 text-primary-ink',
+                !hasMedia && 'hidden',
               )}
             >
               <PanelRight size={15} />
@@ -1411,9 +1530,9 @@ export function PoseStudio({
             <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
               <DialogTrigger asChild>
                 <button type="button" aria-label="Trạng thái kết nối AI"
-                  className={cn('inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium', glass)}>
+                  className={cn('inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] px-3 text-xs font-medium', glass, !hasMedia && 'hidden')}>
                   <Activity size={14} aria-hidden="true" className={connected ? 'text-emerald-500' : 'text-amber-500'} />
-                  <span role="status">
+                  <span role="status" className="max-sm:sr-only">
                     {connection === 'ready' ? runtime ?? 'Đã kết nối'
                       : connection === 'login' ? 'Cần đăng nhập'
                         : connection === 'retrying' ? 'Mất kết nối' : 'Đang kết nối'}
@@ -1444,7 +1563,7 @@ export function PoseStudio({
                   </div>
                 )}
                 <dl className="space-y-1 text-sm">
-                  <dt className="font-medium">Thiết bị xử lý</dt>
+                  <dt className="font-medium">Thiết bị xử lý trên máy chủ</dt>
                   <dd className="text-muted-foreground">{runtime ?? 'Chờ Pose Engine xác nhận'}</dd>
                   <dt className="font-medium">Địa chỉ kết nối</dt>
                   <dd className="break-all text-muted-foreground">{webOrigin}/api/pose-studio</dd>
@@ -1468,7 +1587,7 @@ export function PoseStudio({
         <aside
           aria-label="Kết quả quan sát"
           className={cn(
-            'absolute right-3 top-16 z-10 flex max-h-[calc(100%-15rem)] w-[min(340px,calc(100%-1.5rem))] flex-col overflow-hidden rounded-[10px] sm:right-5 sm:top-[76px]',
+            'absolute right-3 top-16 z-10 flex max-h-[calc(100%-15rem)] w-[min(300px,calc(100%-1.5rem))] flex-col overflow-hidden rounded-[10px] sm:right-5 sm:top-[76px]',
             glass,
           )}
         >
@@ -1476,7 +1595,7 @@ export function PoseStudio({
             <div>
               <strong className="block text-xs font-semibold">
                 {!activeResult
-                  ? 'Đang chờ chuyển động'
+                  ? (running || busyWhole ? 'Đang chờ chuyển động' : 'Chưa phân tích')
                   : activeResult.status === 'insufficient_data'
                     ? 'Chưa đủ dữ liệu quan sát'
                     : detectedErrors.length > 0
@@ -1485,8 +1604,8 @@ export function PoseStudio({
                         ? `${detectedAttributes} thuộc tính tư thế`
                         : 'Chưa có nhãn vượt ngưỡng'}
               </strong>
-              <span className="font-mono text-[10.5px] text-foreground/55">
-                {activeExercise.name} · {activeExercise.label_count} nhãn
+              <span className="tabular-nums text-[10.5px] text-foreground/55">
+                {activeExercise.name}
               </span>
             </div>
             <div className="flex items-center gap-1 text-[11px]">
@@ -1501,14 +1620,6 @@ export function PoseStudio({
               )}
               <button
                 type="button"
-                disabled={!activeResult || savingResult}
-                onClick={() => void handleSaveResult()}
-                className="cursor-pointer whitespace-nowrap rounded-[4px] bg-[#fcc100] px-2.5 py-1 font-semibold text-black hover:bg-[#ffd429] disabled:opacity-35"
-              >
-                {savingResult ? 'Đang lưu…' : 'Lưu kết quả'}
-              </button>
-              <button
-                type="button"
                 disabled={!activeResult}
                 onClick={handleExportJson}
                 aria-label="Tải JSON"
@@ -1519,6 +1630,9 @@ export function PoseStudio({
             </div>
           </div>
 
+          {!activeResult ? (
+            <p className="px-3.5 py-3 text-xs text-muted-foreground">Kết quả tư thế sẽ xuất hiện khi AI có dữ liệu để nhận xét.</p>
+          ) : (
           <ul className="m-0 list-none overflow-y-auto p-0 text-xs">
             {activeExercise.labels.map(label => {
               const row = lookup.get(label.key);
@@ -1554,13 +1668,14 @@ export function PoseStudio({
                     />
                     <span className="truncate">{label.name_vi}</span>
                   </span>
-                  <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground">
+                  <span className="shrink-0 tabular-nums text-[10.5px] text-muted-foreground">
                     {!supported ? 'N/A' : prob == null ? '—' : `${(prob * 100).toFixed(0)}%`}
                   </span>
                 </li>
               );
             })}
           </ul>
+          )}
         </aside>
       )}
 
@@ -1568,7 +1683,7 @@ export function PoseStudio({
       {countdown !== null && (
         <div className="pointer-events-auto absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm">
           <div className="flex flex-col items-center text-center">
-            <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#fcc100] sm:text-sm">
+            <span className="tabular-nums text-xs font-semibold text-[#fcc100] sm:text-sm">
               Lùi về vị trí tập (cách 2–3m)
             </span>
             <span className="my-3 font-display text-8xl font-black text-white drop-shadow-2xl sm:text-9xl">
@@ -1592,7 +1707,7 @@ export function PoseStudio({
           className="pointer-events-none absolute left-1/2 top-4 z-30 flex max-w-[92%] -translate-x-1/2 items-center gap-2.5 rounded-full border border-rose-600 bg-rose-500 px-5 py-2 text-white shadow-2xl shadow-rose-500/30 backdrop-blur-md animate-bounce"
         >
           <span className="text-base sm:text-lg">⚠️</span>
-          <span className="text-xs font-black uppercase tracking-wider sm:text-sm">
+          <span className="text-xs font-black sm:text-sm">
             LỖI FORM: {detectedErrors[0].name_vi}
           </span>
           {detectedErrors.length > 1 && (
@@ -1603,41 +1718,11 @@ export function PoseStudio({
         </div>
       )}
 
-      {/* ===== HUD TRÁI DƯỚI: THẺ ĐẾM LƯỢT THỂ THAO CAO CẤP ===== */}
       {hasMedia && (
-        <div
-          className={cn(
-            'pointer-events-none absolute left-4 bottom-5 z-20 flex flex-col rounded-[10px] px-4 py-3 transition-all duration-300 sm:left-6 sm:px-5 sm:py-3.5',
-            glass,
-          )}
-        >
-          {/* Hàng 1: Chip trạng thái đồng bộ + Chỉ số phân tích */}
-          <div className="flex items-center justify-between gap-3">
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider',
-                workoutState.badge,
-              )}
-            >
-              <span className={cn('h-1.5 w-1.5 rounded-full', workoutState.dot)} />
-              {workoutState.label}
-            </span>
-            {(analysisFps !== '—' || roundtripMs !== '—') && (
-              <span className="font-mono text-[10px] text-foreground/45">
-                {analysisFps} fps · {roundtripMs}
-              </span>
-            )}
-          </div>
-
-          {/* Hàng 2: Con số lượt tập to rõ, không bị bậc thang */}
-          <div className="mt-1.5 flex items-baseline gap-2.5">
-            <span className="font-display text-5xl font-black leading-none tracking-tight tabular-nums text-foreground sm:text-6xl">
-              {String(repCount).padStart(2, '0')}
-            </span>
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-foreground/50">
-              Lượt tập
-            </span>
-          </div>
+        <div className={cn('pointer-events-none absolute bottom-5 left-5 z-20 hidden min-w-32 space-y-1 rounded-lg px-4 py-3 xl:block', glass)}>
+          <p className="text-xs font-medium text-muted-foreground">Số lần lặp</p>
+          <p className="text-5xl font-bold leading-none tabular-nums text-foreground">{repCount}</p>
+          <p className="text-xs text-muted-foreground">{workoutState.label}</p>
         </div>
       )}
 
@@ -1646,14 +1731,22 @@ export function PoseStudio({
         <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3 transition-all duration-300">
           <div
             className={cn(
-              'pointer-events-auto flex max-w-full flex-col gap-2 rounded-[10px] p-2 transition-all sm:px-3 sm:py-2.5',
+              'pointer-events-auto flex w-fit max-w-full flex-col gap-1.5 rounded-lg p-2.5 sm:px-3',
               glass,
             )}
           >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-1 pb-1.5">
+              <p className="text-xs font-medium text-muted-foreground">{source === 'video' ? 'Điều khiển video' : 'Điều khiển camera'}</p>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className={cn('rounded px-2 py-1 text-xs font-medium', workoutState.badge)}>{workoutState.label}</span>
+                <span className="text-xs text-muted-foreground xl:sr-only" aria-live="polite"><strong className="text-lg font-bold tabular-nums text-foreground">{repCount}</strong> lần lặp</span>
+                {(analysisFps !== '—' || roundtripMs !== '—') && <span className="tabular-nums text-xs text-muted-foreground">{analysisFps} fps · {roundtripMs}</span>}
+              </div>
+            </div>
             {/* Tầng 1: Timeline Scrubber (chỉ hiện khi là nguồn video) */}
             {source === 'video' && videoDuration > 0 && (
               <div className="flex items-center gap-2.5 border-b border-border px-1 pb-1.5 dark:border-white/[0.08]">
-                <span className="shrink-0 font-mono text-[10.5px] font-semibold text-[#b58400] dark:text-[#fcc100]">
+                <span className="shrink-0 tabular-nums text-[10.5px] font-semibold text-[#b58400] dark:text-[#fcc100]">
                   {formatSeconds(videoCurrentTime)}
                 </span>
                 <div className="group relative flex min-w-[140px] flex-1 items-center py-0.5 sm:min-w-[240px]">
@@ -1674,7 +1767,7 @@ export function PoseStudio({
                     aria-label="Tua thời gian video"
                   />
                 </div>
-                <span className="shrink-0 font-mono text-[10.5px] text-foreground/50">
+                <span className="shrink-0 tabular-nums text-[10.5px] text-foreground/50">
                   {formatSeconds(videoDuration)}
                 </span>
               </div>
@@ -1846,7 +1939,7 @@ export function PoseStudio({
       )}
 
       {/* ===== THÔNG BÁO TRẠNG THÁI ===== */}
-      {(noticeKind !== 'normal' || running || busyWhole) && (
+      {(noticeText && (noticeKind !== 'normal' || running || busyWhole)) && (
         <div
           role="status"
           aria-live="polite"

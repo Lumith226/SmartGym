@@ -7,18 +7,19 @@ import type { WorkoutClient,Occurrence } from './workout-client.js';
 import { reject,uuid,valid } from '../../contract.js';
 import {unavailablePose,type PoseClient,type ImportedPoseSummary} from './pose-client.js';
 export type LoggedSet={exerciseId:string;ordinal:number;repetitions?:number;durationSeconds?:number;weightKg?:number;rpe?:number};
-export type LogInput={occurrenceId?:string;performedAt:string;durationSeconds?:number;notes?:string;sets:LoggedSet[]};
+export type AiSummary={source:'LIVE'|'VIDEO';poseExerciseId:string;repCount:number;formStatus:'ASSESSED'|'INSUFFICIENT_EVIDENCE'|'UNSUPPORTED';modelVersion?:string;activeSeconds?:number;feedbackVi?:string;labels?:{key:string;nameVi:string;kind:'error'|'attribute'}[]};
+export type LogInput={occurrenceId?:string;aiSummary?:AiSummary;performedAt:string;durationSeconds?:number;notes?:string;sets:LoggedSet[]};
 type ViewSet=LoggedSet&{exerciseNameVi:string};
-export type Log=Omit<LogInput,'sets'>&{id:string;sets:ViewSet[];source:'MANUAL'|'OCCURRENCE'|'POSE';poseResultId?:string;poseSummary?:ImportedPoseSummary;version:number;createdAt:string;updatedAt:string};
+export type Log=Omit<LogInput,'sets'>&{id:string;sets:ViewSet[];source:'MANUAL'|'OCCURRENCE'|'POSE'|'AI';poseResultId?:string;aiSummary?:AiSummary;poseSummary?:ImportedPoseSummary;version:number;createdAt:string;updatedAt:string};
 export type PoseImport={poseResultId:string;occurrenceId?:string;performedAt?:string};
-type Row=Record<string,unknown>&{id:string;owner_user_id:string;occurrence_id:string|null;pose_result_id:string|null;performed_at:Date;duration_seconds:number|null;notes:string|null;source_type:Log['source'];source_snapshot:Partial<Occurrence>&{poseSummary?:ImportedPoseSummary};deleted_at:Date|null;version:number;created_at:Date;updated_at:Date;sets:ViewSet[]};
+type Row=Record<string,unknown>&{id:string;owner_user_id:string;occurrence_id:string|null;pose_result_id:string|null;performed_at:Date;duration_seconds:number|null;notes:string|null;source_type:Log['source'];source_snapshot:Partial<Occurrence>&{poseSummary?:ImportedPoseSummary;aiSummary?:AiSummary};deleted_at:Date|null;version:number;created_at:Date;updated_at:Date;sets:ViewSet[]};
 function canonical(value:unknown):string{if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';if(value&&typeof value==='object')return '{'+Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>JSON.stringify(k)+':'+canonical(v)).join(',')+'}';return JSON.stringify(value);}
 const fingerprint=(value:unknown)=>createHash('sha256').update(canonical(value)).digest('hex');
 const select=`SELECT l.*,coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('exerciseId',e.exercise_id,
  'exerciseNameVi',e.title_snapshot,'ordinal',s.ordinal,'repetitions',s.repetitions,'durationSeconds',s.duration_seconds,
  'weightKg',s.weight_kg,'rpe',s.rpe)) ORDER BY e.order_no,s.ordinal) FROM log_exercises e JOIN log_sets s ON s.log_exercise_id=e.id WHERE e.log_id=l.id),'[]'::jsonb) AS sets FROM workout_logs l`;
 const document=(r:Row):Log=>({id:r.id,...(r.occurrence_id?{occurrenceId:r.occurrence_id}:{}),...(r.pose_result_id?{poseResultId:r.pose_result_id}:{}),performedAt:r.performed_at.toISOString(),
- ...(r.duration_seconds===null?{}:{durationSeconds:r.duration_seconds}),...(r.notes===null?{}:{notes:r.notes}),...(r.source_snapshot.poseSummary?{poseSummary:r.source_snapshot.poseSummary}:{}),sets:r.sets,source:r.source_type,version:r.version,createdAt:r.created_at.toISOString(),updatedAt:r.updated_at.toISOString()});
+ ...(r.duration_seconds===null?{}:{durationSeconds:r.duration_seconds}),...(r.notes===null?{}:{notes:r.notes}),...(r.source_snapshot.poseSummary?{poseSummary:r.source_snapshot.poseSummary}:{}),...(r.source_snapshot.aiSummary?{aiSummary:r.source_snapshot.aiSummary}:{}),sets:r.sets,source:r.source_type,version:r.version,createdAt:r.created_at.toISOString(),updatedAt:r.updated_at.toISOString()});
 function timestamp(value:unknown,code='VALIDATION_ERROR'){
   try{if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value))throw Error();
     const instant=Temporal.Instant.from(value),year=instant.toZonedDateTimeISO('UTC').year;if(year<1||year>9999)throw Error();return new Date(instant.epochMilliseconds).toISOString();
@@ -95,13 +96,13 @@ export class Logs{
   async create(owner:string,key:string,input:LogInput){
     const digest=fingerprint(input),prior=await this.replay(this.db,owner,key,digest);if(prior)return prior;
     await this.occurrenceFree(this.db,owner,input.occurrenceId);this.future(input);
-    const snapshot=input.occurrenceId?await this.workout(input.occurrenceId,owner):{};
+    const snapshot:Row['source_snapshot']=input.occurrenceId?await this.workout(input.occurrenceId,owner):input.aiSummary?{aiSummary:input.aiSummary}:{};
     const names=await this.names(input.sets,[],snapshot);
     try{return await this.db.transaction(async db=>{
       await lockOwner(db,owner);const prior=await this.replay(db,owner,key,digest);if(prior)return prior;
       await this.occurrenceFree(db,owner,input.occurrenceId);
       const id=randomUUID();await db.query(`INSERT INTO workout_logs(id,owner_user_id,occurrence_id,performed_at,duration_seconds,notes,source_type,source_snapshot)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,[id,owner,input.occurrenceId??null,input.performedAt,input.durationSeconds??null,input.notes??null,input.occurrenceId?'OCCURRENCE':'MANUAL',JSON.stringify(snapshot)]);
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,[id,owner,input.occurrenceId??null,input.performedAt,input.durationSeconds??null,input.notes??null,input.occurrenceId?'OCCURRENCE':input.aiSummary?'AI':'MANUAL',JSON.stringify(snapshot)]);
       await saveSets(db,id,input.sets,names);const result=document(await owned(db,owner,id));
       await db.query("DELETE FROM progress_idempotency WHERE owner_user_id=$1 AND operation='log:create' AND key=$2 AND expires_at<=now()",[owner,key]);
       await db.query('INSERT INTO progress_idempotency(owner_user_id,key,fingerprint,log_id,response) VALUES($1,$2,$3,$4,$5)',[owner,key,digest,id,JSON.stringify(result)]);return result;
@@ -109,7 +110,7 @@ export class Logs{
   }
   async update(owner:string,id:string,version:number,input:LogInput){
     const previous=await owned(this.db,owner,id);if(previous.version!==version)reject(412,'VERSION_MISMATCH');
-    if(input.occurrenceId!==undefined&&input.occurrenceId!==previous.occurrence_id)reject(409,'SOURCE_IMMUTABLE');this.future(input);
+    if(input.occurrenceId!==undefined&&input.occurrenceId!==previous.occurrence_id||input.aiSummary!==undefined&&canonical(input.aiSummary)!==canonical(previous.source_snapshot.aiSummary))reject(409,'SOURCE_IMMUTABLE');this.future(input);
     const names=await this.names(input.sets,previous.sets,previous.source_snapshot);
     return this.db.transaction(async db=>{
       const current=await owned(db,owner,id,true);if(current.version!==version)reject(412,'VERSION_MISMATCH');
@@ -129,20 +130,21 @@ export class Logs{
     return document(await owned(db,owner,id));
   });}
   async list(owner:string,query:Record<string,unknown>){
-    if(Object.keys(query).some(k=>!['from','to','exerciseId','limit','cursor'].includes(k))||Object.values(query).some(v=>typeof v!=='string'))reject(400,'BAD_REQUEST');
+    if(Object.keys(query).some(k=>!['from','to','exerciseId','source','limit','cursor'].includes(k))||Object.values(query).some(v=>typeof v!=='string'))reject(400,'BAD_REQUEST');
     const from=query.from===undefined?null:timestamp(query.from,'BAD_REQUEST'),to=query.to===undefined?null:timestamp(query.to,'BAD_REQUEST');
     if(from&&to&&Date.parse(from)>=Date.parse(to))reject(400,'BAD_REQUEST');
     if(query.exerciseId!==undefined&&!/^[a-z][a-z0-9_]{0,79}$/.test(String(query.exerciseId)))reject(400,'BAD_REQUEST');
+    if(query.source!==undefined&&!['MANUAL','OCCURRENCE','POSE','AI'].includes(String(query.source)))reject(400,'BAD_REQUEST');
     const limit=Number(query.limit??20);if(!/^[1-9][0-9]{0,2}$/.test(String(query.limit??20))||limit>100)reject(400,'BAD_REQUEST');
-    const scope=fingerprint([owner,from,to,query.exerciseId??null,limit]);let after:{id:string;at:string}|undefined;
+    const scope=fingerprint([owner,from,to,query.exerciseId??null,limit,...(query.source===undefined?[]:[query.source])]);let after:{id:string;at:string}|undefined;
     if(query.cursor!==undefined)try{
       if(!/^[A-Za-z0-9_-]{1,1024}$/.test(String(query.cursor)))throw Error();const data=JSON.parse(Buffer.from(String(query.cursor),'base64url').toString());
       if(data.scope!==scope||typeof data.id!=='string'||!uuid.test(data.id)||typeof data.at!=='string'||timestamp(data.at,'BAD_REQUEST')!==data.at)throw Error();after=data;
     }catch{reject(400,'INVALID_CURSOR');}
     const rows=(await this.db.query<Row>(select+` WHERE l.owner_user_id=$1 AND l.deleted_at IS NULL AND ($2::timestamptz IS NULL OR l.performed_at>=$2)
       AND ($3::timestamptz IS NULL OR l.performed_at<$3) AND ($4::text IS NULL OR EXISTS(SELECT 1 FROM log_exercises e WHERE e.log_id=l.id AND e.exercise_id=$4))
-      AND ($5::timestamptz IS NULL OR (l.performed_at,l.id)<($5::timestamptz,$6::uuid)) ORDER BY l.performed_at DESC,l.id DESC LIMIT $7`,
-    [owner,from,to,query.exerciseId??null,after?.at??null,after?.id??null,limit+1])).rows;
+      AND ($5::timestamptz IS NULL OR (l.performed_at,l.id)<($5::timestamptz,$6::uuid)) AND ($8::text IS NULL OR l.source_type=$8) ORDER BY l.performed_at DESC,l.id DESC LIMIT $7`,
+    [owner,from,to,query.exerciseId??null,after?.at??null,after?.id??null,limit+1,query.source??null])).rows;
     const items=rows.slice(0,limit).map(document),last=items.at(-1);
     return {items,nextCursor:rows.length>limit?Buffer.from(JSON.stringify({scope,id:last!.id,at:last!.performedAt})).toString('base64url'):null};
   }

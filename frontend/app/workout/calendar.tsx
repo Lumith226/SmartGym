@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Temporal } from '@js-temporal/polyfill';
 import {
   CalendarDays,
@@ -17,6 +17,7 @@ import {
 import { cn } from '../../lib/utils';
 import {
   workout,
+  occurrenceStatus,
   WorkoutError,
   type Occurrence,
   type Page,
@@ -26,6 +27,17 @@ import {
 } from './api';
 import { Confirm, Feedback, useCreateKey, useResource, useUnsaved } from './shared';
 import { addDays, label, localInstant, localValue, preview, range, todayIn, validZone } from './time';
+
+/** "Program — T2: Day" → program and day parts; plans outside a program keep their whole name as the day. */
+export function splitPlanName(name?: string): { program?: string; day: string } {
+  if (!name) return { day: 'Buổi tập' };
+  const at = name.indexOf(' — ');
+  return at > 0 ? { program: name.slice(0, at), day: name.slice(at + 3) } : { day: name };
+}
+const statusTone = (item: Occurrence) => item.status === 'CANCELED' ? 'bg-muted text-muted-foreground'
+  : ['COMPLETED', 'PARTIALLY_COMPLETED'].includes(item.session?.status ?? '') ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+  : ['STARTED', 'PAUSED'].includes(item.session?.status ?? '') ? 'bg-sky-500/15 text-sky-700 dark:text-sky-400'
+  : 'bg-[#fcc100]/15 text-[#8a6500] dark:text-[#fcc100]';
 
 const WEEKDAYS_SHORT = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const WEEKDAYS_FULL = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
@@ -69,12 +81,12 @@ function RuleForm({
   const [body, setBody] = useState<RuleInput>(
     rule ?? {
       planId: planId ?? '',
-      recurrence: 'WEEKLY',
+      recurrence: 'ONCE',
       timeZone: zone,
       startDate: date,
       startLocalTime: '18:00',
       durationMinutes: 60,
-      weekdays: [1, 3, 5],
+      weekdays: [],
     },
   );
   const [dirty, setDirty] = useState(false);
@@ -84,6 +96,8 @@ function RuleForm({
   const [currentEtag, setCurrentEtag] = useState(etag);
   const [cursor, setCursor] = useState('');
   const plans = useResource<Page<Plan>>('workout-plans?limit=100' + (cursor ? '&cursor=' + cursor : ''));
+  const [availablePlans,setAvailablePlans]=useState<Plan[]>([]);
+  useEffect(()=>{const items=plans.data?.items;if(items)setAvailablePlans(old=>[...new Map([...old,...items].map(p=>[p.id,p])).values()]);},[plans.data]);
   const active = useRef(false);
   const createKey = useCreateKey();
   useUnsaved(dirty);
@@ -163,7 +177,7 @@ function RuleForm({
   }
 
   return (
-    <section className="rounded-xl border border-[#fcc100]/45 bg-card p-5 shadow-xs sm:p-6">
+    <section id="tao-lich-tap" className="scroll-mt-24 rounded-lg border border-border bg-card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
         <div>
           <h2 className="text-base font-bold text-foreground">
@@ -172,7 +186,7 @@ function RuleForm({
           <p className="mt-0.5 text-xs text-muted-foreground">
             {rule
               ? 'Thay đổi sẽ áp dụng cho các buổi sắp tới chưa bắt đầu.'
-              : 'Chọn buổi tập đã lưu, ngày giờ và tần suất lặp trong tuần.'}
+              : 'Chọn buổi tập và giờ bắt đầu.'}
           </p>
         </div>
         {onCancel && (
@@ -212,10 +226,10 @@ function RuleForm({
               className="h-10 w-full rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground focus:border-[#fcc100] focus:outline-none"
             >
               <option value="">-- Chọn buổi tập --</option>
-              {body.planId && !plans.data?.items.some(p => p.id === body.planId) && (
+              {body.planId && !availablePlans.some(p => p.id === body.planId) && (
                 <option value={body.planId}>Chương trình đã chọn</option>
               )}
-              {plans.data?.items.map(plan => (
+              {availablePlans.map(plan => (
                 <option key={plan.id} value={plan.id}>
                   {plan.name}
                 </option>
@@ -223,11 +237,10 @@ function RuleForm({
             </select>
             {plans.data && !plans.data.items.length && (
               <span className="block pt-1 text-[11px] font-normal text-muted-foreground">
-                Chưa có buổi tập nào. Hãy vào{' '}
-                <Link href="/ke-hoach-tap" className="font-semibold text-[#856000] underline dark:text-[#fcc100]">
-                  Kế hoạch tập
-                </Link>{' '}
-                bấm &ldquo;Áp dụng cả tuần&rdquo; để tạo nhanh.
+                Bạn cần một buổi tập đã lưu.{' '}
+                <Link href="/ke-hoach-tap/tu-tao" className="font-semibold text-[#8a6500] underline dark:text-[#fcc100]">
+                  Tạo chương trình tập
+                </Link>
               </span>
             )}
           </label>
@@ -240,7 +253,7 @@ function RuleForm({
               onChange={e =>
                 change({
                   recurrence: e.target.value as RuleInput['recurrence'],
-                  weekdays: body.weekdays?.length ? body.weekdays : [1, 3, 5],
+                  weekdays: body.weekdays ?? [],
                 })
               }
               className="h-10 w-full rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground focus:border-[#fcc100] focus:outline-none"
@@ -258,7 +271,7 @@ function RuleForm({
               type="time"
               value={body.startLocalTime}
               onChange={e => change({ startLocalTime: e.target.value })}
-              className="h-10 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-[#fcc100] focus:outline-none"
+              className="h-10 w-full rounded-md border border-border bg-background px-3 tabular-nums text-xs text-foreground focus:border-[#fcc100] focus:outline-none"
             />
           </label>
 
@@ -269,7 +282,7 @@ function RuleForm({
               type="date"
               value={body.startDate}
               onChange={e => change({ startDate: e.target.value })}
-              className="h-10 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-[#fcc100] focus:outline-none"
+              className="h-10 w-full rounded-md border border-border bg-background px-3 tabular-nums text-xs text-foreground focus:border-[#fcc100] focus:outline-none"
             />
           </label>
 
@@ -283,7 +296,7 @@ function RuleForm({
               max={240}
               value={body.durationMinutes}
               onChange={e => change({ durationMinutes: Number(e.target.value) })}
-              className="h-10 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-[#fcc100] focus:outline-none"
+              className="h-10 w-full rounded-md border border-border bg-background px-3 tabular-nums text-xs text-foreground focus:border-[#fcc100] focus:outline-none"
             />
           </label>
 
@@ -295,7 +308,7 @@ function RuleForm({
                 min={body.startDate}
                 value={body.endDate ?? ''}
                 onChange={e => change({ endDate: e.target.value || undefined })}
-                className="h-10 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-[#fcc100] focus:outline-none"
+                className="h-10 w-full rounded-md border border-border bg-background px-3 tabular-nums text-xs text-foreground focus:border-[#fcc100] focus:outline-none"
               />
             </label>
           )}
@@ -306,15 +319,15 @@ function RuleForm({
           <button
             type="button"
             onClick={() => setCursor(plans.data!.nextCursor!)}
-            className="text-xs font-semibold text-[#856000] underline dark:text-[#fcc100]"
+            className="text-xs font-semibold text-[#8a6500] underline dark:text-[#fcc100]"
           >
             Tải thêm buổi tập...
           </button>
         )}
 
         {body.recurrence === 'WEEKLY' && (
-          <div className="space-y-2">
-            <span className="block text-xs font-semibold text-muted-foreground">Lặp vào các thứ</span>
+          <fieldset disabled={pending || rule?.status === 'CANCELED'} className="space-y-2">
+            <legend className="text-xs font-semibold text-muted-foreground">Lặp vào các thứ</legend>
             <div className="flex flex-wrap gap-2">
               {WEEKDAYS_SHORT.map((short, index) => {
                 const dayNum = index + 1;
@@ -341,7 +354,7 @@ function RuleForm({
                     aria-pressed={activeDay}
                     onClick={() => document.getElementById(`weekday-${dayNum}`)?.click()}
                     className={cn(
-                      'h-9 min-w-[44px] cursor-pointer rounded-md border px-3 font-mono text-xs font-bold transition-colors',
+                      'h-9 min-w-[44px] cursor-pointer rounded-md border px-3 tabular-nums text-xs font-bold transition-colors',
                       activeDay
                         ? 'border-[#fcc100] bg-[#fcc100] text-black'
                         : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -353,10 +366,10 @@ function RuleForm({
                 );
               })}
             </div>
-          </div>
+          </fieldset>
         )}
 
-        <div className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-xs">
+        <div className="rounded-md border border-border bg-muted/30 px-4 py-3 text-xs">
           <span className="font-semibold text-foreground">Xem trước các buổi sắp tới:</span>
           {previewError ? (
             <p className="mt-1 text-muted-foreground">{previewError}</p>
@@ -367,7 +380,7 @@ function RuleForm({
               {previews.map(p => (
                 <li
                   key={p}
-                  className="rounded border border-border bg-background px-2.5 py-1 font-mono text-[11px] text-foreground"
+                  className="rounded border border-border bg-background px-2.5 py-1 tabular-nums text-[11px] text-foreground"
                 >
                   {p}
                 </li>
@@ -412,7 +425,7 @@ function EditRule({ id, zone, date, onSaved }: { id: string; zone: string; date:
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <Link href="/app/lich" className="text-xs font-semibold text-[#856000] underline dark:text-[#fcc100]">
+        <Link href="/app/lich" className="text-xs font-semibold text-[#8a6500] underline dark:text-[#fcc100]">
           ← Quay lại lịch
         </Link>
         <Confirm
@@ -440,95 +453,75 @@ function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; on
   }
   if (!data.items.length) {
     return (
-      <div className="rounded-xl border border-dashed border-border bg-card/60 p-6 text-center text-xs text-muted-foreground">
-        Bạn chưa có lịch lặp định kỳ nào. Hãy bấm <strong>&ldquo;+ Tạo lịch mới&rdquo;</strong> ở trên hoặc dùng <strong>&ldquo;Áp dụng cả tuần&rdquo;</strong> trong Kế hoạch tập.
-      </div>
+      <p className="px-4 py-3 text-sm text-muted-foreground">Chưa có lịch định kỳ.</p>
     );
   }
 
+  // One block per weekly program (or plan), its days ordered by weekday then time.
+  const groups = new Map<string, Rule[]>();
+  for (const rule of data.items) {
+    const key = splitPlanName(rule.planName).program ?? rule.planName ?? 'Buổi tập đã lưu';
+    groups.set(key, [...(groups.get(key) ?? []), rule]);
+  }
+  const order = (r: Rule) => (r.weekdays?.[0] ?? 8) * 10000 + Number(r.startLocalTime.replace(':', ''));
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {data.items.map(rule => (
-          <div
-            key={rule.id}
-            className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-4 shadow-xs"
-          >
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded bg-[#fcc100]/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#856000] dark:text-[#fcc100]">
-                  {rule.recurrence === 'WEEKLY' ? 'Hằng tuần' : 'Một lần'}
-                </span>
-                <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-foreground">
-                  <Clock size={12} className="text-muted-foreground" />
-                  {rule.startLocalTime} · {rule.durationMinutes}p
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Từ <strong className="text-foreground">{rule.startDate}</strong>
-                {rule.endDate ? ` đến ${rule.endDate}` : ''}
-              </p>
-              {rule.recurrence === 'WEEKLY' && rule.weekdays?.length ? (
-                <div className="flex flex-wrap gap-1">
-                  {rule.weekdays.map(w => (
-                    <span
-                      key={w}
-                      className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground"
-                    >
-                      {WEEKDAYS_SHORT[w - 1] ?? w}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {[...groups].map(([program, rules]) => (
+          <section key={program} aria-label={program} className="rounded-xl border border-border bg-card shadow-xs">
+            <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/60 px-4 py-3">
+              <h3 className="text-sm font-bold text-foreground">{program}</h3>
+              <span className="text-[11px] text-muted-foreground">{rules.length} buổi mỗi tuần</span>
+            </header>
+            <ul className="m-0 list-none divide-y divide-border/60 p-0">
+              {[...rules].sort((a, b) => order(a) - order(b)).map(rule => (
+                <li key={rule.id} className="space-y-2 px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-[#fcc100]/15 px-1.5 py-0.5 tabular-nums text-[10px] font-bold text-[#8a6500] dark:text-[#fcc100]">
+                      {rule.recurrence === 'WEEKLY' ? (rule.weekdays ?? []).map(w => WEEKDAYS_SHORT[w - 1] ?? w).join(', ') : 'Một lần'}
                     </span>
-                  ))}
-                </div>
-              ) : null}
-
-              {rule.projectionConflicts?.length > 0 && (
-                <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:text-amber-300">
-                  <p className="font-semibold">Buổi chưa tạo do trùng giờ:</p>
-                  <ul className="mt-1 list-disc pl-4">
-                    {rule.projectionConflicts.slice(0, 2).map(conflict => (
-                      <li key={conflict.localDate}>{label(conflict.startAt, zone)}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs">
-              <div className="flex items-center gap-3 font-semibold">
-                <Link
-                  href={'/app/lich?' + new URLSearchParams({ scheduleId: rule.id, zone })}
-                  className="text-[#856000] no-underline hover:underline dark:text-[#fcc100]"
-                >
-                  Chỉnh sửa
-                </Link>
-                <Link
-                  href={'/app/chuong-trinh/' + rule.planId}
-                  className="text-muted-foreground no-underline hover:text-foreground"
-                >
-                  Xem bài
-                </Link>
-              </div>
-              <Confirm
-                label="Hủy lịch"
-                description="Hủy tất cả buổi chưa bắt đầu của lịch này? Buổi đã tập và nhật ký vẫn được giữ."
-                onConfirm={async () => {
-                  await workout('workout-schedules/' + rule.id, {
-                    method: 'DELETE',
-                    match: '"v' + rule.version + '"',
-                  });
-                  retry();
-                  onSaved();
-                }}
-              />
-            </div>
-          </div>
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{splitPlanName(rule.planName).day.replace(/^(T[2-7]|CN): /, '')}</span>
+                    <span className="inline-flex items-center gap-1 tabular-nums text-xs font-bold text-foreground">
+                      <Clock size={12} className="text-muted-foreground" />{rule.startLocalTime} · {rule.durationMinutes} phút
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground">Từ {rule.startDate}{rule.endDate ? ` đến ${rule.endDate}` : ' · không ngày kết thúc'}</span>
+                    <span className="flex items-center gap-3 font-semibold">
+                      <Link href={'/app/lich?' + new URLSearchParams({ scheduleId: rule.id })} className="text-[#8a6500] no-underline hover:underline dark:text-[#fcc100]">Chỉnh sửa</Link>
+                      <Link href={'/app/chuong-trinh/' + rule.planId} className="text-muted-foreground no-underline hover:text-foreground">Xem bài</Link>
+                      <Confirm
+                        label="Hủy lịch"
+                        description="Hủy tất cả buổi chưa bắt đầu của lịch này? Buổi đã tập và nhật ký vẫn được giữ."
+                        onConfirm={async () => {
+                          await workout('workout-schedules/' + rule.id, { method: 'DELETE', match: '"v' + rule.version + '"' });
+                          retry();
+                          onSaved();
+                        }}
+                      />
+                    </span>
+                  </div>
+                  {rule.projectionConflicts?.length > 0 && (
+                    <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:text-amber-300">
+                      <p className="font-semibold">Buổi chưa tạo do trùng giờ:</p>
+                      <ul className="mt-1 list-disc pl-4">
+                        {rule.projectionConflicts.slice(0, 2).map(conflict => (
+                          <li key={conflict.localDate}>{label(conflict.startAt, zone)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
       </div>
 
-      <div className="flex items-center gap-4 text-xs font-semibold">
+      <div className="flex items-center gap-4 px-4 pb-3 text-xs font-semibold">
         {data.nextCursor && (
-          <Link href={'/app/lich?' + new URLSearchParams({ zone, scheduleCursor: data.nextCursor })} className="underline">
-            Trang lịch tiếp →
+          <Link href={'/app/lich?' + new URLSearchParams({ scheduleCursor: data.nextCursor })} className="underline">
+            Trang lịch tiếp
           </Link>
         )}
         {cursor && (
@@ -559,19 +552,25 @@ export function Calendar({
   scheduleId?: string;
 }) {
   const [revision, setRevision] = useState(0);
-  const [showCreateForm, setShowCreateForm] = useState(() => Boolean(planId));
-  const win = range(date, zone);
+  const [createDate, setCreateDate] = useState<string | null>(() => planId ? date : null);
+  const showCreateForm = createDate !== null;
+  function pickDate(day: string) {
+    setCreateDate(day);
+    requestAnimationFrame(() => document.getElementById('tao-lich-tap')?.scrollIntoView({ block: 'nearest' }));
+  }
+  const weekStart = addDays(date, 1 - Temporal.PlainDate.from(date).dayOfWeek);
+  const win = range(weekStart, zone);
   const params = new URLSearchParams({ ...win, limit: '100' });
   if (cursor) params.set('cursor', cursor);
   const { data, error, retry } = useResource<Page<Occurrence>>('workout-occurrences?' + params);
 
   const todayIso = todayIn(zone);
-  const endDateIso = addDays(date, 6);
-  const startFmt = formatDayHeader(date);
+  const endDateIso = addDays(weekStart, 6);
+  const startFmt = formatDayHeader(weekStart);
   const endFmt = formatDayHeader(endDateIso);
 
   const destination = (targetDate: string, viewOverride = view) =>
-    '/app/lich?' + new URLSearchParams({ date: targetDate, zone, view: viewOverride });
+    '/app/lich?' + new URLSearchParams({ date: targetDate, view: viewOverride });
   const saved = () => {
     setRevision(x => x + 1);
     retry();
@@ -579,6 +578,7 @@ export function Calendar({
 
   const renderOccurrenceCard = (item: Occurrence) => {
     const canceled = item.status === 'CANCELED';
+    const names = splitPlanName(item.planName);
     return (
       <Link
         key={item.id}
@@ -591,21 +591,17 @@ export function Calendar({
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-xs font-bold text-foreground group-hover:text-[#856000] dark:group-hover:text-[#fcc100]">
+          <span className="tabular-nums text-xs font-bold text-foreground group-hover:text-[#8a6500] dark:group-hover:text-[#fcc100]">
             {formatTimeRange(item.startAt, item.endAt, zone)}
           </span>
           <span
-            className={cn(
-              'rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase',
-              canceled
-                ? 'bg-muted text-muted-foreground'
-                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
-            )}
+            className={cn('rounded px-1.5 py-0.5 text-[11px] font-semibold', statusTone(item))}
           >
-            {canceled ? 'Đã hủy' : 'Đã lên lịch'}
+            {occurrenceStatus(item)}
           </span>
         </div>
-        <p className="mt-1 text-[10px] text-muted-foreground">{zone}</p>
+        <p className="mt-1.5 break-words text-sm font-semibold leading-snug text-foreground">{names.day}</p>
+        {names.program && <p className="mt-0.5 truncate text-xs text-muted-foreground" title={names.program}>{names.program}</p>}
         <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
           <Dumbbell size={12} className="shrink-0 text-[#fcc100]" />
           <span>{item.plannedExercises.length} bài tập</span>
@@ -615,195 +611,198 @@ export function Calendar({
   };
 
   return (
-    <div className="space-y-8">
-      {/* ─── TOP CALENDAR TOOLBAR ─── */}
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={destination(addDays(date, -7))}
-            aria-label="Tuần trước"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-foreground no-underline hover:bg-muted"
-          >
-            <ChevronLeft size={16} />
-          </Link>
-          <Link
-            href={destination(todayIso)}
-            className="inline-flex h-9 items-center rounded-md border border-border bg-background px-3 text-xs font-semibold text-foreground no-underline hover:bg-muted"
-          >
-            Hôm nay
-          </Link>
-          <Link
-            href={destination(addDays(date, 7))}
-            aria-label="Tuần sau"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-foreground no-underline hover:bg-muted"
-          >
-            <ChevronRight size={16} />
-          </Link>
-
-          <span className="ml-1 font-mono text-sm font-bold text-foreground">
-            {startFmt.dayMonth} – {endFmt.dayMonth}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-md border border-border bg-muted/50 p-0.5 text-xs font-semibold">
+    <div className="space-y-5">
+      <div className="bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2.5 sm:px-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="mr-1 text-sm font-bold tabular-nums text-foreground sm:text-base">
+              {startFmt.dayMonth} – {endFmt.dayMonth}
+            </h2>
             <Link
-              href={destination(date, 'week')}
-              aria-current={view === 'week' ? 'page' : undefined}
-              className={cn(
-                'inline-flex h-8 items-center gap-1.5 rounded px-3 no-underline transition-colors',
-                view === 'week' ? 'bg-[#fcc100] text-black font-bold' : 'text-muted-foreground hover:text-foreground',
-              )}
+              href={destination(addDays(weekStart, -7))}
+              aria-label="Tuần trước"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-foreground no-underline hover:bg-muted"
             >
-              <CalendarDays size={13} />
-              <span>Theo tuần</span>
+              <ChevronLeft size={16} />
             </Link>
             <Link
-              href={destination(date, 'agenda')}
-              aria-current={view === 'agenda' ? 'page' : undefined}
-              className={cn(
-                'inline-flex h-8 items-center gap-1.5 rounded px-3 no-underline transition-colors',
-                view === 'agenda' ? 'bg-[#fcc100] text-black font-bold' : 'text-muted-foreground hover:text-foreground',
-              )}
+              href={destination(todayIso)}
+              className="inline-flex h-9 items-center rounded-md border border-border bg-background px-3 text-xs font-semibold text-foreground no-underline hover:bg-muted"
             >
-              <List size={13} />
-              <span>Danh sách</span>
+              Hôm nay
             </Link>
+            <Link
+              href={destination(addDays(weekStart, 7))}
+              aria-label="Tuần sau"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-foreground no-underline hover:bg-muted"
+            >
+              <ChevronRight size={16} />
+            </Link>
+
           </div>
 
-          <button
-            type="button"
-            onClick={saved}
-            title="Làm mới lịch"
-            aria-label="Làm mới lịch"
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <RefreshCw size={14} />
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-md border border-border bg-muted/50 p-0.5 text-xs font-semibold">
+              <Link
+                href={destination(date, 'week')}
+                aria-current={view === 'week' ? 'page' : undefined}
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded px-3 no-underline transition-colors',
+                  view === 'week' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <CalendarDays size={13} />
+                <span>Theo tuần</span>
+              </Link>
+              <Link
+                href={destination(date, 'agenda')}
+                aria-current={view === 'agenda' ? 'page' : undefined}
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded px-3 no-underline transition-colors',
+                  view === 'agenda' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <List size={13} />
+                <span>Danh sách</span>
+              </Link>
+            </div>
 
-          {!scheduleId && (
             <button
               type="button"
-              onClick={() => setShowCreateForm(v => !v)}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-[#fcc100] px-3.5 text-xs font-bold text-black hover:bg-[#ffd429]"
+              onClick={saved}
+              title="Làm mới lịch"
+              aria-label="Làm mới lịch"
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              <Plus size={14} />
-              <span>{showCreateForm ? 'Ẩn form' : 'Tạo lịch mới'}</span>
+              <RefreshCw size={14} />
             </button>
-          )}
+
+            {!scheduleId && (
+              <button
+                type="button"
+                aria-expanded={showCreateForm}
+                aria-controls={showCreateForm ? 'tao-lich-tap' : undefined}
+                onClick={() => showCreateForm ? setCreateDate(null) : pickDate(date < todayIso ? todayIso : date)}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-[#fcc100] px-3.5 text-xs font-bold text-black hover:bg-[#ffd429]"
+              >
+                <Plus size={14} />
+                <span>{showCreateForm ? 'Đóng biểu mẫu' : 'Tạo lịch mới'}</span>
+              </button>
+            )}
+          </div>
         </div>
+
+        {/* ─── CREATE / EDIT RULE FORM (COLLAPSIBLE OR WHEN EDITING) ─── */}
+        {(scheduleId || createDate !== null) && (
+          <div className="border-b border-border bg-muted/25 p-3 sm:p-4">
+            {scheduleId ? (
+              <EditRule key={scheduleId} id={scheduleId} zone={zone} date={date} onSaved={saved} />
+            ) : createDate !== null ? (
+              <RuleForm key={createDate} zone={zone} date={createDate} planId={planId}
+                onSaved={saved} onCancel={() => setCreateDate(null)} />
+            ) : null}
+          </div>
+        )}
+
+        {/* ─── WEEKLY GRID OR AGENDA LIST ─── */}
+        <section aria-label="Các buổi tập trong tuần" className="space-y-3">
+          {!!error ? (
+            <Feedback error={error} retry={retry} />
+          ) : !data ? (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
+              {Array.from({ length: 7 }).map((_, i) => (
+                <div key={i} className="h-36 animate-pulse rounded-xl border border-border bg-muted/40" />
+              ))}
+            </div>
+          ) : view === 'week' ? (
+            <div className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2" tabIndex={0} role="region" aria-label="Lưới lịch theo tuần">
+            <ul role="list" aria-label="Danh sách buổi tập" className="grid min-w-[46rem] grid-cols-7 divide-x divide-border">
+              {Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).map(day => {
+                const { weekday, dayMonth } = formatDayHeader(day);
+                const isToday = day === todayIso;
+                const dayItems = data.items.filter(item => localValue(item.startAt, zone).slice(0, 10) === day);
+                return (
+                  <li
+                    role="listitem"
+                    key={day}
+                    className={cn(
+                      'flex min-w-0 flex-col bg-card px-2.5 pb-2.5 pt-2',
+                      data.items.length ? 'min-h-36' : 'min-h-0',
+                      isToday && 'shadow-[inset_0_3px_0_#fcc100]',
+                    )}
+                  >
+                    <div className={cn('flex items-center justify-between gap-1', data.items.length > 0 && 'mb-1.5 border-b border-border/60 pb-1.5')}>
+                      <div>
+                        <span className="block text-xs font-bold text-foreground">{weekday}</span>
+                        <span className="tabular-nums text-[11px] text-muted-foreground">{dayMonth}{isToday && ' · Hôm nay'}</span>
+                      </div>
+                      {!scheduleId && !showCreateForm && day >= todayIso && (
+                        <button type="button" onClick={() => pickDate(day)} aria-label={`Thêm lịch ngày ${dayMonth}`}
+                          className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+                          <Plus size={15} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+
+                    {dayItems.length > 0 && <div className="space-y-2">{dayItems.map(renderOccurrenceCard)}</div>}
+                  </li>
+                );
+              })}
+            </ul>
+            {!data.items.length && (
+              <div className="flex min-h-52 flex-col items-center justify-center gap-3 border-t border-border bg-muted/15 px-5 py-8 text-center">
+                <CalendarDays size={25} className="text-muted-foreground" aria-hidden="true" />
+                <div className="space-y-1">
+                  <h3 className="text-base font-semibold text-foreground">Tuần này chưa có buổi tập</h3>
+                  <p className="text-sm text-muted-foreground">Chọn một ngày trên lịch hoặc xếp các buổi từ kế hoạch đã lưu.</p>
+                </div>
+                <Link href="/ke-hoach-tap/cua-toi" className="inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 text-sm font-semibold text-foreground no-underline hover:bg-muted">
+                  Xem kế hoạch của tôi
+                </Link>
+              </div>
+            )}
+            </div>
+          ) : data.items.length === 0 ? (
+            <div className="px-4 py-6 text-sm text-muted-foreground">
+              Chưa có buổi tập nào trong khoảng {startFmt.dayMonth} – {endFmt.dayMonth}.
+            </div>
+          ) : (
+            <ul role="list" aria-label="Danh sách buổi tập" className="bg-card">
+              {data.items.map(item => {
+                const iso = localValue(item.startAt, zone).slice(0, 10);
+                const fmt = formatDayHeader(iso);
+                return (
+                  <li role="listitem" key={item.id} className="grid gap-2 border-b border-border p-3 last:border-b-0 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
+                    <span className="tabular-nums text-xs font-bold text-muted-foreground">
+                      {fmt.weekday} · {fmt.dayMonth}
+                    </span>
+                    {renderOccurrenceCard(item)}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {(data?.nextCursor || cursor) && (
+            <div className="flex items-center gap-4 px-4 pb-3 text-xs font-semibold">
+              {data?.nextCursor && (
+                <Link href={destination(date) + '&cursor=' + data.nextCursor} className="underline">
+                  Xem thêm buổi tập
+                </Link>
+              )}
+              {cursor && (
+                <Link href={destination(date)} className="text-muted-foreground underline">
+                  Về trang đầu
+                </Link>
+              )}
+            </div>
+          )}
+        </section>
       </div>
 
-      {/* ─── CREATE / EDIT RULE FORM (COLLAPSIBLE OR WHEN EDITING) ─── */}
-      {scheduleId ? (
-        <EditRule key={scheduleId} id={scheduleId} zone={zone} date={date} onSaved={saved} />
-      ) : showCreateForm ? (
-        <RuleForm
-          zone={zone}
-          date={date}
-          planId={planId}
-          onSaved={() => {
-            saved();
-          }}
-          onCancel={() => setShowCreateForm(false)}
-        />
-      ) : null}
-
-      {/* ─── WEEKLY GRID OR AGENDA LIST ─── */}
-      <section aria-label="Các buổi tập trong tuần" className="space-y-3">
-        {!!error ? (
-          <Feedback error={error} retry={retry} />
-        ) : !data ? (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
-            {Array.from({ length: 7 }).map((_, i) => (
-              <div key={i} className="h-36 animate-pulse rounded-xl border border-border bg-muted/40" />
-            ))}
-          </div>
-        ) : view === 'week' ? (
-          <ul role="list" aria-label="Danh sách buổi tập" className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-7">
-            {Array.from({ length: 7 }, (_, i) => addDays(date, i)).map(day => {
-              const { weekday, dayMonth } = formatDayHeader(day);
-              const isToday = day === todayIso;
-              const dayItems = data.items.filter(item => localValue(item.startAt, zone).slice(0, 10) === day);
-              return (
-                <li
-                  role="listitem"
-                  key={day}
-                  className={cn(
-                    'flex min-h-[170px] flex-col rounded-xl border bg-card/60 p-3',
-                    isToday ? 'border-[#fcc100] bg-[#fcc100]/5' : 'border-border',
-                  )}
-                >
-                  <div className="mb-2.5 flex items-center justify-between border-b border-border/60 pb-2">
-                    <div>
-                      <span className="block text-xs font-bold text-foreground">{weekday}</span>
-                      <span className="font-mono text-[11px] text-muted-foreground">{dayMonth}</span>
-                    </div>
-                    {isToday && (
-                      <span className="rounded bg-[#fcc100] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-black">
-                        Hôm nay
-                      </span>
-                    )}
-                  </div>
-
-                  {dayItems.length === 0 ? (
-                    <div className="flex flex-1 items-center justify-center text-[11px] text-muted-foreground">
-                      Trống
-                    </div>
-                  ) : (
-                    <div className="space-y-2">{dayItems.map(renderOccurrenceCard)}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        ) : data.items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-xs text-muted-foreground">
-            Chưa có buổi tập nào trong khoảng {startFmt.dayMonth} – {endFmt.dayMonth}.
-          </div>
-        ) : (
-          <ul role="list" aria-label="Danh sách buổi tập" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {data.items.map(item => {
-              const iso = localValue(item.startAt, zone).slice(0, 10);
-              const fmt = formatDayHeader(iso);
-              return (
-                <li role="listitem" key={item.id} className="space-y-1">
-                  <span className="font-mono text-[11px] font-bold text-muted-foreground">
-                    {fmt.weekday} · {fmt.dayMonth}
-                  </span>
-                  {renderOccurrenceCard(item)}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {(data?.nextCursor || cursor) && (
-          <div className="flex items-center gap-4 text-xs font-semibold">
-            {data?.nextCursor && (
-              <Link href={destination(date) + '&cursor=' + data.nextCursor} className="underline">
-                Xem thêm buổi tập →
-              </Link>
-            )}
-            {cursor && (
-              <Link href={destination(date)} className="text-muted-foreground underline">
-                Về trang đầu
-              </Link>
-            )}
-          </div>
-        )}
-      </section>
-
       {/* ─── ACTIVE RECURRING SCHEDULES ─── */}
-      <section aria-label="Lịch định kỳ đang hoạt động" className="space-y-4">
-        <div className="flex items-baseline justify-between">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight text-foreground">Lịch định kỳ đang hoạt động</h2>
-            <p className="text-xs text-muted-foreground">
-              Các quy tắc tự động tạo buổi tập hằng tuần hoặc một lần trong tài khoản của bạn.
-            </p>
-          </div>
-        </div>
+      <section aria-labelledby="active-rules-title" className="overflow-hidden rounded-lg border border-border bg-card">
+        <h2 id="active-rules-title" className="border-b border-border px-4 py-3 text-sm font-bold text-foreground">Lịch định kỳ đang hoạt động</h2>
         <RuleList key={revision} zone={zone} cursor={scheduleCursor} onSaved={saved} />
       </section>
     </div>

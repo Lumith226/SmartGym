@@ -1,6 +1,6 @@
 # ADR 0021 — Nhập Pose vào nhật ký Progress
 
-ACCEPTED cho T25 theo quyền tiếp tục triển khai. Bổ sung [ADR 0017](0017-progress-log-ownership.md), [ADR 0011](0011-pose-coordination.md) và [ADR 0012](0012-pose-live-session.md), không đổi boundary hay thuật toán AI.
+ACCEPTED cho T25 theo quyền tiếp tục triển khai. Phần giao diện được thay bởi [ADR 0034](0034-ai-studio-auto-log.md): phòng tập AI tự lưu log nguồn `AI`, UI nhập kết quả Pose đã gỡ; API `pose-imports` giữ nguyên. Bổ sung [ADR 0017](0017-progress-log-ownership.md), [ADR 0011](0011-pose-coordination.md) và [ADR 0012](0012-pose-live-session.md), không đổi boundary hay thuật toán AI.
 
 Progress gọi GET /internal/v1/pose/results/{id} với certificate Progress trong allowlist riêng và assertion owner Identity. Chỉ nhận summary hợp lệ, ID khớp, completedAt không tương lai và expiresAt còn hạn. Pose chỉ lưu result khi job/live hoàn tất; kết quả chưa hoàn tất/foreign không tồn tại theo API, expired trả 410. Không truy cập Pose DB/raw route/object/video/frame. Cấu hình Pose client tùy chọn theo PROGRESS_POSE_ORIGIN: thiếu thì import trả 503, các log/summary cũ vẫn chạy; cấu hình khai báo nhưng sai TLS phải fail startup.
 

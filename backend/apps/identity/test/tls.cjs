@@ -22,7 +22,7 @@ exports.createTestTls = async function createTestTls() {
   try {
     await run(['req','-x509','-newkey','rsa:2048','-nodes','-keyout','ca.key','-out','ca.crt','-subj','/CN=SmartGym-Ephemeral-Test-CA','-days','1','-addext','basicConstraints=critical,CA:TRUE']);
     const clients = {}, callers = {};
-    for (const name of ['server','bff','notification','catalog','gateway','unknown']) {
+    for (const name of ['server','bff','notification','catalog','gateway','progress','unknown']) {
       await run(['req','-new','-newkey','rsa:2048','-nodes','-keyout',name+'.key','-out',name+'.csr','-subj','/CN=smartgym-test-'+name]);
       await writeFile(join(directory,name+'.ext'), 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage='+
         (name === 'server' ? 'serverAuth\nsubjectAltName=IP:127.0.0.1,DNS:localhost\n' : 'clientAuth\n'));

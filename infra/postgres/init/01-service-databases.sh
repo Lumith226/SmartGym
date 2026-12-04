@@ -4,7 +4,7 @@
 # own database. A role can connect only to its own database (ADR 0030).
 set -eu
 
-for service in catalog identity notification workout progress pose; do
+for service in catalog identity notification workout progress pose chat; do
   upper=$(printf '%s' "$service" | tr '[:lower:]' '[:upper:]')
   eval "password=\${${upper}_DB_PASSWORD:?Set ${upper}_DB_PASSWORD}"
   role="smartgym_${service}"

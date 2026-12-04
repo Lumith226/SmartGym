@@ -498,6 +498,26 @@ export function createChatHandler({
         res.end(JSON.stringify({ state }));
         return;
       }
+      if (url.pathname === '/api/v1/chat/usage' && req.method === 'GET') {
+        // Shared daily Gemini quota (one key for every user), read-only.
+        if (url.search) throw fail(400, 'BAD_REQUEST');
+        await within(() => authenticate(req), controller.signal);
+        const config = await within(configuration, controller.signal);
+        const response = await call(config, '/internal/v1/gemini/usage', { signal: controller.signal, timeout: 5000, limit: 2048 });
+        const b = response.body;
+        const count = (v) => Number.isInteger(v) && v >= 0 && v <= 1e7;
+        let usage;
+        if (response.status === 200 && field(b, 'enabled') === false) usage = { enabled: false };
+        else if (response.status === 200 && count(field(b, 'dailyLimit')) && count(field(b, 'usedToday')) &&
+          count(field(b, 'remainingToday')) && count(field(b, 'perMinuteLimit')) &&
+          typeof field(b, 'resetsAt') === 'string' && !Number.isNaN(Date.parse(field(b, 'resetsAt'))))
+          usage = { enabled: true, dailyLimit: field(b, 'dailyLimit'), usedToday: field(b, 'usedToday'),
+            remainingToday: field(b, 'remainingToday'), perMinuteLimit: field(b, 'perMinuteLimit'), resetsAt: field(b, 'resetsAt') };
+        else throw fail();
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end(JSON.stringify(usage));
+        return;
+      }
       if (url.pathname === '/api/v1/chat' && req.method === 'GET') {
         if (url.search) throw fail(400, 'BAD_REQUEST');
         await within(() => authenticate(req), controller.signal);

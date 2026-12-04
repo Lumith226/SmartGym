@@ -70,8 +70,10 @@ export class UpstreamProxy {
     const requestId = UpstreamProxy.requestId(req);
     res.setHeader('x-request-id', requestId);
     const headers = forwardRequestHeaders(req.headers, { clientIp: normalizeAddress(req.socket.remoteAddress), requestId });
-    const upstream = this.send(this.options(req, headers, this.agent), upstreamRes => {
+    const attempt = (retry: boolean) => {
+    const upstream = this.send(this.options(req, headers, retry ? false : this.agent), upstreamRes => {
       const outgoing = forwardResponseHeaders(upstreamRes.headers);
+      if (res.getHeader('cache-control') === 'private, no-store') outgoing['cache-control'] = 'private, no-store';
       // Cookies the BFF refresh step already set (T66) must survive the upstream's own Set-Cookie.
       const preset = res.getHeader('set-cookie');
       if (preset !== undefined) {
@@ -82,10 +84,19 @@ export class UpstreamProxy {
       pipeline(upstreamRes, res, () => undefined);
     });
     upstream.setTimeout(this.idleTimeoutMs, () => upstream.destroy(new Error('upstream idle timeout')));
-    upstream.on('error', () => problem(res, 502, 'UPSTREAM_UNAVAILABLE', requestId));
+    upstream.on('error', () => {
+      if (!retry && upstream.reusedSocket && ['GET', 'HEAD'].includes(req.method ?? '') && !res.headersSent && !res.destroyed) { attempt(true); return; }
+      if (!res.headersSent && String(req.headers.accept).includes('text/html')) {
+        res.writeHead(502, {'content-type':'text/html; charset=utf-8','cache-control':'no-store'});
+        res.end('<!doctype html><html lang="vi"><meta name="viewport" content="width=device-width"><title>Kết nối tạm gián đoạn</title><main><h1>Kết nối tạm gián đoạn</h1><p>Vui lòng tải lại trang sau ít giây.</p><a href="/">Về trang chủ</a></main></html>');
+      } else problem(res, 502, 'UPSTREAM_UNAVAILABLE', requestId);
+    });
     // A client that goes away must not leave the upstream request (e.g. an SSE stream) running.
     res.on('close', () => { if (!res.writableFinished) upstream.destroy(); });
-    pipeline(req, upstream, () => undefined);
+    if (retry) upstream.end();
+    else pipeline(req, upstream, () => undefined);
+    };
+    attempt(false);
   };
 
   upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer): void => {

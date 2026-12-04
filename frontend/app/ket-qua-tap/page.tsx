@@ -11,5 +11,5 @@ export const metadata = {
 export default async function TrainingResultsPage() {
   const profile = await requireProfile('/ket-qua-tap');
   if (!profile) return <AuthUnavailable retry="/ket-qua-tap" />;
-  return <TrainingResults key={profile.id} profileId={profile.id} />;
+  return <TrainingResults key={profile.id} />;
 }

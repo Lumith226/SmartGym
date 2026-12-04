@@ -9,7 +9,7 @@ import {
 import { invalidateCachedSession, profileForSession } from './session.js';
 
 const allowedCookies = { session: validTokenCookies, clear: validClearCookies };
-const publicErrorCodes = new Set(['INVALID_CREDENTIALS', 'EMAIL_UNVERIFIED', 'ACTION_EXPIRED', 'VALIDATION_ERROR', 'RATE_LIMITED',
+const publicErrorCodes = new Set(['EMAIL_ALREADY_REGISTERED', 'INVALID_CREDENTIALS', 'EMAIL_UNVERIFIED', 'ACTION_EXPIRED', 'VALIDATION_ERROR', 'RATE_LIMITED',
   'UNAUTHENTICATED', 'CSRF_REJECTED', 'BAD_REQUEST', 'NOT_FOUND', 'SERVICE_UNAVAILABLE', 'VERSION_MISMATCH', 'FORBIDDEN',
   'CANNOT_LOCK_SELF', 'CANNOT_DEMOTE_SELF', 'LAST_ADMIN', 'USER_NOT_ACTIVE']);
 const SECURE_HEADERS = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' };
@@ -95,7 +95,8 @@ export async function handleAuth(req: IncomingMessage, res: ServerResponse, conf
   } catch (error) {
     const known = error instanceof AuthError;
     const header = req.headers.cookie;
-    if (known && error.status === 401 && typeof header === 'string' && (header.includes(ACCESS + '=') || header.includes(REFRESH + '='))) {
+    // A wrong current password on /me/password is a 401 about the password, not the session: keep the cookies.
+    if (known && error.status === 401 && error.code !== 'INVALID_CREDENTIALS' && typeof header === 'string' && (header.includes(ACCESS + '=') || header.includes(REFRESH + '='))) {
       res.setHeader('Set-Cookie', clearSessionCookie);
     }
     problem(res, known ? error.status : 503, known ? error.code : 'AUTH_UNAVAILABLE');
