@@ -14,6 +14,5 @@ export default async function ChatPage({searchParams}:{searchParams:Promise<{res
   const initialPrompt=typeof rawPrompt==='string'?rawPrompt.trim().slice(0,1500):undefined;
   return <Chat key={selected.join(':')+(valid?'':':invalid')+(initialPrompt?':p':'')} resultIds={selected} invalidSelection={!valid}
     initialPrompt={initialPrompt}
-    qwenEnabled={process.env.SMARTGYM_QWEN_ENABLED === 'true'}
     geminiEnabled={process.env.SMARTGYM_GEMINI_ENABLED === 'true'}/>;
 }

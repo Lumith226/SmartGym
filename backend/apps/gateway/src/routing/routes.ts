@@ -48,6 +48,9 @@ export const ROUTES: Route[] = [
     match: prefix('/api/v1/chat') },
   { name: 'exercise-summaries', upstream: 'catalog-public', access: 'public', sameOrigin: false, timeoutMs: 3000, maxBodyBytes: 0,
     match: (path, method) => method === 'GET' && path === '/api/v1/exercises' },
+  // Published exercise detail: the guided session reads its steps and demo media.
+  { name: 'exercise-detail', upstream: 'catalog-public', access: 'public', sameOrigin: false, timeoutMs: 3000, maxBodyBytes: 0,
+    match: (path, method) => method === 'GET' && /^\/api\/v1\/exercises\/[a-z0-9-]{1,100}$/.test(path) },
   { name: 'catalog-media', upstream: 'catalog-public', access: 'session', sameOrigin: true, timeoutMs: 120000, maxBodyBytes: 0,
     match: (path, method) => method === 'GET' && /^\/api\/v1\/media\/[a-z][a-z0-9_]{0,79}\/[1-9][0-9]{0,9}$/.test(path) },
   { name: 'catalog-objects', upstream: 'catalog-objects', access: 'public', sameOrigin: false, preserveHost: true, timeoutMs: 120000, maxBodyBytes: 200 * MB,

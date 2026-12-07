@@ -261,5 +261,22 @@
       }
     },
     "description": "Lược đồ dữ liệu AdminUserCreate của SmartGym Web."
+  },
+  "DeleteAccountRequest": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "password"
+    ],
+    "properties": {
+      "password": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 254,
+        "format": "password",
+        "description": "Mật khẩu hiện tại; tài khoản chỉ đăng nhập Google nhập email của tài khoản."
+      }
+    },
+    "description": "Lược đồ dữ liệu DeleteAccountRequest của SmartGym Web."
   }
 }

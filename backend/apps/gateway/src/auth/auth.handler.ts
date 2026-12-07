@@ -15,7 +15,31 @@ const publicErrorCodes = new Set(['EMAIL_ALREADY_REGISTERED', 'INVALID_CREDENTIA
 const SECURE_HEADERS = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' };
 
 /** Routes the auth controller answers itself. */
-export const isAuthRoute = (path: string) => path.startsWith('/api/v1/auth/') || path === '/api/v1/me' || path === '/api/v1/me/password';
+export const isAuthRoute = (path: string) => path.startsWith('/api/v1/auth/') || path === '/api/v1/me' || path === '/api/v1/me/password' || path === '/api/v1/me/deletion';
+
+/** Self-service account deletion: on success the session is gone, so the cookies are cleared here. */
+async function deleteAccount(req: IncomingMessage, res: ServerResponse, config: AuthConfig, url: URL): Promise<void> {
+  if (url.search) throw new AuthError(400, 'BAD_REQUEST');
+  requireSameOrigin(req, config.webOrigin);
+  if (!isJson(req)) throw new AuthError(400, 'BAD_REQUEST');
+  const body = await readJson(req) as { password?: unknown };
+  if (!body || typeof body !== 'object' || Object.keys(body).some(key => key !== 'password') || typeof body.password !== 'string' ||
+    !body.password || body.password.length > 254) throw new AuthError(422, 'VALIDATION_ERROR');
+  const ip = clientIp(req);
+  if (!isIP(ip)) throw new AuthError();
+  const cookie = sessionCookie(req.headers.cookie ?? '');
+  if (!cookie) throw new AuthError(401, 'UNAUTHENTICATED');
+  const upstream = await identityRequest(config, '/api/v1/me/deletion', {
+    method: 'POST', body: { password: body.password }, cookie, ip, origin: req.headers.origin, csrf: String(req.headers['x-smartgym-csrf']),
+  });
+  if (upstream.status !== 204) {
+    throw new AuthError(upstream.status, publicErrorCodes.has(upstream.body?.code) ? upstream.body.code : 'AUTH_REQUEST_FAILED');
+  }
+  await invalidateCachedSession(accessTokenOf(cookie));
+  res.setHeader('Set-Cookie', clearSessionCookie);
+  res.writeHead(204, SECURE_HEADERS);
+  res.end();
+}
 
 async function changePassword(req: IncomingMessage, res: ServerResponse, config: AuthConfig, url: URL): Promise<void> {
   if (url.search) throw new AuthError(400, 'BAD_REQUEST');
@@ -51,6 +75,7 @@ export async function handleAuth(req: IncomingMessage, res: ServerResponse, conf
   try {
     const url = new URL(req.url ?? '/', config.webOrigin);
     if (req.method === 'POST' && url.pathname === '/api/v1/me/password') { await changePassword(req, res, config, url); return; }
+    if (req.method === 'POST' && url.pathname === '/api/v1/me/deletion') { await deleteAccount(req, res, config, url); return; }
     const operation = operations[req.method + ' ' + url.pathname];
     if (!operation) throw new AuthError(404, 'NOT_FOUND');
     if (url.search) throw new AuthError(400, 'BAD_REQUEST');
@@ -85,7 +110,6 @@ export async function handleAuth(req: IncomingMessage, res: ServerResponse, conf
       throw new AuthError(upstream.status, publicErrorCodes.has(upstream.body.code) ? upstream.body.code : 'AUTH_REQUEST_FAILED');
     }
     if (operation.response ? !valid(operation.response, upstream.body) : upstream.body !== null) throw new AuthError();
-    if (operation.response === 'Profile' && !upstream.body.emailVerified) throw new AuthError();
     if (operation.cookie) {
       if (!allowedCookies[operation.cookie](upstream.cookies)) throw new AuthError();
       res.setHeader('Set-Cookie', hasLegacySessionCookie(req.headers.cookie) ? [...upstream.cookies, clearLegacySessionCookie] : upstream.cookies);

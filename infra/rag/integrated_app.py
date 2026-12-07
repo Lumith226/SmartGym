@@ -7,6 +7,82 @@ from kb_service.app import app
 
 settings = Settings.from_env()
 
+def keep_embedding_warm(interval=60):
+    """Keep the query-embedding model loaded in Ollama.
+
+    kb_service embeds with keep_alive 2m, so after two quiet minutes Ollama unloads the model and
+    the next question pays a cold load that can exceed the Chat deadline (45 s). A tiny embed every
+    minute keeps it resident; turn off with SMARTGYM_EMBED_KEEP_WARM=false to free its memory."""
+    import threading, time
+    def loop():
+        while True:
+            try:
+                with httpx.Client(timeout=120) as client:
+                    client.post(settings.ollama_url + '/api/embed',
+                                json={'model': settings.embed_model, 'input': ['warm'], 'keep_alive': '5m'}).raise_for_status()
+            except httpx.HTTPError:
+                print('Embedding warm-up failed; retrying', flush=True)
+            time.sleep(interval)
+    threading.Thread(target=loop, name='embed-keep-warm', daemon=True).start()
+
+import os as _os
+if _os.getenv('SMARTGYM_EMBED_KEEP_WARM', 'true') != 'false':
+    keep_embedding_warm()
+
+
+def install_gemini_key_pool():
+    """Use several Gemini API keys, each with its own quota (one key per Google project).
+
+    SMARTGYM_GEMINI_POOL_FILE lists one key per line. kb_service reads a single key file and counts
+    calls per model in its ledger; here each key gets its own ledger label (key 1 keeps the plain model
+    name, so earlier rows still count) and a call that is out of quota on one key moves to the next.
+    Returns the label of every key, or just the model name when there is no pool."""
+    from contextvars import ContextVar
+    from pathlib import Path as RealPath
+    from kb_service import gemini
+    pool = _os.getenv('SMARTGYM_GEMINI_POOL_FILE', '')
+    keys = []
+    if pool and _os.path.exists(pool):
+        keys = list(dict.fromkeys(line.strip() for line in open(pool, encoding='utf-8-sig').read().splitlines() if line.strip()))
+    if len(keys) < 2:
+        return [settings.chat_model]
+    folder = RealPath('/tmp/smartgym-gemini-keys')
+    folder.mkdir(mode=0o700, exist_ok=True)
+    files = []
+    for index, key in enumerate(keys):
+        path = folder / f'key{index + 1}'
+        path.write_text(key, encoding='utf-8')
+        path.chmod(0o600)
+        files.append(str(path))
+    default_file = _os.getenv('SMARTGYM_GEMINI_KEY_FILE', '/run/secrets/gemini-api-key')
+    current = ContextVar('gemini_key_index', default=0)
+    label = lambda model, index: model if index == 0 else f'{model}@k{index + 1}'
+
+    def key_path(value, *rest):
+        # gemini.structured reads Path(SMARTGYM_GEMINI_KEY_FILE); point it at the key in use.
+        return RealPath(files[current.get()]) if not rest and str(value) == default_file else RealPath(value, *rest)
+    gemini.Path = key_path
+    original_reserve, original_structured = gemini.reserve, gemini.structured
+    gemini.reserve = lambda model, estimate: original_reserve(label(model, current.get()), estimate)
+
+    def structured(model, *args, **kwargs):
+        last = None
+        for index in range(len(files)):
+            token = current.set(index)
+            try:
+                return original_structured(model, *args, **kwargs)
+            except gemini.Limited as exc:
+                last = exc  # this key is out of quota now; try the next one
+            finally:
+                current.reset(token)
+        raise last
+    gemini.structured = structured
+    print(f'Gemini key pool: {len(files)} keys', flush=True)
+    return [label(settings.chat_model, index) for index in range(len(files))]
+
+
+gemini_labels = install_gemini_key_pool() if settings.llm_provider == 'gemini' else [settings.chat_model]
+
 def runtime_state(authorization):
     if not settings.internal_token or not hmac.compare_digest(authorization or '', 'Bearer ' + settings.internal_token):
         raise HTTPException(401)
@@ -57,14 +133,21 @@ def gemini_usage(authorization: str | None = Header(default=None)):
     if os.path.exists(path):
         try:
             with closing(sqlite3.connect('file:' + path + '?mode=ro', uri=True, timeout=2)) as db:
-                used, = db.execute('SELECT count(*) FROM calls WHERE model=? AND started>=?', (settings.chat_model, today)).fetchone()
-                row = db.execute("SELECT max(blocked_until) FROM calls WHERE model=? AND quota_kind='daily' AND blocked_until>?",
-                                 (settings.chat_model, now)).fetchone()
-                blocked_until = row[0] if row else None
+                # Each key has its own daily quota; the pool is exhausted only when every key is.
+                exhausted_keys = 0
+                for name in gemini_labels:
+                    n, = db.execute('SELECT count(*) FROM calls WHERE model=? AND started>=?', (name, today)).fetchone()
+                    row = db.execute("SELECT max(blocked_until) FROM calls WHERE model=? AND quota_kind='daily' AND blocked_until>?",
+                                     (name, now)).fetchone()
+                    blocked = bool(row and row[0])
+                    used += rpd if blocked else min(n, rpd)
+                    exhausted_keys += blocked or n >= rpd
+                blocked_until = now if exhausted_keys == len(gemini_labels) else None
         except sqlite3.Error:
             raise HTTPException(503)
     resets = next_day(now)
-    exhausted = used >= rpd or blocked_until is not None
-    return {'provider': 'gemini', 'enabled': True, 'model': settings.chat_model, 'dailyLimit': rpd, 'perMinuteLimit': rpm,
-            'usedToday': min(used, rpd), 'remainingToday': 0 if exhausted else rpd - used,
+    total = rpd * len(gemini_labels)
+    exhausted = used >= total or blocked_until is not None
+    return {'provider': 'gemini', 'enabled': True, 'model': settings.chat_model, 'dailyLimit': total, 'perMinuteLimit': rpm * len(gemini_labels),
+            'usedToday': min(used, total), 'remainingToday': 0 if exhausted else total - used,
             'resetsAt': datetime.fromtimestamp(resets, timezone.utc).isoformat().replace('+00:00', 'Z')}

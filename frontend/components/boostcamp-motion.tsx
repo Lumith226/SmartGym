@@ -60,7 +60,8 @@ export function BoostcampMotionObserver() {
         const raw = 1 - rect.top / (vh * 0.85);
         const p = Math.max(0, Math.min(1, raw));
         const leftVh = (maxSlant * (1 - p)).toFixed(2);
-        el.style.clipPath = `polygon(0 ${leftVh}vh, 100% 0, 100% 100%, 0 100%)`;
+        const clip = `polygon(0 ${leftVh}vh, 100% 0, 100% 100%, 0 100%)`;
+        if (el.style.clipPath !== clip) el.style.clipPath = clip;
       }
     }
 
@@ -81,6 +82,7 @@ export function BoostcampMotionObserver() {
   }, [pathname]);
 
   React.useEffect(() => {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
     function onPointerMove(e: PointerEvent) {
       const card = (e.target as HTMLElement | null)?.closest<HTMLElement>('.bc-spotlight');
       if (!card) return;

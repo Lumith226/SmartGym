@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/button';
 import { requireProfile, AuthUnavailable } from '../auth/session';
 import { todayIn, validZone } from '../workout/time';
 import { OverviewClient } from './overview-client';
+import { readExercisePoseLinks } from '../exercise-pose';
 
 const WEEKDAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
 function longDate(iso: string) {
@@ -22,6 +23,7 @@ export default async function Account() {
   const today = todayIn(zone);
   const now = new Date().toISOString();
   const isAdmin = profile.roles.includes('ADMIN');
+  const poseLinks: Record<string, string> = await readExercisePoseLinks().catch(() => ({}));
 
   return (
     <div className="w-full pb-20">
@@ -44,9 +46,9 @@ export default async function Account() {
               </Button>
             )}
             <Button asChild variant="outline" size="sm" className="h-11 gap-1.5 sm:h-9">
-              <Link href="/app/nhat-ky/moi">
+              <Link href="/ke-hoach-tap">
                 <Plus size={15} aria-hidden="true" />
-                <span>Ghi buổi tập</span>
+                <span>Bắt đầu tập</span>
               </Link>
             </Button>
           </div>
@@ -55,7 +57,7 @@ export default async function Account() {
 
       {/* ─── BAND 2: BOOSTCAMP BODY CONTAINER ─── */}
       <div className="mx-auto max-w-[1240px] px-4 pt-6 sm:px-6 lg:px-10">
-        <OverviewClient zone={zone} today={today} now={now} isAdmin={isAdmin} />
+        <OverviewClient zone={zone} today={today} now={now} isAdmin={isAdmin} poseLinks={poseLinks} />
       </div>
     </div>
   );

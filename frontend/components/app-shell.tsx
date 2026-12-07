@@ -5,7 +5,6 @@ import { cn } from '../lib/utils';
 import { usePathname } from 'next/navigation';
 import { Sidebar } from './sidebar';
 import { Footer } from './footer';
-import { BoostcampMotionObserver } from './boostcamp-motion';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -36,8 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (isChat || isPoseRoom) {
     return (
-      <div className="fixed inset-0 flex h-dvh max-h-dvh w-full flex-col overflow-hidden bg-background">
-        <BoostcampMotionObserver />
+      <div className="fixed inset-0 flex h-dvh max-h-dvh w-full flex-col overflow-hidden bg-background pt-[52px]">
         <Sidebar />
         <main id="noi-dung-chinh" tabIndex={-1} className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
           {children}
@@ -48,12 +46,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <BoostcampMotionObserver />
       <Sidebar />
       <main
         id="noi-dung-chinh"
         tabIndex={-1}
-        className={cn('flex w-full min-w-0 flex-1 flex-col', !hasPageLayout && 'px-4 py-6 sm:px-6 sm:py-8 lg:px-10')}
+        className={cn(
+          'flex w-full min-w-0 flex-1 flex-col pt-[52px]',
+          !hasPageLayout && 'px-4 pb-6 sm:px-6 sm:pb-8 lg:px-10',
+        )}
       >
         {children}
       </main>

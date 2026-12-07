@@ -3,7 +3,10 @@ import { HttpException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Temporal } from '@js-temporal/polyfill';
 import { reject, uuid, validEvent } from '../../contract.js';
-import type { Database, SqlClient } from '../../database.js';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import type { Database, Orm, SqlClient } from '../../database.js';
+import { workoutSessions } from '../../schema.js';
+import { sessionEvent } from '../sessions/sessions.service.js';
 import { fingerprint, getOwnedPlan, type Item } from '../plans/plans.service.js';
 import { project, resolveLocal, type Candidate, type ScheduleInput } from './schedule-time.js';
 
@@ -32,11 +35,14 @@ export async function lockOwner(db: SqlClient, owner: string) { await db.query('
 export async function insertOccurrence(db: SqlClient, owner: string, scheduleId: string, timeZone: string, snapshot: Snapshot, candidate: Candidate) {
   const exists = (await db.query('SELECT 1 FROM workout_occurrences WHERE schedule_id=$1 AND occurrence_key=$2', [scheduleId, candidate.key])).rows.length;
   if (exists) return;
-  const overlap = (await db.query<{ id: string; starts_at: Date; ends_at: Date }>(`SELECT id,starts_at,ends_at FROM workout_occurrences
-    WHERE owner_user_id=$1 AND status='SCHEDULED' AND tstzrange(starts_at,ends_at,'[)') && tstzrange($2::timestamptz,$3::timestamptz,'[)')
-    ORDER BY starts_at,id LIMIT 1`, [owner, candidate.start, candidate.end])).rows[0];
-  if (overlap) throw new HttpException({ code: 'SCHEDULE_OVERLAP',
-    detail: `Buổi ${overlap.id} từ ${overlap.starts_at.toISOString()} đến ${overlap.ends_at.toISOString()} đang chiếm khoảng giờ này.` }, 409);
+  const overlap = (await db.query<{ starts_at: Date; time_zone: string; title: string | null }>(`SELECT o.starts_at,o.time_zone,
+      (SELECT p.title FROM workout_plans p WHERE p.id=(o.plan_snapshot->>'planId')::uuid) AS title FROM workout_occurrences o
+    WHERE o.owner_user_id=$1 AND o.status='SCHEDULED' AND tstzrange(o.starts_at,o.ends_at,'[)') && tstzrange($2::timestamptz,$3::timestamptz,'[)')
+    ORDER BY o.starts_at,o.id LIMIT 1`, [owner, candidate.start, candidate.end])).rows[0];
+  if (overlap) {
+    const when = new Intl.DateTimeFormat('vi-VN', { timeZone: overlap.time_zone, hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }).format(overlap.starts_at);
+    throw new HttpException({ code: 'SCHEDULE_OVERLAP', detail: `Trùng với buổi “${overlap.title ?? 'tập khác'}” (${when}). Hãy chọn giờ hoặc ngày khác.` }, 409);
+  }
   const id = randomUUID();
   await db.query(`INSERT INTO workout_occurrences(id,owner_user_id,schedule_id,occurrence_key,local_date,starts_at,ends_at,time_zone,status,plan_snapshot)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,'SCHEDULED',$9)`, [id, owner, scheduleId, candidate.key, candidate.localDate,
@@ -84,6 +90,25 @@ export async function cancelSchedule(db: SqlClient, id: string, now: Date) {
       AND NOT EXISTS(SELECT 1 FROM workout_sessions ws WHERE ws.occurrence_id=workout_occurrences.id AND ws.status NOT IN ('SCHEDULED','ABANDONED')) RETURNING id`, [id, now])).rows;
   for (const item of canceled) await occurrenceEvent(db, item.id);
   await db.query('DELETE FROM schedule_conflicts WHERE schedule_id=$1', [id]);
+}
+
+/**
+ * A session that was started but never finished keeps its occurrence SCHEDULED after the schedule is removed,
+ * and that occurrence still holds the time slot. Abandon such sessions and free the slot; finished ones stay.
+ */
+export async function releaseUnfinished(db: SqlClient & { orm: Orm }, owner: string, now: Date) {
+  const stuck = (await db.query<{ id: string }>(`SELECT o.id FROM workout_occurrences o JOIN workout_schedules s ON s.id=o.schedule_id
+    WHERE o.owner_user_id=$1 AND s.status='CANCELED' AND o.status='SCHEDULED' AND o.ends_at>$2
+      AND NOT EXISTS(SELECT 1 FROM workout_sessions ws WHERE ws.occurrence_id=o.id AND ws.status IN ('COMPLETED','PARTIALLY_COMPLETED','SKIPPED'))`, [owner, now])).rows;
+  for (const { id } of stuck) {
+    const abandoned = await db.orm.update(workoutSessions)
+      .set({ status: 'ABANDONED', pausedAt: null, updatedAt: now, version: sql`${workoutSessions.version}+1` })
+      .where(and(eq(workoutSessions.ownerUserId, owner), eq(workoutSessions.occurrenceId, id), inArray(workoutSessions.status, ['SCHEDULED', 'STARTED', 'PAUSED'])))
+      .returning();
+    for (const row of abandoned) await sessionEvent(db.orm, row);
+    await db.query("UPDATE workout_occurrences SET status='CANCELED',version=version+1,updated_at=now() WHERE id=$1", [id]);
+    await occurrenceEvent(db, id);
+  }
 }
 
 function pagination(query: Record<string, unknown>, fields: string[]) {

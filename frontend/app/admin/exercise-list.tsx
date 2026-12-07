@@ -2,20 +2,21 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Archive, ChevronLeft, ChevronRight, Dumbbell, Eye, EyeOff, Globe, PencilLine, RotateCcw } from 'lucide-react';
+import { Archive, ChevronLeft, ChevronRight, Copy, Dumbbell, Eye, Globe, PlusCircle, PencilLine, RotateCcw } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { cms, CmsError, dateLabel, errorMessage, type Exercise, type Page } from './cms';
 import { cn } from '../../lib/utils';
 import { DeleteArchivedExercise } from './delete-exercise';
-import { cmsFilter, cmsInput, cmsPanel, cmsTableHead } from './cms-design';
+import { cmsAction, cmsToolbar, cmsInput, cmsPanel, cmsTableHead } from './cms-design';
 import { LoadError, useCmsPage } from './cms-request';
 import { toast } from '../../lib/toast';
 import { actionLabels, canApply, ExerciseListActionDialog, type ActionRequest, type ActionResult, type ListAction } from './exercise-list-actions';
 
 const listActions = Object.keys(actionLabels) as ListAction[];
 const rowActions = listActions.filter(action => action !== 'delete');
-const actionIcons = { publish: Globe, unpublish: EyeOff, archive: Archive, restore: RotateCcw };
-const rowAction = 'inline-grid size-8 place-items-center rounded-md align-middle text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary';
+const actionIcons = { publish: Globe, unpublish: Archive, archive: Archive, restore: RotateCcw };
+const rowLabels = { publish: 'Công bố', unpublish: 'Gỡ', archive: 'Lưu trữ', restore: 'Khôi phục' };
+const rowAction = 'mr-1 inline-flex h-8 items-center gap-1 px-2 text-xs font-medium rounded-md align-middle text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary';
 
 function StatusBadge({ status }: { status: Exercise['status'] }) {
   const isPub = status === 'PUBLISHED';
@@ -50,7 +51,7 @@ function StatusBadge({ status }: { status: Exercise['status'] }) {
 }
 
 export function ExerciseList({
-  search, status, sort, page = 1, muscleLabels, recent = false, stats,
+  search, status, sort, page = 1, muscleLabels, recent = false, stats, muscle, equipment, difficulty, equipmentLabels = {},
 }: {
   search?: string;
   status?: string;
@@ -59,12 +60,19 @@ export function ExerciseList({
   muscleLabels: Record<string, string>;
   recent?: boolean;
   stats?: React.ReactNode;
+  muscle?: string;
+  equipment?: string;
+  difficulty?: string;
+  equipmentLabels?: Record<string, string>;
 }) {
   const params = new URLSearchParams();
   if (recent) params.set('limit', '5');
   if (search) params.set('q', search);
   if (status) params.set('status', status);
   if (sort) params.set('sort', sort);
+  if (muscle) params.set('muscle', muscle);
+  if (equipment) params.set('equipment', equipment);
+  if (difficulty) params.set('difficulty', difficulty);
   const first = params.toString();
   if (!recent) params.set('page', String(page));
   const { data, error, retry } = useCmsPage<Page<Exercise> & { pagination?: ExercisePagination }>('/exercises?' + params);
@@ -148,38 +156,49 @@ export function ExerciseList({
           </li>)}
         </ul>}
       </div>}
-      {!recent && <form action="/admin/bai-tap" method="get" className={cmsFilter}>
-        <label className="min-w-48 flex-1 space-y-1 text-sm">
-          <span className="font-medium">Tìm bài tập</span>
-          <input type="search" name="q" defaultValue={search} maxLength={100} placeholder="Tên, mã hoặc slug"
-            className={cmsInput} />
+      <div className={cmsPanel + " overflow-hidden"}>
+      {!recent && <form action="/admin/bai-tap" method="get" className={cmsToolbar}>
+        <h2 className="mr-auto text-sm font-semibold">Danh sách bài tập</h2>
+        <label className="w-60">
+          <span className="sr-only">Tìm bài tập</span>
+          <input type="search" name="q" defaultValue={search} maxLength={100} placeholder="Tên, mã hoặc slug" className={cmsInput} />
         </label>
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Trạng thái</span>
+        <label>
+          <span className="sr-only">Trạng thái</span>
           <select name="status" defaultValue={status ?? ''} className={cmsInput}>
-            <option value="">Tất cả</option>
+            <option value="">Tất cả trạng thái</option>
             <option value="DRAFT">Bản nháp</option>
             <option value="PUBLISHED">Đang công khai</option>
             <option value="ARCHIVED">Đã gỡ</option>
           </select>
         </label>
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Sắp xếp</span>
+        {([['muscle', 'Mọi nhóm cơ', muscle, Object.entries(muscleLabels)],
+          ['equipment', 'Mọi dụng cụ', equipment, Object.entries(equipmentLabels)],
+          ['difficulty', 'Mọi độ khó', difficulty, ['1', '2', '3', '4', '5'].map(level => [level, 'Độ khó ' + level])]] as const)
+          .map(([name, all, value, options]) => <label key={name}>
+            <span className="sr-only">{all}</span>
+            <select name={name} defaultValue={value ?? ''} className={cmsInput}>
+              <option value="">{all}</option>
+              {options.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>)}
+        <label>
+          <span className="sr-only">Sắp xếp</span>
           <select name="sort" defaultValue={sort ?? 'updated_desc'} className={cmsInput}>
             <option value="updated_desc">Mới cập nhật</option>
             <option value="name_asc">Tên A–Z</option>
           </select>
         </label>
-        <button type="submit" className="h-9 rounded-md border border-border px-3 text-sm font-semibold hover:bg-muted">Áp dụng</button>
-        {(search || status || sort === 'name_asc') && <Link href="/admin/bai-tap" className="px-2 py-2 text-sm text-primary">Xóa bộ lọc</Link>}
+        <button type="submit" className="h-9 rounded-md border border-border px-3 text-sm font-semibold hover:bg-muted">Lọc</button>
+        {(search || status || muscle || equipment || difficulty || sort === 'name_asc') && <Link href="/admin/bai-tap" className="px-2 py-2 text-sm text-primary">Xóa bộ lọc</Link>}
+        <Link href="/admin/bai-tap/moi" className={cmsAction}><PlusCircle aria-hidden="true" className="size-4" /> Thêm bài tập</Link>
       </form>}
-      <div className={cmsPanel + " overflow-hidden"}>
       {error ? <div className="px-4"><LoadError error={error} retry={retry} /></div> : !data ? (
         <p role="status" className="p-5 text-sm text-muted-foreground">Đang tải bài tập…</p>
       ) : !data.items.length ? (
         <div className="p-8 text-center">
-          <h2 className="font-semibold">{search || status ? 'Không tìm thấy bài phù hợp' : 'Kho chưa có bài tập'}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{search || status ? 'Thay đổi bộ lọc để tìm bài khác.' : 'Thêm bài đầu tiên và lưu bản nháp để bắt đầu.'}</p>
+          <h2 className="font-semibold">{search || status || muscle || equipment || difficulty ? 'Không tìm thấy bài phù hợp' : 'Kho chưa có bài tập'}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{search || status || muscle || equipment || difficulty ? 'Thay đổi bộ lọc để tìm bài khác.' : 'Thêm bài đầu tiên và lưu bản nháp để bắt đầu.'}</p>
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -196,7 +215,7 @@ export function ExerciseList({
             })}
             <Button type="button" variant="ghost" size="sm" disabled={selectingAll} onClick={() => setSelection(new Map())}>Bỏ chọn</Button>
           </div>}
-          <table className="w-full min-w-[660px] text-left text-sm" aria-label="Danh sách bài tập">
+          <table className="w-full min-w-[860px] text-left text-sm" aria-label="Danh sách bài tập">
             <thead className={cmsTableHead}>
               <tr>
                 {!recent && <th scope="col" className="w-10 pl-4">
@@ -256,17 +275,20 @@ export function ExerciseList({
                   <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground font-mono">{dateLabel(exercise.updatedAt)}</td>
                   <td className="whitespace-nowrap px-4 py-3">
                     <Link href={edit} aria-label={'Mở ' + exercise.nameVi} title="Chỉnh sửa bài tập" className={rowAction}>
-                      <PencilLine aria-hidden="true" className="size-4" />
+                      <PencilLine aria-hidden="true" className="size-4" />Sửa
                     </Link>
                     <Link href={edit + '/xem-truoc'} aria-label={'Xem trước ' + exercise.nameVi} title="Xem trước" className={rowAction}>
-                      <Eye aria-hidden="true" className="size-4" />
+                      <Eye aria-hidden="true" className="size-4" />Xem
                     </Link>
+                    {!recent && <Link href={'/admin/bai-tap/moi?from=' + exercise.id} aria-label={'Nhân bản ' + exercise.nameVi} title="Tạo bài mới từ bài này" className={rowAction}>
+                      <Copy aria-hidden="true" className="size-4" />Nhân bản
+                    </Link>}
                     {!recent && rowActions.filter(action => canApply(action, exercise)).map(action => {
                       const Icon = actionIcons[action];
                       return <button key={action} type="button" aria-label={actionLabels[action] + ' ' + exercise.nameVi}
                         title={actionLabels[action]} className={rowAction} disabled={selectingAll}
                         onClick={() => setRequest({ action, exercises: [exercise] })}>
-                        <Icon aria-hidden="true" className="size-4" />
+                        <Icon aria-hidden="true" className="size-4" />{rowLabels[action]}
                       </button>;
                     })}
                     {!recent && !selectingAll && exercise.status === 'ARCHIVED' && <DeleteArchivedExercise exercise={exercise} onDeleted={name => {
@@ -314,7 +336,7 @@ function ExercisePages({ pagination, filters }: { pagination: ExercisePagination
   const button = 'inline-flex size-8 items-center justify-center rounded-md border border-border text-sm hover:bg-muted';
   return <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
     <p className="text-sm text-muted-foreground">
-      {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} / {total} bài tập
+      {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} trên {total} bài tập
     </p>
     {last > 1 && <nav aria-label="Phân trang bài tập" className="flex flex-wrap items-center gap-1">
       {page > 1 && <Link href={href(page - 1)} aria-label="Trang trước" className={button}><ChevronLeft aria-hidden="true" className="size-4" /></Link>}

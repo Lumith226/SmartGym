@@ -5,21 +5,21 @@ import type { Database,SqlClient } from '../../database.js';
 import type { CatalogClient } from './catalog-client.js';
 import type { WorkoutClient,Occurrence } from './workout-client.js';
 import { reject,uuid,valid } from '../../contract.js';
-import {unavailablePose,type PoseClient,type ImportedPoseSummary} from './pose-client.js';
+import type {ImportedPoseSummary} from './pose-client.js';
 export type LoggedSet={exerciseId:string;ordinal:number;repetitions?:number;durationSeconds?:number;weightKg?:number;rpe?:number};
 export type AiSummary={source:'LIVE'|'VIDEO';poseExerciseId:string;repCount:number;formStatus:'ASSESSED'|'INSUFFICIENT_EVIDENCE'|'UNSUPPORTED';modelVersion?:string;activeSeconds?:number;feedbackVi?:string;labels?:{key:string;nameVi:string;kind:'error'|'attribute'}[]};
-export type LogInput={occurrenceId?:string;aiSummary?:AiSummary;performedAt:string;durationSeconds?:number;notes?:string;sets:LoggedSet[]};
+export type AiSetResult={exerciseId:string;ordinal:number;summary:AiSummary};
+export type LogInput={occurrenceId?:string;aiSummary?:AiSummary;aiResults?:AiSetResult[];performedAt:string;durationSeconds?:number;notes?:string;sets:LoggedSet[]};
 type ViewSet=LoggedSet&{exerciseNameVi:string};
 export type Log=Omit<LogInput,'sets'>&{id:string;sets:ViewSet[];source:'MANUAL'|'OCCURRENCE'|'POSE'|'AI';poseResultId?:string;aiSummary?:AiSummary;poseSummary?:ImportedPoseSummary;version:number;createdAt:string;updatedAt:string};
-export type PoseImport={poseResultId:string;occurrenceId?:string;performedAt?:string};
-type Row=Record<string,unknown>&{id:string;owner_user_id:string;occurrence_id:string|null;pose_result_id:string|null;performed_at:Date;duration_seconds:number|null;notes:string|null;source_type:Log['source'];source_snapshot:Partial<Occurrence>&{poseSummary?:ImportedPoseSummary;aiSummary?:AiSummary};deleted_at:Date|null;version:number;created_at:Date;updated_at:Date;sets:ViewSet[]};
+type Row=Record<string,unknown>&{id:string;owner_user_id:string;occurrence_id:string|null;pose_result_id:string|null;performed_at:Date;duration_seconds:number|null;notes:string|null;source_type:Log['source'];source_snapshot:Partial<Occurrence>&{poseSummary?:ImportedPoseSummary;aiSummary?:AiSummary;aiResults?:AiSetResult[]};deleted_at:Date|null;version:number;created_at:Date;updated_at:Date;sets:ViewSet[]};
 function canonical(value:unknown):string{if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';if(value&&typeof value==='object')return '{'+Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>JSON.stringify(k)+':'+canonical(v)).join(',')+'}';return JSON.stringify(value);}
 const fingerprint=(value:unknown)=>createHash('sha256').update(canonical(value)).digest('hex');
 const select=`SELECT l.*,coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('exerciseId',e.exercise_id,
  'exerciseNameVi',e.title_snapshot,'ordinal',s.ordinal,'repetitions',s.repetitions,'durationSeconds',s.duration_seconds,
  'weightKg',s.weight_kg,'rpe',s.rpe)) ORDER BY e.order_no,s.ordinal) FROM log_exercises e JOIN log_sets s ON s.log_exercise_id=e.id WHERE e.log_id=l.id),'[]'::jsonb) AS sets FROM workout_logs l`;
 const document=(r:Row):Log=>({id:r.id,...(r.occurrence_id?{occurrenceId:r.occurrence_id}:{}),...(r.pose_result_id?{poseResultId:r.pose_result_id}:{}),performedAt:r.performed_at.toISOString(),
- ...(r.duration_seconds===null?{}:{durationSeconds:r.duration_seconds}),...(r.notes===null?{}:{notes:r.notes}),...(r.source_snapshot.poseSummary?{poseSummary:r.source_snapshot.poseSummary}:{}),...(r.source_snapshot.aiSummary?{aiSummary:r.source_snapshot.aiSummary}:{}),sets:r.sets,source:r.source_type,version:r.version,createdAt:r.created_at.toISOString(),updatedAt:r.updated_at.toISOString()});
+ ...(r.duration_seconds===null?{}:{durationSeconds:r.duration_seconds}),...(r.notes===null?{}:{notes:r.notes}),...(r.source_snapshot.poseSummary?{poseSummary:r.source_snapshot.poseSummary}:{}),...(r.source_snapshot.aiSummary?{aiSummary:r.source_snapshot.aiSummary}:{}),...(r.source_snapshot.aiResults?{aiResults:r.source_snapshot.aiResults}:{}),sets:r.sets,source:r.source_type,version:r.version,createdAt:r.created_at.toISOString(),updatedAt:r.updated_at.toISOString()});
 function timestamp(value:unknown,code='VALIDATION_ERROR'){
   try{if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value))throw Error();
     const instant=Temporal.Instant.from(value),year=instant.toZonedDateTimeISO('UTC').year;if(year<1||year>9999)throw Error();return new Date(instant.epochMilliseconds).toISOString();
@@ -30,11 +30,8 @@ export function validateInput(value:unknown):LogInput{
   const body=value as LogInput;
   if(body.notes?.includes('\u0000'))reject(422,'VALIDATION_ERROR');
   const keys=body.sets.map(s=>s.exerciseId+':'+s.ordinal);if(new Set(keys).size!==keys.length)reject(422,'DUPLICATE_SET');
+  const ai=body.aiResults?.map(a=>a.exerciseId+':'+a.ordinal)??[];if(new Set(ai).size!==ai.length||ai.some(k=>!keys.includes(k)))reject(422,'VALIDATION_ERROR');
   return {...body,...(body.occurrenceId?{occurrenceId:body.occurrenceId.toLowerCase()}:{}),performedAt:timestamp(body.performedAt)};
-}
-export function validatePoseImport(value:unknown):PoseImport{
-  if(!valid('PoseResultImport',value))reject(422,'VALIDATION_ERROR');const input=value as PoseImport;
-  return {poseResultId:input.poseResultId.toLowerCase(),...(input.occurrenceId?{occurrenceId:input.occurrenceId.toLowerCase()}:{}),...(input.performedAt?{performedAt:timestamp(input.performedAt)}:{})};
 }
 async function owned(db:SqlClient,owner:string,id:string,lock=false,deleted=false){const row=(await db.query<Row>(select+' WHERE l.owner_user_id=$1 AND l.id=$2'+(deleted?'':' AND l.deleted_at IS NULL')+(lock?' FOR UPDATE OF l':''),[owner,id])).rows[0];if(!row)reject(404,'NOT_FOUND');return row;}
 const lockOwner=(db:SqlClient,owner:string)=>db.query('SELECT pg_advisory_xact_lock(73031,hashtext($1))',[owner]);
@@ -46,42 +43,13 @@ async function saveSets(db:SqlClient,id:string,sets:LoggedSet[],names:Map<string
   }
 }
 export class Logs{
-  constructor(private readonly db:Database,private readonly catalog:CatalogClient,private readonly workout:WorkoutClient,private readonly now=()=>new Date(),private readonly pose:PoseClient=unavailablePose){}
+  constructor(private readonly db:Database,private readonly catalog:CatalogClient,private readonly workout:WorkoutClient,private readonly now=()=>new Date()){}
   async get(owner:string,id:string){return document(await owned(this.db,owner,id));}
   private future(input:LogInput){if(Date.parse(input.performedAt)>this.now().getTime())reject(422,'PERFORMED_AT_IN_FUTURE');}
   private async replay(db:SqlClient,owner:string,key:string,digest:string,operation='log:create'){
     const r=(await db.query<{fingerprint:string;response:Log|null;deleted_at:Date|null}>(`SELECT i.fingerprint,i.response,l.deleted_at FROM progress_idempotency i JOIN workout_logs l ON l.id=i.log_id
       WHERE i.owner_user_id=$1 AND i.operation=$3 AND i.key=$2 AND i.expires_at>now()`,[owner,key,operation])).rows[0];
     if(!r)return;if(r.fingerprint!==digest)reject(409,'IDEMPOTENCY_CONFLICT');if(r.deleted_at||!r.response)reject(410,'LOG_DELETED');return r.response;
-  }
-  private async poseFree(db:SqlClient,owner:string,id:string){
-    const old=(await db.query<{id:string;deleted_at:Date|null}>('SELECT id,deleted_at FROM workout_logs WHERE owner_user_id=$1 AND pose_result_id=$2',[owner,id])).rows[0];
-    if(old)throw new HttpException({code:'POSE_RESULT_ALREADY_IMPORTED',detail:old.deleted_at?'Nhật ký nguồn đã bị xóa, kết quả vẫn giữ dấu chống trùng.':'Nhật ký đã có: /api/v1/progress/logs/'+old.id},409);
-  }
-  async importPose(owner:string,key:string,input:PoseImport){
-    const digest=fingerprint(input),operation='pose:import',prior=await this.replay(this.db,owner,key,digest,operation);if(prior)return prior;
-    await this.poseFree(this.db,owner,input.poseResultId);await this.occurrenceFree(this.db,owner,input.occurrenceId);
-    const result=await this.pose(input.poseResultId,owner);
-    if(!valid('PoseResult',result)||result.id.toLowerCase()!==input.poseResultId)reject(503,'POSE_UNAVAILABLE');
-    let completed:string,expiresAt:string;try{completed=timestamp(result.completedAt);expiresAt=timestamp(result.expiresAt);}catch{reject(503,'POSE_UNAVAILABLE');}
-    const expiry=Date.parse(expiresAt);if(expiry<=this.now().getTime())reject(410,'RESULT_EXPIRED');
-    if(Date.parse(completed)>this.now().getTime()||expiry<=Date.parse(completed))reject(503,'POSE_UNAVAILABLE');
-    if(result.repCountStatus!=='AVAILABLE'||result.repCount===null||result.repCount<1)reject(422,'NO_LOGGABLE_RESULT');
-    const summary:ImportedPoseSummary={id:result.id.toLowerCase(),source:result.source,exerciseId:result.exerciseId,modelVersion:result.modelVersion,configVersion:result.configVersion,
-      repCount:result.repCount,repCountStatus:'AVAILABLE',formStatus:result.formStatus,completedAt:completed,expiresAt};
-    const sets:LoggedSet[]=[{exerciseId:result.exerciseId,ordinal:1,repetitions:result.repCount}],performedAt=input.performedAt??completed;
-    this.future({performedAt,sets});const occurrence=input.occurrenceId?await this.workout(input.occurrenceId,owner):{};
-    const names=await this.names(sets);
-    return this.db.transaction(async db=>{
-      await lockOwner(db,owner);const prior=await this.replay(db,owner,key,digest,operation);if(prior)return prior;
-      await this.poseFree(db,owner,input.poseResultId);await this.occurrenceFree(db,owner,input.occurrenceId);
-      if(expiry<=this.now().getTime())reject(410,'RESULT_EXPIRED');
-      const id=randomUUID();await db.query(`INSERT INTO workout_logs(id,owner_user_id,occurrence_id,pose_result_id,performed_at,source_type,source_snapshot)
-        VALUES($1,$2,$3,$4,$5,'POSE',$6)`,[id,owner,input.occurrenceId??null,input.poseResultId,performedAt,JSON.stringify({...occurrence,poseSummary:summary})]);
-      await saveSets(db,id,sets,names);const log=document(await owned(db,owner,id));
-      await db.query("DELETE FROM progress_idempotency WHERE owner_user_id=$1 AND operation='pose:import' AND key=$2 AND expires_at<=now()",[owner,key]);
-      await db.query('INSERT INTO progress_idempotency(owner_user_id,operation,key,fingerprint,log_id,response) VALUES($1,$2,$3,$4,$5,$6)',[owner,operation,key,digest,id,JSON.stringify(log)]);return log;
-    });
   }
   private async occurrenceFree(db:SqlClient,owner:string,id?:string){if(!id)return;const old=(await db.query<{id:string;deleted_at:Date|null}>('SELECT id,deleted_at FROM workout_logs WHERE owner_user_id=$1 AND occurrence_id=$2',[owner,id])).rows[0];
     if(old)throw new HttpException({code:'OCCURRENCE_ALREADY_LOGGED',detail:old.deleted_at?'Nhật ký liên kết đã bị xóa, buổi vẫn giữ dấu chống trùng.':'Nhật ký đã có: /api/v1/progress/logs/'+old.id},409);
@@ -96,13 +64,14 @@ export class Logs{
   async create(owner:string,key:string,input:LogInput){
     const digest=fingerprint(input),prior=await this.replay(this.db,owner,key,digest);if(prior)return prior;
     await this.occurrenceFree(this.db,owner,input.occurrenceId);this.future(input);
-    const snapshot:Row['source_snapshot']=input.occurrenceId?await this.workout(input.occurrenceId,owner):input.aiSummary?{aiSummary:input.aiSummary}:{};
+    const snapshot:Row['source_snapshot']=input.occurrenceId?{...await this.workout(input.occurrenceId,owner),...(input.aiSummary?{aiSummary:input.aiSummary}:{})}:input.aiSummary?{aiSummary:input.aiSummary}:{};
+    if(input.aiResults?.length)snapshot.aiResults=input.aiResults;
     const names=await this.names(input.sets,[],snapshot);
     try{return await this.db.transaction(async db=>{
       await lockOwner(db,owner);const prior=await this.replay(db,owner,key,digest);if(prior)return prior;
       await this.occurrenceFree(db,owner,input.occurrenceId);
       const id=randomUUID();await db.query(`INSERT INTO workout_logs(id,owner_user_id,occurrence_id,performed_at,duration_seconds,notes,source_type,source_snapshot)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,[id,owner,input.occurrenceId??null,input.performedAt,input.durationSeconds??null,input.notes??null,input.occurrenceId?'OCCURRENCE':input.aiSummary?'AI':'MANUAL',JSON.stringify(snapshot)]);
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,[id,owner,input.occurrenceId??null,input.performedAt,input.durationSeconds??null,input.notes??null,input.aiSummary?'AI':input.occurrenceId?'OCCURRENCE':'MANUAL',JSON.stringify(snapshot)]);
       await saveSets(db,id,input.sets,names);const result=document(await owned(db,owner,id));
       await db.query("DELETE FROM progress_idempotency WHERE owner_user_id=$1 AND operation='log:create' AND key=$2 AND expires_at<=now()",[owner,key]);
       await db.query('INSERT INTO progress_idempotency(owner_user_id,key,fingerprint,log_id,response) VALUES($1,$2,$3,$4,$5)',[owner,key,digest,id,JSON.stringify(result)]);return result;
@@ -110,7 +79,7 @@ export class Logs{
   }
   async update(owner:string,id:string,version:number,input:LogInput){
     const previous=await owned(this.db,owner,id);if(previous.version!==version)reject(412,'VERSION_MISMATCH');
-    if(input.occurrenceId!==undefined&&input.occurrenceId!==previous.occurrence_id||input.aiSummary!==undefined&&canonical(input.aiSummary)!==canonical(previous.source_snapshot.aiSummary))reject(409,'SOURCE_IMMUTABLE');this.future(input);
+    if(input.occurrenceId!==undefined&&input.occurrenceId!==previous.occurrence_id||input.aiSummary!==undefined&&canonical(input.aiSummary)!==canonical(previous.source_snapshot.aiSummary)||input.aiResults!==undefined&&canonical(input.aiResults)!==canonical(previous.source_snapshot.aiResults))reject(409,'SOURCE_IMMUTABLE');this.future(input);
     const names=await this.names(input.sets,previous.sets,previous.source_snapshot);
     return this.db.transaction(async db=>{
       const current=await owned(db,owner,id,true);if(current.version!==version)reject(412,'VERSION_MISMATCH');

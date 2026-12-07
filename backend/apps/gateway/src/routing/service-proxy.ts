@@ -79,6 +79,8 @@ export class ServiceRouter {
     return upstream.breaker.execute(() => new Promise<void>((resolve, reject) => {
       const outgoing = send(new URL(path, upstream.url), { method: req.method, headers, agent: upstream.agent, ...upstream.config.tls }, reply => {
         const status = reply.statusCode ?? 502;
+        // The client may have gone away while the upstream was answering; piping into a closed response throws.
+        if (res.destroyed || res.writableEnded) { reply.destroy(); resolve(); return; }
         if (status >= 500) { reply.resume(); reject(new Error('upstream ' + status)); return; }
         res.writeHead(status, { ...forwardResponseHeaders(reply.headers),
           ...(res.getHeader('cache-control') === 'private, no-store' ? { 'cache-control': 'private, no-store' } : {}),

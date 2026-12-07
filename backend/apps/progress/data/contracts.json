@@ -149,15 +149,16 @@
           },
           "aiSummary": {
             "$ref": "#/components/schemas/AiStudioSummary"
+          },
+          "aiResults": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/AiSetResult"
+            }
           }
         },
-        "description": "Lược đồ dữ liệu WorkoutLogInput của SmartGym Web.",
-        "not": {
-          "required": [
-            "occurrenceId",
-            "aiSummary"
-          ]
-        }
+        "description": "Lược đồ dữ liệu WorkoutLogInput của SmartGym Web. Một buổi theo lịch có thể kèm aiSummary của bài tập bằng AI trong buổi đó."
       },
       "WorkoutLog": {
         "type": "object",
@@ -234,6 +235,13 @@
           "aiSummary": {
             "$ref": "#/components/schemas/AiStudioSummary",
             "readOnly": true
+          },
+          "aiResults": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/AiSetResult"
+            }
           }
         },
         "allOf": [
@@ -385,183 +393,6 @@
           }
         },
         "description": "Lược đồ dữ liệu ProgressSummary của SmartGym Web."
-      },
-      "PoseResult": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "source",
-          "exerciseId",
-          "modelVersion",
-          "configVersion",
-          "repCount",
-          "reps",
-          "formStatus",
-          "limitations",
-          "completedAt",
-          "expiresAt",
-          "repCountStatus"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "VIDEO",
-              "LIVE"
-            ]
-          },
-          "exerciseId": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,79}$",
-            "examples": [
-              "bodyweight_squat"
-            ]
-          },
-          "modelVersion": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9._-]{1,120}$"
-          },
-          "configVersion": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9._-]{1,120}$"
-          },
-          "repCount": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 0,
-            "maximum": 500,
-            "description": "Null means unavailable, never an inferred zero. Whole-video V4 does not count reps."
-          },
-          "reps": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PoseRep"
-            },
-            "maxItems": 500
-          },
-          "formStatus": {
-            "type": "string",
-            "enum": [
-              "ASSESSED",
-              "INSUFFICIENT_EVIDENCE",
-              "UNSUPPORTED"
-            ]
-          },
-          "limitations": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 2000
-            },
-            "maxItems": 20
-          },
-          "formNotes": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 2000
-            },
-            "maxItems": 30
-          },
-          "completedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "repCountStatus": {
-            "type": "string",
-            "enum": [
-              "AVAILABLE",
-              "UNAVAILABLE"
-            ]
-          }
-        },
-        "x-provider-gap": "Whole-video has unavailable rep count. Live stores observed count and only a validated current window/rep observation when available.",
-        "allOf": [
-          {
-            "if": {
-              "properties": {
-                "repCountStatus": {
-                  "const": "UNAVAILABLE"
-                }
-              },
-              "required": [
-                "repCountStatus"
-              ]
-            },
-            "then": {
-              "properties": {
-                "repCount": {
-                  "type": "null"
-                },
-                "reps": {
-                  "maxItems": 0
-                }
-              }
-            },
-            "else": {
-              "properties": {
-                "repCount": {
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          {
-            "if": {
-              "properties": {
-                "source": {
-                  "const": "VIDEO"
-                }
-              },
-              "required": [
-                "source"
-              ]
-            },
-            "then": {
-              "properties": {
-                "repCountStatus": {
-                  "const": "UNAVAILABLE"
-                }
-              }
-            }
-          }
-        ],
-        "description": "Lược đồ dữ liệu PoseResult của SmartGym Web."
-      },
-      "PoseResultImport": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "poseResultId"
-        ],
-        "properties": {
-          "poseResultId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "occurrenceId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "performedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "description": "Lược đồ dữ liệu PoseResultImport của SmartGym Web."
       },
       "WorkoutOccurrence": {
         "type": "object",
@@ -855,6 +686,30 @@
         },
         "description": "Tóm tắt một lượt tập trong phòng tập AI, lưu kèm nhật ký nguồn AI (ADR 0034)."
       },
+      "AiSetResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "exerciseId",
+          "ordinal",
+          "summary"
+        ],
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+          },
+          "ordinal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AiStudioSummary"
+          }
+        },
+        "description": "Kết quả AI của một hiệp trong buổi tập."
+      },
       "WorkoutLoggedSetView": {
         "type": "object",
         "additionalProperties": false,
@@ -983,36 +838,6 @@
           }
         },
         "description": "Lược đồ dữ liệu ImportedPoseSummary của SmartGym Web."
-      },
-      "PoseRep": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "sequence",
-          "endedAtMs"
-        ],
-        "properties": {
-          "sequence": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 500
-          },
-          "endedAtMs": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 900000
-          },
-          "feedbackCode": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "confidence": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1
-          }
-        },
-        "description": "Lược đồ dữ liệu PoseRep của SmartGym Web."
       },
       "WorkoutPlanItem": {
         "type": "object",

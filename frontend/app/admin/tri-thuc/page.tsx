@@ -8,7 +8,7 @@ export default function AdminRagPage() {
     <section className="space-y-5 pb-8">
       <CmsHeading
         title="Kho tri thức Trợ lý AI (RAG)"
-        description="Giám sát trạng thái chỉ mục tìm kiếm lai (Vector + BM25), danh sách tài liệu nguồn và kiểm soát thu hồi trích dẫn (Tombstone) trên Redis."
+        description="Xem trạng thái kho tri thức của Trợ lý AI, các tài liệu nguồn và chặn trích dẫn khi cần."
       />
       <RagManager />
     </section>

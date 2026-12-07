@@ -40,9 +40,9 @@ export interface Page<T> { items: T[]; nextCursor: string | null }
 export interface AuditEntry {
   id: string;
   contentId: string;
-  contentType: 'exercise' | 'muscle-group' | 'equipment' | 'exercise-variant' | 'media' | 'import';
+  contentType: 'exercise' | 'muscle-group' | 'equipment' | 'exercise-variant' | 'media' | 'import' | 'program-template' | 'program-category';
   actorUserId: string;
-  action: 'CREATE_DRAFT' | 'UPDATE_DRAFT' | 'PUBLISH' | 'UNPUBLISH' | 'ARCHIVE' | 'DELETE' | 'RESTORE' | 'RESTORE_REVISION' | 'VALIDATE_IMPORT' | 'APPLY_IMPORT';
+  action: 'CREATE' | 'UPDATE' | 'CREATE_DRAFT' | 'UPDATE_DRAFT' | 'PUBLISH' | 'UNPUBLISH' | 'ARCHIVE' | 'DELETE' | 'RESTORE' | 'RESTORE_REVISION' | 'VALIDATE_IMPORT' | 'APPLY_IMPORT';
   at: string;
   beforeVersion?: number;
   afterVersion?: number;

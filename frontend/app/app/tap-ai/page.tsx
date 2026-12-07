@@ -17,7 +17,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
   const [supported, linksRes, catalogRes] = await Promise.all([
     poseCapabilities().catch(() => []),
     catalog('/api/v1/pose-exercise-links').catch(() => ({ items: [] })),
-    catalog('/api/v1/exercises?limit=100&status=PUBLISHED').catch(() => ({ items: [] })),
+    catalog('/api/v1/exercises?limit=100').catch(() => ({ items: [] })),
   ]);
 
   const enabledMap = new Map<string, boolean>();
@@ -27,7 +27,12 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
     }
   }
 
-  const baseExercises = supported.length ? supported.map(item => {
+  // Each pose exercise is named as its linked library exercise, so the studio and the library agree.
+  const linkedExercise = (poseId: string): { nameVi?: string; slug?: string } | undefined => {
+    const link = (linksRes?.items ?? []).find((value: any) => value.poseId === poseId);
+    return link?.exerciseId && link.published !== false ? link : undefined;
+  };
+  const baseExercises = (supported.length ? supported.map(item => {
     const builtin = DEFAULT_V4_EXERCISES.find(value => value.id === item.id);
     return {
       id: item.id,
@@ -38,7 +43,10 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
       subtitle: builtin?.subtitle ?? item.subtitle,
       catalogSlug: builtin?.catalogSlug ?? '',
     };
-  }) : DEFAULT_V4_EXERCISES;
+  }) : DEFAULT_V4_EXERCISES).map(ex => {
+    const linked = linkedExercise(ex.id);
+    return linked?.nameVi ? { ...ex, name: linked.nameVi, catalogSlug: linked.slug || ex.catalogSlug } : ex;
+  });
 
   const exercises: V4ExerciseConfig[] = baseExercises.map(ex => ({
     ...ex,
@@ -64,6 +72,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
       disabledExerciseIds={[...enabledMap].filter(([, enabled]) => !enabled).map(([id]) => id)}
       exerciseFromLink={Boolean(exerciseFromLink)}
       libraryExercises={libraryExercises}
+      catalogNames={Object.fromEntries((linksRes?.items ?? []).filter((link: any) => link.poseId && link.nameVi).map((link: any) => [link.poseId as string, link.nameVi as string]))}
       catalogIds={Object.fromEntries((linksRes?.items ?? []).filter((link: any) => link.poseId && link.exerciseId).map((link: any) => [link.poseId as string, link.exerciseId as string]))}
     />
   );

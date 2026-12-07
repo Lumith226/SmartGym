@@ -11,6 +11,8 @@ const types = {
   ...supportNames,
   'exercise-variant': 'Biến thể cũ',
   import: 'Nhập KB',
+  'program-template': 'Lộ trình mẫu',
+  'program-category': 'Danh mục chương trình',
 } satisfies Record<AuditEntry['contentType'], string>;
 const uuid = '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}';
 function dateAtUtc(value: unknown) {

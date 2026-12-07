@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, Image, Layers, Plus, Wrench } from 'lucide-react';
 import { ActivitySummary, RecentActivityList } from './audit-panel';
 import { AdminStatsCards } from './admin-stats';
+import { AdminCharts } from './admin-charts';
 import { ExerciseList } from './exercise-list';
 import { CmsHeading, cmsAction, cmsPanel } from './cms-design';
 import { catalog, type TaxonomyItem } from '../catalog';
@@ -24,6 +25,7 @@ export default async function Admin() {
     <CmsHeading title="Tổng quan nội dung" description="Theo dõi thư viện bài tập và các thay đổi trong SmartGym."
       action={<Link href="/admin/bai-tap/moi" className={cmsAction}><Plus className="size-4" /> Thêm bài tập</Link>} />
     <AdminStatsCards overview groups={groups?.length} equipment={equipment?.length} />
+    <AdminCharts />
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.1fr_1fr_.8fr]">
       <section className={cmsPanel + ' min-w-0 p-4'}>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

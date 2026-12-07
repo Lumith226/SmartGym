@@ -151,7 +151,7 @@ export function NutritionDiary({ zone, targets, targetsSaved, settings }: { zone
             <Meter label="Tinh bột" value={n1(total.carbsG)} target={targets.carbs} color="bg-amber-500" />
             <Meter label="Chất béo" value={n1(total.fatG)} target={targets.fat} color="bg-sky-500" />
           </div>
-          <p className="mt-4 text-xs text-muted-foreground">{targetsSaved ? 'Mục tiêu theo chỉ số đã lưu trong tài khoản.' : 'Mục tiêu đang tính theo thông số trên trang; bấm "Lưu làm mục tiêu" để lưu vào tài khoản.'}</p>
+          <p className="mt-4 text-xs text-muted-foreground">{targetsSaved ? 'Mục tiêu theo chỉ số đã lưu trong tài khoản.' : 'Đang dùng mức mẫu; lưu hồ sơ ở tab "Hồ sơ của tôi" để có mục tiêu của bạn.'}</p>
         </div>
       </div>
 
@@ -159,7 +159,7 @@ export function NutritionDiary({ zone, targets, targetsSaved, settings }: { zone
       <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
         <div className="space-y-6 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-7 md:col-span-5">
           <div>
-            <span className="block text-xs font-semibold text-muted-foreground">Thêm nhanh</span>
+            <span className="block text-xs font-semibold text-muted-foreground">Thêm nhanh (số liệu ước tính)</span>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {PRESETS.map(item => (
                 <button key={item.name} type="button" disabled={busy} onClick={() => void add(item)}

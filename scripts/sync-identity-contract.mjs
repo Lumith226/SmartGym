@@ -4,7 +4,7 @@ const root = new URL('../', import.meta.url);
 const spec = JSON.parse(await readFile(new URL('docs/api/openapi.yaml', root), 'utf8'));
 const names = ['RegisterRequest', 'LoginRequest', 'EmailRequest', 'TokenRequest', 'ResetPasswordRequest',
   'ProfileUpdate', 'IdentityIntrospection', 'GoogleLoginIdentity',
-  'ChangePasswordRequest', 'AdminUserStatusUpdate', 'AdminUserRoleUpdate', 'AdminUserCreate'];
+  'ChangePasswordRequest', 'AdminUserStatusUpdate', 'AdminUserRoleUpdate', 'AdminUserCreate', 'DeleteAccountRequest'];
 const schemas = Object.fromEntries(names.map(name => [name, spec.components.schemas[name]]));
 const output = JSON.stringify(schemas, null, 2) + '\n';
 const target = new URL('backend/apps/identity/data/http.schemas.json', root);

@@ -40,7 +40,6 @@
     "test:notifications": "pnpm --filter @smartgym/notification build && pnpm --filter @smartgym/identity build && node --test tests/integration/notifications.test.mjs",
     "test:notifications-bff": "node --test tests/integration/notifications-bff.test.mjs",
     "test:notifications-ui": "pnpm run build && pnpm run test:notifications-bff && playwright test tests/browser/notifications.spec.mjs",
-    "test:pose-import": "pnpm run build && node --test tests/integration/pose-import.test.mjs",
     "test:catalog-feed": "pnpm --filter @smartgym/catalog build && pnpm --filter @smartgym/identity build && node --test tests/integration/catalog-feed.test.mjs",
     "check:catalog-handoff": "node scripts/validate-catalog-handoff.mjs",
     "test:chat-bff": "node --test tests/integration/chat-bff.test.mjs",

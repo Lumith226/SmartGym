@@ -1,16 +1,14 @@
 'use client';
 
-import { CONTENT_WIDTH } from './layout-width';
-
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   Activity,
   Calculator,
   CalendarDays,
   Camera,
-  ChevronDown,
+  ChevronRight,
   Clock,
   FileBarChart2,
   Home,
@@ -21,19 +19,12 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
+import { CONTENT_WIDTH } from './layout-width';
 import { ThemeToggle } from './theme-toggle';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from './ui/dialog';
+import { AppleHeaderSearch } from './apple-search';
 import { useUiStore } from '../lib/ui-store';
 import { cn } from '../lib/utils';
-import { UserMenu } from './user-menu';
+import { AppleAccountCurtain, UserMenu } from './user-menu';
 import { NotificationBell } from '../app/notifications/views';
 
 type DropdownLink = {
@@ -43,10 +34,17 @@ type DropdownLink = {
   icon: LucideIcon;
 };
 
+type SecondaryLink = {
+  href: string;
+  label: string;
+};
+
 type NavGroup = {
   id: 'training' | 'explore';
   label: string;
   items: DropdownLink[];
+  quickTitle: string;
+  quickLinks: SecondaryLink[];
 };
 
 const navGroups: NavGroup[] = [
@@ -55,29 +53,29 @@ const navGroups: NavGroup[] = [
     label: 'Tập luyện',
     items: [
       {
-        href: '/app/tap-ai',
-        label: 'Phòng tập AI',
-        description: 'Tập luyện với camera AI Pose theo thời gian thực',
-        icon: Camera,
-      },
-      {
         href: '/ke-hoach-tap',
         label: 'Kế hoạch tập',
-        description: 'Giáo án & lịch trình chuẩn hóa theo mục tiêu',
+        description: 'Lộ trình mẫu theo mục tiêu hoặc tự tạo lịch riêng',
         icon: Clock,
+      },
+      {
+        href: '/app/lich',
+        label: 'Lịch tập',
+        description: 'Sắp xếp buổi tập theo tuần và lịch nhắc',
+        icon: CalendarDays,
       },
       {
         href: '/ket-qua-tap',
         label: 'Kết quả tập',
-        description: 'Lịch sử buổi tập AI & điểm kỹ thuật',
+        description: 'Nhật ký buổi tập, mức tạ và phân tích AI',
         icon: FileBarChart2,
       },
-      {
-        href: '/app/lich',
-        label: 'Lịch & Chương trình',
-        description: 'Quản lý lịch tập cá nhân hàng tuần',
-        icon: CalendarDays,
-      },
+    ],
+    quickTitle: 'Lối tắt nhanh',
+    quickLinks: [
+      { href: '/app/tap-ai', label: 'Mở Phòng tập AI' },
+      { href: '/app/tien-do', label: 'Xem biểu đồ tiến độ' },
+      { href: '/ke-hoach-tap/tu-tao', label: 'Tự tạo kế hoạch mới' },
     ],
   },
   {
@@ -87,45 +85,57 @@ const navGroups: NavGroup[] = [
       {
         href: '/bai-tap',
         label: 'Thư viện bài tập',
-        description: 'Danh mục bài tập, kỹ thuật & nhóm cơ',
+        description: 'Kho bài tập chuẩn kỹ thuật kèm minh họa',
         icon: Library,
       },
       {
         href: '/ban-do-co-the',
         label: 'Bản đồ cơ thể 3D',
-        description: 'Chọn nhóm cơ trực quan trên mô hình',
+        description: 'Chạm trực tiếp vào nhóm cơ để chọn bài tập',
         icon: Activity,
       },
       {
         href: '/cong-cu',
-        label: 'Công cụ (BMI/TDEE)',
-        description: 'Tính chỉ số cơ thể, calo & macro',
+        label: 'Công cụ',
+        description: 'Tính BMI, TDEE, 1RM và tỷ lệ mỡ cơ thể',
         icon: Calculator,
       },
+    ],
+    quickTitle: 'Khám phá thêm',
+    quickLinks: [
+      { href: '/ke-hoach-tap', label: 'Tất cả chương trình mẫu' },
+      { href: '/hoi-dap', label: 'Hỏi trợ lý SmartGym' },
     ],
   },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
-  const router = useRouter();
-  const { searchOpen, setSearchOpen, toggleSearch } = useUiStore();
+  const { activePanel, setActivePanel, closePanels, searchOpen, setSearchOpen, toggleSearch } = useUiStore();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-  const [quickQuery, setQuickQuery] = React.useState('');
   const [scrolled, setScrolled] = React.useState(false);
   const [navRunId, setNavRunId] = React.useState(0);
-  const [openGroup, setOpenGroup] = React.useState<NavGroup['id'] | null>(null);
+  const [lastGroup, setLastGroup] = React.useState<NavGroup['id']>('training');
+  const openGroup: NavGroup['id'] | null =
+    activePanel === 'training' || activePanel === 'explore' ? activePanel : null;
   const closeTimerRef = React.useRef<number | null>(null);
   const navRef = React.useRef<HTMLElement | null>(null);
+  const headerRef = React.useRef<HTMLElement | null>(null);
 
   React.useEffect(() => {
     setMobileMenuOpen(false);
-    setOpenGroup(null);
-  }, [pathname]);
+    closePanels();
+  }, [pathname, closePanels]);
+
+  React.useEffect(() => {
+    if (activePanel) {
+      setMobileMenuOpen(false);
+    }
+  }, [activePanel]);
 
   React.useEffect(() => {
     function onScroll() {
-      setScrolled(window.scrollY > 8);
+      setScrolled(window.scrollY > 12);
     }
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -134,8 +144,8 @@ export function Sidebar() {
 
   React.useEffect(() => {
     function onDocClick(e: MouseEvent) {
-      if (openGroup && navRef.current && !navRef.current.contains(e.target as Node)) {
-        setOpenGroup(null);
+      if (openGroup && headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        closePanels();
       }
 
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
@@ -159,12 +169,11 @@ export function Sidebar() {
         setNavRunId(id => id + 1);
       }
     }
-    // Use capture phase because next/link calls e.preventDefault() during bubble
     document.addEventListener('click', onDocClick, true);
     return () => {
       document.removeEventListener('click', onDocClick, true);
     };
-  }, [pathname, openGroup]);
+  }, [pathname, openGroup, closePanels]);
 
   React.useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -172,19 +181,13 @@ export function Sidebar() {
         e.preventDefault();
         toggleSearch();
       } else if (e.key === 'Escape') {
-        setOpenGroup(null);
+        setMobileMenuOpen(false);
+        closePanels();
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [toggleSearch]);
-
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setSearchOpen(false);
-    const q = quickQuery.trim().slice(0, 100);
-    router.push(q ? '/bai-tap?q=' + encodeURIComponent(q) : '/bai-tap');
-  }
+  }, [toggleSearch, closePanels]);
 
   function isRouteActive(href: string) {
     if (href === '/app') return pathname === '/app';
@@ -195,20 +198,42 @@ export function Sidebar() {
     return group.items.some(item => isRouteActive(item.href));
   }
 
-  function handleGroupEnter(id: NavGroup['id']) {
+  function cancelCloseTimer() {
     if (closeTimerRef.current) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
-    setOpenGroup(id);
+  }
+
+  function handleGroupEnter(id: NavGroup['id']) {
+    if (activePanel === 'search' || activePanel === 'account') return;
+    cancelCloseTimer();
+    setLastGroup(id);
+    setActivePanel(id);
+  }
+
+  function handleGroupClick(id: NavGroup['id']) {
+    cancelCloseTimer();
+    setMobileMenuOpen(false);
+    if (openGroup === id) {
+      closePanels();
+    } else {
+      setLastGroup(id);
+      setActivePanel(id);
+    }
   }
 
   function handleGroupLeave() {
-    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    cancelCloseTimer();
     closeTimerRef.current = window.setTimeout(() => {
-      setOpenGroup(null);
-    }, 120);
+      if (useUiStore.getState().activePanel === 'training' || useUiStore.getState().activePanel === 'explore') {
+        closePanels();
+      }
+    }, 180);
   }
+
+  const activeNavGroup = navGroups.find(g => g.id === (openGroup ?? lastGroup)) ?? navGroups[0];
+  const isNavCurtainOpen = Boolean(openGroup);
 
   const isOverviewActive = isRouteActive('/app');
   const isChatActive = isRouteActive('/hoi-dap');
@@ -216,327 +241,344 @@ export function Sidebar() {
 
   return (
     <>
-      {/* Hộp thoại Tìm kiếm nhanh toàn cục (⌘K) */}
-      <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <DialogContent className="top-[14%] w-[calc(100vw-2rem)] translate-y-0 rounded-[10px] sm:top-[18%] sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle className="font-display uppercase tracking-wide">
-              Tìm kiếm trên SmartGym
-            </DialogTitle>
-            <DialogDescription>
-              Nhập tên bài tập, nhóm cơ hoặc dụng cụ tập luyện.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={onSubmit} className="mt-2 flex flex-col gap-3">
-            <div className="relative flex items-center">
-              <Search
-                className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                name="q"
-                value={quickQuery}
-                onChange={e => setQuickQuery(e.target.value)}
-                placeholder="Tìm bài tập (ví dụ: Squat, Chống đẩy, Plank)..."
-                maxLength={100}
-                autoFocus
-                className="pl-10 text-base"
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                <span>Gợi ý:</span>
-                {['Squat', 'Chống đẩy', 'Plank', 'Deadlift'].map(term => (
-                  <button
-                    key={term}
-                    type="button"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      router.push('/bai-tap?q=' + encodeURIComponent(term));
-                    }}
-                    className="cursor-pointer rounded-[4px] border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-[#fcc100] hover:text-[#856000] dark:hover:text-[#fcc100]"
-                  >
-                    {term}
-                  </button>
-                ))}
-              </div>
-              <Button type="submit" size="sm" className="uppercase">
-                Tìm kiếm
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {/* Top edge route-transition progress bar */}
+      {navRunId > 0 && (
+        <div
+          key={navRunId}
+          aria-hidden="true"
+          className="pointer-events-none fixed top-0 right-0 left-0 z-[60] h-[2px] origin-left bg-primary"
+          style={{
+            animation: 'bc-nav-sweep 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+          }}
+        />
+      )}
+
+      {/* Subtle backdrop dim when Craft.do morphing pill dropdown is open */}
+      <div
+        aria-hidden="true"
+        onClick={closePanels}
+        className={cn(
+          'fixed inset-0 z-40 hidden bg-black/15 backdrop-blur-[2px] transition-opacity duration-300 lg:block dark:bg-black/40',
+          isNavCurtainOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
+        )}
+      />
 
       <header
-        className={cn(
-          'sticky top-0 z-50 w-full border-b bg-card',
-          scrolled
-            ? 'border-border/60 shadow-[0_3px_10px_rgba(15,23,42,0.10)] supports-[backdrop-filter:blur(1px)]:bg-card/78 supports-[backdrop-filter:blur(1px)]:backdrop-blur-[10px] dark:shadow-[0_3px_10px_rgba(0,0,0,0.36)] dark:supports-[backdrop-filter:blur(1px)]:bg-card/84'
-            : 'border-border/60',
-          'text-foreground',
-        )}
+        ref={headerRef}
+        className="pointer-events-none fixed top-0 right-0 left-0 z-50 w-full text-foreground"
       >
-        {/* Top edge route-transition progress bar (#fcc100 Boostcamp Gold) */}
-        {navRunId > 0 && (
-          <div
-            key={navRunId}
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 right-0 left-0 z-[60] h-0.5 origin-left bg-primary"
-            style={{
-              animation: 'bc-nav-sweep 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-            }}
-          />
-        )}
-
-        <div className={cn(CONTENT_WIDTH, "flex h-14 items-center justify-between gap-2 sm:gap-4")}>
-          {/* Brand */}
-          <Link
-            href="/"
-            aria-label="SmartGym Trang chủ"
-            className="inline-flex min-w-0 items-center gap-2.5 text-foreground no-underline dark:text-white"
-          >
-            <span className="truncate font-display text-base font-bold tracking-tight sm:text-lg">SmartGym</span>
-          </Link>
-
-          {/* Desktop Navigation: Boostcamp-style clean grouped dropdowns */}
-          <nav
-            ref={navRef}
-            aria-label="Điều hướng chính"
-            className="hidden h-full items-center gap-3 lg:flex xl:gap-6"
-          >
+        {/* Full-Width Hairline Frosted-Glass Bar (always visible) */}
+        <div
+          onMouseEnter={() => {
+            if (isNavCurtainOpen) cancelCloseTimer();
+          }}
+          onMouseLeave={() => {
+            if (isNavCurtainOpen) handleGroupLeave();
+          }}
+          className={cn(
+            'pointer-events-auto relative mx-auto w-full border-b border-border/70 bg-card/82 backdrop-blur-xl transition-shadow duration-300 dark:border-white/[0.08] dark:bg-[#141416]/85',
+            (scrolled || isNavCurtainOpen) &&
+              'shadow-[0_4px_20px_-6px_rgba(0,0,0,0.08)] dark:shadow-[0_6px_24px_-6px_rgba(0,0,0,0.5)]',
+          )}
+        >
+          {/* Main Bar — 3-column grid on desktop so center nav is dead-center */}
+          <div className={cn(CONTENT_WIDTH, 'flex h-[52px] items-center justify-between gap-2 lg:grid lg:grid-cols-[1fr_auto_1fr]')}>
+            {/* Brand */}
             <Link
-              href="/app"
-              aria-current={isOverviewActive ? 'page' : undefined}
-              className={cn(
-                'relative inline-flex h-full items-center whitespace-nowrap px-1.5 text-sm font-medium no-underline transition-colors duration-200',
-                isOverviewActive
-                  ? 'text-[#856000] dark:text-[#fcc100]'
-                  : 'text-muted-foreground hover:text-foreground dark:text-zinc-200 dark:hover:text-[#fcc100]',
-              )}
+              href="/"
+              aria-label="SmartGym Trang chủ"
+              className="inline-flex min-w-0 items-center gap-2 justify-self-start text-foreground no-underline transition-opacity duration-200 hover:opacity-80"
             >
-              Tổng quan
+              <span className="truncate font-display text-[15px] font-bold tracking-tight sm:text-base">
+                SmartGym
+              </span>
             </Link>
 
-            {navGroups.map(group => {
-              const active = isGroupActive(group);
-              const isOpen = openGroup === group.id;
-              return (
-                <div
-                  key={group.id}
-                  className="relative flex h-full items-center"
-                  onMouseEnter={() => handleGroupEnter(group.id)}
-                  onMouseLeave={handleGroupLeave}
-                >
+            {/* Center Navigation — dead-center via grid */}
+            <nav
+              ref={navRef}
+              aria-label="Điều hướng chính"
+              className="hidden h-full items-center gap-6 justify-self-center lg:flex"
+            >
+              <Link
+                href="/app"
+                aria-current={isOverviewActive ? 'page' : undefined}
+                onMouseEnter={() => {
+                  if (isNavCurtainOpen) closePanels();
+                }}
+                className={cn(
+                  'inline-flex h-full items-center whitespace-nowrap text-[14px] tracking-[-0.015em] no-underline transition-all duration-200',
+                  isNavCurtainOpen
+                    ? 'text-foreground/35 hover:text-foreground'
+                    : isOverviewActive
+                      ? 'font-semibold text-foreground'
+                      : 'font-normal text-foreground/75 hover:text-foreground',
+                )}
+              >
+                Tổng quan
+              </Link>
+
+              {navGroups.map(group => {
+                const active = isGroupActive(group);
+                const isOpen = openGroup === group.id;
+                const dimmed = isNavCurtainOpen && !isOpen;
+                return (
                   <button
+                    key={group.id}
                     type="button"
                     aria-expanded={isOpen}
                     aria-haspopup="menu"
-                    onClick={() => setOpenGroup(isOpen ? null : group.id)}
+                    onMouseEnter={() => handleGroupEnter(group.id)}
+                    onClick={() => handleGroupClick(group.id)}
                     className={cn(
-                      'inline-flex h-full cursor-pointer items-center gap-1.5 whitespace-nowrap px-1.5 text-sm font-medium transition-colors duration-200',
-                      active || isOpen
-                        ? 'text-[#856000] dark:text-[#fcc100]'
-                        : 'text-muted-foreground hover:text-foreground dark:text-zinc-200 dark:hover:text-[#fcc100]',
+                      'inline-flex h-full cursor-pointer items-center whitespace-nowrap text-[14px] tracking-[-0.015em] transition-all duration-200',
+                      dimmed
+                        ? 'font-normal text-foreground/35 hover:text-foreground'
+                        : isOpen || active
+                          ? 'font-semibold text-foreground'
+                          : 'font-normal text-foreground/75 hover:text-foreground',
                     )}
                   >
-                    <span>{group.label}</span>
-                    <ChevronDown
-                      size={14}
-                      aria-hidden="true"
-                      className={cn(
-                        'transition-transform duration-200 ease-out',
-                        isOpen && 'rotate-180',
-                      )}
-                    />
+                    {group.label}
                   </button>
+                );
+              })}
 
-                  {isOpen && (
-                    <div
-                      role="menu"
-                      aria-label={group.label}
-                      className="absolute left-0 top-[calc(100%-4px)] z-50 w-[310px] rounded-[10px] border border-border bg-popover/98 p-2 text-popover-foreground shadow-2xl backdrop-blur-xl dark:border-white/[0.1] dark:bg-[#141413]/98 animate-in fade-in slide-in-from-top-1 duration-150"
-                    >
-                      <div className="flex flex-col gap-0.5">
-                        {group.items.map(item => {
-                          const ItemIcon = item.icon;
-                          const itemActive = isRouteActive(item.href);
-                          return (
-                            <Link
-                              key={item.href}
-                              href={item.href}
-                              role="menuitem"
-                              onClick={() => setOpenGroup(null)}
-                              className={cn(
-                                'flex items-start gap-3 rounded-[6px] px-3 py-2.5 no-underline transition-colors duration-150',
-                                itemActive
-                                  ? 'bg-[#fcc100]/15 text-foreground dark:bg-[#fcc100]/15'
-                                  : 'text-foreground hover:bg-muted/80 dark:hover:bg-white/[0.06]',
-                              )}
-                            >
-                              <span
-                                className={cn(
-                                  'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] transition-colors',
-                                  itemActive
-                                    ? 'bg-[#fcc100] text-black'
-                                    : 'bg-muted text-muted-foreground dark:bg-white/[0.08] dark:text-zinc-300',
-                                )}
-                              >
-                                <ItemIcon size={15} aria-hidden="true" />
-                              </span>
-                              <span className="min-w-0">
-                                <span
-                                  className={cn(
-                                    'block text-[13.5px] font-semibold leading-snug',
-                                    itemActive && 'text-[#856000] dark:text-[#fcc100]',
-                                  )}
-                                >
-                                  {item.label}
-                                </span>
-                                <span className="mt-0.5 block text-[11.5px] leading-snug text-muted-foreground">
-                                  {item.description}
-                                </span>
-                              </span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+              <Link
+                href="/hoi-dap"
+                aria-current={isChatActive ? 'page' : undefined}
+                onMouseEnter={() => {
+                  if (isNavCurtainOpen) closePanels();
+                }}
+                className={cn(
+                  'inline-flex h-full items-center whitespace-nowrap text-[14px] tracking-[-0.015em] no-underline transition-all duration-200',
+                  isNavCurtainOpen
+                    ? 'text-foreground/35 hover:text-foreground'
+                    : isChatActive
+                      ? 'font-semibold text-foreground'
+                      : 'font-normal text-foreground/75 hover:text-foreground',
+                )}
+              >
+                Hỏi đáp
+              </Link>
+            </nav>
 
-            <Link
-              href="/hoi-dap"
-              aria-current={isChatActive ? 'page' : undefined}
-              className={cn(
-                'relative inline-flex h-full items-center whitespace-nowrap px-1.5 text-sm font-medium no-underline transition-colors duration-200',
-                isChatActive
-                  ? 'text-[#856000] dark:text-[#fcc100]'
-                  : 'text-muted-foreground hover:text-foreground dark:text-zinc-200 dark:hover:text-[#fcc100]',
-              )}
-            >
-              Trợ lý AI
-            </Link>
-          </nav>
+            {/* Right Controls + CTA Pill */}
+            <div className="flex items-center gap-0.5 justify-self-end sm:gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  cancelCloseTimer();
+                  setMobileMenuOpen(false);
+                  toggleSearch();
+                }}
+                aria-label="Tìm kiếm nhanh (Ctrl+K)"
+                aria-expanded={searchOpen}
+                title="Tìm kiếm nhanh (Ctrl+K)"
+                className={cn(
+                  'inline-flex size-8 cursor-pointer items-center justify-center rounded-full transition-colors',
+                  searchOpen
+                    ? 'bg-foreground/10 text-foreground'
+                    : 'text-foreground/65 hover:bg-foreground/[0.06] hover:text-foreground',
+                )}
+              >
+                {searchOpen ? <X size={16} aria-hidden="true" /> : <Search size={16} aria-hidden="true" />}
+              </button>
 
-          {/* Right Controls + Boostcamp Signature Gold CTA */}
-          <div className="flex items-center gap-1 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Tìm kiếm nhanh (Ctrl+K)"
-              title="Tìm kiếm nhanh (Ctrl+K)"
-              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:text-zinc-300 dark:hover:bg-[#1f1f1f] dark:hover:text-white"
-            >
-              <Search size={17} aria-hidden="true" />
-            </button>
+              <ThemeToggle className="size-8 rounded-full border-transparent bg-transparent text-foreground/65 hover:border-transparent hover:bg-foreground/[0.06] hover:text-foreground" />
 
-            <ThemeToggle className="size-9 rounded-full border-transparent bg-transparent text-muted-foreground hover:border-transparent hover:bg-muted hover:text-foreground dark:text-zinc-300 dark:hover:bg-[#1f1f1f] dark:hover:text-white" />
+              <NotificationBell />
 
-            <NotificationBell />
+              <UserMenu align="bottom" />
 
-            <UserMenu align="bottom" />
-
-            <Link
-              href="/app/tap-ai"
-              aria-current={isPoseActive ? 'page' : undefined}
-              className={cn(
-                'ml-1 hidden h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold no-underline transition-colors sm:inline-flex',
-                isPoseActive
-                  ? 'border border-primary/50 bg-primary/10 text-primary-ink'
-                  : 'bg-primary text-primary-foreground hover:bg-primary/85',
-              )}
-            >
-              <Camera size={15} aria-hidden="true" />
-              <span>Phòng tập AI</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(v => !v)}
-              aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở thanh chức năng'}
-              aria-expanded={mobileMenuOpen}
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] text-foreground hover:bg-muted lg:hidden"
-            >
-              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Dropdown Drawer */}
-        {mobileMenuOpen && (
-          <nav
-            aria-label="Menu di động"
-            className="max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-border bg-background px-4 py-4 lg:hidden dark:border-white/10 dark:bg-[#0b0b0a]"
-          >
-            <div className="flex flex-col gap-3">
               <Link
                 href="/app/tap-ai"
-                className="flex items-center justify-center gap-2 rounded-[4px] bg-[#fcc100] px-4 py-3 text-sm font-semibold text-black no-underline hover:bg-[#ffd429] sm:hidden"
+                aria-current={isPoseActive ? 'page' : undefined}
+                className={cn(
+                  'ml-1.5 hidden h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold no-underline shadow-sm transition-all duration-200 sm:inline-flex',
+                  isPoseActive
+                    ? 'border border-primary/60 bg-primary/15 text-primary-ink'
+                    : 'bg-primary text-primary-foreground hover:bg-primary/85',
+                )}
               >
-                <Camera size={16} aria-hidden="true" />
+                <Camera size={14} aria-hidden="true" />
                 <span>Phòng tập AI</span>
               </Link>
 
-              <Link
-                href="/app"
-                className={cn(
-                  'flex items-center gap-3 rounded-[4px] px-3 py-2.5 text-sm font-semibold no-underline transition-colors',
-                  isOverviewActive
-                    ? 'bg-muted text-[#856000] dark:bg-[#1f1f1f] dark:text-[#fcc100]'
-                    : 'text-foreground hover:bg-muted/60',
-                )}
+              <button
+                type="button"
+                onClick={() => {
+                  closePanels();
+                  setMobileMenuOpen(v => !v);
+                }}
+                aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở thanh chức năng'}
+                aria-expanded={mobileMenuOpen}
+                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground hover:bg-foreground/[0.06] lg:hidden"
               >
-                <Home size={17} aria-hidden="true" />
-                <span>Tổng quan</span>
-              </Link>
+                {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
+            </div>
+          </div>
 
-              {navGroups.map(group => (
-                <div key={group.id} className="space-y-1 border-t border-border/60 pt-2.5 dark:border-white/[0.08]">
-                  <p className="px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                    {group.label}
-                  </p>
-                  {group.items.map(item => {
-                    const active = isRouteActive(item.href);
+          {/* Compact Craft.do Morphing Expanding Dropdown INSIDE the same Floating Glass Pill */}
+          <div
+            role="menu"
+            aria-label={activeNavGroup.label}
+            aria-hidden={!isNavCurtainOpen}
+            className={cn(
+              'hidden transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:grid',
+              isNavCurtainOpen
+                ? 'pointer-events-auto grid-rows-[1fr] opacity-100'
+                : 'pointer-events-none grid-rows-[0fr] opacity-0',
+            )}
+          >
+            <div className="overflow-hidden">
+              <div className="border-t border-black/[0.06] dark:border-white/[0.08]" />
+              <div className={cn(CONTENT_WIDTH, 'grid grid-cols-[1.6fr_1fr] items-center gap-4 py-3')}>
+                {/* Compact horizontal glass sub-cards (icon + title, zero fluff) */}
+                <div className="grid grid-cols-3 gap-2">
+                  {activeNavGroup.items.map(item => {
+                    const itemActive = isRouteActive(item.href);
                     const Icon = item.icon;
                     return (
                       <Link
                         key={item.href}
                         href={item.href}
+                        role="menuitem"
+                        tabIndex={isNavCurtainOpen ? 0 : -1}
+                        aria-current={itemActive ? 'page' : undefined}
+                        onClick={closePanels}
                         className={cn(
-                          'flex items-center gap-3 rounded-[4px] px-3 py-2 text-sm font-semibold no-underline transition-colors',
-                          active
-                            ? 'bg-muted text-[#856000] dark:bg-[#1f1f1f] dark:text-[#fcc100]'
-                            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                          'group flex items-center gap-2.5 rounded-xl px-3 py-2.5 no-underline transition-all duration-200 ease-out hover:scale-[1.02]',
+                          itemActive
+                            ? 'bg-primary/15 ring-1 ring-primary/40'
+                            : 'bg-black/[0.03] hover:bg-black/[0.06] dark:bg-white/[0.04] dark:hover:bg-white/[0.08]',
                         )}
                       >
-                        <Icon size={16} aria-hidden="true" />
-                        <span>{item.label}</span>
+                        <span
+                          className={cn(
+                            'inline-flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors',
+                            itemActive
+                              ? 'bg-primary text-primary-foreground'
+                              : 'bg-white/80 text-foreground/80 shadow-xs dark:bg-white/[0.08] dark:text-foreground',
+                          )}
+                        >
+                          <Icon size={15} aria-hidden="true" />
+                        </span>
+                        <span className="truncate text-[13px] font-semibold leading-none text-foreground">
+                          {item.label}
+                        </span>
                       </Link>
                     );
                   })}
                 </div>
-              ))}
 
-              <div className="border-t border-border/60 pt-2.5 dark:border-white/[0.08]">
-                <Link
-                  href="/hoi-dap"
-                  className={cn(
-                    'flex items-center gap-3 rounded-[4px] px-3 py-2.5 text-sm font-semibold no-underline transition-colors',
-                    isChatActive
-                      ? 'bg-muted text-[#856000] dark:bg-[#1f1f1f] dark:text-[#fcc100]'
-                      : 'text-foreground hover:bg-muted/60',
-                  )}
-                >
-                  <MessageSquare size={17} aria-hidden="true" />
-                  <span>Trợ lý AI</span>
-                </Link>
+                {/* Compact quick links column */}
+                <div className="flex flex-col border-l border-black/[0.06] pl-4 dark:border-white/[0.08]">
+                  <ul className="space-y-0.5">
+                    {activeNavGroup.quickLinks.map(ql => (
+                      <li key={ql.href}>
+                        <Link
+                          href={ql.href}
+                          role="menuitem"
+                          tabIndex={isNavCurtainOpen ? 0 : -1}
+                          onClick={closePanels}
+                          className="group flex items-center justify-between rounded-lg px-2 py-1.5 text-[12px] font-medium text-foreground/75 no-underline transition-colors hover:bg-black/[0.04] hover:text-foreground dark:hover:bg-white/[0.06]"
+                        >
+                          <span className="truncate">{ql.label}</span>
+                          <ChevronRight
+                            size={13}
+                            aria-hidden="true"
+                            className="shrink-0 text-muted-foreground/60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
+                          />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             </div>
-          </nav>
-        )}
+          </div>
+
+          {/* Mobile Menu INSIDE the same floating pill */}
+          {mobileMenuOpen && (
+            <nav
+              aria-label="Menu di động"
+              className="max-h-[calc(100dvh-5.5rem)] overflow-y-auto border-t border-black/[0.06] px-4 py-3.5 lg:hidden dark:border-white/[0.08]"
+            >
+              <div className="flex flex-col gap-2.5">
+                <Link
+                  href="/app/tap-ai"
+                  className="flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground no-underline hover:bg-primary/85 sm:hidden"
+                >
+                  <Camera size={16} aria-hidden="true" />
+                  <span>Phòng tập AI</span>
+                </Link>
+
+                <Link
+                  href="/app"
+                  className={cn(
+                    'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium no-underline transition-colors',
+                    isOverviewActive
+                      ? 'bg-primary/15 font-semibold text-foreground'
+                      : 'text-foreground/80 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]',
+                  )}
+                >
+                  <Home size={16} aria-hidden="true" />
+                  <span>Tổng quan</span>
+                </Link>
+
+                {navGroups.map(group => (
+                  <div key={group.id} className="space-y-1 border-t border-black/[0.06] pt-2.5 dark:border-white/[0.08]">
+                    <p className="px-3 text-[11px] font-semibold text-muted-foreground">
+                      {group.label}
+                    </p>
+                    {group.items.map(item => {
+                      const active = isRouteActive(item.href);
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          className={cn(
+                            'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium no-underline transition-colors',
+                            active
+                              ? 'bg-primary/15 font-semibold text-foreground'
+                              : 'text-foreground/75 hover:bg-black/[0.04] hover:text-foreground dark:hover:bg-white/[0.06]',
+                          )}
+                        >
+                          <Icon size={16} aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ))}
+
+                <div className="border-t border-black/[0.06] pt-2.5 dark:border-white/[0.08]">
+                  <Link
+                    href="/hoi-dap"
+                    className={cn(
+                      'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium no-underline transition-colors',
+                      isChatActive
+                        ? 'bg-primary/15 font-semibold text-foreground'
+                        : 'text-foreground/80 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]',
+                    )}
+                  >
+                    <MessageSquare size={16} aria-hidden="true" />
+                    <span>Hỏi đáp</span>
+                  </Link>
+                </div>
+              </div>
+            </nav>
+          )}
+        </div>
+
+        {/* Keep Search & Account Curtains interactive */}
+        <div className="pointer-events-auto">
+          <AppleHeaderSearch open={searchOpen} onOpenChange={setSearchOpen} />
+          <AppleAccountCurtain />
+        </div>
       </header>
     </>
   );

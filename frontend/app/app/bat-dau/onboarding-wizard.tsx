@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { confirmDialog } from '../../../components/ui/confirm-dialog';
 import {
   Activity,
   ArrowLeft,
@@ -36,6 +37,7 @@ interface SavedGoalResult {
   targetCalories: number;
   waterMl: number;
   recommendedTemplateId: string;
+  advisory?: 'MINOR' | 'UNDERWEIGHT' | null;
   macros: { proteinGrams: number; carbsGrams: number; fatGrams: number };
 }
 
@@ -77,8 +79,8 @@ const ACTIVITIES: {
 }[] = [
   {
     factor: 1.2,
-    title: 'Mới bắt đầu (1–2 buổi / tuần)',
-    subtitle: 'Ít vận động, muốn làm quen nhẹ nhàng; tập được tại nhà không cần tạ.',
+    title: 'Mới bắt đầu / ít vận động',
+    subtitle: 'Chưa tập đều đặn. Bắt đầu với bài tại nhà không cần tạ, mỗi buổi ngắn; tập 2–4 buổi một tuần tùy sức.',
     recLabel: 'Đề xuất: Tập tại nhà không cần tạ',
   },
   {
@@ -120,6 +122,10 @@ const TEMPLATE_INFO: Record<string, { name: string; desc: string }> = {
   },
 };
 
+type Place = 'home_none' | 'home_weights' | 'gym';
+const PLACES: [Place, string][] = [['home_none', 'Ở nhà, không dụng cụ'], ['home_weights', 'Ở nhà, có tạ'], ['gym', 'Phòng gym']];
+const THIS_YEAR = new Date().getFullYear();
+
 export function OnboardingWizard({
   displayName,
   userId,
@@ -132,7 +138,9 @@ export function OnboardingWizard({
   const [step, setStep] = React.useState<1 | 2 | 3 | 4>(1);
   const [goal, setGoal] = React.useState<GoalType>('maintain');
   const [sex, setSex] = React.useState<Gender>('male');
-  const [age, setAge] = React.useState<number>(0);
+  const [birthYear, setBirthYear] = React.useState<number>(0);
+  const [place, setPlace] = React.useState<Place>('gym');
+  const age = birthYear ? THIS_YEAR - birthYear : 0;
   const [heightCm, setHeightCm] = React.useState<number>(0);
   const [weightKg, setWeightKg] = React.useState<number>(0);
   const [activityFactor, setActivityFactor] = React.useState<number>(1.55);
@@ -150,22 +158,22 @@ export function OnboardingWizard({
       if (!active) return;
       let value = data?.goal;
       try { value = JSON.parse(sessionStorage.getItem('smartgym:setup:' + userId) || 'null') || value; } catch {}
-      if (value) { setGoal(value.goal); setSex(value.sex); setAge(value.age); setHeightCm(value.heightCm); setWeightKg(value.weightKg); setActivityFactor(value.activityFactor); }
+      if (value) { setGoal(value.goal); setSex(value.sex); setBirthYear(value.birthYear || (value.age ? THIS_YEAR - value.age : 0)); if (value.trainingPlace) setPlace(value.trainingPlace); setHeightCm(value.heightCm); setWeightKg(value.weightKg); setActivityFactor(value.activityFactor); }
       setLoaded(true);
     }).catch(() => { if(active) setLoaded(true); });
     return () => { active = false; };
   }, [userId]);
   React.useEffect(() => {
     if (!loaded || step === 4) return;
-    try { sessionStorage.setItem('smartgym:setup:' + userId, JSON.stringify({goal,sex,age,heightCm,weightKg,activityFactor})); } catch {}
-  }, [loaded,goal,sex,age,heightCm,weightKg,activityFactor,step,userId]);
+    try { sessionStorage.setItem('smartgym:setup:' + userId, JSON.stringify({goal,sex,birthYear,trainingPlace: place,heightCm,weightKg,activityFactor})); } catch {}
+  }, [loaded,goal,sex,birthYear,place,heightCm,weightKg,activityFactor,step,userId]);
   React.useEffect(() => {
     window.scrollTo(0,0);
     document.querySelector('h1')?.focus();
   }, [step, loaded]);
   function validateMetrics() {
     const next: Partial<Record<'age' | 'height' | 'weight', string>> = {};
-    if (!Number.isInteger(age) || age < 12 || age > 100) next.age = 'Nhập tuổi từ 12 đến 100.';
+    if (!Number.isInteger(age) || age < 12 || age > 100) next.age = `Nhập năm sinh từ ${THIS_YEAR - 100} đến ${THIS_YEAR - 12}.`;
     if (!Number.isFinite(heightCm) || heightCm < 100 || heightCm > 250) next.height = 'Nhập chiều cao từ 100 đến 250 cm.';
     if (!Number.isFinite(weightKg) || weightKg < 25 || weightKg > 250) next.weight = 'Nhập cân nặng từ 25 đến 250 kg.';
     setFieldErrors(next);
@@ -176,11 +184,19 @@ export function OnboardingWizard({
   const safeH = Math.max(100, Math.min(250, heightCm || 170)) / 100;
   const safeW = Math.max(25, Math.min(250, weightKg || 65));
   const liveBmi = +(safeW / (safeH * safeH)).toFixed(1);
-  const liveBmiLabel =
+  const liveBmiLabel = age && age < 18 ? 'Dưới 18 tuổi, không xếp loại' :
     liveBmi < 18.5 ? 'Thiếu cân' : liveBmi < 25 ? 'Cân đối' : liveBmi < 30 ? 'Thừa cân' : 'Béo phì';
 
-  function skipOnboarding() {
-    if (step < 4 && !window.confirm('Rời thiết lập? Dữ liệu nháp được giữ trong phiên trình duyệt này.')) return;
+  async function skipOnboarding() {
+    if (step < 4) {
+      const ok = await confirmDialog({
+        title: 'Rời khỏi phần thiết lập?',
+        description: 'Dữ liệu nháp vẫn được giữ lại trong phiên trình duyệt này.',
+        confirmLabel: 'Rời thiết lập',
+        cancelLabel: 'Tiếp tục',
+      });
+      if (!ok) return;
+    }
     try {
       if (step < 4) window.localStorage.setItem('smartgym_onboarding_skipped', '1');
     } catch {}
@@ -199,7 +215,8 @@ export function OnboardingWizard({
         headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1' },
         body: JSON.stringify({
           sex,
-          age,
+          birthYear,
+          trainingPlace: place,
           heightCm,
           weightKg,
           activityFactor,
@@ -230,15 +247,9 @@ export function OnboardingWizard({
     }
   }
 
-  const goalLabelVi =
-    goal === 'cut' ? 'Giảm mỡ' : goal === 'bulk' ? 'Tăng cơ' : 'Duy trì cân nặng';
-
-  const aiMenuHref = result
-    ? '/hoi-dap?' +
-      new URLSearchParams({
-        prompt: `Hồ sơ cơ thể của tôi: ${result.sex === 'male' ? 'Nam' : 'Nữ'}, ${result.age} tuổi, cao ${result.heightCm}cm, nặng ${result.weightKg}kg (BMI ${result.bmi}, TDEE ${result.tdee} kcal). Mục tiêu: ${goalLabelVi} với ${result.targetCalories} kcal/ngày (${result.macros.proteinGrams}g đạm, ${result.macros.carbsGrams}g tinh bột, ${result.macros.fatGrams}g chất béo, ${result.waterMl}ml nước).\nHãy lập giúp tôi thực đơn 1 ngày bằng các món ăn Việt Nam phổ biến khớp sát mục tiêu này và lời khuyên cho tuần tập đầu tiên.`,
-      }).toString()
-    : '/hoi-dap';
+  // The Q&A answers from its knowledge base, which has no meal plans or personal calorie models
+  // (it refuses those); offer a question it can answer for someone just starting.
+  const aiMenuHref = '/hoi-dap?' + new URLSearchParams({ prompt: 'Người mới tập nên tập mấy buổi một tuần?' }).toString();
 
   const liveTemplate = result
     ? programTemplates.find(t => t.recommendedTier === result.recommendedTemplateId) ??
@@ -318,6 +329,7 @@ export function OnboardingWizard({
                       key={item.id}
                       type="button"
                       aria-pressed={goal === item.id}
+                      aria-label={`${item.title}: ${item.subtitle}`}
                       onClick={() => setGoal(item.id)}
                       className={cn(
                         'flex w-full cursor-pointer items-start gap-4 rounded-xl border p-5 text-left transition-all',
@@ -410,16 +422,16 @@ export function OnboardingWizard({
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <label className="space-y-1.5">
                     <span className="block text-sm font-semibold text-foreground">
-                      Tuổi
+                      Năm sinh
                     </span>
                     <input
                       type="number"
-                      min={12}
-                      max={100}
+                      min={THIS_YEAR - 100}
+                      max={THIS_YEAR - 12}
                       id="metric-age"
                       inputMode="numeric"
-                      value={age || ''}
-                      onChange={e => { setAge(Number(e.target.value)); if (fieldErrors.age) setFieldErrors(f => ({ ...f, age: undefined })); }}
+                      value={birthYear || ''}
+                      onChange={e => { setBirthYear(Number(e.target.value)); if (fieldErrors.age) setFieldErrors(f => ({ ...f, age: undefined })); }}
                       aria-invalid={fieldErrors.age ? true : undefined}
                       aria-describedby={fieldErrors.age ? 'metric-age-error' : undefined}
                       className={cn('h-12 w-full rounded-xl border bg-background px-4 tabular-nums text-lg font-bold text-foreground focus:border-[#fcc100] focus:outline-none', fieldErrors.age ? 'border-destructive' : 'border-border')}
@@ -520,6 +532,7 @@ export function OnboardingWizard({
                       key={item.factor}
                       type="button"
                       aria-pressed={activityFactor === item.factor}
+                      aria-label={item.title}
                       disabled={saving}
                       onClick={() => setActivityFactor(item.factor)}
                       className={cn(
@@ -550,6 +563,18 @@ export function OnboardingWizard({
                   );
                 })}
               </div>
+
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-semibold text-foreground">Bạn tập ở đâu?</legend>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {PLACES.map(([value, label]) => (
+                    <button key={value} type="button" aria-pressed={place === value} onClick={() => setPlace(value)}
+                      className={cn('min-h-12 cursor-pointer rounded-xl border px-3 text-sm font-bold', place === value ? 'border-[#fcc100] bg-[#fcc100] text-black' : 'border-border bg-card text-foreground hover:border-foreground/30')}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
 
               {error && (
                 <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-xs text-destructive">
@@ -604,9 +629,17 @@ export function OnboardingWizard({
                 </p>
               </div>
 
+              {result.advisory && (
+                <p role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+                  {result.advisory === 'MINOR'
+                    ? 'Bạn dưới 18 tuổi nên SmartGym không tính calo mục tiêu hay xếp loại BMI. Hãy hỏi người lớn hoặc bác sĩ về chế độ ăn.'
+                    : 'BMI của bạn đang dưới 18,5 nên SmartGym không đặt mục tiêu giảm mỡ.'}
+                </p>
+              )}
+
               {/* BLUEPRINT CARD */}
               <div className="space-y-5 rounded-2xl border border-[#fcc100]/50 bg-card p-6">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {result.advisory !== 'MINOR' && <><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="rounded-xl border border-border bg-background p-3.5 text-center">
                     <span className="block text-xs text-muted-foreground">Calo mục tiêu</span>
                     <span className="mt-1 block font-display tabular-nums text-2xl font-black text-[#8a6500] dark:text-[#fcc100]">
@@ -621,8 +654,8 @@ export function OnboardingWizard({
                   </div>
                   <div className="rounded-xl border border-border bg-background p-3.5 text-center">
                     <span className="block text-xs text-muted-foreground">BMI</span>
-                    <span className="mt-1 block font-display tabular-nums text-2xl font-black text-foreground">{result.bmi}</span>
-                    <span className="text-[11px] text-muted-foreground">{result.weightKg} kg</span>
+                    <span className="mt-1 block font-display tabular-nums text-2xl font-black text-foreground">{String(result.bmi).replace(".", ",")}</span>
+                    <span className="text-[11px] text-muted-foreground">{String(result.weightKg).replace(".", ",")} kg</span>
                   </div>
                   <div className="rounded-xl border border-border bg-background p-3.5 text-center">
                     <span className="block text-xs text-muted-foreground">Nước uống</span>
@@ -649,6 +682,8 @@ export function OnboardingWizard({
                   </div>
                 </div>
 
+                </>}
+
                 {/* Recommended template */}
                 <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
                   <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
@@ -674,7 +709,7 @@ export function OnboardingWizard({
                   className="inline-flex min-h-12 shrink-0 sm:flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-semibold text-foreground no-underline transition-colors hover:bg-muted"
                 >
                   <MessageSquare size={15} />
-                  <span>Nhờ AI lập thực đơn</span>
+                  <span>Hỏi AI cách bắt đầu tập</span>
                 </Link>
               </div>
               <div className="text-center">

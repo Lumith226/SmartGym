@@ -18,8 +18,12 @@ function dueAt(projection:Projection,pref:Preferences){return new Date(new Date(
 async function completed(client:SqlClient,occurrenceId:string){
   return (await client.query('SELECT 1 FROM occurrence_completions WHERE occurrence_id=$1',[occurrenceId])).rows.length>0;
 }
+/** A session set to start within this time was just moved or created by the user to train now: no reminder. */
+const IMMINENT_MS=5*60000;
 function cancellation(projection:Projection,pref:Preferences,channel:string,now:Date,done=false):string|null{
-  return projection.status!=='SCHEDULED'?'OCCURRENCE_CANCELED':done?'OCCURRENCE_COMPLETED':new Date(projection.starts_at)<=now?'OCCURRENCE_STARTED':!enabled(pref,channel)?'PREFERENCE_DISABLED':null;
+  const start=new Date(projection.starts_at).getTime();
+  return projection.status!=='SCHEDULED'?'OCCURRENCE_CANCELED':done?'OCCURRENCE_COMPLETED':start<=now.getTime()?'OCCURRENCE_STARTED':
+    start-now.getTime()<IMMINENT_MS?'OCCURRENCE_IMMINENT':!enabled(pref,channel)?'PREFERENCE_DISABLED':null;
 }
 async function schedule(client:SqlClient,p:Projection,pref:Preferences,now:Date){
   // Never revoke SENDING: SMTP may already have accepted it. A CLAIMED worker loses its token.

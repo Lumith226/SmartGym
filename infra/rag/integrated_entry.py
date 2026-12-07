@@ -4,7 +4,22 @@ import hashlib
 import json
 import os
 import sys
+import time
 from neo4j import GraphDatabase
+
+def wait_for_neo4j(driver, timeout=180):
+    """Docker restarts every container at once and ignores depends_on, so Neo4j may still be booting."""
+    from neo4j.exceptions import ServiceUnavailable
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            driver.verify_connectivity()
+            return
+        except ServiceUnavailable:
+            if time.monotonic() >= deadline:
+                raise
+            print('Waiting for Neo4j...', flush=True)
+            time.sleep(3)
 
 def restore_graph(index: Path, export: Path):
     manifest = json.loads((export / 'manifest.json').read_text(encoding='utf-8'))
@@ -19,7 +34,7 @@ def restore_graph(index: Path, export: Path):
     if not all(line.endswith(';') for line in statements):
         raise ValueError('Expected one complete Cypher statement per line')
     with GraphDatabase.driver(os.environ['NEO4J_URI'], auth=(os.environ['NEO4J_USER'], os.environ['NEO4J_PASSWORD'])) as driver:
-        driver.verify_connectivity()
+        wait_for_neo4j(driver)
         with driver.session() as session:
             # Schema commands commit before the data transaction.
             schema = [s for s in statements if s.startswith('CREATE CONSTRAINT ')]

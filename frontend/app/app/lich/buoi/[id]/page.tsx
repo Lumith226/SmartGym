@@ -4,7 +4,8 @@ import { OccurrenceDetail } from '../../../../workout/occurrence';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { PAGE } from '../../../../../components/ui/page-kit';
-import { loadPlannerData } from '../../../../ke-hoach-tap/data';
+import { catalog, type ExerciseCard } from '../../../../catalog';
+import { readExercisePoseLinks } from '../../../../exercise-pose';
 
 export const metadata = { title: 'Chi tiết buổi tập — SmartGym' };
 
@@ -18,13 +19,18 @@ export default async function OccurrencePage({
   const path = '/app/lich/buoi/' + id;
   const profile = await requireProfile(path);
   if (!profile) return <AuthUnavailable retry={path} />;
-  const data = await loadPlannerData();
+  const [exercises, poseLinks] = await Promise.all([
+    catalog('/api/v1/exercises?limit=100&sort=name')
+      .then(data => (Array.isArray(data.items) ? data.items as ExerciseCard[] : []))
+      .catch(() => []),
+    readExercisePoseLinks().catch(() => ({})),
+  ]);
 
   return (
     <div className="pb-12">
       <div className={`${PAGE} workout pt-4`}>
         <Link href="/app/lich" className="-ml-1 mb-3 inline-flex min-h-11 items-center gap-1 px-1 text-sm font-semibold text-muted-foreground no-underline hover:text-foreground"><ChevronLeft size={16} aria-hidden="true" />Lịch tập</Link>
-        <OccurrenceDetail id={id} catalogExercises={data.exercises} poseLinks={data.poseLinks} ownerId={profile.id} />
+        <OccurrenceDetail id={id} catalogExercises={exercises} poseLinks={poseLinks} ownerId={profile.id} />
       </div>
     </div>
   );

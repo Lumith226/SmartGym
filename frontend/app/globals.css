@@ -37,6 +37,7 @@ html, body {
   --primary-ink: #8a6500;
   --sidebar: #ffffff;
   --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
 
   /* Design Tokens (Light) */
   --border-default: #ddd9ce;
@@ -70,6 +71,7 @@ html, body {
   --primary-ink: #fcc100;
   --sidebar: #000000;
   --destructive: #ef4444;
+  --destructive-foreground: #111111;
 
   /* Design Tokens (Dark) */
   --border-default: #2a2a2a;
@@ -89,11 +91,14 @@ html, body {
 }
 
 /* Light Mode cho CMS */
-html:not(.dark) .cms-shell {
+html:not(.dark):has(.cms-shell) {
   --background: #f8f9fc;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary-ink: #4338ca;
   --muted: #f1f3f8;
   --muted-foreground: #64748b;
   --accent: #eef1f7;
@@ -110,11 +115,14 @@ html:not(.dark) .cms-shell {
 }
 
 /* Dark Mode cho CMS */
-html.dark .cms-shell {
+html.dark:has(.cms-shell) {
   --background: #0b0c10;
   --foreground: #f1f3f9;
   --card: #141721;
   --card-foreground: #f1f3f9;
+  --popover: #141721;
+  --popover-foreground: #f1f3f9;
+  --primary-ink: #a5b4fc;
   --muted: #1c202d;
   --muted-foreground: #848d9f;
   --accent: #222634;
@@ -171,6 +179,7 @@ html.dark .cms-shell {
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
 }
 
 @layer base {
@@ -437,6 +446,23 @@ html.dark .cms-shell {
   }
 }
 
+@keyframes bc-bio-scan {
+  0% {
+    transform: translateY(0%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.65;
+  }
+  88% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
 .bc-up {
   animation: bc-up 1.1s var(--ease-boostcamp) var(--bc-delay, 0s) both;
 }
@@ -539,3 +565,11 @@ html.dark .cms-shell {
     animation: none;
   }
 }
+
+/* Number fields without the browser's cramped spinner arrows. */
+input[data-no-spin]::-webkit-outer-spin-button,
+input[data-no-spin]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[data-no-spin] { -moz-appearance: textfield; appearance: textfield; }
+
+/* CMS tables: column rules, as in a data grid. */
+.cms-shell table th + th, .cms-shell table td + th, .cms-shell table th + td, .cms-shell table td + td { border-left: 1px solid var(--border); }

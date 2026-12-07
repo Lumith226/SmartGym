@@ -49,7 +49,7 @@ export function AdminStatsCards({ groups, equipment, overview = false }: { group
           <CmsStat label="Tổng người dùng" value={sys?.identity?.totalUsers ?? '—'} icon={<Users />} href="/admin/nguoi-dung" />
           <CmsStat label="Tài khoản bị khóa" value={sys?.identity?.disabledUsers ?? '—'} icon={<AlertTriangle />} tone="amber" href="/admin/nguoi-dung" />
           <CmsStat label="Nhật ký tập luyện" value={sys?.progress?.totalLogs ?? '—'} icon={<Activity />} tone="purple" />
-          <CmsStat label="Phiên AI Pose (Lỗi)" value={sys?.pose ? `${sys.pose.totalJobs + sys.pose.totalLiveSessions} (${poseFailRate})` : '—'} icon={<Camera />} tone="amber" href="/admin/phong-tap" />
+          <CmsStat label="Phiên Phòng tập AI (Lỗi)" value={sys?.pose ? `${sys.pose.totalJobs + sys.pose.totalLiveSessions} (${poseFailRate})` : '—'} icon={<Camera />} tone="amber" href="/admin/phong-tap" />
           <CmsStat label="Media chờ duyệt / lỗi" value={mediaAlerts} icon={<AlertTriangle />} tone={mediaAlerts > 0 ? 'amber' : 'green'} href="/admin/noi-dung/media" />
           <CmsStat label="Trợ lý AI RAG" value={sys?.rag ? (sys.rag.ready ? `Sẵn sàng (${sys.rag.sourceCount})` : 'Gián đoạn') : '—'} icon={<BookOpen />} tone={sys?.rag?.ready ? 'green' : 'amber'} href="/admin/tri-thuc" />
         </div>
@@ -60,8 +60,8 @@ export function AdminStatsCards({ groups, equipment, overview = false }: { group
           {overview && <CmsStat label="Đang công khai" value={data?.published ?? '—'} icon={<Check />} tone="green" href="/admin/bai-tap?status=PUBLISHED" />}
           <CmsStat label="Bản nháp" value={data?.drafts ?? '—'} icon={<PencilLine />} tone="amber" href={overview ? '/admin/bai-tap?status=DRAFT' : undefined} />
           {overview && <CmsStat label="Đã gỡ" value={data?.archived ?? '—'} icon={<Archive />} tone="purple" href="/admin/bai-tap?status=ARCHIVED" />}
-          <CmsStat label="Nhóm cơ công khai" value={groups ?? '—'} icon={<Layers />} tone="purple" href="/admin/noi-dung/muscle-group" />
-          <CmsStat label="Dụng cụ công khai" value={equipment ?? '—'} icon={<Wrench />} tone="green" href="/admin/noi-dung/equipment" />
+          {overview && <CmsStat label="Nhóm cơ công khai" value={groups ?? '—'} icon={<Layers />} tone="purple" href="/admin/noi-dung/muscle-group" />}
+          {overview && <CmsStat label="Dụng cụ công khai" value={equipment ?? '—'} icon={<Wrench />} tone="green" href="/admin/noi-dung/equipment" />}
         </div>
         {error ? <LoadError error={error} retry={retry} /> : !data && <p role="status" className="sr-only">Đang tải thống kê kho bài tập…</p>}
       </div>

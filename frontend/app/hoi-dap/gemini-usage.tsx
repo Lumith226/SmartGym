@@ -46,13 +46,13 @@ export function GeminiUsageChip({ usage }: { usage?: GeminiUsage }) {
       )}
     >
       <Gauge aria-hidden="true" className="size-3.5" />
-      {left === 0 ? `Hết lượt hôm nay · đặt lại ${resetTime(usage.resetsAt)}` : `Còn ~${left}/${usage.dailyLimit} lượt hôm nay`}
+      {left === 0 ? `0/${usage.dailyLimit}` : `${left}/${usage.dailyLimit}`}
     </span>
   );
 }
 
 export function quotaExhaustedMessage(usage?: GeminiUsage) {
   return usage && usage.remainingToday === 0
-    ? `Gemini đã hết lượt dùng hôm nay (${usage.dailyLimit} lượt, dùng chung cho cả hệ thống). Hạn mức đặt lại lúc ${resetTime(usage.resetsAt)}; trong lúc chờ bạn có thể chọn Ollama local.`
+    ? `Đã hết lượt dùng hôm nay (${usage.dailyLimit} lượt). Hạn mức đặt lại lúc ${resetTime(usage.resetsAt)}.`
     : undefined;
 }

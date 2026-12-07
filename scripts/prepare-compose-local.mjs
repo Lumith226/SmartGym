@@ -109,9 +109,9 @@ const environments = {
   },
   progress: {
     ...certs('PROGRESS_TLS', 'server'),
-    ...certs('PROGRESS_CATALOG_TLS', 'client'), ...certs('PROGRESS_WORKOUT_TLS', 'client'), ...certs('PROGRESS_POSE_TLS', 'client'),
+    ...certs('PROGRESS_CATALOG_TLS', 'client'), ...certs('PROGRESS_WORKOUT_TLS', 'client'),
     PROGRESS_CATALOG_ORIGIN: 'https://catalog:3101',
-    PROGRESS_WORKOUT_ORIGIN: 'https://workout:3444', PROGRESS_POSE_ORIGIN: 'https://pose:3443',
+    PROGRESS_WORKOUT_ORIGIN: 'https://workout:3444',
   },
   pose: {
     ...certs('POSE_TLS', 'server'), POSE_CONSENT_VERSION: 'pose-v1',
@@ -201,7 +201,7 @@ for (const role of ['catalog', 'pose']) {
     NODE_EXTRA_CA_CERTS: '/run/secrets/ca.crt', S3_BOOTSTRAP_ENDPOINT: endpoint, S3_BOOTSTRAP_BUCKET: 'smartgym-' + role + '-private' };
   await saveIfMissing(join(directory, role + '.storage.env'), envText(role === 'catalog' ? {
     ...shared, CATALOG_MEDIA_S3_ENDPOINT: endpoint, CATALOG_MEDIA_BUCKET: shared.S3_BOOTSTRAP_BUCKET,
-    CATALOG_MEDIA_REGION: 'us-east-1', CATALOG_MEDIA_CLAMD_HOST: 'clamav', CATALOG_MEDIA_CLAMD_PORT: '3310',
+    CATALOG_MEDIA_REGION: 'us-east-1',
   } : {
     ...shared, POSE_S3_ENDPOINT: endpoint, POSE_S3_BUCKET: shared.S3_BOOTSTRAP_BUCKET, POSE_S3_REGION: 'us-east-1',
   }));

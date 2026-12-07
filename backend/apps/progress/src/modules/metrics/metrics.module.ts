@@ -12,8 +12,13 @@ export type FitnessMetricsInput = {
   activityFactor: number;
   goal: 'cut' | 'maintain' | 'bulk';
   macroSplit?: { proteinPct: number; carbsPct: number; fatPct: number };
+  trainingPlace?: 'home_none' | 'home_weights' | 'gym';
   notes?: string;
 };
+
+const ageFrom = (birthYear: number) => new Date().getFullYear() - birthYear;
+/** Adult formulas and BMI bands do not apply under 18; an underweight person is not offered a deficit. */
+const advisoryOf = (age: number, bmi: number) => age < 18 ? 'MINOR' as const : bmi < 18.5 ? 'UNDERWEIGHT' as const : null;
 
 const GOAL_ADJUSTMENTS: Record<FitnessMetricsInput['goal'], number> = {
   cut: -400,
@@ -25,7 +30,9 @@ function validateMetricsInput(raw: unknown): FitnessMetricsInput {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) reject(422, 'VALIDATION_ERROR');
   const body = raw as Record<string, unknown>;
   const sex = body.sex;
-  const age = Number(body.age);
+  const age = body.birthYear === undefined ? Number(body.age) : ageFrom(Number(body.birthYear));
+  const trainingPlace = body.trainingPlace;
+  if (trainingPlace !== undefined && trainingPlace !== 'home_none' && trainingPlace !== 'home_weights' && trainingPlace !== 'gym') reject(422, 'VALIDATION_ERROR');
   const heightCm = Number(body.heightCm);
   const weightKg = Number(body.weightKg);
   const activityFactor = Number(body.activityFactor);
@@ -50,11 +57,12 @@ function validateMetricsInput(raw: unknown): FitnessMetricsInput {
     macroSplit = { proteinPct, carbsPct, fatPct };
   }
   const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 300) : undefined;
-  return { sex, age, heightCm: Number(heightCm.toFixed(1)), weightKg: Number(weightKg.toFixed(1)), activityFactor: activityFactor, goal, macroSplit, notes };
+  return { sex, age, heightCm: Number(heightCm.toFixed(1)), weightKg: Number(weightKg.toFixed(1)), activityFactor: activityFactor, goal, macroSplit, trainingPlace: trainingPlace as FitnessMetricsInput['trainingPlace'], notes };
 }
 
 function recommendTemplate(input: FitnessMetricsInput): string {
-  if (input.activityFactor <= 1.25) return 'home_no_equip';
+  if (input.trainingPlace === 'home_none' || input.trainingPlace === 'home_weights') return 'home_no_equip';
+  if (input.activityFactor <= 1.25) return input.trainingPlace === 'gym' ? 'full_body' : 'home_no_equip';
   if (input.activityFactor <= 1.45) return 'full_body';
   if (input.goal === 'bulk' && input.activityFactor >= 1.7) return 'push_pull_legs';
   if (input.activityFactor >= 1.55) return 'upper_lower';
@@ -67,15 +75,19 @@ export function calculateFitnessMetrics(input: FitnessMetricsInput) {
   const bmiCategory = bmi < 18.5 ? 'UNDERWEIGHT' : bmi < 25 ? 'NORMAL' : bmi < 30 ? 'OVERWEIGHT' : 'OBESE';
   const bmr = Math.round(10 * input.weightKg + 6.25 * input.heightCm - 5 * input.age + (input.sex === 'male' ? 5 : -161));
   const tdee = Math.round(bmr * input.activityFactor);
-  const targetCalories = Math.max(1200, tdee + GOAL_ADJUSTMENTS[input.goal]);
-  const split = input.macroSplit ?? (input.goal === 'cut'
+  const advisory = advisoryOf(input.age, bmi);
+  const goal = advisory === 'MINOR' || (advisory === 'UNDERWEIGHT' && input.goal === 'cut') ? 'maintain' : input.goal;
+  const targetCalories = Math.max(1200, tdee + GOAL_ADJUSTMENTS[goal]);
+  const split = input.macroSplit ?? (goal === 'cut'
     ? { proteinPct: 35, carbsPct: 35, fatPct: 30 }
-    : input.goal === 'bulk'
+    : goal === 'bulk'
       ? { proteinPct: 28, carbsPct: 47, fatPct: 25 }
       : { proteinPct: 30, carbsPct: 40, fatPct: 30 });
   const waterMl = Math.round((input.weightKg * 35) / 50) * 50;
-  const recommendedTemplateId = recommendTemplate(input);
+  const recommendedTemplateId = recommendTemplate({ ...input, goal });
   return {
+    goal,
+    advisory,
     bmi,
     bmiCategory,
     bmr,
@@ -138,7 +150,10 @@ function mapGoalRow(row: Record<string, unknown> | undefined) {
   if (!row) return null;
   return {
     sex: String(row.sex) as 'male' | 'female',
-    age: Number(row.age),
+    age: row.birth_year ? ageFrom(Number(row.birth_year)) : Number(row.age),
+    birthYear: row.birth_year ? Number(row.birth_year) : null,
+    trainingPlace: row.training_place ? String(row.training_place) : null,
+    advisory: advisoryOf(row.birth_year ? ageFrom(Number(row.birth_year)) : Number(row.age), Number(row.bmi)),
     heightCm: Number(row.height_cm),
     weightKg: Number(row.weight_kg),
     activityFactor: Number(row.activity_factor),
@@ -198,35 +213,38 @@ export function createProgressMetricsModule(db: Database, OwnerGuard: Type<CanAc
     async saveGoal(@Req() req: ProgressRequest, @Body() body: unknown) {
       const ownerId = req.actor!;
       const input = validateMetricsInput(body);
-      const calc = calculateFitnessMetrics(input);
       return db.transaction(async client => {
       await ownerLock(client, ownerId);
+      // A save without the place (the Tools page) keeps the one already chosen.
+      const kept = (await client.query<{ training_place: FitnessMetricsInput['trainingPlace'] | null }>('SELECT training_place FROM body_goals WHERE owner_user_id = $1', [ownerId])).rows[0];
+      const calc = calculateFitnessMetrics({ ...input, trainingPlace: input.trainingPlace ?? kept?.training_place ?? undefined });
       const { rows } = await client.query<Record<string, unknown>>(
         `INSERT INTO body_goals (
            owner_user_id, sex, age, height_cm, weight_kg, activity_factor, goal,
            bmi, bmi_category, bmr, tdee, target_calories, protein_grams, carbs_grams, fat_grams,
-           water_ml, recommended_template_id, updated_at
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,now())
+           water_ml, recommended_template_id, birth_year, training_place, updated_at
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,now())
          ON CONFLICT (owner_user_id) DO UPDATE SET
            sex=EXCLUDED.sex, age=EXCLUDED.age, height_cm=EXCLUDED.height_cm, weight_kg=EXCLUDED.weight_kg,
            activity_factor=EXCLUDED.activity_factor, goal=EXCLUDED.goal, bmi=EXCLUDED.bmi,
            bmi_category=EXCLUDED.bmi_category, bmr=EXCLUDED.bmr, tdee=EXCLUDED.tdee,
            target_calories=EXCLUDED.target_calories, protein_grams=EXCLUDED.protein_grams,
            carbs_grams=EXCLUDED.carbs_grams, fat_grams=EXCLUDED.fat_grams, water_ml=EXCLUDED.water_ml,
-           recommended_template_id=EXCLUDED.recommended_template_id, updated_at=now()
+           recommended_template_id=EXCLUDED.recommended_template_id, birth_year=EXCLUDED.birth_year,
+           training_place=coalesce(EXCLUDED.training_place, body_goals.training_place), updated_at=now()
          RETURNING *`,
         [
-          ownerId, input.sex, input.age, input.heightCm, input.weightKg, input.activityFactor, input.goal,
+          ownerId, input.sex, input.age, input.heightCm, input.weightKg, input.activityFactor, calc.goal,
           calc.bmi, calc.bmiCategory, calc.bmr, calc.tdee, calc.targetCalories,
           calc.macros.proteinGrams, calc.macros.carbsGrams, calc.macros.fatGrams,
-          calc.waterMl, calc.recommendedTemplateId,
+          calc.waterMl, calc.recommendedTemplateId, new Date().getFullYear() - input.age, input.trainingPlace ?? null,
         ],
       );
-      // Saving the goal is also a weigh-in, unless the same weight was already recorded in the last 12 hours.
-      const latest = (await client.query<{ weight_kg: string; recent: boolean }>(
-        `SELECT weight_kg, measured_at > now() - interval '12 hours' AS recent FROM body_measurements
+      // Saving the profile is a weigh-in only when the weight differs from the last one.
+      const latest = (await client.query<{ weight_kg: string }>(
+        `SELECT weight_kg FROM body_measurements
          WHERE owner_user_id = $1 ORDER BY measured_at DESC, id DESC LIMIT 1`, [ownerId])).rows[0];
-      if (!latest || !latest.recent || Number(latest.weight_kg) !== input.weightKg) {
+      if (!latest || Number(latest.weight_kg) !== input.weightKg) {
         await client.query(
           `INSERT INTO body_measurements (id, owner_user_id, measured_at, weight_kg, bmi, notes, height_cm)
            VALUES ($1, $2, now(), $3, $4, $5, $6)`,
@@ -263,6 +281,23 @@ export function createProgressMetricsModule(db: Database, OwnerGuard: Type<CanAc
            VALUES ($1, $2, coalesce($3::timestamptz, now()), $4, $5, $6, $7) RETURNING *`,
           [randomUUID(), ownerId, input.measuredAt?.toISOString() ?? null, input.weightKg, bmiOf(input.weightKg, heightCm!), input.notes ?? null, heightCm],
         );
+        // The newest weigh-in also updates the saved goal, so Tools, Overview and Chat show one current weight.
+        const newest = (await client.query<{ id: string }>(
+          'SELECT id FROM body_measurements WHERE owner_user_id = $1 ORDER BY measured_at DESC, id DESC LIMIT 1', [ownerId])).rows[0];
+        const saved = (await client.query<Record<string, unknown>>('SELECT * FROM body_goals WHERE owner_user_id = $1', [ownerId])).rows[0];
+        if (saved && newest?.id === rows[0].id) {
+          const calc = calculateFitnessMetrics({
+            sex: saved.sex, age: saved.birth_year ? ageFrom(Number(saved.birth_year)) : Number(saved.age), trainingPlace: saved.training_place ?? undefined, heightCm: heightCm!, weightKg: input.weightKg,
+            activityFactor: Number(saved.activity_factor), goal: saved.goal,
+          } as Parameters<typeof calculateFitnessMetrics>[0]);
+          await client.query(
+            `UPDATE body_goals SET height_cm=$2, weight_kg=$3, bmi=$4, bmi_category=$5, bmr=$6, tdee=$7, target_calories=$8,
+               protein_grams=$9, carbs_grams=$10, fat_grams=$11, water_ml=$12, recommended_template_id=$13, updated_at=now()
+             WHERE owner_user_id=$1`,
+            [ownerId, heightCm, input.weightKg, calc.bmi, calc.bmiCategory, calc.bmr, calc.tdee, calc.targetCalories,
+              calc.macros.proteinGrams, calc.macros.carbsGrams, calc.macros.fatGrams, calc.waterMl, calc.recommendedTemplateId],
+          );
+        }
         return mapMeasurement(rows[0]);
       });
     }
@@ -292,6 +327,9 @@ export function createProgressMetricsModule(db: Database, OwnerGuard: Type<CanAc
           count(*) FILTER (WHERE deleted_at IS NULL AND performed_at >= now() - interval '30 days')::text AS logs_30d
         FROM workout_logs
       `)).rows[0];
+      const daily = (await db.query<{ date: string; count: number }>(`
+        SELECT to_char((performed_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD') AS date, count(*)::int AS count
+        FROM workout_logs WHERE deleted_at IS NULL AND performed_at >= now() - interval '366 days' GROUP BY 1 ORDER BY 1`)).rows;
       return {
         totalLogs: Number(row?.total_logs ?? 0),
         poseLogs: Number(row?.pose_logs ?? 0),
@@ -300,6 +338,7 @@ export function createProgressMetricsModule(db: Database, OwnerGuard: Type<CanAc
         activeUsers: Number(row?.active_users ?? 0),
         logsLast7Days: Number(row?.logs_7d ?? 0),
         logsLast30Days: Number(row?.logs_30d ?? 0),
+        daily,
       };
     }
   }

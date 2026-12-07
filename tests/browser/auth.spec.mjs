@@ -145,9 +145,9 @@ test('admin CMS saves, previews, publishes and removes an exercise with an audit
   await expect(page).toHaveURL(/status=PUBLISHED&sort=name_asc&page=2$/);
   await expect(pages.locator('[aria-current="page"]')).toHaveText('2');
   await expect(page.getByText(/^21–\d+ \/ \d+ bài tập$/)).toBeVisible();
-  await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await page.getByRole('button', { name: 'Lọc', exact: true }).click();
   await expect(pages.locator('[aria-current="page"]')).toHaveText('1');
-  await cmsNav.getByRole('link', { name: 'Thêm bài tập', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Thêm bài tập' }).first().click();
   await expect(page).toHaveURL(stack.url + '/admin/bai-tap/moi');
   await expect(page.getByRole('heading', { name: 'Thêm bài tập' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Cài đặt bài tập' })).toBeVisible();
@@ -577,7 +577,7 @@ test('CMS manages support drafts and restores history from the admin UI', async 
 });
 
 test('CMS uploads and verifies media in private storage', async ({ page, context }) => {
-  test.skip(process.env.CMS_TEST_TOOLS !== 'true', 'Requires local SeaweedFS, ClamAV and FFmpeg fixture');
+  test.skip(process.env.CMS_TEST_TOOLS !== 'true', 'Requires local SeaweedFS and FFmpeg fixture');
   const email = 'cms-media-ui@example.test';
   await setupUser(context, email);
   const actor = (await stack.identityDb.query('SELECT id FROM users WHERE email_normalized=$1', [email])).rows[0].id;

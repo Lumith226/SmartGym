@@ -115,7 +115,7 @@ export function WeightPanel({ zone, version = 0, onChange }: { zone: string; ver
         <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Đang lưu...' : 'Ghi cân nặng'}</Button>
       </form>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
-      {items && !items.length && <EmptyState title="Chưa có lần cân nào">Nhập cân nặng ở trên hoặc lưu mục tiêu trong công cụ BMI.</EmptyState>}
+      {items && !items.length && <EmptyState title="Chưa có lần cân nào">Nhập cân nặng ở trên hoặc lưu hồ sơ ở trang Công cụ.</EmptyState>}
       {items && items.length > 0 && (
         <ul className="m-0 list-none divide-y divide-border/70 p-0" aria-label="Lịch sử cân nặng">
           {items.slice(0, 10).map(item => (

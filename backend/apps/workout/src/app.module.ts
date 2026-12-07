@@ -24,7 +24,7 @@ export class WorkoutModule {
         loggerModule({ service: 'workout' }),
         // Terminus readiness (T70): the database answers and the schema is at the expected migration.
         HealthModule.forRoot({ guards: [ProbeGuard], checks: { postgres: async () => {
-          if (!(await db.query('SELECT 1 FROM workout_migrations WHERE version=8')).rows.length) throw new Error('Migration required');
+          if (!(await db.query('SELECT 1 FROM workout_migrations WHERE version=9')).rows.length) throw new Error('Migration required');
         } } }),
       ],
     };

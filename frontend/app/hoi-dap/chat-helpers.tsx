@@ -48,7 +48,7 @@ export function inferTask(question: string, hasResults: boolean): Task {
 export const exerciseNames: Record<string, string> = {
   bodyweight_squat: 'Squat',
   push_up: 'Chống đẩy',
-  jumping_jacks: 'Jumping Jack',
+  jumping_jacks: 'Nhảy dang tay chân',
   reverse_crunch: 'Gập bụng ngược',
 };
 
@@ -90,6 +90,12 @@ export function FormattedContent({
   onCitationClick?: (cid: string) => void;
 }) {
   const paragraphs = content.split(/\n{2,}/);
+  // Citation markers carry internal source ids ("[hhs_physical_activity_2018_ee9a…]"); show them as [1], [2]…
+  // in order of first appearance, matching the numbered source list under the answer.
+  const citationNumbers = new Map<string, number>();
+  for (const found of content.matchAll(/\[([a-zA-Z0-9_#-]+)\]/g)) {
+    if (!citationNumbers.has(found[1])) citationNumbers.set(found[1], citationNumbers.size + 1);
+  }
 
   const renderInline = (text: string) => {
     const parts: (string | ReactNode)[] = [];
@@ -124,9 +130,11 @@ export function FormattedContent({
             key={match.index}
             type="button"
             onClick={() => onCitationClick?.(rawTag)}
+            title="Xem nguồn tài liệu"
+            aria-label={`Nguồn ${citationNumbers.get(rawTag) ?? ''}`}
             className="inline-flex items-center mx-0.5 px-1.5 py-0.5 rounded bg-muted hover:bg-accent text-primary font-mono text-[11px] font-medium border border-border transition cursor-pointer"
           >
-            [{rawTag.length > 15 ? rawTag.slice(0, 10) + '…' : rawTag}]
+            [{citationNumbers.get(rawTag) ?? '?'}]
           </button>,
         );
       }

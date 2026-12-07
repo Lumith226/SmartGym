@@ -125,7 +125,7 @@ export async function profileForSession(rawCookie: string) {
   const { config, cookie, assertion } = await verifiedSession(rawCookie);
   const profile = await identityRequest(config, '/api/v1/me', { cookie });
   if (profile.status === 401) throw new AuthError(401, 'UNAUTHENTICATED');
-  if (profile.status !== 200 || !valid('Profile', profile.body) || !profile.body.emailVerified || profile.body.id !== assertion.userId ||
+  if (profile.status !== 200 || !valid('Profile', profile.body) || profile.body.id !== assertion.userId ||
     JSON.stringify(profile.body.roles) !== JSON.stringify(assertion.roles)) throw new AuthError();
   return profile.body as { id: string; roles: string[]; emailVerified: boolean };
 }

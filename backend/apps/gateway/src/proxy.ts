@@ -72,6 +72,7 @@ export class UpstreamProxy {
     const headers = forwardRequestHeaders(req.headers, { clientIp: normalizeAddress(req.socket.remoteAddress), requestId });
     const attempt = (retry: boolean) => {
     const upstream = this.send(this.options(req, headers, retry ? false : this.agent), upstreamRes => {
+      if (res.destroyed || res.writableEnded) { upstreamRes.destroy(); return; }
       const outgoing = forwardResponseHeaders(upstreamRes.headers);
       if (res.getHeader('cache-control') === 'private, no-store') outgoing['cache-control'] = 'private, no-store';
       // Cookies the BFF refresh step already set (T66) must survive the upstream's own Set-Cookie.

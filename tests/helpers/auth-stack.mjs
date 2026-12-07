@@ -67,7 +67,7 @@ export async function startAuthStack({workout:workoutRequested=false,progress:pr
       cmsEnv={CATALOG_IMPORT_REGISTRY_FILE:registry,CATALOG_MEDIA_ENABLED:'true',NODE_ENV:'development',
         CATALOG_MEDIA_S3_ENDPOINT:cmsTools.endpoint,CATALOG_MEDIA_BUCKET:cmsTools.bucket,CATALOG_MEDIA_REGION:'us-east-1',
         CATALOG_MEDIA_PUBLIC_ORIGIN:'http://127.0.0.1:'+catalogPort,CATALOG_MEDIA_FFMPEG:cmsTools.ffmpeg,CATALOG_MEDIA_FFPROBE:cmsTools.ffprobe,
-        CATALOG_MEDIA_CLAMD_HOST:cmsTools.scanner.host,CATALOG_MEDIA_CLAMD_PORT:String(cmsTools.scanner.port),
+        
         AWS_ACCESS_KEY_ID:cmsTools.credentials.accessKeyId,AWS_SECRET_ACCESS_KEY:cmsTools.credentials.secretAccessKey};
     }
     const catalog=startProcess(['dist/main.js'],'backend/apps/catalog',{
@@ -117,7 +117,6 @@ export async function startAuthStack({workout:workoutRequested=false,progress:pr
         DATABASE_URL:databaseUrls.progress_browser,PROGRESS_PORT:String(progressPort),PROGRESS_HOST:'127.0.0.1',...internal.env('progress'),
         ...certs('PROGRESS_TLS','server'),
         PROGRESS_WORKOUT_ORIGIN:databaseUrls.workoutOrigin,...certs('PROGRESS_WORKOUT_TLS','catalog'),PROGRESS_CATALOG_ORIGIN:'https://127.0.0.1:'+catalogAdminPort,...certs('PROGRESS_CATALOG_TLS','catalog'),
-        ...(withPose?{PROGRESS_POSE_ORIGIN:poseSummary.origin,...certs('PROGRESS_POSE_TLS','catalog')}:{}),
       });stopProgress=()=>service.stop();defer(stopProgress);
       let ready=false;for(let i=0;i<100;i++){
         ready=await new Promise(resolve=>{const req=request(databaseUrls.progressOrigin+'/health/ready',{...tls.clients.bff,ca:tls.ca,headers:probe('progress'),agent:false,signal:AbortSignal.timeout(500)},res=>{res.resume();resolve(res.statusCode===200);});req.on('error',()=>resolve(false));req.end();});

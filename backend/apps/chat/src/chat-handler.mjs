@@ -435,7 +435,7 @@ export function createChatHandler({
   poseToken,
   configuration = loadChatConfig,
   poseConfiguration = loadPoseConfig,
-  deadlineMs = 45000,
+  deadlineMs = 70000, // under the Gateway chat timeout (75 s); Gemini calls sometimes take 30–50 s each
   clock = () => Date.now(),
 } = {}) {
   /** @type {Map<string, {until: number, count: number, active: boolean}>} */

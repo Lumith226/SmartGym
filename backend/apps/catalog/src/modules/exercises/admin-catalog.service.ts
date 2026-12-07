@@ -106,6 +106,13 @@ async function appendEvent(db: SqlClient, actor: string, id: string, type: strin
   return revision;
 }
 
+/** Optimistic lock: a save made from a stale copy is refused instead of overwriting a newer one. */
+async function assertUnchanged(db: { query: Database['query'] }, table: 'program_categories' | 'program_templates', id: string, expected: unknown) {
+  if (expected === undefined) return;
+  const row = (await db.query<{ updated_at: Date }>(`SELECT updated_at FROM ${table} WHERE id=$1 FOR UPDATE`, [id])).rows[0];
+  if (row && new Date(row.updated_at).toISOString() !== expected) reject(409, 'VERSION_CONFLICT');
+}
+
 export class AdminCatalog {
   constructor(private readonly db: Database, private readonly mediaOrigin?: string) {}
 
@@ -124,7 +131,7 @@ export class AdminCatalog {
 
   async listAudit(input: Record<string, unknown>) {
     const { query, limit } = queryInput(input, ['contentType', 'contentId', 'actorUserId', 'from', 'to', 'cursor', 'limit']);
-    if ((query.contentType !== undefined && !['exercise', 'muscle-group', 'equipment', 'exercise-variant', 'media', 'import'].includes(query.contentType)) ||
+    if ((query.contentType !== undefined && !['exercise', 'muscle-group', 'equipment', 'exercise-variant', 'media', 'import', 'program-template', 'program-category'].includes(query.contentType)) ||
         (query.contentId !== undefined && !identifier.test(query.contentId)) ||
         (query.actorUserId !== undefined && !uuid.test(query.actorUserId))) reject(400, 'BAD_REQUEST');
     const dates = [query.from, query.to].map(value => {
@@ -137,15 +144,18 @@ export class AdminCatalog {
     const cursor = decodeCursor(query.cursor, filter);
     if (cursor && (!/^\d{1,19}$/.test(cursor.key) || BigInt(cursor.key) > 9223372036854775807n)) reject(400, 'INVALID_CURSOR');
     const { rows } = await this.db.query<Record<string, unknown> & { sequence: string; contentId: string; at: Date }>(`
-      SELECT sequence,id,actor_id AS "actorUserId",action,at,revision,content_type AS "contentType",
-        content_id AS "contentId",before_version AS "beforeVersion",after_version AS "afterVersion",
-        source_version AS "sourceVersion",correlation_id AS "correlationId",reason
-      FROM catalog_audit WHERE ($1::text IS NULL OR content_type=$1) AND ($2::text IS NULL OR content_id=$2)
+      SELECT * FROM (SELECT sequence,id,actor_id,actor_id AS "actorUserId",action,at,revision,
+        CASE WHEN content_type='exercise' AND reason IN ('program_template','program_category')
+          THEN replace(reason,'_','-') ELSE content_type END AS "contentType",
+        content_id,content_id AS "contentId",before_version AS "beforeVersion",after_version AS "afterVersion",
+        source_version AS "sourceVersion",correlation_id AS "correlationId",
+        CASE WHEN content_type='exercise' AND reason IN ('program_template','program_category') THEN NULL ELSE reason END AS reason
+      FROM catalog_audit) audit WHERE ($1::text IS NULL OR "contentType"=$1) AND ($2::text IS NULL OR content_id=$2)
         AND ($3::uuid IS NULL OR actor_id=$3) AND ($4::timestamptz IS NULL OR at >= $4) AND ($5::timestamptz IS NULL OR at < $5)
         AND ($6::bigint IS NULL OR sequence < $6) ORDER BY sequence DESC LIMIT $7`,
       [query.contentType ?? null, query.contentId ?? null, query.actorUserId ?? null, ...dates, cursor?.key ?? null, limit + 1]);
     const page = rows.slice(0, limit), last = page.at(-1);
-    return { items: page.map(({ sequence: _sequence, at, ...row }) => ({
+    return { items: page.map(({ sequence: _sequence, actor_id: _actor, content_id: _content, at, ...row }) => ({
       ...Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null)), at: iso(at),
       ...(row.contentType === 'exercise' ? { exerciseId: row.contentId } : {}),
     })), nextCursor: rows.length > limit && last ? cursorFor(filter, last.contentId, last.sequence) : null };
@@ -256,13 +266,13 @@ export class AdminCatalog {
   }
 
   async listMediaUploads(query: Record<string, unknown>) {
-    const status = typeof query.status === 'string' && ['RESERVED', 'VERIFYING', 'READY', 'REJECTED', 'EXPIRED'].includes(query.status) ? query.status : null;
+    const status = typeof query.status === 'string' && ['RESERVED', 'VERIFYING', 'READY', 'REJECTED', 'EXPIRED', 'FAILED'].includes(query.status) ? query.status : null;
     const limit = Math.min(Math.max(Number(query.limit) || 50, 1), 100);
     const { rows } = await this.db.query<Record<string, unknown>>(
       `SELECT id, expected_mime AS "expectedMime", expected_bytes AS "expectedBytes", detected_mime AS "detectedMime",
               status, error_code AS "errorCode", attempts, expires_at AS "createdAt", verified_at AS "verifiedAt"
        FROM media_uploads
-       WHERE ($1::text IS NULL OR status=$1)
+       WHERE ($1::text IS NULL OR status=$1 OR ($1='FAILED' AND (status='REJECTED' OR (status='EXPIRED' AND error_code IS NOT NULL))))
        ORDER BY COALESCE(verified_at, expires_at) DESC LIMIT $2`,
       [status, limit],
     );
@@ -331,6 +341,7 @@ export class AdminCatalog {
     const nameVi = body.nameVi !== undefined ? String(body.nameVi).trim() : null;
     if (nameVi !== null && (!nameVi || nameVi.length > 120)) reject(422, 'VALIDATION_ERROR');
     return this.db.transaction(async db => {
+      await assertUnchanged(db, 'program_categories', id, body.expectedUpdatedAt);
       const updated = (await db.query<Record<string, unknown>>(
         `UPDATE program_categories SET
            name_vi = coalesce($2, name_vi),
@@ -479,6 +490,7 @@ export class AdminCatalog {
     return this.db.transaction(async db => {
       const existing = (await db.query<{ edit_version: number }>('SELECT edit_version FROM program_templates WHERE id=$1 AND deleted_at IS NULL FOR UPDATE', [id])).rows[0];
       if (!existing) reject(404, 'NOT_FOUND');
+      await assertUnchanged(db, 'program_templates', id, body.expectedUpdatedAt);
       const title = body.title !== undefined ? String(body.title).trim() : null;
       if (title !== null && (!title || title.length > 120)) reject(422, 'VALIDATION_ERROR');
       const lifecycle = body.lifecycle !== undefined ? String(body.lifecycle) : null;

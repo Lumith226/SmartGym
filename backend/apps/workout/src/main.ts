@@ -10,7 +10,7 @@ async function main() {
   const auth = await loadAuthConfig(), catalog = await loadCatalogClient(auth.signer), db = connectDatabase(config.DATABASE_URL);
   let app: Awaited<ReturnType<typeof createWorkoutApp>> | undefined;
   try {
-    if (!(await db.query('SELECT 1 FROM workout_migrations WHERE version=8')).rows.length) throw new Error('Migration required');
+    if (!(await db.query('SELECT 1 FROM workout_migrations WHERE version=9')).rows.length) throw new Error('Migration required');
     app = await createWorkoutApp(db, auth, catalog);
     await app.listen(config.WORKOUT_PORT, config.WORKOUT_HOST);
     let closing = false;

@@ -66,6 +66,9 @@ export class Identity {
       emailVerified: !!user.email_verified_at, version: Number(user.version),
       deletedAt: user.deleted_at ? new Date(user.deleted_at).toISOString() : null,
       createdAt: new Date(user.created_at).toISOString(), updatedAt: new Date(user.updated_at as string | Date).toISOString(),
+      // Latest sign-in or session refresh; only the list query selects it.
+      lastActiveAt: (user as { last_active_at?: string | Date | null }).last_active_at
+        ? new Date((user as { last_active_at?: string | Date }).last_active_at!).toISOString() : null,
     };
   }
   async limit(scope: string, identifier: string, max: number) {
@@ -99,10 +102,17 @@ export class Identity {
   async register(body: Record<string, string>) {
     const email = body.email.toLowerCase(), encoded = await hashPassword(body.password), now = this.now();
     await this.database.transaction(async client => {
+      // Soft email verification: new account starts PENDING (email_verified_at = NULL) so it respects
+      // the DB CHECK constraint, while login/session allow both PENDING and ACTIVE accounts.
       const inserted = await client.query<User>(`INSERT INTO users(id,email,email_normalized,display_name,created_at,updated_at)
         VALUES($1,$2,$2,$3,$4,$4) ON CONFLICT(email_normalized) DO NOTHING RETURNING *`, [randomUUID(), email, body.displayName.trim(), now]);
       const user = inserted.rows[0];
-      if (!user) denied('EMAIL_ALREADY_REGISTERED', 409);
+      if (!user) {
+        const existing = (await client.query<User>('SELECT * FROM users WHERE email_normalized=$1 FOR UPDATE', [email])).rows[0];
+        if (existing && !existing.deleted_at && existing.status !== 'DISABLED')
+          await this.createAction(client, existing.id, !existing.email_verified_at ? 'VERIFY_EMAIL' : 'RESET_PASSWORD', now);
+        return;
+      }
       await client.query('INSERT INTO credentials(user_id,password_hash,password_changed_at) VALUES($1,$2,$3)', [user.id, encoded, now]);
       await this.createAction(client, user.id, 'VERIFY_EMAIL', now);
       await this.audit(client, user, 'REGISTER', now);
@@ -112,7 +122,7 @@ export class Identity {
     await this.database.transaction(async client => {
       const { rows } = await client.query<User>('SELECT * FROM users WHERE email_normalized=$1 FOR UPDATE', [email.toLowerCase()]);
       const user = rows[0];
-      if (!user || user.status === 'DISABLED' || (purpose === 'VERIFY_EMAIL' ? user.status !== 'PENDING' : user.status !== 'ACTIVE')) return;
+      if (!user || user.status === 'DISABLED' || (purpose === 'VERIFY_EMAIL' && !!user.email_verified_at)) return;
       await this.createAction(client, user.id, purpose, this.now());
     });
   }
@@ -127,7 +137,7 @@ export class Identity {
       const action = (await client.query<Action>('SELECT * FROM email_actions WHERE id=$1 FOR UPDATE', [candidate.id])).rows[0];
       const now = this.now();
       if (!user || user.status === 'DISABLED' || !action || action.used_at || action.superseded_at ||
-        new Date(action.expires_at) <= now || (purpose === 'VERIFY_EMAIL' ? user.status !== 'PENDING' : user.status !== 'ACTIVE')) denied('ACTION_EXPIRED', 410);
+        new Date(action.expires_at) <= now || (purpose === 'VERIFY_EMAIL' && !!user.email_verified_at)) denied('ACTION_EXPIRED', 410);
       await client.query('UPDATE email_actions SET used_at=$2,encrypted_delivery_secret=NULL WHERE id=$1', [action.id, now]);
       if (purpose === 'VERIFY_EMAIL') {
         await client.query("UPDATE users SET status='ACTIVE',email_verified_at=$2,updated_at=$2,version=version+1 WHERE id=$1", [user.id, now]);
@@ -150,7 +160,6 @@ export class Identity {
       const user = (await client.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [row.id])).rows[0];
       const current = (await client.query<{ credential_version: number }>('SELECT credential_version FROM credentials WHERE user_id=$1', [row.id])).rows[0];
       if (current.credential_version !== row.credential_version || user.status === 'DISABLED') denied('INVALID_CREDENTIALS', 401);
-      if (user.status !== 'ACTIVE' || !user.email_verified_at) denied('EMAIL_UNVERIFIED', 403);
       if (upgradedHash) await client.query('UPDATE credentials SET password_hash=$2 WHERE user_id=$1 AND password_hash=$3', [row.id, upgradedHash, row.password_hash]);
       return this.openSession(client, user, current.credential_version, 'LOGIN', previous);
     });
@@ -174,9 +183,8 @@ export class Identity {
       }
       if (!user || user.email_normalized !== email || user.status === 'DISABLED') denied('INVALID_CREDENTIALS', 401);
       if (user.google_subject && user.google_subject !== body.subject) denied('GOOGLE_EMAIL_EXISTS', 409);
-      if (user.status !== 'ACTIVE' || !user.email_verified_at) denied('EMAIL_UNVERIFIED', 403);
-      if (!user.google_subject) {
-        user = (await client.query<User>(`UPDATE users SET google_subject=$2, updated_at=$3, version=version+1
+      if (!user.google_subject || !user.email_verified_at || user.status !== 'ACTIVE') {
+        user = (await client.query<User>(`UPDATE users SET google_subject=coalesce(google_subject,$2), status='ACTIVE', email_verified_at=coalesce(email_verified_at,$3), updated_at=$3, version=version+1
           WHERE id=$1 RETURNING *`, [user.id, body.subject, now])).rows[0];
         await this.audit(client, user, 'LINK_GOOGLE', now);
       }
@@ -231,7 +239,7 @@ export class Identity {
         return null;
       }
       const current = (await client.query<{ credential_version: number }>('SELECT credential_version FROM credentials WHERE user_id=$1', [user.id])).rows[0];
-      if (new Date(token.expires_at) <= now || user.status !== 'ACTIVE' || !user.email_verified_at ||
+      if (new Date(token.expires_at) <= now || user.status === 'DISABLED' ||
         !current || current.credential_version !== token.credential_version) return null;
       const next = await this.issueTokens(client, user, token.credential_version, token.family_id, now);
       await client.query('UPDATE refresh_tokens SET revoked_at=$2,replaced_by=$3 WHERE id=$1', [token.id, now, next.id]);
@@ -249,7 +257,7 @@ export class Identity {
       // The family must still hold an unrevoked token, so logout, password change and role change take effect at once.
       const alive = (await client.query('SELECT 1 FROM refresh_tokens WHERE family_id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>$3 LIMIT 1',
         [claims.sid, claims.sub, this.now()])).rows.length > 0;
-      if (!user || user.status !== 'ACTIVE' || !user.email_verified_at || !current || current.credential_version !== claims.cv ||
+      if (!user || user.status === 'DISABLED' || !current || current.credential_version !== claims.cv ||
         user.role !== claims.roles[0] || !alive) denied('UNAUTHENTICATED', 401);
       return action(client, user, new Date(claims.exp * 1000));
     });
@@ -288,6 +296,38 @@ export class Identity {
       return this.openSession(client, updated, nextCredVersion, 'PASSWORD_CHANGED');
     });
   }
+  /**
+   * The signed-in user deletes their own account: same effect as an admin delete (locked at once, every session
+   * revoked, data purged by the T72 saga after the grace period). Confirmed with the password, or with the
+   * account email when it only signs in with Google.
+   */
+  async deleteSelf(handle: string | undefined, confirmation: string) {
+    const owner = await this.session(handle, async (client, user) => {
+      const cred = (await client.query<{ password_hash: string | null }>('SELECT password_hash FROM credentials WHERE user_id=$1', [user.id])).rows[0];
+      return { email: user.email, passwordHash: cred?.password_hash ?? null };
+    });
+    const valid = owner.passwordHash
+      ? await verifyPassword(confirmation, owner.passwordHash)
+      : (await verifyPassword(confirmation, await this.dummy), confirmation.trim().toLowerCase() === owner.email.toLowerCase());
+    if (!valid) denied('INVALID_CREDENTIALS', 401);
+    await this.session(handle, async (client, user) => {
+      const target = (await client.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [user.id])).rows[0];
+      if (!target || target.deleted_at) return;
+      if (target.role === 'ADMIN') {
+        const admins = await client.query("SELECT id FROM users WHERE role='ADMIN' AND status='ACTIVE' AND deleted_at IS NULL");
+        if (admins.rows.length <= 1) denied('LAST_ADMIN', 409);
+      }
+      const now = this.now();
+      const updated = (await client.query<User>(
+        "UPDATE users SET deleted_at=$2,status='DISABLED',version=version+1,updated_at=$2 WHERE id=$1 RETURNING *", [user.id, now])).rows[0];
+      await client.query('UPDATE refresh_tokens SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [user.id, now]);
+      await this.audit(client, updated, 'ACCOUNT_DELETED', now);
+      await client.query(`INSERT INTO account_deletions(user_id,requested_by,status,steps,next_attempt_at)
+        VALUES($1,$1,'SCHEDULED',$2,$3) ON CONFLICT(user_id) DO UPDATE SET requested_by=EXCLUDED.requested_by,status='SCHEDULED',
+        steps=EXCLUDED.steps,attempts=0,next_attempt_at=EXCLUDED.next_attempt_at,lease_until=NULL,last_error=NULL,completed_at=NULL,updated_at=now()`,
+        [user.id, JSON.stringify(deletionSteps()), new Date(now.getTime() + deletionGraceMs())]);
+    });
+  }
   async listUsers(handle: string | undefined, query: { q?: string; role?: string; status?: string; includeDeleted?: boolean; sort?: string; limit?: number; offset?: number }) {
     return this.session(handle, async (client, actor) => {
       if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
@@ -314,7 +354,7 @@ export class Identity {
       const offset = Math.max(Number(query.offset) || 0, 0);
       const totalRow = (await client.query<{ total: string }>(`SELECT count(*)::text AS total FROM users ${clause}`, params)).rows[0];
       const rows = (await client.query<User>(
-        `SELECT * FROM users ${clause} ORDER BY ${orderBy} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        `SELECT *,(SELECT max(t.created_at) FROM refresh_tokens t WHERE t.user_id=users.id) AS last_active_at FROM users ${clause} ORDER BY ${orderBy} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
         [...params, limit, offset])).rows;
       return { items: rows.map(row => this.adminUserView(row)), total: Number(totalRow?.total ?? 0), limit, offset };
     });
@@ -511,6 +551,9 @@ export class Identity {
            count(*) FILTER (WHERE created_at >= $1::timestamptz - interval '7 days')::text AS new_7d,
            count(*) FILTER (WHERE created_at >= $1::timestamptz - interval '30 days')::text AS new_30d
          FROM users`, [now])).rows[0];
+      const daily = (await client.query<{ date: string; count: number }>(
+        `SELECT to_char((created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD') AS date, count(*)::int AS count
+        FROM users WHERE created_at >= now() - interval '366 days' GROUP BY 1 ORDER BY 1`)).rows;
       return {
         totalUsers: Number(row?.total_users ?? 0),
         activeUsers: Number(row?.active_users ?? 0),
@@ -520,6 +563,7 @@ export class Identity {
         verifiedUsers: Number(row?.verified_users ?? 0),
         newUsersLast7Days: Number(row?.new_7d ?? 0),
         newUsersLast30Days: Number(row?.new_30d ?? 0),
+        daily,
       };
     });
   }

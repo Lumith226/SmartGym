@@ -16,8 +16,10 @@ export default function Verify() {
         </p>
       </div>
 
-      <ActionTokenForm kind="verify" />
-
+      <ActionTokenForm
+        kind="verify"
+        fallback={
+          <>
       <div className="relative flex items-center py-0.5">
         <div className="flex-grow border-t border-foreground/[0.08]" />
         <span className="mx-3 shrink-0 text-[11px] font-medium uppercase tracking-wider text-[#8e8e93]">
@@ -27,6 +29,9 @@ export default function Verify() {
       </div>
 
       <AccountForm kind="resend" />
+          </>
+        }
+      />
 
       <div className="pt-1 text-center">
         <Link

@@ -118,7 +118,8 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     await error('/api/v1/auth/register',{method:'POST',body:{email:'a@example.test',password,displayName:'A',role:'ADMIN'}},422);
     await error('/api/v1/auth/login',{method:'POST',raw:'{broken'},400);
     await error('/api/v1/auth/register',{method:'POST',body:{email:'a@example.test',password:'short',displayName:'A'}},422);
-    const registration=await register('A@example.test'); await error('/api/v1/auth/register',{method:'POST',body:{email:'a@example.test',password,displayName:'Tên trùng'}},409,'EMAIL_ALREADY_REGISTERED');
+    const registration=await register('A@example.test'); await register('a@example.test');
+    assert.equal((await database.query("SELECT count(*)::int AS n FROM email_actions WHERE purpose='VERIFY_EMAIL' AND used_at IS NULL AND superseded_at IS NULL")).rows[0].n,1);
     const created=(await database.query("SELECT correlation_id FROM identity_audit WHERE action='REGISTER'")).rows[0];
     assert.equal(created.correlation_id,registration.headers['x-request-id']);
     assert.equal((await database.query('SELECT * FROM users')).rows.length,1);

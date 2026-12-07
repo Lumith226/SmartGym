@@ -1,6 +1,4 @@
-import Link from 'next/link';
-import { PlusCircle } from 'lucide-react';
-import { CmsHeading, cmsAction } from '../cms-design';
+import { CmsHeading } from '../cms-design';
 import { AdminStatsCards } from '../admin-stats';
 import { ExerciseList } from '../exercise-list';
 import { catalog, type TaxonomyItem } from '../../catalog';
@@ -15,6 +13,9 @@ export default async function AdminExercises({
   const search = read('q')?.trim().slice(0, 100),
     status = ['DRAFT', 'PUBLISHED', 'ARCHIVED'].find(value => value === read('status')),
     sort = ['updated_desc', 'name_asc'].find(value => value === read('sort'));
+  const id = (name: string) => /^[a-z][a-z0-9_-]{0,79}$/.test(read(name) ?? '') ? read(name) : undefined;
+  const muscle = id('muscle'), equipmentId = id('equipment'),
+    difficulty = ['1', '2', '3', '4', '5'].find(value => value === read('difficulty'));
   const requestedPage = read('page') ?? '';
   const page = /^[1-9][0-9]{0,8}$/.test(requestedPage) ? Number(requestedPage) : 1;
   const [groups, equipment] = await Promise.all([
@@ -25,11 +26,12 @@ export default async function AdminExercises({
 
   return (
     <section className="space-y-6 w-full pb-8">
-      <CmsHeading title="Kho bài tập" description="Quản lý bài tập, bản nháp và nội dung đang hiển thị trong thư viện."
-        action={<Link href="/admin/bai-tap/moi" className={cmsAction}><PlusCircle className="size-4" /> Thêm bài tập</Link>} />
+      <CmsHeading title="Kho bài tập" description="Quản lý bài tập, bản nháp và nội dung đang hiển thị trong thư viện." />
       <ExerciseList
-        key={JSON.stringify([search, status, sort])}
-        {...{ search, status, sort, page, muscleLabels }}
+        key={JSON.stringify([search, status, sort, muscle, equipmentId, difficulty])}
+        {...{ search, status, sort, page, muscleLabels, muscle, difficulty }}
+        equipment={equipmentId}
+        equipmentLabels={Object.fromEntries((equipment ?? []).map(item => [item.id, item.labelVi]))}
         stats={<AdminStatsCards groups={groups?.length} equipment={equipment?.length} />}
       />
     </section>

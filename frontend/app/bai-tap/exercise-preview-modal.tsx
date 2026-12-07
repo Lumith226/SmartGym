@@ -144,7 +144,7 @@ export function ExercisePreviewModal({ exercise, poseId, onClose }: ExercisePrev
                 className="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-border bg-card px-3.5 text-xs font-semibold text-foreground no-underline transition-colors hover:bg-muted"
               >
                 <Camera size={14} aria-hidden="true" />
-                <span>Tập AI Pose</span>
+                <span>Tập trong Phòng tập AI</span>
               </Link>
             )}
             <Link

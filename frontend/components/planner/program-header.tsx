@@ -41,9 +41,9 @@ export function ProgramHeader({ back, badges, title, subtitle, stats = [], progr
           {progress && progress.total > 0 && (
             <div className="max-w-md space-y-1.5 pt-1">
               <p className="text-xs text-muted-foreground">
-                Trong 7 ngày gần đây: <strong className="text-foreground">{progress.done}/{progress.total}</strong> bài có nhật ký
+                Tuần này: <strong className="text-foreground">{progress.done}/{progress.total}</strong> buổi đã tập
               </p>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Bài có nhật ký trong 7 ngày">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Số buổi đã tập trong tuần">
                 <div className="h-full rounded-full bg-[#fcc100] transition-all duration-500" style={{ width: `${pct}%` }} />
               </div>
             </div>

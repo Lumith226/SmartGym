@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Temporal } from '@js-temporal/polyfill';
 import {
   CalendarDays,
@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Clock,
   Dumbbell,
+  LayoutGrid,
   List,
   Plus,
   RefreshCw,
@@ -25,8 +26,12 @@ import {
   type Rule,
   type RuleInput,
 } from './api';
+import { MonthGrid, TimeGrid, type EventLook } from './calendar-views';
 import { Confirm, Feedback, useCreateKey, useResource, useUnsaved } from './shared';
 import { addDays, label, localInstant, localValue, preview, range, todayIn, validZone } from './time';
+
+/** "2026-12-06" → "06/12/2026", as dates read in Vietnamese. */
+const dmy = (date: string) => date.split('-').reverse().join('/');
 
 /** "Program — T2: Day" → program and day parts; plans outside a program keep their whole name as the day. */
 export function splitPlanName(name?: string): { program?: string; day: string } {
@@ -34,9 +39,11 @@ export function splitPlanName(name?: string): { program?: string; day: string } 
   const at = name.indexOf(' — ');
   return at > 0 ? { program: name.slice(0, at), day: name.slice(at + 3) } : { day: name };
 }
+const missed = (item: Occurrence) => item.status === 'SCHEDULED' && !item.session && new Date(item.endAt).getTime() < Date.now();
 const statusTone = (item: Occurrence) => item.status === 'CANCELED' ? 'bg-muted text-muted-foreground'
   : ['COMPLETED', 'PARTIALLY_COMPLETED'].includes(item.session?.status ?? '') ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
   : ['STARTED', 'PAUSED'].includes(item.session?.status ?? '') ? 'bg-sky-500/15 text-sky-700 dark:text-sky-400'
+  : missed(item) ? 'bg-destructive/10 text-destructive'
   : 'bg-[#fcc100]/15 text-[#8a6500] dark:text-[#fcc100]';
 
 const WEEKDAYS_SHORT = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -439,6 +446,22 @@ function EditRule({ id, zone, date, onSaved }: { id: string; zone: string; date:
   );
 }
 
+/** Next local date (today included, unless its time has passed) a weekly rule runs, or null when it has ended. */
+function nextRun(rule: Rule, zone: string): string | null {
+  if (rule.recurrence !== 'WEEKLY' || !rule.weekdays?.length) return null;
+  const now = Temporal.Now.zonedDateTimeISO(zone);
+  const todayIso = now.toPlainDate().toString();
+  for (let i = 0; i < 400; i += 1) {
+    const day = addDays(todayIso, i);
+    if (day < rule.startDate) continue;
+    if (rule.endDate && day > rule.endDate) return null;
+    if (!rule.weekdays.includes(Temporal.PlainDate.from(day).dayOfWeek)) continue;
+    if (i === 0 && rule.startLocalTime <= now.toPlainTime().toString().slice(0, 5)) continue;
+    return day;
+  }
+  return null;
+}
+
 function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; onSaved: () => void }) {
   const { data, error, retry } = useResource<Page<Rule>>(
     'workout-schedules?limit=20' + (cursor ? '&cursor=' + cursor : ''),
@@ -471,7 +494,12 @@ function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; on
           <section key={program} aria-label={program} className="rounded-xl border border-border bg-card shadow-xs">
             <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/60 px-4 py-3">
               <h3 className="text-sm font-bold text-foreground">{program}</h3>
-              <span className="text-[11px] text-muted-foreground">{rules.length} buổi mỗi tuần</span>
+              <span className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                {rules.length} buổi mỗi tuần
+                {rules.some(r => splitPlanName(r.planName).program) && (
+                  <Link href="/ke-hoach-tap/cua-toi" className="font-semibold text-[#8a6500] no-underline hover:underline dark:text-[#fcc100]">Sửa trong kế hoạch</Link>
+                )}
+              </span>
             </header>
             <ul className="m-0 list-none divide-y divide-border/60 p-0">
               {[...rules].sort((a, b) => order(a) - order(b)).map(rule => (
@@ -486,19 +514,28 @@ function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; on
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="text-muted-foreground">Từ {rule.startDate}{rule.endDate ? ` đến ${rule.endDate}` : ' · không ngày kết thúc'}</span>
+                    <span className="text-muted-foreground">{(() => {
+                      const next = nextRun(rule, zone);
+                      const tail = rule.endDate ? ` · kết thúc ${dmy(rule.endDate)}` : '';
+                      if (rule.recurrence !== 'WEEKLY') return `Từ ${dmy(rule.startDate)}${tail}`;
+                      return next ? `Buổi kế tiếp: ${WEEKDAYS_FULL[Temporal.PlainDate.from(next).dayOfWeek - 1]} ${dmy(next).slice(0, 5)}${tail}` : `Đã kết thúc${tail}`;
+                    })()}</span>
                     <span className="flex items-center gap-3 font-semibold">
-                      <Link href={'/app/lich?' + new URLSearchParams({ scheduleId: rule.id })} className="text-[#8a6500] no-underline hover:underline dark:text-[#fcc100]">Chỉnh sửa</Link>
+                      {!splitPlanName(rule.planName).program && (
+                        <Link href={'/app/lich?' + new URLSearchParams({ scheduleId: rule.id })} className="text-[#8a6500] no-underline hover:underline dark:text-[#fcc100]">Chỉnh sửa</Link>
+                      )}
                       <Link href={'/app/chuong-trinh/' + rule.planId} className="text-muted-foreground no-underline hover:text-foreground">Xem bài</Link>
+                      {!splitPlanName(rule.planName).program && (
                       <Confirm
                         label="Hủy lịch"
-                        description="Hủy tất cả buổi chưa bắt đầu của lịch này? Buổi đã tập và nhật ký vẫn được giữ."
+                        description="Hủy tất cả buổi chưa bắt đầu của lịch này? Buổi đã tập và kết quả tập vẫn được giữ."
                         onConfirm={async () => {
                           await workout('workout-schedules/' + rule.id, { method: 'DELETE', match: '"v' + rule.version + '"' });
                           retry();
                           onSaved();
                         }}
                       />
+                      )}
                     </span>
                   </div>
                   {rule.projectionConflicts?.length > 0 && (
@@ -559,15 +596,53 @@ export function Calendar({
     requestAnimationFrame(() => document.getElementById('tao-lich-tap')?.scrollIntoView({ block: 'nearest' }));
   }
   const weekStart = addDays(date, 1 - Temporal.PlainDate.from(date).dayOfWeek);
-  const win = range(weekStart, zone);
+  const monthStart = date.slice(0, 7) + '-01';
+  const monthFirst = addDays(monthStart, 1 - Temporal.PlainDate.from(monthStart).dayOfWeek);
+  const monthWeeks = Math.ceil((Temporal.PlainDate.from(monthStart).dayOfWeek - 1 + Temporal.PlainDate.from(monthStart).daysInMonth) / 7);
+  const span = view === 'agenda' ? 14 : view === 'month' ? monthWeeks * 7 : 7;
+  const first = view === 'agenda' ? date : view === 'month' ? monthFirst : weekStart;
+  // The Workout API serves at most 35 days per request: a six-week month is fetched in two parts.
+  const part = Math.min(span, 35);
+  const win = { from: localInstant(first + 'T00:00', zone).toString(), to: localInstant(addDays(first, part) + 'T00:00', zone).toString() };
   const params = new URLSearchParams({ ...win, limit: '100' });
   if (cursor) params.set('cursor', cursor);
   const { data, error, retry } = useResource<Page<Occurrence>>('workout-occurrences?' + params);
+  const tail = span > part
+    ? 'workout-occurrences?' + new URLSearchParams({ from: win.to, to: localInstant(addDays(first, span) + 'T00:00', zone).toString(), limit: '100' })
+    : '';
+  const more = useResource<Page<Occurrence>>(tail);
+  const emptyNow = !!data && view === 'week' && !(data.items ?? []).some(i => i.status !== 'CANCELED');
+  const upcomingPath = useMemo(() => {
+    if (!emptyNow) return '';
+    const start = Math.floor(Date.now() / 60000) * 60000;
+    return 'workout-occurrences?' + new URLSearchParams({ from: new Date(start).toISOString(), to: new Date(start + 34 * 86400000).toISOString(), limit: '5' });
+  }, [emptyNow]);
+  const upcoming = useResource<Page<Occurrence>>(upcomingPath);
+  const nextItem = upcoming.data?.items.find(i => i.status === 'SCHEDULED');
 
   const todayIso = todayIn(zone);
-  const endDateIso = addDays(weekStart, 6);
-  const startFmt = formatDayHeader(weekStart);
+  const itemsByDay = new Map<string, Occurrence[]>();
+  const items = [...(data?.items ?? []), ...(more.data?.items ?? [])].filter(item => item.status !== 'CANCELED');
+  for (const item of items) {
+    const day = localValue(item.startAt, zone).slice(0, 10);
+    const items = itemsByDay.get(day);
+    if (items) items.push(item);
+    else itemsByDay.set(day, [item]);
+  }
+  const endDateIso = addDays(first, span - 1);
+  const startFmt = formatDayHeader(first);
   const endFmt = formatDayHeader(endDateIso);
+
+  const monthStep = (n: number) => Temporal.PlainDate.from(monthStart).add({ months: n }).toString();
+  const prevHref = view === 'month' ? monthStep(-1) : addDays(first, -span);
+  const nextHref = view === 'month' ? monthStep(1) : addDays(first, span);
+  const describe = (item: Occurrence): EventLook => ({
+    title: splitPlanName(item.planName).day.replace(/^(T[2-7]|CN): /, ''),
+    tone: missed(item) ? 'border-destructive/40 bg-destructive/10 text-destructive' : statusTone(item) + ' border-transparent',
+    status: missed(item) ? 'Đã bỏ lỡ' : occurrenceStatus(item),
+    today: item.status === 'SCHEDULED' && !item.session && localValue(item.startAt, zone).slice(0, 10) === todayIso && !missed(item),
+  });
+  const weekHref = (day: string) => '/app/lich?' + new URLSearchParams({ date: day, view: 'week' });
 
   const destination = (targetDate: string, viewOverride = view) =>
     '/app/lich?' + new URLSearchParams({ date: targetDate, view: viewOverride });
@@ -597,7 +672,7 @@ export function Calendar({
           <span
             className={cn('rounded px-1.5 py-0.5 text-[11px] font-semibold', statusTone(item))}
           >
-            {occurrenceStatus(item)}
+            {missed(item) ? 'Đã bỏ lỡ' : occurrenceStatus(item)}
           </span>
         </div>
         <p className="mt-1.5 break-words text-sm font-semibold leading-snug text-foreground">{names.day}</p>
@@ -606,6 +681,9 @@ export function Calendar({
           <Dumbbell size={12} className="shrink-0 text-[#fcc100]" />
           <span>{item.plannedExercises.length} bài tập</span>
         </p>
+        {item.status === 'SCHEDULED' && !item.session && localValue(item.startAt, zone).slice(0, 10) === todayIso && !missed(item) && (
+          <span className="mt-2 inline-flex items-center gap-1 rounded-md bg-[#fcc100] px-2 py-1 text-[11px] font-bold text-black">Tập hôm nay →</span>
+        )}
       </Link>
     );
   };
@@ -616,23 +694,23 @@ export function Calendar({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2.5 sm:px-4">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="mr-1 text-sm font-bold tabular-nums text-foreground sm:text-base">
-              {startFmt.dayMonth} – {endFmt.dayMonth}
+              {view === 'month' ? `Tháng ${Number(monthStart.slice(5, 7))}/${monthStart.slice(0, 4)}` : `${startFmt.dayMonth} – ${endFmt.dayMonth}`}
             </h2>
             <Link
-              href={destination(addDays(weekStart, -7))}
+              href={destination(prevHref)}
               aria-label="Tuần trước"
               className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-foreground no-underline hover:bg-muted"
             >
               <ChevronLeft size={16} />
             </Link>
             <Link
-              href={destination(todayIso)}
+              href={'/app/lich?' + new URLSearchParams({ view })}
               className="inline-flex h-9 items-center rounded-md border border-border bg-background px-3 text-xs font-semibold text-foreground no-underline hover:bg-muted"
             >
               Hôm nay
             </Link>
             <Link
-              href={destination(addDays(weekStart, 7))}
+              href={destination(nextHref)}
               aria-label="Tuần sau"
               className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-foreground no-underline hover:bg-muted"
             >
@@ -653,6 +731,17 @@ export function Calendar({
               >
                 <CalendarDays size={13} />
                 <span>Theo tuần</span>
+              </Link>
+              <Link
+                href={destination(date, 'month')}
+                aria-current={view === 'month' ? 'page' : undefined}
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded px-3 no-underline transition-colors',
+                  view === 'month' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <LayoutGrid size={13} />
+                <span>Theo tháng</span>
               </Link>
               <Link
                 href={destination(date, 'agenda')}
@@ -677,18 +766,6 @@ export function Calendar({
               <RefreshCw size={14} />
             </button>
 
-            {!scheduleId && (
-              <button
-                type="button"
-                aria-expanded={showCreateForm}
-                aria-controls={showCreateForm ? 'tao-lich-tap' : undefined}
-                onClick={() => showCreateForm ? setCreateDate(null) : pickDate(date < todayIso ? todayIso : date)}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-[#fcc100] px-3.5 text-xs font-bold text-black hover:bg-[#ffd429]"
-              >
-                <Plus size={14} />
-                <span>{showCreateForm ? 'Đóng biểu mẫu' : 'Tạo lịch mới'}</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -706,69 +783,75 @@ export function Calendar({
 
         {/* ─── WEEKLY GRID OR AGENDA LIST ─── */}
         <section aria-label="Các buổi tập trong tuần" className="space-y-3">
-          {!!error ? (
-            <Feedback error={error} retry={retry} />
-          ) : !data ? (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
+          {!!(error ?? more.error) ? (
+            <Feedback error={error ?? more.error} retry={() => { retry(); more.retry(); }} />
+          ) : !data || (tail && !more.data) ? (
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-7">
               {Array.from({ length: 7 }).map((_, i) => (
-                <div key={i} className="h-36 animate-pulse rounded-xl border border-border bg-muted/40" />
+                <div key={i} className="h-12 animate-pulse rounded-lg md:h-36 border border-border bg-muted/40" />
               ))}
             </div>
           ) : view === 'week' ? (
             <div className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2" tabIndex={0} role="region" aria-label="Lưới lịch theo tuần">
-            <ul role="list" aria-label="Danh sách buổi tập" className="grid min-w-[46rem] grid-cols-7 divide-x divide-border">
+            {items.length > 0 && <div className="hidden md:block">
+              <TimeGrid days={Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))} byDay={itemsByDay} zone={zone} todayIso={todayIso} describe={describe} dayHref={weekHref} />
+            </div>}
+            {items.length > 0 && <ul role="list" aria-label="Danh sách buổi tập" className="grid grid-cols-1 divide-y divide-border md:hidden">
               {Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).map(day => {
                 const { weekday, dayMonth } = formatDayHeader(day);
                 const isToday = day === todayIso;
-                const dayItems = data.items.filter(item => localValue(item.startAt, zone).slice(0, 10) === day);
+                const dayItems = itemsByDay.get(day) ?? [];
                 return (
                   <li
                     role="listitem"
                     key={day}
                     className={cn(
                       'flex min-w-0 flex-col bg-card px-2.5 pb-2.5 pt-2',
-                      data.items.length ? 'min-h-36' : 'min-h-0',
+                      items.length ? 'md:min-h-36' : 'min-h-0',
                       isToday && 'shadow-[inset_0_3px_0_#fcc100]',
                     )}
                   >
-                    <div className={cn('flex items-center justify-between gap-1', data.items.length > 0 && 'mb-1.5 border-b border-border/60 pb-1.5')}>
+                    <div className={cn('flex items-center justify-between gap-1', items.length > 0 && 'mb-1.5 border-b border-border/60 pb-1.5')}>
                       <div>
                         <span className="block text-xs font-bold text-foreground">{weekday}</span>
                         <span className="tabular-nums text-[11px] text-muted-foreground">{dayMonth}{isToday && ' · Hôm nay'}</span>
                       </div>
-                      {!scheduleId && !showCreateForm && day >= todayIso && (
-                        <button type="button" onClick={() => pickDate(day)} aria-label={`Thêm lịch ngày ${dayMonth}`}
-                          className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
-                          <Plus size={15} aria-hidden="true" />
-                        </button>
-                      )}
                     </div>
 
                     {dayItems.length > 0 && <div className="space-y-2">{dayItems.map(renderOccurrenceCard)}</div>}
                   </li>
                 );
               })}
-            </ul>
-            {!data.items.length && (
+            </ul>}
+            {!items.length && (
               <div className="flex min-h-52 flex-col items-center justify-center gap-3 border-t border-border bg-muted/15 px-5 py-8 text-center">
                 <CalendarDays size={25} className="text-muted-foreground" aria-hidden="true" />
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold text-foreground">Tuần này chưa có buổi tập</h3>
                   <p className="text-sm text-muted-foreground">Chọn một ngày trên lịch hoặc xếp các buổi từ kế hoạch đã lưu.</p>
                 </div>
-                <Link href="/ke-hoach-tap/cua-toi" className="inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 text-sm font-semibold text-foreground no-underline hover:bg-muted">
-                  Xem kế hoạch của tôi
-                </Link>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {nextItem && (
+                    <Link href={weekHref(localValue(nextItem.startAt, zone).slice(0, 10))} className="inline-flex min-h-9 items-center rounded-md bg-[#fcc100] px-3 text-sm font-bold text-black no-underline hover:bg-[#ffd429]">
+                      Đến buổi gần nhất · {formatDayHeader(localValue(nextItem.startAt, zone).slice(0, 10)).weekday} {formatDayHeader(localValue(nextItem.startAt, zone).slice(0, 10)).dayMonth}
+                    </Link>
+                  )}
+                  <Link href="/ke-hoach-tap/cua-toi" className="inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 text-sm font-semibold text-foreground no-underline hover:bg-muted">
+                    Xem kế hoạch của tôi
+                  </Link>
+                </div>
               </div>
             )}
             </div>
-          ) : data.items.length === 0 ? (
+          ) : view === 'month' ? (
+            <MonthGrid days={Array.from({ length: span }, (_, i) => addDays(monthFirst, i))} month={monthStart.slice(0, 7)} byDay={itemsByDay} zone={zone} todayIso={todayIso} describe={describe} dayHref={weekHref} />
+          ) : items.length === 0 ? (
             <div className="px-4 py-6 text-sm text-muted-foreground">
               Chưa có buổi tập nào trong khoảng {startFmt.dayMonth} – {endFmt.dayMonth}.
             </div>
           ) : (
             <ul role="list" aria-label="Danh sách buổi tập" className="bg-card">
-              {data.items.map(item => {
+              {items.map(item => {
                 const iso = localValue(item.startAt, zone).slice(0, 10);
                 const fmt = formatDayHeader(iso);
                 return (
@@ -800,11 +883,6 @@ export function Calendar({
         </section>
       </div>
 
-      {/* ─── ACTIVE RECURRING SCHEDULES ─── */}
-      <section aria-labelledby="active-rules-title" className="overflow-hidden rounded-lg border border-border bg-card">
-        <h2 id="active-rules-title" className="border-b border-border px-4 py-3 text-sm font-bold text-foreground">Lịch định kỳ đang hoạt động</h2>
-        <RuleList key={revision} zone={zone} cursor={scheduleCursor} onSaved={saved} />
-      </section>
     </div>
   );
 }

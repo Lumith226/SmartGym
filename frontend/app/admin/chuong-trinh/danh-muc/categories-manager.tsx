@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { cmsAction, cmsInput, cmsPanel } from '../../cms-design';
+import { confirmDialog } from '../../../../components/ui/confirm-dialog';
 
 type ProgramCategory = {
   id: string;
@@ -126,10 +127,15 @@ export function CategoriesManager() {
           sortOrder: Number(sortOrder) || 0,
           isActive,
           templateIds,
+          ...(editingId ? { expectedUpdatedAt: (items.find(item => item.id === editingId) as { updatedAt?: string } | undefined)?.updatedAt } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 409 && data.code === 'VERSION_CONFLICT') {
+          setNotice({ ok: false, text: 'Mục này vừa được người khác sửa. Tải lại trang rồi sửa lại.' });
+          return;
+        }
         setNotice({ ok: false, text: data.message ?? `Lỗi lưu mục (${res.status})` });
         return;
       }
@@ -152,6 +158,8 @@ export function CategoriesManager() {
       });
       if (res.ok) {
         await load();
+      } else {
+        setNotice({ ok: false, text: `Không đổi được trạng thái mục (${res.status}).` });
       }
     } finally {
       setBusy(false);
@@ -159,7 +167,14 @@ export function CategoriesManager() {
   }
 
   async function handleDelete(cat: ProgramCategory) {
-    if (!window.confirm(`Xóa danh mục "${cat.nameVi}"? Các chương trình bên trong sẽ không bị xóa.`)) return;
+    const ok = await confirmDialog({
+      title: `Xóa danh mục “${cat.nameVi}”?`,
+      description: 'Các chương trình bên trong sẽ không bị xóa.',
+      confirmLabel: 'Xóa danh mục',
+      cancelLabel: 'Hủy',
+      variant: 'destructive',
+    });
+    if (!ok) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -194,27 +209,6 @@ export function CategoriesManager() {
         await load();
       } else {
         setNotice({ ok: false, text: `Không thể cập nhật danh sách chương trình (${res.status}).` });
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function deleteProgramFromSystem(progId: string, title: string) {
-    if (!window.confirm(`Xóa chương trình "${title}" khỏi hệ thống?`)) return;
-    setBusy(true);
-    setNotice(null);
-    try {
-      const res = await fetch(`/api/v1/admin/program-templates/${encodeURIComponent(progId)}`, {
-        method: 'DELETE',
-        credentials: 'same-origin',
-        headers: { 'x-smartgym-csrf': '1' },
-      });
-      if (res.ok) {
-        setNotice({ ok: true, text: `Đã xóa chương trình "${title}".` });
-        await load();
-      } else {
-        setNotice({ ok: false, text: `Không thể xóa chương trình (${res.status}).` });
       }
     } finally {
       setBusy(false);
@@ -462,14 +456,6 @@ export function CategoriesManager() {
                               className="inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-border bg-background px-2.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
                             >
                               <X size={11} /> Gỡ khỏi mục
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void deleteProgramFromSystem(prog.id, prog.title)}
-                              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-border bg-background px-2.5 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
-                            >
-                              <Trash2 size={11} /> Xóa
                             </button>
                           </div>
                         </div>

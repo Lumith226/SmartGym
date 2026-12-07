@@ -132,6 +132,14 @@ export const addDays = (iso: string, days: number) => Temporal.PlainDate.from(is
 
 export const imageOf = (exercise?: ExerciseCard) => exercise?.media?.find(m => m.kind === 'IMAGE')?.url;
 
+const WEIGHTS = ['dumbbell', 'barbell', 'cable', 'machine'];
+
+/** Pose pictures (start first) and whether weights are used, for the guided session. */
+export const sessionMedia = (exercises: ExerciseCard[]) => Object.fromEntries(exercises.map(e => [e.id, {
+  frames: (e.media ?? []).filter(m => m.kind === 'IMAGE').sort((a, b) => Number(a.role === 'peak') - Number(b.role === 'peak')).map(m => m.url),
+  weighted: (e.equipmentIds ?? []).some(id => WEIGHTS.includes(id)),
+}]));
+
 /** Picture of the first exercise that has one: programs have no cover of their own. */
 export function coverOf(days: PlannerDay[], byId: Map<string, ExerciseCard>, fallback?: string | null): string | undefined {
   if (fallback) return fallback;
@@ -163,4 +171,14 @@ export function newExercise(card: ExerciseCard, defaults: { sets: number; mode: 
       : { targetReps: Math.max(1, Math.min(200, defaults.target || 10)) }),
     restSeconds: Math.max(0, Math.min(600, defaults.rest)),
   };
+}
+
+/** Default copy name: "<template> (bản sao N)" with the smallest N not used yet. */
+export function defaultCopyName(base: string, taken: string[]): string {
+  const used = new Set(taken.map(n => n.trim().toLowerCase()));
+  for (let n = 1; n <= 99; n += 1) {
+    const name = `${base} (bản sao ${n})`.slice(0, 60);
+    if (!used.has(name.toLowerCase())) return name;
+  }
+  return `${base} (bản sao)`.slice(0, 60);
 }

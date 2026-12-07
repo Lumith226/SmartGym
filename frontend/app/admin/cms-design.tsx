@@ -35,6 +35,9 @@ export const cmsPanel =
 export const cmsFilter =
   cmsPanel + ' flex flex-wrap items-end gap-3 p-3.5 sm:p-4';
 
+/** Header row of a table card: title on the left, filters and actions on the right. */
+export const cmsToolbar = 'flex flex-wrap items-center gap-3 border-b border-border p-3';
+
 export const cmsInput =
   'block h-9 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors';
 

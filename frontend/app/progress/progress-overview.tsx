@@ -6,6 +6,8 @@ import { ButtonLink, EmptyState, Loading, Notice, Panel, Segmented, StatCard } f
 import { cn } from '../../lib/utils';
 import type { Summary } from './types';
 import { WeightPanel } from './weight-panel';
+import { HabitPanel } from './habit-panel';
+import { ExerciseProgress } from './exercise-progress';
 
 const PERIODS = [['7', '7 ngày'], ['30', '30 ngày'], ['90', '90 ngày'], ['365', '1 năm']] as const;
 type Period = (typeof PERIODS)[number][0];
@@ -84,17 +86,21 @@ export function ProgressOverview({ zone }: { zone: string }) {
             <StatCard label="Buổi tập" value={fmt(data.now.workoutCount)} delta={delta(data.now.workoutCount, data.before.workoutCount)} />
             <StatCard label="Ngày có tập" value={fmt(active(data.now))} unit={`/ ${data.now.series.length} ngày`} delta={delta(active(data.now), active(data.before))} />
             <StatCard label="Tổng rep" value={fmt(data.now.totalRepetitions)} delta={delta(data.now.totalRepetitions, data.before.totalRepetitions)} />
-            <StatCard label="Khối lượng" value={fmt(data.now.totalVolumeKg)} unit="kg" hint="rep × kg" delta={delta(data.now.totalVolumeKg, data.before.totalVolumeKg)} />
+            {data.now.totalVolumeKg || data.before.totalVolumeKg
+              ? <StatCard label="Khối lượng" value={fmt(data.now.totalVolumeKg)} unit="kg" hint="số lần × kg" delta={delta(data.now.totalVolumeKg, data.before.totalVolumeKg)} />
+              : <StatCard label="Khối lượng" value="—" hint="Chưa có hiệp dùng tạ" />}
           </div>
           <Panel title="Tần suất tập">
             {data.now.workoutCount ? <Chart data={data.now} period={period} /> : (
-              <EmptyState title="Chưa có buổi tập nào trong khoảng này" action={<ButtonLink href="/app/nhat-ky/moi" variant="primary">Ghi buổi tập</ButtonLink>}>
-                Buổi tập hoàn thành từ lịch hoặc ghi tay sẽ được tổng hợp tại đây.
+              <EmptyState title="Chưa có buổi tập nào trong khoảng này" action={<ButtonLink href="/ke-hoach-tap" variant="primary">Bắt đầu tập</ButtonLink>}>
+                Mỗi buổi tập xong (có hoặc không dùng AI) được tự động lưu và tổng hợp tại đây.
               </EmptyState>
             )}
           </Panel>
         </>
       )}
+      <HabitPanel zone={zone} />
+      <ExerciseProgress zone={zone} />
       <WeightPanel zone={zone} />
     </div>
   );

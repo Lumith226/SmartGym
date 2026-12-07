@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -302,7 +302,15 @@ export function AccountForm({
         toast.success('Đăng nhập thành công!', 'Chào mừng bạn quay lại SmartGym.');
         window.location.replace(safeReturnPath(next));
       } else if (kind === 'register') {
-        toast.info('Đã gửi yêu cầu', 'Vui lòng kiểm tra email để xác minh tài khoản.');
+        // Soft verification: attempt immediate sign-in so new users enter the app right away
+        const loginRes = await command.send('/api/v1/auth/login', { email: body.email, password: body.password });
+        if (loginRes.ok) {
+          window.dispatchEvent(new Event('smartgym:auth-changed'));
+          toast.success('Đăng ký thành công!', 'Bạn có thể xác minh email bất cứ lúc nào trong phần Hồ sơ.');
+          window.location.replace(safeReturnPath(next));
+          return;
+        }
+        toast.info('Đã tạo tài khoản', 'Bạn có thể đăng nhập ngay hoặc xác minh email trong hộp thư.');
         setSuccess(true);
         setSubmittedEmail(body.email);
         setResendIn(60);
@@ -410,7 +418,8 @@ export function AccountForm({
   );
 }
 
-export function ActionTokenForm({ kind }: { kind: 'verify' | 'reset' }) {
+/** `fallback` (e.g. the resend form) is shown only until the link has been used successfully. */
+export function ActionTokenForm({ kind, fallback }: { kind: 'verify' | 'reset'; fallback?: ReactNode }) {
   const command = useCommand();
   const [token, setToken] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -553,6 +562,7 @@ export function ActionTokenForm({ kind }: { kind: 'verify' | 'reset' }) {
           </Link>
         </p>
       )}
+      {fallback}
     </div>
   );
 }

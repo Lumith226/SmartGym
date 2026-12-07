@@ -63,7 +63,14 @@ export function PoseStudio({
   exerciseFromLink = false,
   libraryExercises = [],
   catalogIds = {},
+  catalogNames = {},
+  onResult,
+  target,
 }: {
+  /** Inside a workout session: the counted result is handed back instead of being saved here. */
+  onResult?: (result: { reps: number; aiSummary: Record<string, unknown> }) => void;
+  /** Repetitions of the current set; reaching it ends the count. */
+  target?: number;
   ownerId: string;
   initialExercise?: V4ExerciseConfig['id'];
   initialExercises?: V4ExerciseConfig[];
@@ -72,6 +79,8 @@ export function PoseStudio({
   libraryExercises?: { id: string; name: string; slug: string }[];
   /** Pose exercise id to Catalog exercise id, so a counted session can become a log. */
   catalogIds?: Record<string, string>;
+  /** Vietnamese library names by pose exercise id, for exercises the AI server adds later. */
+  catalogNames?: Record<string, string>;
 }) {
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [panelOpen, setPanelOpen] = React.useState(false);
@@ -449,7 +458,7 @@ export function PoseStudio({
                 const known = current.get(remote.id);
                 current.set(remote.id, {
                   id: remote.id,
-                  name: known?.name || remote.name,
+                  name: known?.name || catalogNames[remote.id] || remote.name,
                   subtitle: known?.subtitle || remote.subtitle || '',
                   version: remote.version || known?.version || '',
                   catalogSlug: known?.catalogSlug || '',
@@ -645,7 +654,7 @@ export function PoseStudio({
           setSelectedId(next.id);
           sendConfigure(next.id, source, true);
         } else {
-          setNotice(`Bài tập ${next.name} hiện đang tắt trong phòng tập.`, 'error');
+          setNotice(`Bài tập ${next.name} hiện đang tắt trong Phòng tập AI.`, 'error');
         }
       }
     }
@@ -1095,6 +1104,19 @@ export function PoseStudio({
         labels: extra.labels.slice(0, 40),
       },
     };
+    if (onResult) { onResult({ reps: body.aiSummary.repCount, aiSummary: body.aiSummary }); return; }
+    // Opened from a workout session: the result goes into that session's log, not into a log of its own.
+    const handoff = (() => { try { const k = new URLSearchParams(window.location.search).get('handoff'); return k && /^[A-Za-z0-9:_-]{1,160}$/.test(k) ? k : null; } catch { return null; } })();
+    if (handoff) {
+      try {
+        const storeKey = 'smartgym:aihandoff:' + handoff;
+        const list = (JSON.parse(localStorage.getItem(storeKey) ?? '[]') as { key: string }[]).filter(item => item.key !== key);
+        list.push({ key, catalogId, startedAt, reps: body.aiSummary.repCount, aiSummary: body.aiSummary, savedAt: Date.now(), applied: false } as never);
+        localStorage.setItem(storeKey, JSON.stringify(list));
+        if (!keepalive) toast.success(`Đã ghi ${body.aiSummary.repCount} rep ${exercise?.name ?? ''} vào buổi tập.`.replace('  ', ' '), 'Quay lại tab buổi tập để lưu cùng các bài khác.');
+      } catch { if (!keepalive) toast.error('Chưa chuyển được kết quả sang buổi tập. Hãy thử lại.'); }
+      return;
+    }
     void fetch('/api/v1/progress/logs', {
       method: 'POST', keepalive, cache: 'no-store', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-SmartGym-CSRF': '1', 'Idempotency-Key': key },
@@ -1106,7 +1128,11 @@ export function PoseStudio({
       const log = await response.json().catch(() => null);
       toast.success(`Đã lưu ${body.aiSummary.repCount} rep ${exercise?.name ?? ''} vào kết quả tập.`.replace('  ', ' '), log?.id ? 'Xem lại trong Kết quả tập.' : undefined);
     }).catch(() => { if (!keepalive) toast.error('Chưa lưu được buổi tập AI. Kiểm tra kết nối rồi tập tiếp, lượt sau sẽ được lưu.'); });
-  }, [catalogIds, libraryExercises]);
+  }, [catalogIds, libraryExercises, onResult]);
+
+  React.useEffect(() => {
+    if (target && repCount >= target) aiFlushRef.current();
+  }, [repCount, target]);
 
   React.useEffect(() => {
     aiFlushRef.current = (keepalive = false) => {
@@ -1189,7 +1215,7 @@ export function PoseStudio({
     <div
       ref={studioContainerRef}
       className={cn(
-        'overflow-hidden bg-background text-foreground dark:bg-[#0b0b0a]',
+        'overflow-hidden bg-background text-foreground',
         isFullscreen ? 'fixed inset-0 z-50' : 'relative h-full w-full flex-1',
       )}
     >
@@ -1420,7 +1446,7 @@ export function PoseStudio({
                               <span className="truncate font-medium">{item.name}</span>
                               {!item.isPoseSupported && (
                                 <span className="shrink-0 rounded-[4px] bg-foreground/10 px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground">
-                                  Chưa hỗ trợ Pose AI
+                                  Chưa hỗ trợ
                                 </span>
                               )}
                               {item.isPoseSupported && !item.enabled && (
@@ -1440,7 +1466,7 @@ export function PoseStudio({
                               {canSelect && item.shortcutIndex
                                 ? `Phím tắt ${item.shortcutIndex}`
                                 : item.isPoseSupported && !item.enabled
-                                  ? 'Tạm dừng phân tích ở phòng tập'
+                                  ? 'Tạm dừng phân tích ở Phòng tập AI'
                                   : 'Bài tập trong Thư viện (Chưa có phân tích tư thế)'}
                             </span>
                           </div>
@@ -1540,7 +1566,7 @@ export function PoseStudio({
                 </button>
               </DialogTrigger>
               <DialogContent portalContainer={isFullscreen ? studioContainerRef.current : undefined}>
-                <DialogTitle>Kết nối Phòng tập</DialogTitle>
+                <DialogTitle>Kết nối Phòng tập AI</DialogTitle>
                 <DialogDescription>
                   {connection === 'ready'
                     ? runtime === 'CPU'
@@ -1728,10 +1754,10 @@ export function PoseStudio({
 
       {/* ===== ĐIỀU KHIỂN PHIÊN (CHÍNH GIỮA ĐÁY MÀN HÌNH - ALL-IN-ONE STUDIO ISLAND) ===== */}
       {hasMedia && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-3 transition-all duration-300">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-3 transition-all duration-300">
           <div
             className={cn(
-              'pointer-events-auto flex w-fit max-w-full flex-col gap-1.5 rounded-lg p-2.5 sm:px-3',
+              'pointer-events-auto flex w-fit max-w-full min-w-0 flex-col gap-1.5 rounded-lg p-2.5 sm:px-3',
               glass,
             )}
           >
@@ -1749,7 +1775,7 @@ export function PoseStudio({
                 <span className="shrink-0 tabular-nums text-[10.5px] font-semibold text-[#b58400] dark:text-[#fcc100]">
                   {formatSeconds(videoCurrentTime)}
                 </span>
-                <div className="group relative flex min-w-[140px] flex-1 items-center py-0.5 sm:min-w-[240px]">
+                <div className="group relative flex min-w-0 flex-1 items-center py-0.5 sm:min-w-[240px]">
                   <input
                     type="range"
                     min={0}

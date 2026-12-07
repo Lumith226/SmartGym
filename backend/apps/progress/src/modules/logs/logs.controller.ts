@@ -1,7 +1,7 @@
 import { Body, CanActivate, Controller, Delete, Get, Headers, HttpCode, Param, Post, Put, Query, Req, Res, UseGuards, type Type } from '@nestjs/common';
 import { type ProgressRequest } from '../../auth.js';
 import { reject, uuid } from '../../contract.js';
-import { Logs, validateInput, validatePoseImport } from './logs.service.js';
+import { Logs, validateInput } from './logs.service.js';
 
 type Response={status(code:number):Response;json(value:unknown):void;setHeader(name:string,value:string):void};
 
@@ -33,16 +33,5 @@ export function createProgressLogsControllers(logs: Logs, OwnerGuard: Type<CanAc
     }
   }
 
-  @Controller('api/v1/progress')
-  @UseGuards(OwnerGuard)
-  class PoseImportController {
-    @Post('pose-imports') @HttpCode(201)
-    async importPose(@Req()req:ProgressRequest,@Headers('idempotency-key')key:unknown,@Body()body:unknown,@Res({passthrough:true})res:Response){
-      if(typeof key!=='string'||!/^[A-Za-z0-9._-]{16,128}$/.test(key))reject(400,'INVALID_IDEMPOTENCY_KEY');
-      const result=await logs.importPose(req.actor!,key,validatePoseImport(body));
-      res.setHeader('ETag','"v'+result.version+'"');res.setHeader('Location','/api/v1/progress/logs/'+result.id);return result;
-    }
-  }
-
-  return { ControllerLogs, PoseImportController };
+  return { ControllerLogs };
 }

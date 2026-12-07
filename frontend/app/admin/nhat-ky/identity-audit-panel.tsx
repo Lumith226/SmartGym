@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronLeft, ChevronRight, ShieldAlert } from 'lucide-react';
-import { cmsPanel } from '../cms-design';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { cmsPanel, cmsToolbar } from '../cms-design';
 
 interface IdentityAuditRow {
   id: string;
@@ -21,6 +21,13 @@ const ACTION_OPTIONS = [
   '', 'ADMIN_USER_CREATED', 'ADMIN_USER_UPDATED', 'ADMIN_USER_DELETED', 'ADMIN_USER_RESTORED',
   'USER_LOCKED', 'USER_UNLOCKED', 'ROLE_ADMIN', 'ROLE_USER', 'PASSWORD_CHANGED', 'REGISTER', 'LOGIN',
 ];
+
+const ACTION_LABELS: Record<string, string> = {
+  ADMIN_USER_CREATED: 'Quản trị tạo tài khoản', ADMIN_USER_UPDATED: 'Quản trị sửa tài khoản', ADMIN_USER_DELETED: 'Quản trị xóa tài khoản',
+  ADMIN_USER_RESTORED: 'Quản trị khôi phục tài khoản', USER_LOCKED: 'Khóa tài khoản', USER_UNLOCKED: 'Mở khóa tài khoản',
+  ROLE_ADMIN: 'Cấp quyền ADMIN', ROLE_USER: 'Hạ xuống USER', PASSWORD_CHANGED: 'Đổi mật khẩu', REGISTER: 'Đăng ký', LOGIN: 'Đăng nhập',
+  LOGIN_GOOGLE: 'Đăng nhập Google', VERIFY_EMAIL: 'Xác minh email', RESET_PASSWORD: 'Đặt lại mật khẩu', ACCOUNT_DELETED: 'Tài khoản đã xóa',
+};
 
 const PAGE_SIZE = 25;
 
@@ -55,20 +62,17 @@ export function IdentityAuditPanel() {
 
   return (
     <div className="space-y-4">
-      <div className={cmsPanel + ' flex flex-wrap items-center justify-between gap-3 p-4'}>
-        <div className="flex items-center gap-2">
-          <ShieldAlert className="size-4 text-primary" />
-          <select value={action} onChange={e => { setAction(e.target.value); setPage(0); }} className="h-9 rounded-md border border-border bg-background px-3 text-sm">
-            <option value="">Tất cả hành động tài khoản</option>
-            {ACTION_OPTIONS.filter(Boolean).map(opt => <option key={opt} value={opt}>{opt}</option>)}
-          </select>
-        </div>
-        <span className="text-xs text-muted-foreground">Tổng: {total} bản ghi</span>
-      </div>
-
       {error && <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive">{error}</p>}
 
-      <div className={cmsPanel + ' overflow-x-auto'}>
+      <div className={cmsPanel + ' overflow-hidden'}>
+        <div className={cmsToolbar}>
+          <h2 className="mr-auto text-sm font-semibold">Nhật ký tài khoản</h2>
+          <select aria-label="Lọc theo hành động" value={action} onChange={e => { setAction(e.target.value); setPage(0); }} className="h-9 rounded-md border border-border bg-background px-3 text-sm">
+            <option value="">Tất cả hành động tài khoản</option>
+            {ACTION_OPTIONS.filter(Boolean).map(opt => <option key={opt} value={opt}>{ACTION_LABELS[opt] ?? opt}</option>)}
+          </select>
+        </div>
+        <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
             <tr>
@@ -87,7 +91,7 @@ export function IdentityAuditPanel() {
             ) : items.map(row => (
               <tr key={row.id} className="hover:bg-muted/20">
                 <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground">{new Date(row.at).toLocaleString('vi-VN')}</td>
-                <td className="px-4 py-2.5"><span className="rounded border border-border px-2 py-0.5 font-mono text-xs font-semibold">{row.action}</span></td>
+                <td className="px-4 py-2.5"><span className="rounded border border-border px-2 py-0.5 text-xs font-semibold" title={row.action}>{ACTION_LABELS[row.action] ?? row.action}</span></td>
                 <td className="px-4 py-2.5 font-mono text-xs">{row.actorEmail ?? row.actorId ?? 'SYSTEM'}</td>
                 <td className="px-4 py-2.5 font-mono text-xs">{row.targetEmail ?? row.targetUserId}</td>
                 <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground">v{row.version}</td>
@@ -95,6 +99,8 @@ export function IdentityAuditPanel() {
             ))}
           </tbody>
         </table>
+        </div>
+        <p className="border-t border-border p-3 text-xs text-muted-foreground">Tổng: {total} bản ghi</p>
       </div>
 
       <div className="flex items-center justify-between text-xs text-muted-foreground">

@@ -10,7 +10,8 @@ import { PoseSockets } from './routing/pose-socket.js';
 // A process in an unknown state must not keep serving traffic: log, then exit so the
 // container restart policy brings up a clean instance.
 const fatal = (kind: string) => (error: unknown) => {
-  console.error(kind, error instanceof Error ? error.name : 'unknown error');
+  const detail = error instanceof Error ? error.name + ' ' + ((error as NodeJS.ErrnoException).code ?? '') + '\n' + (error.stack ?? '').split('\n').slice(1, 7).join('\n') : 'unknown error';
+  process.stderr.write(kind + ' ' + detail + '\n');
   process.exit(1);
 };
 process.on('uncaughtException', fatal('[UNCAUGHT EXCEPTION]'));

@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return publicMetadata(
     '/ke-hoach-tap',
     'Kế hoạch tập luyện — SmartGym',
-    'Chọn lộ trình tập luyện từ thư viện SmartGym hoặc tự tạo kế hoạch 7 ngày, lưu lại, xếp vào lịch và ghi nhật ký.',
+    'Chọn lộ trình tập luyện từ thư viện SmartGym hoặc tự tạo kế hoạch 7 ngày, lưu lại, xếp vào lịch và xem kết quả tập.',
   );
 }
 
@@ -26,5 +26,5 @@ export default async function WorkoutPlansLandingPage({ searchParams }: {
   const profile = await requireProfile('/ke-hoach-tap');
   if (!profile) return <AuthUnavailable retry="/ke-hoach-tap" />;
   const data = await loadPlannerData();
-  return <LibraryView templates={data.templates} categories={data.categories} catalogExercises={data.exercises} />;
+  return <LibraryView templates={data.templates} categories={data.categories} catalogExercises={data.exercises} muscleLabels={data.muscleLabels} />;
 }

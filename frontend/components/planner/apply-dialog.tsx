@@ -12,7 +12,14 @@ import { Button, FIELD, Notice } from './ui';
  * Puts a saved program in the calendar: start date and time; it runs `weeks` weeks. `onApply`
  * resolves with an error message, or null when the program was applied.
  */
-export function ApplyDialog({ open, onClose, name, weekdays, weeks, todayIso, onApply }: {
+export function ApplyDialog({ open, onClose, name, weekdays, weeks, todayIso, onApply, title = 'Áp dụng vào lịch', onWeeksChange, onNameChange, nameError, submitLabel = 'Áp dụng vào lịch' }: {
+  title?: string;
+  /** When set, the duration is editable here (template flow). */
+  /** When set, the program name is editable here (template flow). */
+  onNameChange?: (name: string) => void;
+  nameError?: string | null;
+  onWeeksChange?: (weeks: number) => void;
+  submitLabel?: string;
   open: boolean;
   onClose: () => void;
   name: string;
@@ -64,7 +71,7 @@ export function ApplyDialog({ open, onClose, name, weekdays, weeks, todayIso, on
         onEscapeKeyDown={e => { if (busy) e.preventDefault(); }}
         onInteractOutside={e => { if (busy) e.preventDefault(); }}>
         <div className="space-y-2 border-b border-border pb-4 pr-8">
-          <DialogTitle className="text-xl">Áp dụng vào lịch</DialogTitle>
+          <DialogTitle className="text-xl">{title}</DialogTitle>
           <DialogDescription className="break-words">{name}</DialogDescription>
         </div>
         <form onSubmit={submit} className="space-y-4" aria-busy={busy}>
@@ -78,6 +85,20 @@ export function ApplyDialog({ open, onClose, name, weekdays, weeks, todayIso, on
               <input type="time" required disabled={busy} value={time} onChange={e => setTime(e.target.value)} className={FIELD} />
             </label>
           </div>
+          {onNameChange && (
+            <label className="block space-y-1.5 text-xs font-semibold">
+              <span className="block text-muted-foreground">Tên lộ trình của bạn</span>
+              <input type="text" maxLength={60} required disabled={busy} value={name} onChange={e => onNameChange(e.target.value)} className={FIELD} />
+              {nameError && <span role="alert" className="block text-destructive">{nameError}</span>}
+            </label>
+          )}
+          {onWeeksChange && (
+            <label className="block space-y-1.5 text-xs font-semibold">
+              <span className="block text-muted-foreground">Thời lượng lộ trình (tuần)</span>
+              <input type="number" inputMode="numeric" min={1} max={52} required disabled={busy} value={weeks} data-no-spin
+                onChange={e => onWeeksChange(Math.max(1, Math.min(52, Math.round(Number(e.target.value)) || 1)))} className={FIELD} />
+            </label>
+          )}
           <dl className="divide-y divide-border rounded-lg border border-border bg-muted/30 px-3 text-sm">
             <div className="grid grid-cols-[auto_1fr] gap-3 py-2.5">
               <dt className="text-muted-foreground">Ngày tập</dt>
@@ -106,8 +127,8 @@ export function ApplyDialog({ open, onClose, name, weekdays, weeks, todayIso, on
           )}
           <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
             <Button type="button" onClick={onClose} disabled={busy}>Hủy</Button>
-            <Button type="submit" variant="primary" disabled={busy || weekdays.length === 0}>
-              {busy ? <><Loader2 size={15} className="animate-spin" /> Đang xếp lịch...</> : <><CalendarPlus size={15} /> Áp dụng vào lịch</>}
+            <Button type="submit" variant="primary" disabled={busy || weekdays.length === 0 || Boolean(nameError)}>
+              {busy ? <><Loader2 size={15} className="animate-spin" /> Đang xếp lịch...</> : <><CalendarPlus size={15} /> {submitLabel}</>}
             </Button>
           </div>
         </form>

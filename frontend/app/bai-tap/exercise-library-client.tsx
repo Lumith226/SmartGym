@@ -332,12 +332,12 @@ export function ExerciseLibraryClient({
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground hover:border-foreground lg:hidden"
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:border-foreground/40 lg:hidden"
           >
             <SlidersHorizontal size={13} aria-hidden="true" />
             <span>Bộ lọc</span>
             {activeFilterCount > 0 && (
-              <span className="rounded-full bg-primary px-1.5 tabular-nums text-[10px] font-bold text-primary-foreground">
+              <span className="rounded-[4px] bg-[#fcc100] px-1.5 tabular-nums text-[10px] font-bold text-black">
                 {activeFilterCount}
               </span>
             )}
@@ -415,10 +415,14 @@ export function ExerciseLibraryClient({
               )}
             >
               <span>Nhóm cơ{activeMuscle !== 'all' && currentPillObj ? `: ${currentPillObj.label}` : ''}</span>
-              <ChevronDown size={14} className="text-muted-foreground" aria-hidden="true" />
+              <ChevronDown
+                size={14}
+                className={cn('text-muted-foreground transition-transform duration-200', openFilterMenu === 'muscle' && 'rotate-180')}
+                aria-hidden="true"
+              />
             </button>
             {openFilterMenu === 'muscle' && (
-              <div className="absolute left-0 top-11 z-40 w-[380px] rounded-[8px] border border-border bg-popover p-3 shadow-xl">
+              <div className="absolute left-0 top-11 z-40 w-[min(380px,calc(100vw-3rem))] rounded-[8px] border border-border bg-popover p-3 shadow-xl">
                 <div className="mb-2 flex items-center justify-between px-1">
                   <span className="tabular-nums text-[11px] font-semibold text-muted-foreground">
                     Chọn nhóm cơ
@@ -647,33 +651,40 @@ export function ExerciseLibraryClient({
           )}
 
           {!results ? (
-            <div role="alert" className="rounded-lg border border-border bg-card p-6 text-sm">
-              Chưa tải được bài tập.{' '}
+            <div role="alert" className="flex flex-col items-center justify-center rounded-[10px] border border-border bg-card p-10 text-center">
+              <p className="text-sm font-semibold text-foreground">Chưa tải được danh sách bài tập.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Kiểm tra kết nối hoặc tải lại trang.</p>
               <button
                 type="button"
-                className="cursor-pointer font-semibold text-primary underline"
+                className="mt-4 inline-flex h-9 cursor-pointer items-center rounded-[4px] bg-[#fcc100] px-4 text-xs font-semibold text-black transition-colors hover:bg-[#ffd429]"
                 onClick={() => startTransition(() => router.refresh())}
               >
                 Thử lại
               </button>
             </div>
           ) : paginatedExercises.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-20 text-center">
-              <Dumbbell className="mb-3 h-9 w-9 stroke-[1.5] text-muted-foreground" />
+            <div className="flex flex-col items-center justify-center rounded-[10px] border border-dashed border-border bg-card/50 py-20 text-center">
+              <Dumbbell className="mb-3 h-9 w-9 stroke-[1.5] text-muted-foreground" aria-hidden="true" />
               <p className="text-sm font-semibold text-foreground">
                 Không có bài tập phù hợp
               </p>
               <p className="mt-1.5 max-w-sm px-4 text-sm text-muted-foreground">
                 {urlQuery
                   ? `Không tìm thấy “${urlQuery}”. Thử từ khóa ngắn hơn, viết không dấu, tên tiếng Anh (ví dụ “push up”) hoặc bỏ bớt bộ lọc.`
-                  : 'Bộ lọc đang chọn quá hẹp. Bỏ bớt một bộ lọc để xem thêm bài tập.'}
+                  : activeFilterCount > 1
+                    ? 'Bộ lọc đang chọn quá hẹp. Bỏ bớt một bộ lọc để xem thêm bài tập.'
+                    : 'Thư viện chưa có bài tập cho lựa chọn này. Hãy chọn nhóm cơ hoặc dụng cụ khác.'}
               </p>
-              <Button variant="outline" size="sm" onClick={resetAllFilters} className="mt-4">
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="mt-5 inline-flex h-9 cursor-pointer items-center rounded-[4px] bg-[#fcc100] px-4 text-xs font-semibold text-black transition-colors hover:bg-[#ffd429]"
+              >
                 Đặt lại bộ lọc
-              </Button>
+              </button>
             </div>
           ) : viewMode === 'grid' ? (
-            <div className="mb-10 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <div className={cn('mb-10 grid grid-cols-2 gap-3 transition-opacity duration-200 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5', pending && 'opacity-60')}>
               {paginatedExercises.map((exercise, index) => {
                 const diffObj = DIFFICULTY_LEVELS.find(d => d.id === exercise.difficulty);
                 const typeLabel = WORKOUT_TYPES.find(t => t.id === exercise.workoutType)?.label.replace(/ \(.*\)$/, '');
@@ -691,7 +702,7 @@ export function ExerciseLibraryClient({
                   <article
                     key={exercise.id}
                     onClick={() => setPreviewExercise(exercise)}
-                    className="group flex cursor-pointer flex-col overflow-hidden rounded-[10px] border border-border bg-card transition-all hover:border-foreground/25 hover:shadow-lift"
+                    className="group flex cursor-pointer flex-col overflow-hidden rounded-[10px] border border-border bg-card transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-lift dark:hover:border-white/25"
                   >
                     {/* Square Media Surface with Boostcamp top-right dark badge */}
                     <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-muted/70 select-none">
@@ -699,11 +710,11 @@ export function ExerciseLibraryClient({
                         <Link
                           href={'/app/tap-ai?exercise=' + encodeURIComponent(poseLinks[exercise.id])}
                           onClick={event => event.stopPropagation()}
-                          aria-label={`Tập AI Pose: ${exercise.nameVi}`}
+                          aria-label={`Tập trong Phòng tập AI: ${exercise.nameVi}`}
                           className="absolute top-1.5 right-1.5 z-10 inline-flex min-h-9 items-center gap-1 rounded-[4px] bg-black/80 px-2.5 text-[11px] font-bold text-[#fcc100] no-underline backdrop-blur-xs transition-colors hover:bg-black"
                         >
                           <Camera size={11} aria-hidden="true" />
-                          <span>AI Pose</span>
+                          <span>Phòng tập AI</span>
                         </Link>
                       )}
 
@@ -810,7 +821,7 @@ export function ExerciseLibraryClient({
                             onClick={event => event.stopPropagation()}
                             className="-my-1.5 inline-flex min-h-8 items-center rounded-[4px] bg-[#fcc100] px-2.5 text-[10px] font-bold text-black no-underline"
                           >
-                            AI Pose
+                            Phòng tập AI
                           </Link>
                         )}
                       </div>

@@ -60,7 +60,7 @@ export interface IdentityResponse { status: number; body: any; cookies: string[]
 export interface IdentityRequestOptions {
   method?: string; body?: unknown; cookie?: string; ip?: string; origin?: string; csrf?: string; ifMatch?: string;
 }
-const ALLOWED = new Set(['/api/v1/me', '/api/v1/me/password', '/api/v1/admin/users', '/api/v1/admin/stats', '/api/v1/admin/identity-audit',
+const ALLOWED = new Set(['/api/v1/me', '/api/v1/me/password', '/api/v1/me/deletion', '/api/v1/admin/users', '/api/v1/admin/stats', '/api/v1/admin/identity-audit',
   '/internal/v1/identity/sessions/introspect', '/internal/v1/identity/google-login', '/internal/v1/identity/jwks']);
 
 /** Calls Identity over TLS with the Gateway's `auth` internal JWT. */

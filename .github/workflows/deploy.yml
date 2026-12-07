@@ -1,0 +1,30 @@
+name: Deploy SmartGym Web to VPS
+
+on:
+  push:
+    branches:
+      - SmartGym_Web
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-smartgym-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH to Azure VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 15m
+          script: |
+            set -e
+            cd ~/SmartGym_Web
+            git fetch origin SmartGym_Web
+            git checkout SmartGym_Web
+            git pull --ff-only origin SmartGym_Web
+            docker compose --env-file .env -f infra/compose.yaml up -d --build

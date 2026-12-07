@@ -45,6 +45,11 @@ export function createWorkoutProgramsControllers(programs: Programs, OwnerGuard:
       if (!valid('WorkoutProgramApply', body)) reject(422, 'VALIDATION_ERROR');
       const result = await programs.apply(req.actor!, id(value), body as ProgramApply); etag(res, result.version); return result;
     }
+    @Post(':id/restore')
+    @HttpCode(200)
+    async restore(@Req() req: WorkoutRequest, @Param('id') value: string, @Headers('if-match') tag: unknown, @Res({ passthrough: true }) res: Response) {
+      const result = await programs.restore(req.actor!, id(value), match(tag)); etag(res, result.version); return result;
+    }
     @Post(':id/unapply')
     @HttpCode(200)
     async unapply(@Req() req: WorkoutRequest, @Param('id') value: string, @Res({ passthrough: true }) res: Response) {

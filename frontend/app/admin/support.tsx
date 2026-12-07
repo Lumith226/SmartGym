@@ -8,8 +8,7 @@ import {
   Globe,
   Archive,
   Image as ImageIcon, Video, Layers, Wrench,
-  FileEdit,
-  RefreshCw,
+    RefreshCw,
 } from 'lucide-react';
 import {
   CmsError,
@@ -27,7 +26,7 @@ import { RevisionPanel, revisionPath } from './revisions';
 import { supportApi, supportNames, supportPage, type SupportType } from './support-types';
 import { Card } from '../../components/ui/card';
 import { cn } from '../../lib/utils';
-import { CmsStat, cmsPanel, cmsTableHead } from './cms-design';
+import { cmsPanel, cmsTableHead } from './cms-design';
 import { toast } from '../../lib/toast';
 
 type Data = Record<string, string | number>;
@@ -93,7 +92,29 @@ const fields: Record<SupportType, Field[]> = {
   ],
 };
 
-function MediaTile({ item }: { item: Content }) {
+/** Names of the exercises that reference each media asset; undefined until every exercise is read. */
+function useMediaUsage(enabled: boolean) {
+  const [usage, setUsage] = React.useState<Map<string, string[]>>();
+  React.useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    void (async () => {
+      const map = new Map<string, string[]>();
+      let cursor: string | null = null;
+      do {
+        const { data }: { data: Page<{ nameVi: string; mediaIds?: string[] }> } =
+          await cms('/exercises?limit=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+        for (const exercise of data.items) for (const id of exercise.mediaIds ?? []) map.set(id, [...(map.get(id) ?? []), exercise.nameVi]);
+        cursor = data.nextCursor;
+      } while (cursor && active);
+      if (active) setUsage(map);
+    })().catch(() => {});
+    return () => { active = false; };
+  }, [enabled]);
+  return usage;
+}
+
+function MediaTile({ item, usedBy }: { item: Content; usedBy?: string[] }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [url, setUrl] = React.useState('');
   const [loading, setLoading] = React.useState(false);
@@ -148,17 +169,22 @@ function MediaTile({ item }: { item: Content }) {
         <span className="rounded bg-muted px-2 py-0.5">{video ? 'Video' : 'Ảnh'}</span>
         <span>{statusNames[item.status]}</span>
       </div>
+      {usedBy && <p title={usedBy.join(', ')} className={cn('text-xs', usedBy.length ? 'text-foreground' : 'text-amber-600 dark:text-amber-400')}>
+        {usedBy.length ? `Dùng trong ${usedBy.length} bài tập` : 'Chưa bài tập nào dùng'}
+      </p>}
       <time dateTime={item.updatedAt} className="block text-xs text-muted-foreground">{dateLabel(item.updatedAt)}</time>
     </div>
   </li>;
 }
 
-export function SupportList({ type, search, status, cursor, filters }: {
-  type: SupportType; search: string; status: string; cursor?: string; filters: React.ReactNode;
+export function SupportList({ type, search, status, cursor, kind, filters }: {
+  type: SupportType; search: string; status: string; cursor?: string; kind?: string; filters: React.ReactNode;
 }) {
   const query = new URLSearchParams();
   if (search) query.set('q', search);
   if (status) query.set('status', status);
+  if (kind) query.set('kind', kind);
+  const usage = useMediaUsage(type === 'media');
   const first = new URLSearchParams(query);
   if (cursor) query.set('cursor', cursor);
   const { data, error, retry } = useCmsPage<Page<Content>>(supportApi(type) + '?' + query);
@@ -166,30 +192,19 @@ export function SupportList({ type, search, status, cursor, filters }: {
   const next = new URLSearchParams(first);
   if (data?.nextCursor) next.set('cursor', data.nextCursor);
   const Icon = type === 'media' ? ImageIcon : type === 'equipment' ? Wrench : Layers;
-  const count = (test: (item: Content) => boolean) => data ? items.filter(test).length : '—';
 
   return <div className="space-y-4">
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Thống kê trên trang hiện tại">
-      <CmsStat label="Kết quả trên trang" value={data ? items.length : '—'} icon={<Icon />} />
-      {type === 'media' ? <>
-        <CmsStat label="Ảnh trên trang" value={count(item => item.data.kind === 'IMAGE')} icon={<ImageIcon />} tone="purple" />
-        <CmsStat label="Video trên trang" value={count(item => item.data.kind === 'VIDEO')} icon={<Video />} tone="amber" />
-      </> : <>
-        <CmsStat label="Bản nháp trên trang" value={count(item => item.status === 'DRAFT')} icon={<FileEdit />} tone="amber" />
-        <CmsStat label="Đã lưu trữ trên trang" value={count(item => item.status === 'ARCHIVED')} icon={<Archive />} tone="purple" />
-      </>}
-      <CmsStat label="Công bố trên trang" value={count(item => item.status === 'PUBLISHED')} icon={<Globe />} tone="green" />
-    </div>
+    <div className={cmsPanel + ' overflow-hidden'}>
     {filters}
     {error ? <LoadError error={error} retry={retry} /> : !data
-      ? <p role="status" className={cmsPanel + ' p-5 text-sm text-muted-foreground'}>Đang tải nội dung…</p>
+      ? <p role="status" className={'p-5 text-sm text-muted-foreground'}>Đang tải nội dung…</p>
       : !items.length
-        ? <p className={cmsPanel + ' p-8 text-center text-sm text-muted-foreground'}>Chưa có nội dung phù hợp.</p>
+        ? <p className={'p-8 text-center text-sm text-muted-foreground'}>Chưa có nội dung phù hợp.</p>
         : type === 'media'
-          ? <ul aria-label="Danh sách media" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {items.map(item => <MediaTile key={item.id} item={item} />)}
+          ? <ul aria-label="Danh sách media" className="grid gap-4 p-3 sm:grid-cols-2 xl:grid-cols-4">
+              {items.map(item => <MediaTile key={item.id} item={item} usedBy={usage && (usage.get(item.id) ?? [])} />)}
             </ul>
-          : <div className={cmsPanel + ' overflow-x-auto'}>
+          : <div className="overflow-x-auto">
               <table aria-label={'Danh sách ' + supportNames[type].toLowerCase()} className="w-full min-w-[560px] text-left text-sm">
                 <thead className={cmsTableHead}><tr>{['Tên ' + supportNames[type].toLowerCase(), 'Đường dẫn (slug)', 'Trạng thái', 'Cập nhật', 'Thao tác'].map(title => <th key={title} scope="col" className="px-4 py-3">{title}</th>)}</tr></thead>
                 <tbody className="divide-y divide-border">{items.map(item => {
@@ -222,10 +237,11 @@ export function SupportList({ type, search, status, cursor, filters }: {
                 })}</tbody>
               </table>
             </div>}
-    {(cursor || data?.nextCursor) && <nav aria-label="Phân trang nội dung" className="flex flex-wrap justify-end gap-3 text-xs font-mono font-medium">
+    {(cursor || data?.nextCursor) && <nav aria-label="Phân trang nội dung" className="flex flex-wrap justify-end gap-3 border-t border-border p-3 text-xs font-mono font-medium">
       {cursor && <Link href={supportPage(type) + '?' + first} className="inline-flex items-center rounded-lg border border-border bg-card px-3 py-1.5 text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors">← Về trang đầu</Link>}
       {data?.nextCursor && <Link href={supportPage(type) + '?' + next} className="inline-flex items-center rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-primary hover:bg-primary/20 transition-colors">Trang tiếp theo →</Link>}
     </nav>}
+    </div>
   </div>;
 }
 

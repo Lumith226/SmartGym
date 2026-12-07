@@ -373,6 +373,11 @@
                 "type": "boolean"
               }
             }
+          },
+          "endedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Ngày kết thúc của lịch đã chạy xong; chỉ có khi chương trình không còn lịch đang chạy."
           }
         },
         "description": "Chương trình tập: một kế hoạch cho mỗi thứ trong tuần và lịch đang chạy nếu đã áp dụng."

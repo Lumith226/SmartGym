@@ -173,7 +173,7 @@ export const SelectContent = React.forwardRef<
         )}
         {...props}
       >
-        <div className="max-h-72 overflow-y-auto p-0.5">{children}</div>
+        <div className="max-h-96 overflow-y-auto overflow-x-hidden p-0.5">{children}</div>
       </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   );

@@ -2,9 +2,10 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { PoseBadge } from '../../components/pose-badge';
 import { Temporal } from '@js-temporal/polyfill';
 import { Camera, Check, Droplets, MessageSquare, Play, Plus, X } from 'lucide-react';
-import { type Occurrence, type Page } from '../workout/api';
+import { type Occurrence, type Page, workout } from '../workout/api';
 import { Feedback, useResource } from '../workout/shared';
 import { addDays, localInstant } from '../workout/time';
 import { splitPlanName } from '../workout/calendar';
@@ -15,6 +16,7 @@ type OverviewClientProps = {
   today: string;
   now: string;
   isAdmin: boolean;
+  poseLinks: Record<string, string>;
 };
 
 function shortWeekday(isoDate: string): string {
@@ -40,7 +42,37 @@ function shortDayMonth(isoDate: string): string {
   return parts.length === 3 ? `${parts[2]}/${parts[1]}` : isoDate;
 }
 
-export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProps) {
+/** The next sessions from today on, however far ahead. The API serves 35 days a page set, and canceled ones fill pages too. */
+function useUpcoming(from: string) {
+  const [data, setData] = React.useState<Page<Occurrence>>();
+  const [error, setError] = React.useState<unknown>();
+  const [attempt, setAttempt] = React.useState(0);
+  React.useEffect(() => {
+    const c = new AbortController();
+    setData(undefined);
+    setError(undefined);
+    (async () => {
+      const items: Occurrence[] = [];
+      let start = Temporal.Instant.from(from);
+      for (let window = 0; window < 6 && items.length < 5; window++) {
+        const end = start.add({ hours: 35 * 24 });
+        let cursor: string | null | undefined;
+        do {
+          const query = new URLSearchParams({ from: start.toString(), to: end.toString(), limit: '100', ...(cursor ? { cursor } : {}) });
+          const page: { items: Occurrence[]; nextCursor?: string | null } = (await workout<{ items: Occurrence[]; nextCursor?: string | null }>('workout-occurrences?' + query, { signal: c.signal })).data;
+          items.push(...page.items.filter(o => o.status === 'SCHEDULED' && !['COMPLETED', 'PARTIALLY_COMPLETED', 'SKIPPED'].includes(o.session?.status ?? '')));
+          cursor = page.nextCursor;
+        } while (cursor && items.length < 20);
+        start = end;
+      }
+      if (!c.signal.aborted) setData({ items } as Page<Occurrence>);
+    })().catch(e => { if (!c.signal.aborted) setError(e); });
+    return () => c.abort();
+  }, [from, attempt]);
+  return { data, error, retry: () => setAttempt(x => x + 1) };
+}
+
+export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: OverviewClientProps) {
   const weekStart = addDays(today, -6);
 
   const summaryRes = useResource<Summary>(
@@ -56,18 +88,13 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
   }
   const logsRes = useResource<Page<Log>>('progress/logs?' + logsQuery);
 
-  const upcomingParams = new URLSearchParams({
-    from: now,
-    to: Temporal.Instant.from(now).add({ hours: 168 }).toString(),
-    limit: '20',
-  });
-  const upcomingRes = useResource<Page<Occurrence>>('workout-occurrences?' + upcomingParams);
+  const upcomingRes = useUpcoming(localInstant(today + 'T00:00', zone).toString());
   const plansRes = useResource<Page<{ id: string; name: string }>>('workout-plans?status=ACTIVE&limit=5');
 
   const [bodyGoal, setBodyGoal] = React.useState<{
     sex: string; age: number; heightCm: number; weightKg: number;
     bmi: number; tdee: number; targetCalories: number; waterMl: number;
-    goal: 'cut' | 'maintain' | 'bulk'; recommendedTemplateId: string;
+    goal: 'cut' | 'maintain' | 'bulk'; recommendedTemplateId: string; advisory?: 'MINOR' | 'UNDERWEIGHT' | null;
     macros: { proteinGrams: number; carbsGrams: number; fatGrams: number };
   } | null>(null);
   const [goalLoaded, setGoalLoaded] = React.useState(false);
@@ -100,7 +127,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
 
   const summary = summaryRes.data;
   const logs = logsRes.data?.items ?? [];
-  const upcoming = (upcomingRes.data?.items ?? []).filter(d => d.status === 'SCHEDULED');
+  const upcoming = upcomingRes.data?.items ?? [];
   const savedPlansCount = plansRes.data?.items?.length ?? 0;
   const next = upcoming[0];
   const nextName = splitPlanName(next?.planName);
@@ -115,12 +142,6 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
 
   const goalLabelVi =
     bodyGoal?.goal === 'cut' ? 'Giảm mỡ' : bodyGoal?.goal === 'bulk' ? 'Tăng cơ' : 'Duy trì';
-  const aiConsultHref = bodyGoal
-    ? '/hoi-dap?' +
-      new URLSearchParams({
-        prompt: `Hồ sơ cơ thể của tôi: ${bodyGoal.sex === 'male' ? 'Nam' : 'Nữ'}, ${bodyGoal.age} tuổi, ${bodyGoal.heightCm}cm, ${bodyGoal.weightKg}kg (BMI ${bodyGoal.bmi}, TDEE ${bodyGoal.tdee} kcal, mục tiêu ${goalLabelVi} ${bodyGoal.targetCalories} kcal — ${bodyGoal.macros.proteinGrams}g đạm / ${bodyGoal.macros.carbsGrams}g carb / ${bodyGoal.macros.fatGrams}g béo).\nHãy gợi ý thực đơn 1 ngày và lời khuyên tập luyện phù hợp nhất cho tôi.`,
-      }).toString()
-    : '/hoi-dap';
 
   const series = summary?.series ?? [];
 
@@ -138,7 +159,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
     try { return Temporal.Instant.from(instant).toZonedDateTimeISO(zone).toPlainTime().toString().slice(0, 5); } catch { return ''; }
   };
   const nextDate = next ? localDate(next.startAt) : '';
-  const nextWhen = !next ? '' : nextDate === today ? 'Hôm nay' : nextDate === addDays(today, 1) ? 'Ngày mai' : fullWeekday(nextDate);
+  const nextWhen = !next ? '' : nextDate === today ? 'Hôm nay' : nextDate === addDays(today, 1) ? 'Ngày mai' : `${fullWeekday(nextDate)} ${shortDayMonth(nextDate)}`;
   const countdown = (() => {
     if (!next || clock === null) return '';
     const minutes = Math.round((Date.parse(next.startAt) - clock) / 60000);
@@ -235,6 +256,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
                     <li key={ex.exerciseId + i} className="flex items-baseline gap-3 text-sm">
                       <span className="w-5 shrink-0 font-display text-base font-black tabular-nums text-[#8a6500] dark:text-[#fcc100]">{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate font-medium text-foreground">{ex.exerciseNameVi}</span>
+                      {Object.hasOwn(poseLinks, ex.exerciseId) && <PoseBadge />}
                       <span className="shrink-0 tabular-nums text-muted-foreground">
                         {ex.sets} × {ex.targetReps ? `${ex.targetReps}` : ex.targetDurationSeconds ? `${ex.targetDurationSeconds}s` : '—'}
                       </span>
@@ -248,18 +270,11 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
             </div>
             <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
               <Link
-                href={'/app/lich/buoi/' + next.id}
+                href={'/app/lich/buoi/' + next.id + (['STARTED', 'PAUSED'].includes(next.session?.status ?? '') || nextDate === today ? '?tap=1' : '')}
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#fcc100] px-6 text-sm font-bold text-black no-underline transition-colors hover:bg-[#ffd429] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fcc100]"
               >
                 <Play size={16} className="fill-current" aria-hidden="true" />
-                Bắt đầu buổi tập
-              </Link>
-              <Link
-                href="/app/tap-ai"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-border px-6 text-sm font-semibold text-foreground no-underline hover:bg-muted"
-              >
-                <Camera size={16} aria-hidden="true" />
-                Tập với camera AI
+                {['STARTED', 'PAUSED'].includes(next.session?.status ?? '') ? 'Tiếp tục buổi tập' : nextDate === today ? 'Bắt đầu buổi tập' : 'Xem buổi tập'}
               </Link>
             </div>
           </div>
@@ -267,7 +282,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
           <div className="flex flex-col gap-5 p-6 pl-8 sm:flex-row sm:items-center sm:justify-between sm:p-8 sm:pl-10">
             <div>
               <p className="text-sm font-semibold text-foreground">Buổi tiếp theo</p>
-              <h2 id="next-session-title" className="mt-2 font-display text-2xl font-black tracking-[-0.02em] text-foreground sm:text-3xl">Bạn chưa có buổi nào trong 7 ngày tới</h2>
+              <h2 id="next-session-title" className="mt-2 font-display text-2xl font-black tracking-[-0.02em] text-foreground sm:text-3xl">Bạn chưa có buổi tập nào sắp tới</h2>
               <p className="mt-2 max-w-prose text-sm text-muted-foreground">Chọn một kế hoạch rồi đặt lịch, SmartGym sẽ nhắc bạn trước giờ tập.</p>
             </div>
             <Link href="/ke-hoach-tap" className="inline-flex h-12 shrink-0 items-center justify-center rounded-md bg-[#fcc100] px-6 text-sm font-bold text-black no-underline hover:bg-[#ffd429]">
@@ -346,7 +361,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
         <section aria-labelledby="logs-title" className="rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-7">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="logs-title" className="font-display text-lg font-bold text-foreground">Đã tập gần đây</h2>
-            <Link href="/app/nhat-ky" className={linkCls}>Tất cả nhật ký</Link>
+            <Link href="/ket-qua-tap" className={linkCls}>Tất cả kết quả tập</Link>
           </div>
           {logsRes.error ? (
             <div className="mt-4"><Feedback error={logsRes.error} retry={logsRes.retry} /></div>
@@ -355,10 +370,10 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
           ) : logs.length === 0 ? (
             <div className="mt-4 rounded-lg border border-dashed border-border p-5">
               <p className="text-sm font-medium text-foreground">Chưa có buổi tập nào được ghi lại</p>
-              <p className="mt-1 text-sm text-muted-foreground">Tập với camera AI hoặc tự ghi một buổi để bắt đầu theo dõi tiến độ.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Tập trong Phòng tập AI hoặc tập theo một kế hoạch để bắt đầu theo dõi tiến độ.</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href="/app/tap-ai" className="inline-flex h-11 items-center gap-1.5 rounded-md bg-[#fcc100] px-4 text-sm font-semibold text-black no-underline hover:bg-[#ffd429] sm:h-9"><Camera size={15} aria-hidden="true" />Tập với camera AI</Link>
-                <Link href="/app/nhat-ky/moi" className="inline-flex h-11 items-center gap-1.5 rounded-md border border-border px-4 text-sm font-semibold text-foreground no-underline hover:bg-muted sm:h-9"><Plus size={15} aria-hidden="true" />Ghi buổi tập</Link>
+                <Link href="/app/tap-ai" className="inline-flex h-11 items-center gap-1.5 rounded-md bg-[#fcc100] px-4 text-sm font-semibold text-black no-underline hover:bg-[#ffd429] sm:h-9"><Camera size={15} aria-hidden="true" />Vào Phòng tập AI</Link>
+                <Link href="/ke-hoach-tap" className="inline-flex h-11 items-center gap-1.5 rounded-md border border-border px-4 text-sm font-semibold text-foreground no-underline hover:bg-muted sm:h-9"><Plus size={15} aria-hidden="true" />Bắt đầu theo kế hoạch</Link>
               </div>
             </div>
           ) : (
@@ -368,7 +383,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
                 const d = localDate(log.performedAt);
                 return (
                   <li key={log.id}>
-                    <Link href={'/app/nhat-ky/' + log.id} className="group flex min-h-14 items-center gap-4 py-3 no-underline">
+                    <Link href={'/ket-qua-tap/' + log.id} className="group flex min-h-14 items-center gap-4 py-3 no-underline">
                       <div className="flex w-12 shrink-0 flex-col items-center rounded-md bg-muted/60 py-1.5">
                         <span className="font-display text-lg font-black leading-none tabular-nums text-foreground">{d.slice(8)}</span>
                         <span className="mt-0.5 text-[10px] text-muted-foreground">th {Number(d.slice(5, 7))}</span>
@@ -387,7 +402,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
 
         <div className="space-y-6 lg:col-span-5">
           {/* Dinh dưỡng */}
-          {bodyGoal && (
+          {bodyGoal && bodyGoal.advisory !== 'MINOR' && (
             <section aria-labelledby="nutrition-title" className="rounded-xl border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="nutrition-title" className="font-display text-lg font-bold text-foreground">Năng lượng mỗi ngày</h2>
@@ -410,8 +425,8 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
               </dl>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
                 <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Droplets size={15} aria-hidden="true" />Nước: <strong className="font-semibold text-foreground">{numberLabel(bodyGoal.waterMl)} ml</strong></span>
-                <Link href={aiConsultHref} className="inline-flex h-11 items-center gap-1.5 rounded-md border border-border px-3.5 text-sm font-semibold text-foreground no-underline hover:bg-muted sm:h-9">
-                  <MessageSquare size={14} aria-hidden="true" />Gợi ý thực đơn
+                <Link href="/cong-cu" className="inline-flex h-11 items-center gap-1.5 rounded-md border border-border px-3.5 text-sm font-semibold text-foreground no-underline hover:bg-muted sm:h-9">
+                  <MessageSquare size={14} aria-hidden="true" />Chi tiết dinh dưỡng
                 </Link>
               </div>
             </section>
@@ -426,7 +441,7 @@ export function OverviewClient({ zone, today, now, isAdmin }: OverviewClientProp
             {!upcomingRes.data ? (
               <div className="mt-4 h-12 animate-pulse rounded bg-muted" />
             ) : laterSessions.length === 0 ? (
-              <p className="mt-3 text-sm text-muted-foreground">Không có buổi nào khác trong 7 ngày tới.</p>
+              <p className="mt-3 text-sm text-muted-foreground">Không có buổi nào khác sắp tới.</p>
             ) : (
               <ul className="mt-2 divide-y divide-border">
                 {laterSessions.map(item => {

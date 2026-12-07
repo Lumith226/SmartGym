@@ -32,7 +32,7 @@ export function buildHistory(logs: ProgressLogItem[]) {
       const cur = historyMap[s.exerciseId] ?? { maxWeightKg: 0, maxReps: 0, maxSessionVolume: 0 };
       if (cur.lastReps === undefined && typeof s.repetitions === 'number') cur.lastReps = s.repetitions;
       if (cur.lastWeightKg === undefined && typeof s.weightKg === 'number') cur.lastWeightKg = s.weightKg;
-      if (cur.lastDurationSeconds === undefined && typeof s.durationSeconds === 'number') cur.lastDurationSeconds = s.durationSeconds;
+      if (cur.lastDurationSeconds === undefined && typeof s.durationSeconds === 'number' && s.repetitions === undefined) cur.lastDurationSeconds = s.durationSeconds;
       if (typeof s.weightKg === 'number' && s.weightKg > cur.maxWeightKg) cur.maxWeightKg = s.weightKg;
       if (typeof s.repetitions === 'number' && s.repetitions > cur.maxReps) cur.maxReps = s.repetitions;
       volume.set(s.exerciseId, (volume.get(s.exerciseId) ?? 0) + (s.repetitions ?? 0) * Math.max(0, s.weightKg ?? 0));

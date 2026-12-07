@@ -9,6 +9,7 @@ import { cn } from '../../lib/utils';
 import { estimateMinutes, formatPrescription, imageOf, isRest, WEEK, type PlannerDay } from './schedule-utils';
 import type { ProgramEditor } from './use-program-editor';
 import { Button, ButtonLink } from './ui';
+import { PoseBadge } from '../pose-badge';
 
 type Props = {
   days: PlannerDay[];
@@ -20,18 +21,24 @@ type Props = {
   byId: Map<string, ExerciseCard>;
   catalogExercises: ExerciseCard[];
   historyMap: Record<string, ExerciseHistoryStats>;
-  recentExerciseIds: Set<string>;
-  onStart: (dayIndex: number) => void;
+  /** Days (dayIndex) whose session this week was completed, from the calendar. */
+  completedDays?: Set<number>;
+  /** Omitted on a template preview: templates are read-only, nobody trains from them. */
+  onStart?: (dayIndex: number) => void;
   feedback?: { text: string; href?: string; linkLabel?: string } | null;
   /** Shown on a rest day while the week is still empty. */
   emptyHint?: string;
+  /** Days (dayIndex) whose session in the coming 7 days is already logged, skipped or cancelled. */
+  doneAhead?: Set<number>;
+  /** Exercise id → pose exercise, to mark what the AI room supports. */
+  poseLinks?: Record<string, string>;
 };
 
-const done = (day: PlannerDay, recent: Set<string>) => !isRest(day) && day.exercises.every(e => recent.has(e.exerciseId));
+const done = (day: PlannerDay, completed?: Set<number>) => !isRest(day) && Boolean(completed?.has(day.dayIndex));
 
 /** Seven day tabs starting from today, and the chosen day with its exercises. */
-export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, catalogExercises, historyMap, recentExerciseIds, onStart, feedback, emptyHint }: Props) {
-  const next = days.map((_, offset) => days[(todayDayIndex + offset) % days.length]).find(d => !isRest(d));
+export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, catalogExercises, historyMap, completedDays, onStart, feedback, emptyHint, doneAhead, poseLinks = {} }: Props) {
+  const next = days.map((_, offset) => days[(todayDayIndex + offset) % days.length]).find(d => !isRest(d) && !doneAhead?.has(d.dayIndex));
   const day = days[focused] ?? days[0];
   const offset = (day.dayIndex - todayDayIndex + days.length) % days.length;
   const when = offset === 0 ? 'Hôm nay' : offset === 1 ? 'Ngày mai' : null;
@@ -48,7 +55,7 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
           {days.map(d => {
             const selected = day.dayIndex === d.dayIndex;
             const rest = isRest(d);
-            const finished = done(d, recentExerciseIds);
+            const finished = done(d, completedDays);
             const today = d.dayIndex === todayDayIndex;
             return (
               <button key={d.shortLabel} type="button" aria-pressed={selected} onClick={() => onFocus(d.dayIndex)}
@@ -58,6 +65,7 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
                   {finished && <Check size={12} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />}
                   {d.shortLabel}
                 </span>
+                {!rest && d.title.trim() && <span className="line-clamp-1 w-full break-words text-[11px] font-semibold text-foreground/80">{d.title}</span>}
                 <span className="text-[11px] text-muted-foreground">{rest ? 'Nghỉ' : `${d.exercises.length} bài`}</span>
                 {today && <span className="text-[10px] font-medium text-[#8a6500] dark:text-[#fcc100]">Hôm nay</span>}
               </button>
@@ -79,11 +87,6 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {offset === 0 && next && (
-                <Button variant="primary" className="h-9 text-xs" onClick={() => onStart(next.dayIndex)}>
-                  <Play size={13} fill="currentColor" /> Tập sớm buổi {next.fullLabel}
-                </Button>
-              )}
               {!editor && (
                 <ButtonLink href="/bai-tap?workoutType=STRETCHING" className="h-9 text-xs">
                   Xem bài giãn cơ <ArrowUpRight size={13} />
@@ -99,9 +102,9 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
               <div className="flex flex-wrap items-center gap-2">
                 <DayLabel when={when} label={day.fullLabel} />
                 <span className="tabular-nums text-xs text-muted-foreground">· {day.exercises.length} bài · ~{estimateMinutes(day.exercises)} phút</span>
-                {done(day, recentExerciseIds) && (
+                {done(day, completedDays) && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 tabular-nums text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
-                    <Check size={10} strokeWidth={3} /> Các bài có nhật ký trong 7 ngày
+                    <Check size={10} strokeWidth={3} /> Đã tập tuần này
                   </span>
                 )}
               </div>
@@ -113,13 +116,6 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
                 <h3 className="text-base font-bold text-foreground sm:text-lg">{day.title}</h3>
               )}
             </div>
-            {editor && (
-              <select aria-label={`Dời buổi ${day.title} sang ngày khác`} value={day.dayIndex}
-                onChange={e => { const to = Number(e.target.value); editor.moveDay(day.dayIndex, to); onFocus(to); }}
-                className="h-9 rounded-lg border border-border bg-background px-2.5 tabular-nums text-xs font-semibold text-muted-foreground hover:text-foreground">
-                {WEEK.map((w, i) => <option key={w.shortLabel} value={i}>{i === day.dayIndex ? `Đang ở ${w.shortLabel}` : `Dời → ${w.shortLabel}`}</option>)}
-              </select>
-            )}
           </div>
 
           <div className="flex justify-between border-b border-border px-4 py-2 text-xs font-semibold text-muted-foreground sm:px-5" aria-hidden="true">
@@ -127,14 +123,16 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
           </div>
           <ul className="divide-y divide-border/70">
             {day.exercises.map((item, idx) => (
-              <ExerciseRow key={item.id} day={day} index={idx} editor={editor} byId={byId} catalogExercises={catalogExercises} history={historyMap[item.exerciseId]} />
+              <ExerciseRow key={item.id} day={day} index={idx} editor={editor} byId={byId} catalogExercises={catalogExercises} history={historyMap[item.exerciseId]} pose={Object.hasOwn(poseLinks, item.exerciseId)} />
             ))}
           </ul>
 
           <div className="flex flex-wrap items-center gap-3 border-t border-border bg-muted/20 px-5 py-4">
-            <Button variant="primary" onClick={() => onStart(day.dayIndex)}>
-              <Play size={15} fill="currentColor" /> Bắt đầu tập buổi này
-            </Button>
+            {onStart && day.dayIndex === todayDayIndex && !doneAhead?.has(day.dayIndex) && (
+              <Button variant="primary" onClick={() => onStart(day.dayIndex)}>
+                <Play size={15} fill="currentColor" /> Bắt đầu tập buổi này
+              </Button>
+            )}
             {feedback && (
               <p role="status" className="flex flex-wrap items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                 <span>{feedback.text}</span>
@@ -157,8 +155,8 @@ function DayLabel({ when, label }: { when: string | null; label: string }) {
   );
 }
 
-function ExerciseRow({ day, index, editor, byId, catalogExercises, history }: {
-  day: PlannerDay; index: number; editor?: ProgramEditor; byId: Map<string, ExerciseCard>; catalogExercises: ExerciseCard[]; history?: ExerciseHistoryStats;
+function ExerciseRow({ day, index, editor, byId, catalogExercises, history, pose }: {
+  day: PlannerDay; index: number; editor?: ProgramEditor; byId: Map<string, ExerciseCard>; catalogExercises: ExerciseCard[]; history?: ExerciseHistoryStats; pose?: boolean;
 }) {
   const item = day.exercises[index];
   const [panel, setPanel] = React.useState<'params' | 'swap' | null>(null);
@@ -186,6 +184,7 @@ function ExerciseRow({ day, index, editor, byId, catalogExercises, history }: {
               <span className="break-words">{item.nameVi}</span>
               <ChevronRight size={14} className="shrink-0 text-muted-foreground" />
             </Link>
+            {pose && <span className="ml-2 align-middle"><PoseBadge /></span>}
             {history && (
               <span className="block tabular-nums text-[11px] text-muted-foreground">
                 Buổi trước: {history.lastDurationSeconds ? `${history.lastDurationSeconds}s` : `${history.lastWeightKg ?? 0}kg × ${history.lastReps ?? 0}`}
@@ -204,7 +203,6 @@ function ExerciseRow({ day, index, editor, byId, catalogExercises, history }: {
               <button type="button" className={icon} disabled={index === 0} aria-label={`Đưa ${item.nameVi} lên trên`} onClick={() => editor.moveExercise(day.dayIndex, item.id, -1)}><ArrowUp size={14} /></button>
               <button type="button" className={icon} disabled={index === day.exercises.length - 1} aria-label={`Đưa ${item.nameVi} xuống dưới`} onClick={() => editor.moveExercise(day.dayIndex, item.id, 1)}><ArrowDown size={14} /></button>
               <button type="button" className={cn(icon, panel === 'params' && 'bg-muted text-foreground')} aria-label={`Chỉnh thông số ${item.nameVi}`} title="Chỉnh hiệp, số lần, nghỉ" onClick={() => setPanel(p => (p === 'params' ? null : 'params'))}><Pencil size={13} /></button>
-              <button type="button" className={cn(icon, panel === 'swap' && 'bg-muted text-foreground')} aria-label={`Thay thế ${item.nameVi}`} title="Thay bằng bài tương đương" onClick={() => setPanel(p => (p === 'swap' ? null : 'swap'))}><ArrowLeftRight size={13} /></button>
               <button type="button" className={cn(icon, 'hover:bg-destructive/10 hover:text-destructive')} aria-label={`Xóa ${item.nameVi}`} onClick={() => editor.removeExercise(day.dayIndex, item.id)}><X size={14} /></button>
             </div>
         )}
@@ -230,18 +228,6 @@ function ExerciseRow({ day, index, editor, byId, catalogExercises, history }: {
         </div>
       )}
 
-      {editor && panel === 'swap' && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-[#fcc100]/50 bg-[#fcc100]/5 p-2.5">
-          <span className="text-xs font-semibold text-foreground">Đổi sang bài tương đương:</span>
-          <select defaultValue="" aria-label={`Bài thay cho ${item.nameVi}`}
-            onChange={e => { const c = candidates.find(x => x.id === e.target.value); if (c) { editor.swapExercise(day.dayIndex, item.id, c); setPanel(null); } }}
-            className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs text-foreground">
-            <option value="" disabled>-- Chọn bài thay thế --</option>
-            {candidates.map(c => <option key={c.id} value={c.id}>{c.nameVi}</option>)}
-          </select>
-          <Button variant="ghost" className="h-9 px-3 text-xs" onClick={() => setPanel(null)}>Hủy</Button>
-        </div>
-      )}
     </li>
   );
 }

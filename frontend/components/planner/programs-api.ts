@@ -17,10 +17,12 @@ export type WorkoutProgram = {
     title: string;
     exercises: { exerciseId: string; exerciseNameVi: string; sets: number; targetReps?: number; targetDurationSeconds?: number; restSeconds?: number }[];
   }[];
+  /** End date of a schedule that already finished (no schedule is running). */
+  endedOn?: string;
   schedule?: { startDate: string; endDate?: string; startLocalTime: string; timeZone: string; scheduleIds: string[];variedTimes?:boolean };
 };
 
-export type ApiResult<T> = { ok: boolean; status: number; data: T | null; code?: string };
+export type ApiResult<T> = { ok: boolean; status: number; data: T | null; code?: string; detail?: string };
 
 export async function apiJson<T>(url: string, options: { method?: string; body?: unknown; idempotencyKey?: string; ifMatch?: string } = {}): Promise<ApiResult<T>> {
   const headers: Record<string, string> = { accept: 'application/json' };
@@ -34,7 +36,7 @@ export async function apiJson<T>(url: string, options: { method?: string; body?:
     const text = await res.text();
     let parsed: Record<string, unknown> | null = null;
     try { parsed = text ? JSON.parse(text) : null; } catch { parsed = null; }
-    return { ok: res.ok, status: res.status, data: parsed as T | null, code: typeof parsed?.code === 'string' ? parsed.code : undefined };
+    return { ok: res.ok, status: res.status, data: parsed as T | null, code: typeof parsed?.code === 'string' ? parsed.code : undefined, detail: typeof (parsed as { detail?: unknown } | null)?.detail === 'string' ? (parsed as { detail: string }).detail : undefined };
   } catch {
     return { ok: false, status: 0, data: null, code: 'NETWORK_ERROR' };
   }
@@ -101,13 +103,14 @@ export const programsApi = {
   apply: (id: string, body: { timeZone: string; startDate: string; startLocalTime: string }) =>
     apiJson<WorkoutProgram>(`${BASE}/${id}/apply`, { method: 'POST', body }),
   unapply: (id: string) => apiJson<WorkoutProgram>(`${BASE}/${id}/unapply`, { method: 'POST' }),
+  restore: (program: WorkoutProgram) => apiJson<WorkoutProgram>(`${BASE}/${program.id}/restore`, { method: 'POST', ifMatch: tag(program.version) }),
   archive: (program: WorkoutProgram) => apiJson<null>(`${BASE}/${program.id}`, { method: 'DELETE', ifMatch: tag(program.version) }),
 };
 
 /** Vietnamese message for a failed program call. */
 export function programError(result: ApiResult<unknown>): string {
   switch (result.code) {
-    case 'SCHEDULE_OVERLAP': return 'Giờ này trùng với một buổi tập khác trong lịch. Hãy chọn giờ hoặc ngày khác.';
+    case 'SCHEDULE_OVERLAP': return result.detail?.startsWith('Trùng với') ? result.detail : 'Giờ này trùng với một buổi tập khác trong lịch. Hãy chọn giờ hoặc ngày khác.';
     case 'PROGRAM_ALREADY_APPLIED': return 'Kế hoạch này đã có lịch đang chạy.';
     case 'PROGRAM_EMPTY': return 'Kế hoạch chưa có buổi tập nào để xếp lịch.';
     case 'ACTIVE_SCHEDULE_EXISTS': return 'Kế hoạch còn lịch đang chạy. Hủy lịch trước khi lưu trữ.';

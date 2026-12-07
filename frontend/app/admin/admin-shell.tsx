@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   CalendarRange,
   Camera,
-  ChevronDown,
   Dumbbell,
   LayoutGrid,
   LogOut,
@@ -24,28 +23,28 @@ type NavLink = { href: string; label: string; icon: React.ComponentType<{ classN
 type NavGroup = { id: string; label: string; icon: React.ComponentType<{ className?: string }>; children: { href: string; label: string }[] };
 type NavEntry = NavLink | NavGroup;
 
-/** Sidebar: one link for the overview, then one dropdown per area of work. */
+/** Sidebar: one link for the overview, then every area of work, always open. */
 const navigation: NavEntry[] = [
   { href: '/admin', label: 'Tổng quan', icon: LayoutGrid },
   {
-    id: 'exercises',
-    label: 'Bài tập',
+    id: 'content',
+    label: 'Nội dung',
     icon: Dumbbell,
     children: [
-      { href: '/admin/bai-tap', label: 'Kho bài tập' },
-      { href: '/admin/bai-tap/moi', label: 'Thêm bài tập' },
+      { href: '/admin/bai-tap', label: 'Bài tập' },
       { href: '/admin/noi-dung/muscle-group', label: 'Nhóm cơ' },
       { href: '/admin/noi-dung/equipment', label: 'Dụng cụ' },
       { href: '/admin/noi-dung/media', label: 'Media' },
+      { href: '/admin/nhap-xuat', label: 'Nhập và xuất' },
     ],
   },
   {
     id: 'programs',
-    label: 'Chương trình',
+    label: 'Lộ trình',
     icon: CalendarRange,
     children: [
-      { href: '/admin/lo-trinh-mau', label: 'Danh sách chương trình' },
-      { href: '/admin/chuong-trinh/danh-muc', label: 'Danh mục (Mục)' },
+      { href: '/admin/lo-trinh-mau', label: 'Lộ trình mẫu' },
+      { href: '/admin/chuong-trinh/danh-muc', label: 'Danh mục' },
     ],
   },
   {
@@ -63,7 +62,6 @@ const navigation: NavEntry[] = [
     icon: ShieldCheck,
     children: [
       { href: '/admin/nguoi-dung', label: 'Người dùng' },
-      { href: '/admin/nhap-xuat', label: 'Nhập và xuất nội dung' },
       { href: '/admin/nhat-ky', label: 'Nhật ký thay đổi' },
     ],
   },
@@ -71,10 +69,8 @@ const navigation: NavEntry[] = [
 
 const isGroup = (entry: NavEntry): entry is NavGroup => 'children' in entry;
 
-/** `/admin/bai-tap` also covers an exercise's own pages, but not the "add" page. */
 function isActive(pathname: string, href: string) {
   if (href === '/admin') return pathname === href;
-  if (href === '/admin/bai-tap') return pathname === href || (pathname.startsWith(href + '/') && !pathname.startsWith('/admin/bai-tap/moi'));
   return pathname === href || pathname.startsWith(href + '/');
 }
 
@@ -82,17 +78,17 @@ const COLLAPSED_STORAGE_KEY = 'smartgym.cms.sidebarCollapsed';
 
 function getBreadcrumb(pathname: string) {
   if (pathname === '/admin') return 'Tổng quan';
-  if (pathname.startsWith('/admin/noi-dung/muscle-group')) return 'Bài tập / Nhóm cơ';
-  if (pathname.startsWith('/admin/noi-dung/equipment')) return 'Bài tập / Dụng cụ';
-  if (pathname.startsWith('/admin/noi-dung/media')) return 'Bài tập / Media';
-  if (pathname === '/admin/bai-tap/moi') return 'Bài tập / Thêm bài tập';
-  if (pathname.startsWith('/admin/bai-tap')) return 'Bài tập / Kho bài tập';
-  if (pathname.startsWith('/admin/chuong-trinh/danh-muc')) return 'Chương trình / Danh mục';
-  if (pathname.startsWith('/admin/lo-trinh-mau')) return 'Chương trình / Danh sách chương trình';
+  if (pathname.startsWith('/admin/noi-dung/muscle-group')) return 'Nội dung / Nhóm cơ';
+  if (pathname.startsWith('/admin/noi-dung/equipment')) return 'Nội dung / Dụng cụ';
+  if (pathname.startsWith('/admin/noi-dung/media')) return 'Nội dung / Media';
+  if (pathname === '/admin/bai-tap/moi') return 'Nội dung / Thêm bài tập';
+  if (pathname.startsWith('/admin/bai-tap')) return 'Nội dung / Bài tập';
+  if (pathname.startsWith('/admin/chuong-trinh/danh-muc')) return 'Lộ trình / Danh mục';
+  if (pathname.startsWith('/admin/lo-trinh-mau')) return 'Lộ trình / Lộ trình mẫu';
   if (pathname.startsWith('/admin/phong-tap')) return 'AI / Phòng tập AI';
   if (pathname.startsWith('/admin/nguoi-dung')) return 'Hệ thống / Người dùng';
   if (pathname.startsWith('/admin/tri-thuc')) return 'AI / Kho tri thức AI';
-  if (pathname.startsWith('/admin/nhap-xuat')) return 'Hệ thống / Nhập và xuất';
+  if (pathname.startsWith('/admin/nhap-xuat')) return 'Nội dung / Nhập và xuất';
   if (pathname.startsWith('/admin/nhat-ky')) return 'Hệ thống / Nhật ký thay đổi';
   return 'Quản trị nội dung';
 }
@@ -109,10 +105,6 @@ export function AdminShell({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [collapsed, setCollapsed] = React.useState(false);
-  // Groups the user opened or closed by hand; the group of the current page is open unless closed.
-  const [toggled, setToggled] = React.useState<Record<string, boolean>>({});
-  const groupOpen = (group: NavGroup) =>
-    toggled[group.id] ?? group.children.some(c => isActive(pathname, c.href));
   const menuButton = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
@@ -288,45 +280,30 @@ export function AdminShell({
                   </Link>
                 );
               }
-              const open = groupOpen(entry);
               return (
-                <div key={id} className="space-y-1">
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    aria-controls={'cms-nav-' + id}
-                    onClick={() => setToggled(t => ({ ...t, [id]: !open }))}
-                    className={cn(
-                      'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-all duration-150',
-                      groupActive ? 'bg-primary/10 font-semibold text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                    )}
-                  >
-                    <span className="flex items-center gap-2.5 truncate">
-                      <Icon className="size-4 shrink-0" />
-                      <span className="truncate">{label}</span>
-                    </span>
-                    <ChevronDown className={cn('size-3.5 shrink-0 transition-transform duration-150', open && 'rotate-180')} />
-                  </button>
-                  {open && (
-                    <div id={'cms-nav-' + id} className="ml-4 space-y-0.5 border-l border-border/70 pl-2.5">
-                      {children.map(sub => {
-                        const subActive = isActive(pathname, sub.href);
-                        return (
-                          <Link
-                            key={sub.href}
-                            href={sub.href}
-                            aria-current={subActive ? 'page' : undefined}
-                            className={cn(
-                              'block rounded-md px-2.5 py-1.5 text-xs transition-colors',
-                              subActive ? 'bg-primary/15 font-semibold text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                            )}
-                          >
-                            {sub.label}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
+                <div key={id} className="space-y-0.5 pt-2">
+                  <p className="flex items-center gap-2.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <Icon className="size-3.5 shrink-0" />
+                    {label}
+                  </p>
+                  <div className="ml-4 space-y-0.5 border-l border-border/70 pl-2.5">
+                    {children.map(sub => {
+                      const subActive = isActive(pathname, sub.href);
+                      return (
+                        <Link
+                          key={sub.href}
+                          href={sub.href}
+                          aria-current={subActive ? 'page' : undefined}
+                          className={cn(
+                            'block rounded-md px-2.5 py-1.5 text-xs transition-colors',
+                            subActive ? 'bg-primary/15 font-semibold text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                          )}
+                        >
+                          {sub.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </div>
               );
             })}
@@ -380,8 +357,8 @@ export function AdminShell({
 
       {/* Main CMS content area */}
       <div className="min-w-0 flex-1 flex flex-col bg-background">
-        <header className="sticky top-0 z-30 flex h-13 items-center justify-between gap-4 border-b border-border bg-background/80 backdrop-blur-md px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-13 items-center justify-between gap-2 sm:gap-4 border-b border-border bg-background/80 backdrop-blur-md px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {/* Nút menu mở trên Mobile */}
             <button
               ref={menuButton}
@@ -390,15 +367,15 @@ export function AdminShell({
               aria-expanded={mobileOpen}
               aria-controls="cms-sidebar"
               aria-label="Mở điều hướng"
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden cursor-pointer"
+              className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden cursor-pointer"
             >
               <Menu className="size-5" />
             </button>
 
             {/* Breadcrumb kiểu Linear */}
-            <div className="flex items-center gap-2">
-              <span className="size-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]" />
-              <span className="font-mono text-xs text-muted-foreground">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="size-2 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]" />
+              <span className="truncate font-mono text-xs text-muted-foreground">
                 {breadcrumb}
               </span>
             </div>

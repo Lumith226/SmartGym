@@ -32,4 +32,6 @@ const send = (method: string, path: string, body?: unknown) =>
 
 export const saveConversationRemote = (id: string, title: string, turns: Turn[]) =>
   send('PUT', `${base}/${encodeURIComponent(id)}`, { title, turns: turns.slice(-200) });
+export const renameConversationRemote = (id: string, title: string) =>
+  send('PATCH', `${base}/${encodeURIComponent(id)}`, { title });
 export const deleteConversationRemote = (id: string) => send('DELETE', `${base}/${encodeURIComponent(id)}`);

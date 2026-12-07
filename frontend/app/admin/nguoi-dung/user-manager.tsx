@@ -1,8 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronLeft, ChevronRight, Lock, Pencil, Plus, RotateCcw, Search, Shield, Trash2, Unlock, UserCheck, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Lock, Pencil, Plus, RefreshCw, RotateCcw, Search, Shield, Trash2, Unlock, UserCheck } from 'lucide-react';
 import { cmsAction, cmsPanel } from '../cms-design';
+import { toast } from '../../../lib/toast';
+import { confirmDialog } from '../../../components/ui/confirm-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../../components/ui/dialog';
 
 interface AdminUser {
   id: string;
@@ -16,6 +19,7 @@ interface AdminUser {
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  lastActiveAt?: string | null;
 }
 
 const STATUS_LABELS: Record<AdminUser['status'], { label: string; cls: string }> = {
@@ -24,12 +28,16 @@ const STATUS_LABELS: Record<AdminUser['status'], { label: string; cls: string }>
   DISABLED: { label: 'Đã khóa', cls: 'bg-destructive/15 text-destructive border-destructive/30' },
 };
 
-const PAGE_SIZE = 20;
+const PAGE_SIZES = [10, 20, 50, 100];
+const field = 'h-9 w-full rounded-md border border-border bg-background px-3 text-sm';
+const headerSelect = 'h-7 rounded border border-transparent bg-transparent pr-1 text-xs font-semibold uppercase hover:border-border';
 
 export function UserManager() {
   const [items, setItems] = React.useState<AdminUser[]>([]);
   const [total, setTotal] = React.useState(0);
   const [page, setPage] = React.useState(0);
+  const [pageSize, setPageSize] = React.useState(20);
+  const [viewing, setViewing] = React.useState<AdminUser | null>(null);
   const [query, setQuery] = React.useState('');
   const [roleFilter, setRoleFilter] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState('');
@@ -55,7 +63,7 @@ export function UserManager() {
   const load = React.useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(page * PAGE_SIZE), sort });
+      const params = new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize), sort });
       if (query.trim()) params.set('q', query.trim());
       if (roleFilter) params.set('role', roleFilter);
       if (statusFilter) params.set('status', statusFilter);
@@ -70,7 +78,7 @@ export function UserManager() {
     } finally {
       setLoading(false);
     }
-  }, [page, query, roleFilter, statusFilter, sort, includeDeleted]);
+  }, [page, pageSize, query, roleFilter, statusFilter, sort, includeDeleted]);
 
   React.useEffect(() => { void load(); }, [load]);
 
@@ -81,6 +89,9 @@ export function UserManager() {
     if (code === 'LAST_ADMIN') return 'Hệ thống cần ít nhất một Quản trị viên đang hoạt động.';
     if (code === 'EMAIL_EXISTS') return 'Email này đã tồn tại trong hệ thống.';
     if (code === 'VERSION_MISMATCH') return 'Dữ liệu vừa thay đổi bởi thao tác khác, vui lòng tải lại.';
+    if (code === 'EMAIL_UNVERIFIED') return 'Tài khoản chưa xác minh email.';
+    if (code === 'USER_NOT_ACTIVE') return 'Tài khoản không ở trạng thái hoạt động.';
+    if (code === 'DELETION_IN_PROGRESS') return 'Tài khoản đang trong quá trình xóa.';
     return 'Thao tác không thành công.';
   }
 
@@ -158,86 +169,131 @@ export function UserManager() {
     }
   }
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  async function confirmRole(user: AdminUser) {
+    const role = user.role === 'ADMIN' ? 'USER' : 'ADMIN';
+    const ok = await confirmDialog({
+      title: role === 'ADMIN' ? `Cấp quyền quản trị cho ${user.email}?` : `Hạ ${user.email} xuống USER?`,
+      description: role === 'ADMIN' ? 'Người này sẽ quản lý được toàn bộ nội dung và tài khoản.' : 'Người này sẽ không vào được trang quản trị nữa.',
+      confirmLabel: role === 'ADMIN' ? 'Cấp quyền' : 'Hạ quyền',
+      cancelLabel: 'Hủy',
+      variant: 'destructive',
+    });
+    if (ok) await mutate(user, 'PATCH', '/role', { role });
+  }
+
+  async function confirmLock(user: AdminUser) {
+    const ok = await confirmDialog({
+      title: `Khóa tài khoản ${user.email}?`,
+      description: 'Người này sẽ không đăng nhập được cho đến khi được mở khóa.',
+      confirmLabel: 'Khóa tài khoản',
+      cancelLabel: 'Hủy',
+      variant: 'destructive',
+    });
+    if (ok) await mutate(user, 'PATCH', '/status', { status: 'DISABLED' });
+  }
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const SortIcon = sort === 'created_desc' ? ArrowDown : sort === 'created_asc' ? ArrowUp : ArrowUpDown;
+  // Uses the same public request endpoints as the sign-in page: the user sets the password, never the admin.
+  async function sendEmail(user: AdminUser, endpoint: 'verification-requests' | 'password-reset-requests', purpose: string) {
+    setBusyId(user.id);
+    try {
+      const res = await fetch('/api/v1/auth/' + endpoint, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1' },
+        body: JSON.stringify({ email: user.email }),
+      });
+      if (res.ok) toast.success(`Đã gửi yêu cầu ${purpose}`, `Email sẽ tới ${user.email}.`);
+      else toast.error('Chưa gửi được email', res.status === 429 ? 'Gửi quá nhiều lần, thử lại sau.' : 'Vui lòng thử lại sau.');
+    } catch {
+      toast.error('Lỗi kết nối', 'Chưa nhận được phản hồi từ máy chủ.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const errorNote = message?.type === 'err' && <p role="alert" className="text-sm text-destructive">{message.text}</p>;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={() => setShowCreate(v => !v)} className={cmsAction}>
-          <Plus className="size-4" /> Tạo tài khoản mới
-        </button>
-        <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-          <input type="checkbox" checked={includeDeleted} onChange={e => { setIncludeDeleted(e.target.checked); setPage(0); }} />
-          Hiển thị tài khoản đã xóa mềm
-        </label>
-      </div>
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="cms-surface rounded-xl text-foreground">
+          <DialogTitle>Thêm tài khoản</DialogTitle>
+          <DialogDescription>Tạo tài khoản mới và chọn vai trò.</DialogDescription>
+          <form onSubmit={createUser} className="grid gap-3">
+            <label className="grid gap-1 text-sm font-medium">Email
+              <input type="email" required value={newEmail} onChange={e => setNewEmail(e.target.value)} className={field} />
+            </label>
+            <label className="grid gap-1 text-sm font-medium">Tên hiển thị
+              <input type="text" required value={newName} onChange={e => setNewName(e.target.value)} className={field} />
+            </label>
+            <label className="grid gap-1 text-sm font-medium">Mật khẩu (từ 8 ký tự)
+              <input type="password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} className={field} />
+            </label>
+            <label className="grid gap-1 text-sm font-medium">Vai trò
+              <select value={newRole} onChange={e => setNewRole(e.target.value as 'USER' | 'ADMIN')} className={field}>
+                <option value="USER">Người dùng</option>
+                <option value="ADMIN">Quản trị viên</option>
+              </select>
+            </label>
+            {errorNote}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setShowCreate(false)} className="h-9 rounded-md border border-border px-4 text-sm hover:bg-accent">Hủy</button>
+              <button type="submit" disabled={busyId === 'create'} className={cmsAction + ' disabled:opacity-50'}>Tạo tài khoản</button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-      {showCreate && (
-        <form onSubmit={createUser} className={cmsPanel + ' grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5'}>
-          <input type="email" required value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="Email *" className="h-9 rounded-md border border-border bg-background px-3 text-sm" />
-          <input type="text" required value={newName} onChange={e => setNewName(e.target.value)} placeholder="Tên hiển thị *" className="h-9 rounded-md border border-border bg-background px-3 text-sm" />
-          <input type="password" required minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Mật khẩu (>=8 ký tự) *" className="h-9 rounded-md border border-border bg-background px-3 text-sm" />
-          <select value={newRole} onChange={e => setNewRole(e.target.value as 'USER' | 'ADMIN')} className="h-9 rounded-md border border-border bg-background px-3 text-sm">
-            <option value="USER">Vai trò: USER</option>
-            <option value="ADMIN">Vai trò: ADMIN</option>
-          </select>
-          <div className="flex gap-2">
-            <button type="submit" disabled={busyId === 'create'} className="h-9 flex-1 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
-              Lưu
-            </button>
-            <button type="button" onClick={() => setShowCreate(false)} className="h-9 rounded-md border border-border px-3 text-sm hover:bg-accent">
-              Hủy
-            </button>
-          </div>
-        </form>
-      )}
+      <Dialog open={!!editing} onOpenChange={open => { if (!open) setEditing(null); }}>
+        <DialogContent className="cms-surface rounded-xl text-foreground">
+          <DialogTitle>Sửa tài khoản</DialogTitle>
+          <DialogDescription>{editing?.email}</DialogDescription>
+          <form onSubmit={saveEdit} className="grid gap-3">
+            <label className="grid gap-1 text-sm font-medium">Tên hiển thị
+              <input type="text" required value={editName} onChange={e => setEditName(e.target.value)} className={field} />
+            </label>
+            <label className="grid gap-1 text-sm font-medium">Múi giờ (IANA)
+              <input type="text" required value={editTz} onChange={e => setEditTz(e.target.value)} className={field} />
+            </label>
+            {errorNote}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditing(null)} className="h-9 rounded-md border border-border px-4 text-sm hover:bg-accent">Hủy</button>
+              <button type="submit" disabled={busyId === editing?.id} className={cmsAction + ' disabled:opacity-50'}>Cập nhật</button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-      {editing && (
-        <form onSubmit={saveEdit} className={cmsPanel + ' flex flex-wrap items-end gap-3 border-primary/40 p-4'}>
-          <div className="min-w-48 flex-1">
-            <label className="mb-1 block text-xs text-muted-foreground">Tên hiển thị ({editing.email})</label>
-            <input type="text" required value={editName} onChange={e => setEditName(e.target.value)} className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm" />
-          </div>
-          <div className="min-w-40">
-            <label className="mb-1 block text-xs text-muted-foreground">Múi giờ (IANA)</label>
-            <input type="text" required value={editTz} onChange={e => setEditTz(e.target.value)} className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm" />
-          </div>
-          <button type="submit" disabled={busyId === editing.id} className="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Cập nhật</button>
-          <button type="button" onClick={() => setEditing(null)} className="h-9 rounded-md border border-border px-3 text-sm"><X className="size-4" /></button>
-        </form>
-      )}
+      <Dialog open={!!viewing} onOpenChange={open => { if (!open) setViewing(null); }}>
+        <DialogContent className="cms-surface rounded-xl text-foreground">
+          <DialogTitle>{viewing?.displayName}</DialogTitle>
+          <DialogDescription>{viewing?.email}</DialogDescription>
+          {viewing && <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+            {([
+              ['Vai trò', viewing.role === 'ADMIN' ? 'Quản trị viên' : 'Người dùng'],
+              ['Trạng thái', viewing.deletedAt ? 'Đã xóa mềm' : STATUS_LABELS[viewing.status].label],
+              ['Xác minh email', viewing.emailVerified ? 'Đã xác minh' : 'Chưa xác minh'],
+              ['Múi giờ', viewing.timeZone],
+              ['Ngày tạo', new Date(viewing.createdAt).toLocaleString('vi-VN')],
+              ['Hoạt động gần nhất', viewing.lastActiveAt ? new Date(viewing.lastActiveAt).toLocaleString('vi-VN') : 'Chưa đăng nhập'],
+              ['Cập nhật lần cuối', new Date(viewing.updatedAt).toLocaleString('vi-VN')],
+              ['Mã tài khoản', viewing.id],
+            ]).map(([name, value]) => <React.Fragment key={name}><dt className="text-muted-foreground">{name}</dt><dd className="break-all">{value}</dd></React.Fragment>)}
+          </dl>}
+          {viewing && !viewing.deletedAt && viewing.status !== 'DISABLED' && (
+            <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+              {!viewing.emailVerified && <button type="button" disabled={!!busyId} onClick={() => void sendEmail(viewing, 'verification-requests', 'xác minh')}
+                className="h-9 rounded-md border border-border px-3 text-sm hover:bg-accent disabled:opacity-50">Gửi lại email xác minh</button>}
+              <button type="button" disabled={!!busyId} onClick={() => void sendEmail(viewing, 'password-reset-requests', 'đặt lại mật khẩu')}
+                className="h-9 rounded-md border border-border px-3 text-sm hover:bg-accent disabled:opacity-50">Gửi email đặt lại mật khẩu</button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
-      <div className={cmsPanel + ' flex flex-wrap items-center gap-3 p-4'}>
-        <div className="relative min-w-56 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            onChange={e => { setQuery(e.target.value); setPage(0); }}
-            placeholder="Tìm theo email hoặc tên hiển thị..."
-            className="h-9 w-full rounded-md border border-border bg-background pr-3 pl-9 text-sm"
-          />
-        </div>
-        <select value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(0); }} className="h-9 rounded-md border border-border bg-background px-3 text-sm">
-          <option value="">Tất cả vai trò</option>
-          <option value="USER">Người dùng (USER)</option>
-          <option value="ADMIN">Quản trị viên (ADMIN)</option>
-        </select>
-        <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(0); }} className="h-9 rounded-md border border-border bg-background px-3 text-sm">
-          <option value="">Tất cả trạng thái</option>
-          <option value="ACTIVE">Hoạt động</option>
-          <option value="PENDING">Chờ xác minh</option>
-          <option value="DISABLED">Đã khóa</option>
-        </select>
-        <select value={sort} onChange={e => { setSort(e.target.value); setPage(0); }} className="h-9 rounded-md border border-border bg-background px-3 text-sm">
-          <option value="created_desc">Mới nhất</option>
-          <option value="created_asc">Cũ nhất</option>
-          <option value="email_asc">Email A–Z</option>
-        </select>
-        <span className="text-xs text-muted-foreground">Tổng: {total}</span>
-      </div>
-
-      {message && (
+      {message && !showCreate && !editing && (
         <p role="status" className={message.type === 'ok'
           ? 'rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300'
           : 'rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm text-destructive'}>
@@ -245,15 +301,58 @@ export function UserManager() {
         </p>
       )}
 
-      <div className={cmsPanel + ' overflow-x-auto'}>
-        <table className="w-full text-left text-sm">
+      <div className={cmsPanel}>
+        <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
+          <h2 className="mr-auto text-sm font-semibold">Danh sách tài khoản</h2>
+          <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+            <input type="checkbox" checked={includeDeleted} onChange={e => { setIncludeDeleted(e.target.checked); setPage(0); }} />
+            Hiện tài khoản đã xóa
+          </label>
+          <div className="relative w-64">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(0); }}
+              aria-label="Tìm tài khoản" placeholder="Tìm email hoặc tên..." className={field + ' pl-9'} />
+          </div>
+          <button type="button" onClick={() => void load()} disabled={loading}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-medium hover:bg-accent disabled:opacity-50">
+            <RefreshCw className={'size-3.5' + (loading ? ' animate-spin' : '')} /> Tải lại
+          </button>
+          <button type="button" onClick={() => { setMessage(null); setShowCreate(true); }} className={cmsAction}>
+            <Plus className="size-4" /> Thêm mới
+          </button>
+        </div>
+        <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm" aria-label="Danh sách tài khoản">
           <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
             <tr>
-              <th className="px-4 py-3">Tài khoản</th>
-              <th className="px-4 py-3">Vai trò</th>
-              <th className="px-4 py-3">Trạng thái</th>
-              <th className="px-4 py-3">Ngày tạo</th>
-              <th className="px-4 py-3 text-right">Thao tác</th>
+              <th className="px-4 py-2">
+                <button type="button" onClick={() => { setSort(sort === 'email_asc' ? 'created_desc' : 'email_asc'); setPage(0); }}
+                  className="inline-flex items-center gap-1 font-semibold uppercase hover:text-foreground">
+                  Tài khoản {sort === 'email_asc' ? <ArrowUp className="size-3" /> : <ArrowUpDown className="size-3" />}
+                </button>
+              </th>
+              <th className="px-4 py-2">
+                <select aria-label="Lọc theo vai trò" value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(0); }} className={headerSelect}>
+                  <option value="">Vai trò</option>
+                  <option value="USER">USER</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+              </th>
+              <th className="px-4 py-2">
+                <select aria-label="Lọc theo trạng thái" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(0); }} className={headerSelect}>
+                  <option value="">Trạng thái</option>
+                  <option value="ACTIVE">Hoạt động</option>
+                  <option value="PENDING">Chờ xác minh</option>
+                  <option value="DISABLED">Đã khóa</option>
+                </select>
+              </th>
+              <th className="px-4 py-2">
+                <button type="button" onClick={() => { setSort(sort === 'created_desc' ? 'created_asc' : 'created_desc'); setPage(0); }}
+                  className="inline-flex items-center gap-1 font-semibold uppercase hover:text-foreground">
+                  Ngày tạo <SortIcon className="size-3" />
+                </button>
+              </th>
+              <th className="px-4 py-2 text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -267,8 +366,8 @@ export function UserManager() {
               return (
                 <tr key={user.id} className={user.deletedAt ? 'bg-destructive/5 opacity-75' : 'hover:bg-muted/20'}>
                   <td className="px-4 py-3">
-                    <div className="font-medium text-foreground">{user.displayName} {user.deletedAt && <span className="ml-1 rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] text-destructive">Đã xóa mềm</span>}</div>
-                    <div className="font-mono text-xs text-muted-foreground">{user.email} · {user.timeZone}</div>
+                    <div className="font-medium text-foreground"><button type="button" onClick={() => setViewing(user)} className="text-left hover:text-primary hover:underline">{user.displayName}</button> {user.deletedAt && <span className="ml-1 rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] text-destructive">Đã xóa mềm</span>}</div>
+                    <div className="text-xs text-muted-foreground">{user.email}</div>
                   </td>
                   <td className="px-4 py-3">
                     <span className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 font-mono text-xs font-semibold">
@@ -293,12 +392,12 @@ export function UserManager() {
                         </button>
                       ) : (
                         <>
-                          <button type="button" disabled={busy} onClick={() => { setEditing(user); setEditName(user.displayName); setEditTz(user.timeZone); }}
+                          <button type="button" disabled={busy} onClick={() => { setMessage(null); setEditing(user); setEditName(user.displayName); setEditTz(user.timeZone); }}
                             className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium hover:border-primary hover:text-primary">
                             <Pencil className="size-3" /> Sửa
                           </button>
                           {user.status === 'ACTIVE' && (
-                            <button type="button" disabled={busy} onClick={() => mutate(user, 'PATCH', '/role', { role: user.role === 'ADMIN' ? 'USER' : 'ADMIN' })}
+                            <button type="button" disabled={busy} onClick={() => void confirmRole(user)}
                               className="rounded-md border border-border px-2 py-1 text-xs font-medium hover:border-primary hover:text-primary disabled:opacity-50">
                               {user.role === 'ADMIN' ? 'Hạ USER' : 'Lên ADMIN'}
                             </button>
@@ -309,12 +408,24 @@ export function UserManager() {
                               <Unlock className="size-3" /> Mở
                             </button>
                           ) : (
-                            <button type="button" disabled={busy} onClick={() => mutate(user, 'PATCH', '/status', { status: 'DISABLED' })}
+                            <button type="button" disabled={busy} onClick={() => void confirmLock(user)}
                               className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
                               <Lock className="size-3" /> Khóa
                             </button>
                           )}
-                          <button type="button" disabled={busy} onClick={() => { if (window.confirm(`Xóa mềm tài khoản ${user.email}?`)) void mutate(user, 'DELETE', ''); }}
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={async () => {
+                              const ok = await confirmDialog({
+                                title: `Xóa mềm tài khoản ${user.email}?`,
+                                description: 'Tài khoản sẽ bị vô hiệu hóa và chuyển sang trạng thái đã xóa.',
+                                confirmLabel: 'Xóa tài khoản',
+                                cancelLabel: 'Hủy',
+                                variant: 'destructive',
+                              });
+                              if (ok) void mutate(user, 'DELETE', '');
+                            }}
                             className="inline-flex items-center gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs font-medium text-destructive">
                             <Trash2 className="size-3" /> Xóa
                           </button>
@@ -327,18 +438,20 @@ export function UserManager() {
             })}
           </tbody>
         </table>
-      </div>
-
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>Trang {page + 1} / {totalPages}</span>
-        <div className="flex gap-2">
-          <button type="button" disabled={page <= 0} onClick={() => setPage(p => Math.max(0, p - 1))}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 font-medium hover:bg-accent disabled:opacity-40">
-            <ChevronLeft className="size-3.5" /> Trang trước
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border p-3 text-xs text-muted-foreground">
+          <span className="mr-auto">{total ? `${page * pageSize + 1}–${Math.min((page + 1) * pageSize, total)} trên ${total} tài khoản` : '0 tài khoản'}</span>
+          <select aria-label="Số dòng mỗi trang" value={pageSize} onChange={e => { setPageSize(Number(e.target.value)); setPage(0); }} className="h-8 rounded-md border border-border bg-background px-2">
+            {PAGE_SIZES.map(size => <option key={size} value={size}>{size} / trang</option>)}
+          </select>
+          <button type="button" aria-label="Trang trước" disabled={page <= 0} onClick={() => setPage(p => Math.max(0, p - 1))}
+            className="grid size-8 place-items-center rounded-md border border-border hover:bg-accent disabled:opacity-40">
+            <ChevronLeft className="size-3.5" />
           </button>
-          <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage(p => p + 1)}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 font-medium hover:bg-accent disabled:opacity-40">
-            Trang sau <ChevronRight className="size-3.5" />
+          <span>{page + 1} / {totalPages}</span>
+          <button type="button" aria-label="Trang sau" disabled={page + 1 >= totalPages} onClick={() => setPage(p => p + 1)}
+            className="grid size-8 place-items-center rounded-md border border-border hover:bg-accent disabled:opacity-40">
+            <ChevronRight className="size-3.5" />
           </button>
         </div>
       </div>

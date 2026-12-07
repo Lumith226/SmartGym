@@ -9,7 +9,7 @@ async function main() {
   const stop = () => { stopped = true; wake?.(); };
   process.once('SIGINT', stop); process.once('SIGTERM', stop);
   try {
-    if (!(await db.query('SELECT 1 FROM workout_migrations WHERE version=8')).rows.length) throw Error('Migration required');
+    if (!(await db.query('SELECT 1 FROM workout_migrations WHERE version=9')).rows.length) throw Error('Migration required');
     const worker = new ScheduleMaterializer(db);
     console.log('Workout materializer ready');
     while (!stopped) {

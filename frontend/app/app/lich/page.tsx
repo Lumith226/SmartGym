@@ -40,15 +40,11 @@ export default async function CalendarPage({
     <div className={`${PAGE} workout pb-12 pt-6 sm:pt-8`}>
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Lịch tập</h1>
-        <nav aria-label="Điều hướng lịch tập" className="flex flex-wrap gap-1">
-          <ButtonLink variant="ghost" href="/ke-hoach-tap">Kế hoạch tập</ButtonLink>
-          <ButtonLink variant="ghost" href="/app/thong-bao">Thông báo</ButtonLink>
-        </nav>
       </header>
       <Calendar
         zone={zone}
         date={date}
-        view={query.view === 'agenda' ? 'agenda' : 'week'}
+        view={query.view === 'agenda' ? 'agenda' : query.view === 'month' ? 'month' : 'week'}
         cursor={cursor(query.cursor)}
         scheduleCursor={cursor(query.scheduleCursor)}
         planId={uuid(query.planId)}

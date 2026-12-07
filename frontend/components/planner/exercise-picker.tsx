@@ -1,5 +1,6 @@
 'use client';
 
+import { PoseBadge } from '../pose-badge';
 import * as React from 'react';
 import { Check, Dumbbell, Plus, Search } from 'lucide-react';
 import type { ExerciseCard } from '../../app/catalog';
@@ -8,7 +9,8 @@ import { imageOf, type PlannerDay } from './schedule-utils';
 import type { ExerciseDefaults } from './use-program-editor';
 import { FIELD } from './ui';
 
-export function ExercisePicker({ days, focused, exercises, muscleLabels, defaults, onDefaults, onToggle }: {
+export function ExercisePicker({ days, focused, exercises, muscleLabels, defaults, onDefaults, onToggle, poseLinks = {} }: {
+  poseLinks?: Record<string, string>;
   days: PlannerDay[];
   focused: number;
   exercises: ExerciseCard[];
@@ -73,7 +75,7 @@ export function ExercisePicker({ days, focused, exercises, muscleLabels, default
                 <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded border border-border bg-white">
                   {img ? <img src={img} alt="" loading="lazy" className="h-full w-full object-contain" /> : <Dumbbell size={16} aria-hidden="true" className="text-neutral-600" />}
                 </span>
-                <span className="min-w-0 flex-1 text-sm font-medium text-foreground">{ex.nameVi}</span>
+                <span className="min-w-0 flex-1 text-sm font-medium text-foreground">{ex.nameVi}{Object.hasOwn(poseLinks, ex.id) && <span className="ml-2 align-middle"><PoseBadge /></span>}</span>
                 <span className={cn('grid h-6 w-6 shrink-0 place-items-center rounded', added ? 'bg-[#fcc100] text-black' : 'text-muted-foreground')}>
                   {added ? <Check size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
                 </span>

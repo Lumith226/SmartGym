@@ -9,9 +9,11 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { toast } from '../../lib/toast';
+import { confirmDialog } from '../../components/ui/confirm-dialog';
 import {
   Activity,
   SquarePen,
+  Pencil,
   ChevronDown,
   Square,
   ArrowUp,
@@ -23,15 +25,12 @@ import {
   Sparkles,
   Search,
   Clock,
-  Cloud,
   Trash2,
   ExternalLink,
   BookOpen,
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '../../components/ui/select';
-import { OllamaRuntime } from './ollama-runtime';
 import { GeminiUsageChip, quotaExhaustedMessage, useGeminiUsage } from './gemini-usage';
 import { cn } from '../../lib/utils';
 import {
@@ -43,7 +42,10 @@ import {
   taskLabels,
   type StoredConversation,
 } from './chat-helpers';
-import { deleteConversationRemote, fetchConversation, listConversations, saveConversationRemote } from './chat-history';
+import { deleteConversationRemote, fetchConversation, listConversations, renameConversationRemote, saveConversationRemote } from './chat-history';
+
+/** 71,5 instead of 71.5, as numbers read in Vietnamese. */
+const vi = (value: number) => String(value).replace('.', ',');
 
 export type Task = 'knowledge' | 'score' | 'summary' | 'practice';
 
@@ -91,39 +93,33 @@ export function Chat({
   resultIds,
   invalidSelection = false,
   initialPrompt,
-  qwenEnabled: initialQwen = false,
-  geminiEnabled: initialGemini = false,
+  geminiEnabled: initialGemini = true,
 }: {
   resultIds: string[];
   invalidSelection?: boolean;
   initialPrompt?: string;
-  qwenEnabled?: boolean;
   geminiEnabled?: boolean;
 }) {
-  const [qwenEnabled, setQwenEnabled] = useState(initialQwen);
   const [geminiEnabled, setGeminiEnabled] = useState(initialGemini);
   const [message, setMessage] = useState(initialPrompt ?? '');
   const [promptBanner, setPromptBanner] = useState(Boolean(initialPrompt));
+  // Titles the account already has (saved or renamed) are kept when the conversation is saved again.
+  const knownTitles = useRef(new Map<string, string>());
+  const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const [savedBodyGoal, setSavedBodyGoal] = useState<{
     sex: string; age: number; heightCm: number; weightKg: number;
-    bmi: number; tdee: number; targetCalories: number; goal: string;
+    bmi: number; tdee: number; targetCalories: number; goal: string; advisory?: string | null;
     waterMl: number; macros: { proteinGrams: number; carbsGrams: number; fatGrams: number };
   } | null>(null);
-  const [provider, setProvider] = useState<'ollama' | 'qwen' | 'gemini'>(
-    initialGemini ? 'gemini' : initialQwen ? 'qwen' : 'ollama',
-  );
   const [turns, setTurns] = useState<Turn[]>([]);
   const [error, setError] = useState(
     invalidSelection ? 'Liên kết kết quả tập không hợp lệ.' : '',
   );
   const [pending, setPending] = useState(false);
   const [attached, setAttached] = useState<Selection[]>([]);
-  const cloudProvider = provider !== 'ollama';
-  const providerName = provider === 'gemini' ? 'Gemini API' : 'Qwen API';
   const [usageVersion, setUsageVersion] = useState(0);
-  const geminiUsage = useGeminiUsage(provider === 'gemini' && geminiEnabled, usageVersion);
-  const cloudHost = provider === 'gemini' ? 'Google' : 'Alibaba Cloud';
-  const cloudKnowledgeOnly = cloudProvider && attached.length > 0;
+  const geminiUsage = useGeminiUsage(true, usageVersion);
+  const [searchVisible, setSearchVisible] = useState(false);
   const [selecting, setSelecting] = useState(resultIds.length > 0);
   const [blockedSelection, setBlockedSelection] = useState(
     invalidSelection || resultIds.length > 0,
@@ -141,7 +137,6 @@ export function Chat({
       .then(async (res) => {
         if (!res.ok) return;
         const data = await res.json();
-        if (data?.qwenEnabled !== undefined) setQwenEnabled(Boolean(data.qwenEnabled));
         if (data?.geminiEnabled !== undefined) setGeminiEnabled(Boolean(data.geminiEnabled));
       })
       .catch(() => undefined);
@@ -170,17 +165,6 @@ export function Chat({
   const input = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('smartgym_preferred_provider');
-      if ((saved === 'qwen' && qwenEnabled) || (saved === 'gemini' && geminiEnabled)) {
-        setProvider(saved);
-      } else {
-        setProvider(geminiEnabled ? 'gemini' : qwenEnabled ? 'qwen' : 'ollama');
-      }
-    } catch {}
-  }, [qwenEnabled, geminiEnabled]);
 
   useEffect(() => {
     fetch('/api/v1/progress/metrics/goal', { credentials: 'same-origin', cache: 'no-store' })
@@ -264,7 +248,10 @@ export function Chat({
   useEffect(() => {
     const controller = new AbortController();
     void listConversations(controller.signal).then(items => {
-      if (items) setConversations(prev => [...prev, ...items.filter(item => !prev.some(c => c.id === item.id))]);
+      if (items) {
+        for (const item of items) knownTitles.current.set(item.id, item.title);
+        setConversations(prev => [...prev, ...items.filter(item => !prev.some(c => c.id === item.id))]);
+      }
     });
     return () => controller.abort();
   }, []);
@@ -275,18 +262,16 @@ export function Chat({
       const chatId = !activeChatId || activeChatId === 'new' ? crypto.randomUUID() : activeChatId;
       setActiveChatId(chatId);
       const firstUser = newTurns.find((t) => t.role === 'user');
-      const remoteTitle = firstUser
+      const remoteTitle = knownTitles.current.get(chatId) ?? (firstUser
         ? firstUser.content.slice(0, 32).trim() + (firstUser.content.length > 32 ? '…' : '')
-        : 'Cuộc trò chuyện mới';
+        : 'Cuộc trò chuyện mới');
+      knownTitles.current.set(chatId, remoteTitle || 'Cuộc trò chuyện mới');
       void saveConversationRemote(chatId, remoteTitle || 'Cuộc trò chuyện mới', newTurns);
       try {
         setConversations((prev) => {
           let list = [...prev];
 
-          const firstUserTurn = newTurns.find((t) => t.role === 'user');
-          const title = firstUserTurn
-            ? firstUserTurn.content.slice(0, 32).trim() + (firstUserTurn.content.length > 32 ? '…' : '')
-            : 'Cuộc trò chuyện mới';
+          const title = remoteTitle || 'Cuộc trò chuyện mới';
 
           const existingIndex = list.findIndex((c) => c.id === chatId);
           const updatedItem: StoredConversation = {
@@ -401,8 +386,17 @@ export function Chat({
     });
   }
 
-  function deleteConversation(id: string, e: React.MouseEvent) {
+  async function deleteConversation(id: string, e: React.MouseEvent) {
     e.stopPropagation();
+    const title = conversations.find(c => c.id === id)?.title ?? 'này';
+    const ok = await confirmDialog({
+      title: `Xóa cuộc trò chuyện “${title}”?`,
+      description: 'Cuộc trò chuyện sẽ bị xóa vĩnh viễn và không thể khôi phục.',
+      confirmLabel: 'Xóa',
+      cancelLabel: 'Hủy',
+      variant: 'destructive',
+    });
+    if (!ok) return;
     void deleteConversationRemote(id);
     setConversations((prev) => {
       const next = prev.filter((c) => c.id !== id);
@@ -411,6 +405,16 @@ export function Chat({
     if (activeChatId === id) {
       startNewChat();
     }
+  }
+
+  function commitRename() {
+    if (!renaming) return;
+    const title = renaming.value.trim().slice(0, 120);
+    setRenaming(null);
+    if (!title || title === conversations.find(c => c.id === renaming.id)?.title) return;
+    knownTitles.current.set(renaming.id, title);
+    setConversations(prev => prev.map(c => (c.id === renaming.id ? { ...c, title } : c)));
+    void renameConversationRemote(renaming.id, title);
   }
 
   function cancel() {
@@ -456,9 +460,9 @@ export function Chat({
 
   async function send(event?: FormEvent) {
     event?.preventDefault();
-    if (active.current || selecting || blockedSelection || cloudKnowledgeOnly || message.trim().length < 2) return;
+    if (active.current || selecting || blockedSelection || message.trim().length < 2) return;
     const question = message;
-    const chosenTask = cloudProvider ? 'knowledge' : inferTask(question, attached.length > 0);
+    const chosenTask = inferTask(question, attached.length > 0);
     const current = ++generation.current;
     const c = new AbortController();
     inFlight.current = c;
@@ -476,12 +480,13 @@ export function Chat({
         content: question,
         timestamp: Date.now(),
         attachment: attached.length
-          ? { name: `Dữ liệu ${attached[0].name}`, type: 'Buổi tập AI Pose' }
+          ? { name: `Dữ liệu ${attached[0].name}`, type: 'Buổi tập ở Phòng tập AI' }
           : undefined,
       },
     ];
     setTurns(nextTurns);
     setMessage('');
+    setPromptBanner(false);
 
     try {
       const conversation = turns
@@ -497,14 +502,14 @@ export function Chat({
           message: question,
           task: chosenTask,
           poseResultIds: attached.map((x) => x.id),
-          provider,
-          conversation: cloudProvider ? [] : conversation,
+          provider: 'gemini',
+          conversation: [],
         }),
       });
       const data = await r.json();
       if (current !== generation.current || c.signal.aborted) return;
       if (r.status === 401) throw new Error('UNAUTHENTICATED');
-      if (!r.ok || (cloudProvider && data.status === 'unavailable')) {
+      if (!r.ok || data.status === 'unavailable') {
         throw new Error(data.code ?? 'RAG_UNAVAILABLE');
       }
 
@@ -528,7 +533,7 @@ export function Chat({
         if (code === 'RATE_LIMITED') {
           setError('Bạn đã gửi nhiều câu hỏi trong thời gian ngắn. Hãy thử lại sau một phút.');
         } else if (code === 'RAG_TIMEOUT') {
-          setError('SmartGym chưa xử lý xong trong thời gian chờ. Hãy thử một câu hỏi ngắn hơn hoặc chọn mô hình API.');
+          setError('SmartGym chưa xử lý xong trong thời gian chờ. Hãy thử một câu hỏi ngắn hơn.');
         } else if (code === 'RAG_EXERCISE_UNSUPPORTED') {
           setError('Hỏi đáp chưa hỗ trợ đọc kết quả Pose của bài này. Bạn có thể xem các nhãn trong Kết quả tập.');
         } else if (code === 'UNAUTHENTICATED') {
@@ -538,12 +543,10 @@ export function Chat({
           setAttached([]);
         } else if (code === 'RAG_NOT_READY') {
           setError('Kho tri thức chưa sẵn sàng. Hãy thử lại sau.');
-        } else if (provider === 'gemini' && quotaExhaustedMessage(geminiUsage)) {
+        } else if (quotaExhaustedMessage(geminiUsage)) {
           setError(quotaExhaustedMessage(geminiUsage)!);
         } else {
-          setError(cloudProvider
-            ? `${providerName} chưa trả lời được. Hãy thử lại hoặc chọn Ollama local.`
-            : 'Hỏi đáp chưa nhận được câu trả lời hợp lệ. Hãy thử lại hoặc kiểm tra kết nối Ollama.');
+          setError('Hỏi đáp chưa nhận được câu trả lời hợp lệ. Hãy thử lại sau.');
         }
         setTurns(code === 'UNAUTHENTICATED' ? [] : turns);
         setMessage(question);
@@ -590,31 +593,72 @@ export function Chat({
         )}
       >
         <div className="flex min-h-0 flex-1 flex-col px-3 pb-3">
-          <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border">
-            <span className="truncate text-sm font-bold text-foreground">SmartGym</span>
-            <div className="flex shrink-0 items-center">
-              <Button type="button" variant="ghost" size="icon" onClick={() => {
-                setHistoryQuery('');
-                startNewChat();
-                if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
-              }} className="size-8 text-muted-foreground" title="Trò chuyện mới" aria-label="Trò chuyện mới">
-                <SquarePen className="size-4" aria-hidden="true" />
+          {/* 1 hàng 3 nút icon tối giản: Thu gọn (trái) + Tìm kiếm & Trò chuyện mới (phải) */}
+          <div className="flex h-12 shrink-0 items-center justify-between gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setSidebarOpen(false)}
+              className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+              title="Thu gọn"
+              aria-label="Thu gọn thanh cuộc trò chuyện"
+            >
+              <PanelLeft className="size-4" aria-hidden="true" />
+            </Button>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  setSearchVisible(v => {
+                    if (v) setHistoryQuery('');
+                    return !v;
+                  });
+                }}
+                className={cn('size-8 shrink-0 text-muted-foreground hover:text-foreground', searchVisible && 'bg-muted text-foreground')}
+                title="Tìm cuộc trò chuyện"
+                aria-label="Tìm cuộc trò chuyện"
+                aria-pressed={searchVisible}
+              >
+                <Search className="size-4" aria-hidden="true" />
               </Button>
-              <Button type="button" variant="ghost" size="icon" onClick={() => setSidebarOpen(false)}
-                className="size-8 text-muted-foreground" title="Thu gọn" aria-label="Thu gọn thanh cuộc trò chuyện">
-                <PanelLeft className="size-4" aria-hidden="true" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  setHistoryQuery('');
+                  setSearchVisible(false);
+                  startNewChat();
+                  if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
+                }}
+                className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+                title="Trò chuyện mới"
+                aria-label="Trò chuyện mới"
+              >
+                <SquarePen className="size-4" aria-hidden="true" />
               </Button>
             </div>
           </div>
-          <h2 className="px-1 pb-2 pt-4 text-xs font-semibold text-muted-foreground">Gần đây</h2>
-          {conversations.length > 0 && (
-            <label className="mb-2 flex shrink-0 items-center gap-2 rounded-md border border-border bg-card px-2">
+
+          {searchVisible && (
+            <label className="mt-2.5 flex shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-2.5">
               <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <input type="search" value={historyQuery} onChange={event => setHistoryQuery(event.target.value)}
-                aria-label="Tìm cuộc trò chuyện" placeholder="Tìm cuộc trò chuyện"
-                className="h-8 min-w-0 flex-1 bg-transparent text-xs text-foreground placeholder:text-muted-foreground" />
+              <input
+                type="search"
+                autoFocus
+                value={historyQuery}
+                onChange={event => setHistoryQuery(event.target.value)}
+                aria-label="Tìm cuộc trò chuyện"
+                placeholder="Tìm cuộc trò chuyện..."
+                className="h-8 min-w-0 flex-1 bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
             </label>
           )}
+
+          <h2 className="px-1 pb-2 pt-4 text-xs font-semibold text-muted-foreground">Gần đây</h2>
           <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:thin]">
             {filteredConversations.length === 0 ? (
               <p className="px-1 py-2 text-xs text-muted-foreground">
@@ -623,6 +667,16 @@ export function Chat({
             ) : filteredConversations.map(chat => (
               <div key={chat.id} className={cn('group flex items-center gap-1 rounded-md hover:bg-muted',
                 chat.id === activeChatId && 'bg-muted')}>
+                {renaming?.id === chat.id ? (
+                  <input autoFocus value={renaming.value} maxLength={120} aria-label="Tên cuộc trò chuyện"
+                    onChange={event => setRenaming({ id: chat.id, value: event.target.value })}
+                    onBlur={commitRename}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter') { event.preventDefault(); commitRename(); }
+                      if (event.key === 'Escape') setRenaming(null);
+                    }}
+                    className="my-1 ml-1 h-8 min-w-0 flex-1 rounded border border-primary bg-background px-2 text-sm text-foreground" />
+                ) : (
                 <button type="button" aria-current={chat.id === activeChatId ? 'true' : undefined}
                   title={chat.title} onClick={() => {
                     loadConversation(chat);
@@ -630,6 +684,12 @@ export function Chat({
                   }}
                   className="min-w-0 flex-1 truncate border-l-2 border-transparent py-2 pl-2 text-left text-sm text-foreground aria-current:border-primary aria-current:font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2">
                   {chat.title}
+                </button>
+                )}
+                <button type="button" onClick={event => { event.stopPropagation(); setRenaming({ id: chat.id, value: chat.title }); }}
+                  aria-label={`Đổi tên cuộc trò chuyện ${chat.title}`} title="Đổi tên"
+                  className="grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-card hover:text-foreground md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100">
+                  <Pencil className="size-3.5" aria-hidden="true" />
                 </button>
                 <button type="button" onClick={event => deleteConversation(chat.id, event)}
                   aria-label={`Xóa cuộc trò chuyện ${chat.title}`}
@@ -653,7 +713,7 @@ export function Chat({
       </aside>
 
       {/* 2. KHÔNG GIAN TRÒ CHUYỆN CHÍNH */}
-      <div className="flex flex-1 flex-col h-full overflow-hidden bg-background relative">
+      <div className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background">
         {/* Top Header thanh điều hướng */}
         <header className="flex h-12 shrink-0 items-center justify-between px-3 sm:px-4 text-foreground bg-background/80 backdrop-blur-md">
           <div className="flex min-w-0 items-center gap-2">
@@ -670,7 +730,7 @@ export function Chat({
               </Button>
             )}
 
-            <h1 className="max-w-[320px] truncate px-2.5 text-sm font-medium">{activeTitle}</h1>
+            <h1 className="min-w-0 max-w-[min(320px,60vw)] truncate px-2.5 text-sm font-medium">{activeTitle}</h1>
           </div>
 
           <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -820,7 +880,7 @@ export function Chat({
                       {turn.answer?.status === 'insufficient_evidence' && <p className="text-sm text-muted-foreground">Chưa đủ căn cứ để kết luận.</p>}
                       {turn.answer?.task === 'score' && turn.answer.session.scoring_policy === null && <p className="text-sm text-muted-foreground">Chưa có bảng quy tắc điểm được phê duyệt.</p>}
                       {turn.answer?.user_notices?.map((notice, i) => <p key={i} className="text-sm text-muted-foreground">{notice}</p>)}
-                      <FormattedContent content={turn.content} />
+                      <FormattedContent content={turn.content} onCitationClick={hasReferences ? () => setOpenReferences(prev => ({ ...prev, [index]: true })) : undefined} />
 
                       {/* Danh mục tài liệu trích dẫn khoa học (References) nếu có */}
                       {hasReferences && (
@@ -959,14 +1019,14 @@ export function Chat({
         </div>
 
         {/* 3. THANH NHẬP LIỆU NỔI DẠNG VIÊN NANG (COMPOSER PILL) */}
-        <footer className="shrink-0 pb-3 pt-1 px-4 sm:px-6 bg-background/90 backdrop-blur-md z-10">
+        <footer className="shrink-0 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-1 px-3 sm:px-6 bg-background/90 backdrop-blur-md z-10">
           <div className="mx-auto max-w-[760px] space-y-2">
             {/* Banner ngữ cảnh từ Công cụ hoặc nút đính kèm chỉ số cơ thể đã lưu */}
             {promptBanner && (
               <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#fcc100]/10 border border-[#fcc100]/40 text-xs text-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5 text-[#fcc100] shrink-0" />
-                  <span>Đã đính kèm chỉ số cơ thể.</span>
+                  <span>{initialPrompt?.startsWith('Hồ sơ cơ thể') ? 'Đã đính kèm chỉ số cơ thể.' : 'Đã điền sẵn câu hỏi gợi ý.'}</span>
                 </span>
                 <button
                   type="button"
@@ -978,13 +1038,13 @@ export function Chat({
               </div>
             )}
 
-            {savedBodyGoal && !promptBanner && (
+            {savedBodyGoal && savedBodyGoal.advisory !== 'MINOR' && !promptBanner && (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     const gLabel = savedBodyGoal.goal === 'cut' ? 'Giảm mỡ' : savedBodyGoal.goal === 'bulk' ? 'Tăng cơ' : 'Duy trì';
-                    const prefix = `Hồ sơ của tôi: ${savedBodyGoal.sex === 'male' ? 'Nam' : 'Nữ'}, ${savedBodyGoal.age}t, ${savedBodyGoal.heightCm}cm, ${savedBodyGoal.weightKg}kg (BMI ${savedBodyGoal.bmi}, TDEE ${savedBodyGoal.tdee} kcal, mục tiêu ${gLabel} ${savedBodyGoal.targetCalories} kcal — P:${savedBodyGoal.macros.proteinGrams}g / C:${savedBodyGoal.macros.carbsGrams}g / F:${savedBodyGoal.macros.fatGrams}g).\n`;
+                    const prefix = `Hồ sơ của tôi: ${savedBodyGoal.sex === 'male' ? 'Nam' : 'Nữ'}, ${savedBodyGoal.age}t, ${vi(savedBodyGoal.heightCm)}cm, ${vi(savedBodyGoal.weightKg)}kg (BMI ${vi(savedBodyGoal.bmi)}, TDEE ${savedBodyGoal.tdee} kcal, mục tiêu ${gLabel} ${savedBodyGoal.targetCalories} kcal — P:${savedBodyGoal.macros.proteinGrams}g / C:${savedBodyGoal.macros.carbsGrams}g / F:${savedBodyGoal.macros.fatGrams}g).\n`;
                     setMessage(prev => (prev.startsWith('Hồ sơ của tôi:') ? prev : prefix + prev));
                     input.current?.focus();
                   }}
@@ -992,7 +1052,7 @@ export function Chat({
                 >
                   <Sparkles className="h-3 w-3 text-[#fcc100]" />
                   <span>
-                    Đính kèm chỉ số cơ thể ({savedBodyGoal.weightKg}kg · {savedBodyGoal.targetCalories} kcal)
+                    Đính kèm chỉ số cơ thể ({vi(savedBodyGoal.weightKg)} kg · {savedBodyGoal.targetCalories} kcal)
                   </span>
                 </button>
               </div>
@@ -1036,50 +1096,9 @@ export function Chat({
                 className="min-h-[48px] w-full max-h-[160px] resize-none bg-transparent px-2 py-1.5 text-[14.5px] text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
 
-              <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
-                {cloudProvider ? (
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">
-                    <Cloud aria-hidden="true" className="size-3.5" />
-                    Đám mây
-                  </span>
-                ) : <OllamaRuntime busy={pending} />}
-                {provider === 'gemini' && <GeminiUsageChip usage={geminiUsage} />}
-                {cloudKnowledgeOnly && (
-                  <span id="chat-provider-hint" className="min-w-0 grow basis-40 px-2 text-xs text-muted-foreground">
-                    Chọn Ollama local để hỏi về kết quả tập.
-                  </span>
-                )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <GeminiUsageChip usage={geminiUsage} />
                 <div className="ml-auto flex min-w-0 items-center gap-1.5">
-                  <Select
-                    value={provider}
-                    onValueChange={(val) => {
-                      if (val === 'ollama' || val === 'qwen' || val === 'gemini') {
-                        setProvider(val);
-                        try {
-                          localStorage.setItem('smartgym_preferred_provider', val);
-                        } catch {}
-                      }
-                    }}
-                    disabled={pending}
-                  >
-                    <SelectTrigger
-                      id="chat-provider"
-                      aria-label="Mô hình"
-                      aria-describedby={cloudKnowledgeOnly ? 'chat-provider-hint' : undefined}
-                      className="min-h-8 h-8 rounded-lg border-transparent bg-transparent px-2.5 py-1 text-xs font-medium hover:bg-muted/80 shadow-none focus:ring-1"
-                    >
-                      <span className="truncate">{cloudProvider ? providerName : 'Ollama local'}</span>
-                    </SelectTrigger>
-                    <SelectContent align="end" className="w-56">
-                      <SelectItem value="ollama">Ollama local</SelectItem>
-                      <SelectItem value="qwen" disabled={!qwenEnabled}>
-                        {qwenEnabled ? 'Qwen API' : 'Qwen API · Chưa cấu hình'}
-                      </SelectItem>
-                      <SelectItem value="gemini" disabled={!geminiEnabled}>
-                        {geminiEnabled ? 'Gemini API' : 'Gemini API · Chưa cấu hình'}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
                   {/* Nút gửi / dừng hình tròn bằng Button shadcn */}
                   {pending ? (
                     <Button
@@ -1098,7 +1117,7 @@ export function Chat({
                       key="send"
                       type="submit"
                       size="icon"
-                      disabled={message.trim().length < 2 || cloudKnowledgeOnly || selecting || blockedSelection}
+                      disabled={message.trim().length < 2 || selecting || blockedSelection}
                       className="h-8 w-8 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-30 disabled:cursor-not-allowed min-h-0 shadow-xs"
                       title="Gửi câu hỏi"
                       aria-label="Gửi câu hỏi"
@@ -1109,7 +1128,6 @@ export function Chat({
                 </div>
               </div>
             </form>
-
           </div>
         </footer>
         </div>

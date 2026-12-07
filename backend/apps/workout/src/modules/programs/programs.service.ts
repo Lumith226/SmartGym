@@ -3,7 +3,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import { reject, uuid } from '../../contract.js';
 import type { Database, Orm, SqlClient } from '../../database.js';
 import { fingerprint, getOwnedPlan, saveItems, type ItemInput, type Plan, type Plans } from '../plans/plans.service.js';
-import { cancelSchedule, insertSchedule, lockOwner, occurrenceEvent } from '../scheduling/schedules.service.js';
+import { cancelSchedule, insertSchedule, lockOwner, occurrenceEvent, releaseUnfinished } from '../scheduling/schedules.service.js';
 import { validateSchedule } from '../scheduling/schedule-time.js';
 
 export type ProgramDayInput = { weekday: number; title: string; exercises: ItemInput[] };
@@ -11,7 +11,7 @@ export type ProgramInput = { name: string; sourceTemplateId?: string; durationWe
 export type ProgramApply = { timeZone: string; startDate: string; startLocalTime: string };
 export type ProgramDay = { weekday: number; planId: string; title: string; exercises: Plan['exercises'] };
 export type ProgramSchedule = { startDate: string; endDate?: string; startLocalTime: string; timeZone: string; scheduleIds: string[]; variedTimes?:boolean };
-export type Program = { id: string; name: string; sourceTemplateId?: string; durationWeeks: number; status: 'ACTIVE' | 'ARCHIVED';
+export type Program = { endedOn?: string; id: string; name: string; sourceTemplateId?: string; durationWeeks: number; status: 'ACTIVE' | 'ARCHIVED';
   version: number; createdAt: string; updatedAt: string; days: ProgramDay[]; schedule?: ProgramSchedule };
 
 type ProgramRow = { id: string; name: string; source_template_id: string | null; duration_weeks: number; status: Program['status'];
@@ -52,8 +52,11 @@ export class Programs {
   }
 
   private async document(db: SqlClient, owner: string, row: ProgramRow): Promise<Program> {
+    // An archived program shows the days that were archived with it (same transaction, so the same updated_at);
+    // days replaced by earlier edits were archived at other times and stay hidden.
     const ids = (await db.query<{ id: string; program_weekday: number }>(`SELECT id,program_weekday FROM workout_plans
-      WHERE program_id=$1 AND status='ACTIVE' ORDER BY program_weekday`, [row.id])).rows;
+      WHERE program_id=$1 AND (status='ACTIVE' OR ($2::boolean AND status='ARCHIVED' AND updated_at=(SELECT updated_at FROM workout_programs WHERE id=$1))) ORDER BY program_weekday`,
+      [row.id, row.status === 'ARCHIVED'])).rows;
     const days: ProgramDay[] = [];
     for (const { id, program_weekday: weekday } of ids) {
       const plan = await getOwnedPlan(db, owner, id);
@@ -67,13 +70,16 @@ export class Programs {
       startLocalTime: schedules[0].local_time, timeZone: schedules[0].time_zone, scheduleIds: schedules.map(s => s.id),
       ...(new Set(schedules.map(s=>s.local_time+' '+s.time_zone)).size>1?{variedTimes:true}:{}),
     } : undefined;
+    // Without a running schedule: the end date of the last one that finished, so clients can say the program is done.
+    const ended = schedule ? undefined : (await db.query<{ ends_on: string | null }>(`SELECT max(s.end_date)::text AS ends_on FROM workout_schedules s JOIN workout_plans p ON p.id=s.plan_id
+      WHERE p.program_id=$1 AND s.program_application_id=$1 AND s.status='ACTIVE' AND s.end_date<$2::date`, [row.id, this.today()])).rows[0]?.ends_on;
     return { id: row.id, name: row.name, ...(row.source_template_id ? { sourceTemplateId: row.source_template_id } : {}),
       durationWeeks: row.duration_weeks, status: row.status, version: row.version,
-      createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(), days, ...(schedule ? { schedule } : {}) };
+      createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(), days, ...(schedule ? { schedule } : {}), ...(ended ? { endedOn: ended } : {}) };
   }
 
   private async owned(db: SqlClient, owner: string, id: string, lock = false) {
-    const row = (await db.query<ProgramRow>('SELECT * FROM workout_programs WHERE owner_user_id=$1 AND id=$2' + (lock ? ' FOR UPDATE' : ''), [owner, id])).rows[0];
+    const row = (await db.query<ProgramRow>("SELECT * FROM workout_programs WHERE owner_user_id=$1 AND id=$2 AND status<>'DELETED'" + (lock ? ' FOR UPDATE' : ''), [owner, id])).rows[0];
     if (!row) reject(404, 'NOT_FOUND');
     return row;
   }
@@ -203,6 +209,7 @@ export class Programs {
       if (!program.days.length) reject(422, 'PROGRAM_EMPTY');
       if (program.schedule) reject(409, 'PROGRAM_ALREADY_APPLIED');
       const end = Temporal.PlainDate.from(input.startDate).add({ days: row.duration_weeks * 7 - 1 }).toString();
+      await releaseUnfinished(db, owner, this.now());
       for (const day of program.days) {
         await insertSchedule(db, owner, { planId: day.planId, timeZone: input.timeZone, startDate: input.startDate, endDate: end,
           startLocalTime: input.startLocalTime, durationMinutes: estimateMinutes(day.exercises), recurrence: 'WEEKLY', weekdays: [day.weekday] }, this.now(),id);
@@ -220,6 +227,7 @@ export class Programs {
       await lockOwner(db, owner);
       await this.owned(db, owner, id, true);
       for (const schedule of await this.running(db, id)) await cancelSchedule(db, schedule.id, this.now());
+      await releaseUnfinished(db, owner, this.now());
       return this.get(owner, id, db);
     });
   }
@@ -229,10 +237,26 @@ export class Programs {
       await lockOwner(db, owner);
       const row = await this.owned(db, owner, id, true);
       if (row.version !== expected) reject(412, 'VERSION_MISMATCH');
-      if (row.status === 'ARCHIVED') return;
+      // Deleting an archived program removes it for good (its rows stay for session history).
+      if (row.status === 'ARCHIVED') { await db.query("UPDATE workout_programs SET status='DELETED',version=version+1,updated_at=now() WHERE id=$1", [id]); return; }
       if ((await db.query("SELECT 1 FROM workout_schedules s JOIN workout_plans p ON p.id=s.plan_id WHERE p.program_id=$1 AND s.status='ACTIVE' LIMIT 1",[id])).rows.length) reject(409, 'ACTIVE_SCHEDULE_EXISTS');
       await db.query("UPDATE workout_plans SET status='ARCHIVED',version=version+1,updated_at=now() WHERE program_id=$1 AND status='ACTIVE'", [id]);
       await db.query("UPDATE workout_programs SET status='ARCHIVED',version=version+1,updated_at=now() WHERE id=$1", [id]);
+    });
+  }
+
+  /** Brings an archived program back with the days it was archived with. It returns without a calendar schedule. */
+  restore(owner: string, id: string, expected: number) {
+    return this.db.transaction(async db => {
+      await lockOwner(db, owner);
+      const row = await this.owned(db, owner, id, true);
+      if (row.version !== expected) reject(412, 'VERSION_MISMATCH');
+      if (row.status === 'ARCHIVED') {
+        await db.query(`UPDATE workout_plans SET status='ACTIVE',version=version+1,updated_at=now() WHERE program_id=$1 AND status='ARCHIVED'
+          AND updated_at=(SELECT updated_at FROM workout_programs WHERE id=$1)`, [id]);
+        await db.query("UPDATE workout_programs SET status='ACTIVE',version=version+1,updated_at=now() WHERE id=$1", [id]);
+      }
+      return this.get(owner, id, db);
     });
   }
 }

@@ -24,7 +24,7 @@ const allowed: Record<Status, Status[]> = {
   PAUSED: ['STARTED', 'ABANDONED'], COMPLETED: [], PARTIALLY_COMPLETED: [], SKIPPED: [], ABANDONED: [],
 };
 
-async function sessionEvent(orm: Orm, row: SessionRow) {
+export async function sessionEvent(orm: Orm, row: SessionRow) {
   const event = {
     id: randomUUID(), type: 'workout.session.changed.v1', producer: 'workout', schemaVersion: 1, occurredAt: new Date().toISOString(),
     aggregateId: row.id, aggregateVersion: row.version, correlationId: randomUUID(),
@@ -81,6 +81,12 @@ export class Sessions {
       if (occurrence.status !== 'SCHEDULED') reject(409, 'OCCURRENCE_NOT_ACTIVE');
       const [existing] = await orm.select().from(workoutSessions).where(and(eq(workoutSessions.ownerUserId, owner),
         eq(workoutSessions.occurrenceId, occurrenceId), inArray(workoutSessions.status, ACTIVE)));
+      // A session is trained on its own day (in its time zone). One already running may be continued later.
+      if (!existing || existing.status === 'SCHEDULED') {
+        const dateOf = (at: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: occurrence.timeZone }).format(at);
+        const today = dateOf(this.now());
+        if (today < dateOf(new Date(occurrence.startsAt)) || today > dateOf(new Date(occurrence.endsAt))) reject(409, 'OCCURRENCE_NOT_TODAY');
+      }
       if (existing) {
         if (existing.status === 'SCHEDULED') {
           const started = this.now();

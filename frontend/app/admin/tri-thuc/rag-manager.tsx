@@ -16,12 +16,18 @@ export function RagManager() {
   const [loading, setLoading] = React.useState(true);
   const [newTombstone, setNewTombstone] = React.useState('');
   const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
 
   const load = React.useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch('/api/v1/admin/rag/status', { credentials: 'same-origin', cache: 'no-store' });
-      if (res.ok) setData(await res.json());
+      if (!res.ok) throw new Error();
+      setData(await res.json());
+      setError('');
+    } catch {
+      setData(null);
+      setError('Không tải được trạng thái kho tri thức. Bấm "Làm mới" để thử lại.');
     } finally {
       setLoading(false);
     }
@@ -40,7 +46,11 @@ export function RagManager() {
         headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1' },
         body: JSON.stringify({ id: newTombstone.trim() }),
       });
-      if (res.ok) { setNewTombstone(''); await load(); }
+      if (!res.ok) throw new Error();
+      setNewTombstone('');
+      await load();
+    } catch {
+      setError('Chưa chặn được mã này. Kiểm tra lại mã và thử lại.');
     } finally {
       setBusy(false);
     }
@@ -49,12 +59,15 @@ export function RagManager() {
   async function removeTombstone(id: string) {
     setBusy(true);
     try {
-      await fetch('/api/v1/admin/rag/tombstones/' + encodeURIComponent(id), {
+      const res = await fetch('/api/v1/admin/rag/tombstones/' + encodeURIComponent(id), {
         method: 'DELETE',
         credentials: 'same-origin',
         headers: { 'x-smartgym-csrf': '1' },
       });
+      if (!res.ok) throw new Error();
       await load();
+    } catch {
+      setError('Chưa gỡ chặn được mã ' + id + '.');
     } finally {
       setBusy(false);
     }
@@ -62,12 +75,13 @@ export function RagManager() {
 
   return (
     <div className="space-y-5">
+      {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm text-destructive">{error}</p>}
       <div className={cmsPanel + ' flex flex-wrap items-center justify-between gap-4 p-5'}>
         <div className="flex items-center gap-3">
           {data?.ready ? <CheckCircle2 className="size-6 text-emerald-600" /> : <XCircle className="size-6 text-amber-600" />}
           <div>
             <div className="font-semibold">{loading ? 'Đang kiểm tra...' : data?.ready ? 'Dịch vụ KB/RAG đang sẵn sàng' : 'Dịch vụ KB/RAG tạm gián đoạn'}</div>
-            <div className="font-mono text-xs text-muted-foreground">KB Version: {data?.kbVersion ?? '—'} · Nguồn đã lập chỉ mục: {data?.sources.length ?? 0}</div>
+            <div className="font-mono text-xs text-muted-foreground">Phiên bản kho: {data?.kbVersion ?? '—'} · Số tài liệu nguồn: {data?.sources.length ?? '—'}</div>
           </div>
         </div>
         <button type="button" onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-semibold hover:bg-accent">
@@ -79,7 +93,7 @@ export function RagManager() {
         <div className={cmsPanel + ' space-y-3 p-5'}>
           <h2 className="flex items-center gap-2 font-semibold"><BookOpen className="size-4 text-primary" /> Tài liệu nguồn đã lập chỉ mục</h2>
           {!data?.sources.length ? (
-            <p className="text-sm text-muted-foreground">Chưa đọc được danh sách nguồn từ kb-rag-service.</p>
+            <p className="text-sm text-muted-foreground">Chưa có danh sách tài liệu nguồn.</p>
           ) : (
             <ul className="divide-y divide-border text-sm">
               {data.sources.map(src => (
@@ -88,7 +102,7 @@ export function RagManager() {
                     <div className="font-medium">{src.title}</div>
                     <div className="font-mono text-xs text-muted-foreground">{src.id} {src.publisher ? `· ${src.publisher}` : ''}</div>
                   </div>
-                  <span className="rounded border border-border px-2 py-0.5 font-mono text-xs">{src.chunks ?? 0} chunks</span>
+                  <span className="rounded border border-border px-2 py-0.5 font-mono text-xs">{src.chunks ?? 0} đoạn</span>
                 </li>
               ))}
             </ul>
@@ -97,8 +111,8 @@ export function RagManager() {
 
         <div className={cmsPanel + ' space-y-4 p-5'}>
           <div>
-            <h2 className="flex items-center gap-2 font-semibold"><ShieldBan className="size-4 text-destructive" /> Danh sách thu hồi trích dẫn (Redis Tombstones)</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Tự động cập nhật khi Admin gỡ/xóa bài tập; mọi trích dẫn khớp mã dưới đây sẽ bị chặn tại Web BFF.</p>
+            <h2 className="flex items-center gap-2 font-semibold"><ShieldBan className="size-4 text-destructive" /> Mã bị chặn trích dẫn</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Thêm mã thủ công. Gỡ hoặc xóa bài tập không tự thêm vào danh sách này. Trợ lý sẽ không trích dẫn các mã dưới đây.</p>
           </div>
           <form onSubmit={addTombstone} className="flex gap-2">
             <input type="text" value={newTombstone} onChange={e => setNewTombstone(e.target.value)} placeholder="Nhập mã bài tập hoặc mã nguồn cần chặn..."
@@ -108,7 +122,7 @@ export function RagManager() {
             </button>
           </form>
           {!data?.tombstones.length ? (
-            <p className="text-sm text-muted-foreground">Hiện chưa có mã nào bị thu hồi trích dẫn.</p>
+            <p className="text-sm text-muted-foreground">Hiện chưa có mã nào bị chặn.</p>
           ) : (
             <ul className="divide-y divide-border text-sm">
               {data.tombstones.map(id => (

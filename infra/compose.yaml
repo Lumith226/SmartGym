@@ -132,22 +132,6 @@ services:
       pose-objects:
         condition: service_started
 
-  clamav:
-    profiles: [media-scan]
-    mem_limit: ${SMARTGYM_CLAMAV_MEMORY:-2g}
-    cpus: ${SMARTGYM_CLAMAV_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: clamav/clamav:stable
-    volumes:
-      - clamav-data:/var/lib/clamav
-    healthcheck:
-      test: ["CMD","clamdscan","--ping","1"]
-      interval: 20s
-      timeout: 7s
-      start_period: 90s
-      retries: 5
-
   broker:
     # Restart with Docker like the services that depend on it; otherwise reminders and outbox stall.
     restart: unless-stopped
@@ -861,8 +845,6 @@ services:
     depends_on:
       catalog:
         condition: service_healthy
-      clamav:
-        condition: service_started
     restart: on-failure
     command: ["node", "dist/media-worker.js"]
 
@@ -1140,7 +1122,6 @@ volumes:
   observability-data:
   catalog-objects-data:
   pose-objects-data:
-  clamav-data:
   broker-data:
   mail-data:
   postgres-data:

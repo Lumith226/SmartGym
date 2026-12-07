@@ -2,9 +2,11 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { confirmDialog } from '../../../components/ui/confirm-dialog';
 import {
   CalendarDays,
   ExternalLink,
+  MoreHorizontal,
   Pencil,
   Plus,
   RotateCcw,
@@ -14,7 +16,9 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
-import { cmsAction, cmsInput, cmsPanel, cmsTableHead } from '../cms-design';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../../components/ui/dropdown-menu';
+import { cmsAction, cmsInput, cmsPanel, cmsTableHead, cmsToolbar } from '../cms-design';
+import { Dialog, DialogContent, DialogTitle } from '../../../components/ui/dialog';
 
 interface ScheduleExercise {
   exerciseId: string;
@@ -135,6 +139,12 @@ export function TemplatesManager() {
   const [categories, setCategories] = React.useState<ProgramCategoryOption[]>([]);
   const [exercises, setExercises] = React.useState<CatalogExerciseOption[]>([]);
   const [includeDeleted, setIncludeDeleted] = React.useState(false);
+  const [query, setQuery] = React.useState('');
+  const [levelFilter, setLevelFilter] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState('');
+  const [sort, setSort] = React.useState<{ key: 'order' | 'title' | 'days'; desc: boolean }>({ key: 'order', desc: false });
+  const [page, setPage] = React.useState(0);
+  const [pageSize, setPageSize] = React.useState(10);
   const [loading, setLoading] = React.useState(true);
   const [message, setMessage] = React.useState<{ ok: boolean; text: string } | null>(null);
   const [editing, setEditing] = React.useState<ProgramTemplate | null>(null);
@@ -313,12 +323,13 @@ export function TemplatesManager() {
         recommendedTier: form.recommendedTier || null,
         daysPerWeek: activeTrainingDays > 0 ? activeTrainingDays : form.daysPerWeek,
         schedule,
+        ...(isEdit ? { expectedUpdatedAt: (editing as { updatedAt?: string }).updatedAt } : {}),
       }),
     });
     if (!res.ok) {
       setMessage({
         ok: false,
-        text: 'Không thể lưu lộ trình mẫu. Kiểm tra lại tên lộ trình, mã định danh hoặc bài tập trong lịch.',
+        text: res.status === 409 ? 'Lộ trình này vừa được người khác sửa. Đóng hộp thoại, tải lại trang rồi sửa lại.' : 'Không thể lưu lộ trình mẫu. Kiểm tra lại tên lộ trình, mã định danh hoặc bài tập trong lịch.',
       });
       return;
     }
@@ -332,7 +343,14 @@ export function TemplatesManager() {
   }
 
   async function remove(id: string) {
-    if (!window.confirm(`Xóa lộ trình mẫu "${id}"?`)) return;
+    const ok = await confirmDialog({
+      title: `Xóa lộ trình mẫu “${id}”?`,
+      description: 'Lộ trình mẫu sẽ được chuyển vào thùng rác.',
+      confirmLabel: 'Xóa',
+      cancelLabel: 'Hủy',
+      variant: 'destructive',
+    });
+    if (!ok) return;
     const res = await fetch(`/api/v1/admin/program-templates/${id}`, {
       method: 'DELETE',
       credentials: 'same-origin',
@@ -360,6 +378,24 @@ export function TemplatesManager() {
     await load();
   }
 
+  // The API returns every template at once, so search, sort and paging happen here.
+  const needle = query.trim().toLowerCase();
+  const matched = items.filter(item =>
+    (!needle || item.title.toLowerCase().includes(needle) || item.id.includes(needle)) &&
+    (!levelFilter || item.level === levelFilter) &&
+    (!statusFilter || item.lifecycle === statusFilter));
+  const sorted = sort.key === 'order' ? matched : [...matched].sort((a, b) =>
+    (sort.key === 'title' ? a.title.localeCompare(b.title, 'vi') : a.daysPerWeek - b.daysPerWeek) * (sort.desc ? -1 : 1));
+  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const current = Math.min(page, totalPages - 1);
+  const visible = sorted.slice(current * pageSize, (current + 1) * pageSize);
+  const sortButton = (key: 'title' | 'days', label: string) => (
+    <button type="button" className="inline-flex items-center gap-1 font-semibold uppercase hover:text-foreground"
+      onClick={() => setSort(sort.key !== key ? { key, desc: false } : sort.desc ? { key: 'order', desc: false } : { key, desc: true })}>
+      {label} <span aria-hidden="true">{sort.key !== key ? '↕' : sort.desc ? '↓' : '↑'}</span>
+    </button>
+  );
+
   const activeDay = schedule[activeDayIdx] ?? schedule[0];
   const filteredExercises = exercises.filter(
     ex =>
@@ -370,23 +406,6 @@ export function TemplatesManager() {
 
   return (
     <div className="space-y-5">
-      {/* ACTION BAR */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={() => openCreate()} className={cmsAction}>
-          <Plus className="size-4" />
-          <span>Thêm lộ trình mẫu</span>
-        </button>
-        <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={includeDeleted}
-            onChange={e => setIncludeDeleted(e.target.checked)}
-            className="size-3.5 accent-primary"
-          />
-          <span>Hiển thị lộ trình đã xóa</span>
-        </label>
-      </div>
-
       {message && (
         <div
           role="status"
@@ -406,27 +425,19 @@ export function TemplatesManager() {
 
       {/* EDITOR FORM */}
       {(showCreate || editing) && (
-        <form onSubmit={save} className={cmsPanel + ' overflow-hidden'}>
+        <Dialog open onOpenChange={open => { if (!open) { setShowCreate(false); setEditing(null); } }}>
+        <DialogContent className="cms-surface block max-w-5xl rounded-xl p-0 text-foreground sm:p-0" aria-describedby={undefined}
+          onInteractOutside={event => event.preventDefault()}>
+        <form onSubmit={save}>
           <div className="flex items-center justify-between border-b border-border bg-muted/40 px-5 py-3.5">
             <div>
-              <h2 className="text-sm font-bold text-foreground">
+              <DialogTitle className="text-sm font-bold">
                 {editing ? `Chỉnh sửa: ${editing.title}` : 'Tạo lộ trình tập mẫu mới'}
-              </h2>
+              </DialogTitle>
               <p className="text-[11px] text-muted-foreground">
                 Điền thông tin tổng quan bên dưới rồi thiết kế bài tập cho từng ngày trong tuần.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setShowCreate(false);
-                setEditing(null);
-              }}
-              aria-label="Đóng trình soạn thảo"
-              className="rounded-lg border border-border bg-background p-1.5 text-muted-foreground hover:text-foreground"
-            >
-              <X className="size-4" />
-            </button>
           </div>
 
           <div className="space-y-6 p-5">
@@ -944,21 +955,48 @@ export function TemplatesManager() {
             >
               Hủy
             </button>
+            {message && !message.ok && <p role="alert" className="mr-auto text-xs text-destructive">{message.text}</p>}
             <button type="submit" className={cmsAction}>
               <span>{editing ? 'Lưu thay đổi' : 'Tạo lộ trình mẫu'}</span>
             </button>
           </div>
         </form>
+        </DialogContent>
+        </Dialog>
       )}
 
       {/* LIST TABLE */}
-      <div className={cmsPanel + ' overflow-x-auto'}>
+      <div className={cmsPanel + ' overflow-hidden'}>
+        <div className={cmsToolbar}>
+          <h2 className="mr-auto text-sm font-semibold">Danh sách lộ trình</h2>
+          <input type="search" aria-label="Tìm lộ trình" placeholder="Tìm tên hoặc mã..." value={query}
+            onChange={e => { setQuery(e.target.value); setPage(0); }} className="h-9 w-56 rounded-md border border-border bg-background px-3 text-sm" />
+          <select aria-label="Lọc theo cấp độ" value={levelFilter} onChange={e => { setLevelFilter(e.target.value); setPage(0); }} className="h-9 rounded-md border border-border bg-background px-2 text-sm">
+            <option value="">Mọi cấp độ</option>
+            {[...new Set(items.map(item => item.level))].map(level => <option key={level} value={level}>{level}</option>)}
+          </select>
+          <select aria-label="Lọc theo trạng thái" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(0); }} className="h-9 rounded-md border border-border bg-background px-2 text-sm">
+            <option value="">Mọi trạng thái</option>
+            <option value="PUBLISHED">Công khai</option>
+            <option value="DRAFT">Bản nháp</option>
+            <option value="ARCHIVED">Lưu trữ</option>
+          </select>
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+            <input type="checkbox" checked={includeDeleted} onChange={e => setIncludeDeleted(e.target.checked)} className="size-3.5 accent-primary" />
+            <span>Hiển thị lộ trình đã xóa</span>
+          </label>
+          <button type="button" onClick={() => openCreate()} className={cmsAction}>
+            <Plus className="size-4" />
+            <span>Thêm lộ trình mẫu</span>
+          </button>
+        </div>
+        <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className={cmsTableHead}>
             <tr>
-              <th className="px-4 py-3">Lộ trình</th>
+              <th className="px-4 py-3">{sortButton('title', 'Lộ trình')}</th>
               <th className="px-4 py-3">Cấp độ &amp; Mục tiêu</th>
-              <th className="px-4 py-3">Lịch tuần</th>
+              <th className="px-4 py-3">{sortButton('days', 'Lịch tuần')}</th>
               <th className="px-4 py-3">Trạng thái</th>
               <th className="px-4 py-3 text-right">Thao tác</th>
             </tr>
@@ -970,14 +1008,14 @@ export function TemplatesManager() {
                   Đang tải danh sách lộ trình mẫu...
                 </td>
               </tr>
-            ) : items.length === 0 ? (
+            ) : visible.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-10 text-center text-xs text-muted-foreground">
-                  Chưa có lộ trình mẫu nào. Bấm &ldquo;Thêm lộ trình mẫu&rdquo; để bắt đầu.
+                  Không có lộ trình phù hợp.
                 </td>
               </tr>
             ) : (
-              items.map(item => {
+              visible.map(item => {
                 const days = normalizeSchedule(item.schedule);
                 const exCount = days.reduce((s, d) => s + d.exercises.length, 0);
                 const tierOpt = TIER_OPTIONS.find(t => t.value && t.value === (item.recommendedTier ?? ''));
@@ -989,7 +1027,7 @@ export function TemplatesManager() {
                       item.deletedAt && 'bg-muted/30 opacity-60',
                     )}
                   >
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-2">
                       <p className="font-semibold text-foreground">{item.title}</p>
                       <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.subtitle}</p>
                       {tierOpt && (
@@ -999,19 +1037,19 @@ export function TemplatesManager() {
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-xs">
+                    <td className="px-4 py-2 text-xs">
                       <span className="inline-block rounded-md border border-border bg-muted/50 px-2 py-0.5 font-medium text-foreground">
                         {item.level}
                       </span>
                       <p className="mt-1 text-muted-foreground">{item.focus}</p>
                     </td>
-                    <td className="px-4 py-3.5 text-xs">
+                    <td className="px-4 py-2 text-xs">
                       <span className="font-mono font-semibold text-foreground">
                         {item.daysPerWeek} buổi/tuần · {item.durationWeeks} tuần
                       </span>
                       <p className="mt-0.5 text-muted-foreground">{exCount} bài tập</p>
                     </td>
-                    <td className="px-4 py-3.5 text-xs">
+                    <td className="px-4 py-2 text-xs">
                       {item.deletedAt ? (
                         <span className="inline-block rounded-full bg-destructive/15 px-2.5 py-0.5 text-[11px] font-semibold text-destructive">
                           Đã xóa
@@ -1030,7 +1068,7 @@ export function TemplatesManager() {
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="px-4 py-2 text-right">
                       <div className="inline-flex items-center gap-1.5">
                         {item.deletedAt ? (
                           <button
@@ -1058,13 +1096,17 @@ export function TemplatesManager() {
                             >
                               <Pencil className="size-3.5" /> Sửa
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => void remove(item.id)}
-                              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-destructive/30 px-2.5 text-xs font-medium text-destructive hover:bg-destructive/10"
-                            >
-                              <Trash2 className="size-3.5" /> Xóa
-                            </button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger aria-label={'Thao tác khác với ' + item.title}
+                                className="grid size-8 cursor-pointer place-items-center rounded-lg border border-border text-muted-foreground hover:bg-muted">
+                                <MoreHorizontal className="size-4" />
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem className="text-destructive" onSelect={() => void remove(item.id)}>
+                                  <Trash2 className="size-3.5" /> Xóa lộ trình
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </>
                         )}
                       </div>
@@ -1075,6 +1117,16 @@ export function TemplatesManager() {
             )}
           </tbody>
         </table>
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border p-3 text-xs text-muted-foreground">
+          <span className="mr-auto">{sorted.length ? `${current * pageSize + 1}–${current * pageSize + visible.length} trên ${sorted.length} lộ trình` : '0 lộ trình'}</span>
+          <select aria-label="Số dòng mỗi trang" value={pageSize} onChange={e => { setPageSize(Number(e.target.value)); setPage(0); }} className="h-8 rounded-md border border-border bg-background px-2">
+            {[10, 20, 50].map(size => <option key={size} value={size}>{size} / trang</option>)}
+          </select>
+          <button type="button" disabled={current <= 0} onClick={() => setPage(current - 1)} className="h-8 rounded-md border border-border px-3 hover:bg-accent disabled:opacity-40">Trước</button>
+          <span>{current + 1} / {totalPages}</span>
+          <button type="button" disabled={current + 1 >= totalPages} onClick={() => setPage(current + 1)} className="h-8 rounded-md border border-border px-3 hover:bg-accent disabled:opacity-40">Sau</button>
+        </div>
       </div>
     </div>
   );

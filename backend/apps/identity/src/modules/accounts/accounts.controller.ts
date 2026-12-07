@@ -88,6 +88,12 @@ export class IdentityController {
     res.setHeader('Set-Cookie', tokenCookies(result));
     return result.profile;
   }
+  @Post('api/v1/me/deletion') @HttpCode(204)
+  async deleteSelf(@Req() req: Request, @Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    const value = await this.input(req, 'DeleteAccountRequest', body, 'delete-account');
+    await this.identity.deleteSelf(access(req), value.password);
+    res.setHeader('Set-Cookie', clearCookies);
+  }
   @Get('api/v1/admin/users')
   listUsers(@Req() req: Request, @Query() query: Record<string, string | undefined>) {
     return this.identity.listUsers(access(req), {

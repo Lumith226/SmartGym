@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import { Archivo, Inter_Tight, JetBrains_Mono } from 'next/font/google';
 import { AppShell } from '../components/app-shell';
-import { THEME_INIT_SCRIPT } from '../components/theme-toggle';
+import { BoostcampMotionObserver } from '../components/boostcamp-motion';
+import { THEME_INIT_SCRIPT } from '../lib/theme';
 import { Toaster } from '../components/ui/toaster';
+import { ConfirmDialogHost } from '../components/ui/confirm-dialog';
+import { ViValidation } from '../components/vi-validation';
 import './globals.css';
 
 const interTight = Inter_Tight({
@@ -48,8 +51,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         >
           Bỏ qua điều hướng
         </a>
+        <BoostcampMotionObserver />
         <AppShell>{children}</AppShell>
         <Toaster />
+        <ConfirmDialogHost />
+        <ViValidation />
       </body>
     </html>
   );
