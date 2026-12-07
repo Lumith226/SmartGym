@@ -13,6 +13,7 @@ WHERE id IN ('dumbbell', 'cable', 'machine', 'resistance_band');
 
 UPDATE exercises
 SET lifecycle = 'ARCHIVED',
+    current_published_version = NULL,
     deleted_at = COALESCE(deleted_at, now())
 WHERE id = 'mountain_climbers'
   AND lifecycle <> 'ARCHIVED';
