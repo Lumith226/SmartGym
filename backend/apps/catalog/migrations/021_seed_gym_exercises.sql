@@ -587,21 +587,27 @@ BEGIN
       ON CONFLICT (slug) DO NOTHING;
 
       FOR m_id IN SELECT jsonb_array_elements_text(ex->'primaryMuscleIds') LOOP
-        INSERT INTO revision_muscle_groups (exercise_id, version, group_id, rank)
-        VALUES (ex_id, 1, m_id, 'PRIMARY')
-        ON CONFLICT DO NOTHING;
+        IF EXISTS (SELECT 1 FROM muscle_groups WHERE id = m_id) THEN
+          INSERT INTO revision_muscle_groups (exercise_id, version, group_id, rank)
+          VALUES (ex_id, 1, m_id, 'PRIMARY')
+          ON CONFLICT DO NOTHING;
+        END IF;
       END LOOP;
 
       FOR m_id IN SELECT jsonb_array_elements_text(ex->'secondaryMuscleIds') LOOP
-        INSERT INTO revision_muscle_groups (exercise_id, version, group_id, rank)
-        VALUES (ex_id, 1, m_id, 'SECONDARY')
-        ON CONFLICT DO NOTHING;
+        IF EXISTS (SELECT 1 FROM muscle_groups WHERE id = m_id) THEN
+          INSERT INTO revision_muscle_groups (exercise_id, version, group_id, rank)
+          VALUES (ex_id, 1, m_id, 'SECONDARY')
+          ON CONFLICT DO NOTHING;
+        END IF;
       END LOOP;
 
       FOR eq_id IN SELECT jsonb_array_elements_text(ex->'equipmentIds') LOOP
-        INSERT INTO revision_equipment (exercise_id, version, equipment_id)
-        VALUES (ex_id, 1, eq_id)
-        ON CONFLICT DO NOTHING;
+        IF EXISTS (SELECT 1 FROM equipment WHERE id = eq_id) THEN
+          INSERT INTO revision_equipment (exercise_id, version, equipment_id)
+          VALUES (ex_id, 1, eq_id)
+          ON CONFLICT DO NOTHING;
+        END IF;
       END LOOP;
     END IF;
   END LOOP;
