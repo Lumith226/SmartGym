@@ -45,7 +45,7 @@ export async function profileForSession(rawCookie: string): Promise<GatewayProfi
   if (!cookie) throw new AuthError(401, 'UNAUTHENTICATED');
   const config = await (configuration ??= readConfig().catch(error => { configuration = undefined; throw error; }));
   const result = await new Promise<{ status: number; body: unknown }>((resolve, reject) => {
-    const req = request(new URL('/api/v1/me', config.origin), { ca: config.ca, method: 'GET', agent: false, signal: AbortSignal.timeout(5000),
+    const req = request(new URL('/api/v1/me', config.origin), { ca: config.ca, servername: new URL(config.origin).hostname, method: 'GET', agent: false, signal: AbortSignal.timeout(5000),
       headers: { accept: 'application/json', cookie, host: new URL(process.env.BFF_WEB_ORIGIN ?? config.origin).host } }, res => {
       let text = '';
       res.setEncoding('utf8');
