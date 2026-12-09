@@ -150,7 +150,7 @@ def install_openai_compat():
     from kb_service import gemini
 
     model_id = _os.getenv('SMARTGYM_OPENAI_MODEL', 'llama-3.3-70b-versatile').strip() or 'llama-3.3-70b-versatile'
-    key_file = Path(_os.getenv('SMARTGYM_OPENAI_KEY_FILE', _os.getenv('SMARTGYM_GEMINI_POOL_FILE', '/run/smartgym/gemini-pool.txt')))
+    key_file = Path(_os.getenv('SMARTGYM_OPENAI_KEY_FILE') or _os.getenv('SMARTGYM_GEMINI_POOL_FILE') or '/run/smartgym/gemini-pool.txt')
     keys = []
     if key_file.is_file():
         for line in key_file.read_text(encoding='utf-8-sig').splitlines():
