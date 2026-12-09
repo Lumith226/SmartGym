@@ -83,6 +83,62 @@ def install_gemini_key_pool():
 
 gemini_labels = install_gemini_key_pool() if settings.llm_provider == 'gemini' else [settings.chat_model]
 
+
+def install_speedups():
+    """Latency only; kb_service bytes stay unchanged (measured 2026-12-09: one answer = 5-10 Gemini calls in series).
+
+    1. Reuse one HTTPS connection pool for Gemini (saves a TLS handshake on every call).
+    2. Cap each Gemini call (SMARTGYM_GEMINI_CALL_TIMEOUT, default 15 s) and retry a stalled call once;
+       the ledger showed single calls of 36-49 s against a normal ~1-2 s.
+    3. Cache finished stand-alone knowledge answers (SMARTGYM_ANSWER_CACHE_TTL seconds, default 3600; 0 = off)."""
+    import copy, threading, time as _time
+    from kb_service import gemini, app as kb_app
+    shared = httpx.Client(limits=httpx.Limits(max_keepalive_connections=8, keepalive_expiry=60))
+
+    class _Http:
+        def __getattr__(self, name):
+            return getattr(httpx, name)
+        def post(self, url, headers=None, json=None, timeout=None, **_ignored):
+            return shared.post(url, headers=headers, json=json, timeout=timeout, follow_redirects=False)
+    gemini.httpx = _Http()
+
+    call_timeout = float(_os.getenv('SMARTGYM_GEMINI_CALL_TIMEOUT', '15'))
+    inner = gemini.structured
+
+    def structured(model, system, payload, schema, max_tokens, timeout):
+        capped = min(timeout, call_timeout)
+        try:
+            return inner(model, system, payload, schema, max_tokens, capped)
+        except httpx.TimeoutException:
+            return inner(model, system, payload, schema, max_tokens, capped)
+    gemini.structured = structured
+
+    ttl = float(_os.getenv('SMARTGYM_ANSWER_CACHE_TTL', '3600'))
+    if ttl > 0:
+        original, cache, lock = kb_app.answer_chatbot, {}, threading.Lock()
+
+        def cached(engine, body):
+            standalone = (body.task == 'knowledge' and body.generate and not body.records and not body.history
+                          and not body.conversation and not body.rules)
+            key = (engine.retriever.snapshot['version'], body.model_dump_json()) if standalone else None
+            now = _time.monotonic()
+            if key:
+                with lock:
+                    hit = cache.get(key)
+                if hit and now - hit[0] < ttl:
+                    return copy.deepcopy(hit[1])
+            answer = original(engine, body)
+            if key and answer.get('status') == 'generated' and answer.get('generation_used'):
+                with lock:
+                    if len(cache) >= 256:
+                        cache.pop(next(iter(cache)))
+                    cache[key] = (now, copy.deepcopy(answer))
+            return answer
+        kb_app.answer_chatbot = cached
+
+
+install_speedups()
+
 def runtime_state(authorization):
     if not settings.internal_token or not hmac.compare_digest(authorization or '', 'Bearer ' + settings.internal_token):
         raise HTTPException(401)

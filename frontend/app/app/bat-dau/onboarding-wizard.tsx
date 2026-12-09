@@ -697,7 +697,7 @@ export function OnboardingWizard({
               {/* 3 CLEAR NEXT ACTIONS */}
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <Link
-                  href={`/ke-hoach-tap?template=${encodeURIComponent(liveTemplate?.id ?? result.recommendedTemplateId)}`}
+                  href={liveTemplate ? `/ke-hoach-tap/${encodeURIComponent(liveTemplate.id)}` : '/ke-hoach-tap'}
                   className="inline-flex min-h-12 shrink-0 sm:flex-1 items-center justify-center gap-2 rounded-none bg-primary px-5 text-sm font-bold text-primary-foreground no-underline transition-colors hover:bg-primary/85"
                 >
                   <Dumbbell size={16} />

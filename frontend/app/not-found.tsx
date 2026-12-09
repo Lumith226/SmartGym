@@ -1,3 +1,18 @@
+import { ButtonLink, EmptyState, PAGE } from '../components/ui/page-kit';
+
 export default function NotFound() {
-  return <section><h1>Không tìm thấy bài tập</h1><p>Bài tập có thể đã được gỡ hoặc đường dẫn chưa đúng.</p><a href="/bai-tap">Trở về thư viện</a></section>;
+  return (
+    <div className={`${PAGE} py-16`}>
+      <EmptyState
+        title="Không tìm thấy trang"
+        action={<>
+          <ButtonLink href="/app" variant="primary">Về tổng quan</ButtonLink>
+          <ButtonLink href="/ke-hoach-tap">Kế hoạch tập</ButtonLink>
+          <ButtonLink href="/bai-tap">Thư viện bài tập</ButtonLink>
+        </>}
+      >
+        Nội dung có thể đã được gỡ hoặc đường dẫn chưa đúng.
+      </EmptyState>
+    </div>
+  );
 }

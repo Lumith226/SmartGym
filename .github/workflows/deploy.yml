@@ -30,8 +30,18 @@ jobs:
             docker compose --env-file .env -f infra/compose.yaml up -d postgres catalog-objects
             sed -i 's/\r$//' infra/seed/restore-vps-catalog.sh
             bash infra/seed/restore-vps-catalog.sh
-            docker compose --env-file .env -f infra/compose.yaml up -d --build || {
-              docker compose --env-file .env -f infra/compose.yaml logs --tail=40 catalog
+            COMPOSE_ARGS="-f infra/compose.yaml"
+            if [ -d services/kb_rag ]; then
+              COMPOSE_ARGS="$COMPOSE_ARGS -f infra/compose.rag-integrated.yaml"
+            fi
+            if [ -f "$HOME/.smartgym-secrets/active.secret" ]; then
+              COMPOSE_ARGS="$COMPOSE_ARGS -f infra/compose.gemini.yaml --profile rag"
+            fi
+            if [ -d "$HOME/SmartGym" ]; then
+              COMPOSE_ARGS="$COMPOSE_ARGS --profile pose"
+            fi
+            docker compose --env-file .env $COMPOSE_ARGS up -d --build || {
+              docker compose --env-file .env $COMPOSE_ARGS logs --tail=40 catalog rag
               exit 1
             }
-            docker compose --env-file .env -f infra/compose.yaml restart edge
+            docker restart smartgym-edge-1
