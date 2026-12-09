@@ -226,22 +226,37 @@ def install_openai_compat():
             return base
         evidence = base.get('evidence') or []
         snippets = [
-            {'chunk_id': e.get('chunk_id'), 'text': str(e.get('text') or e.get('excerpt') or '')[:600]}
-            for e in evidence[:5]
+            f"[{e.get('chunk_id')}] " + str(e.get('text') or e.get('excerpt') or '')[:450]
+            for e in evidence[:4]
         ]
         sys_prompt = (
             'Bạn là trợ lý huấn luyện viên SmartGym. Trả lời bằng tiếng Việt rõ ràng, ngắn gọn, dễ hiểu, có gạch đầu dòng nếu phù hợp. '
-            'Ưu tiên dùng bằng chứng trong EVIDENCE (trích dẫn [chunk_id] khi dùng ý từ đoạn đó). '
-            'Nếu EVIDENCE trống hoặc chưa đủ, vẫn giải thích kiến thức tập luyện an toàn cơ bản và nhắc người dùng tham khảo thêm.'
+            'Chỉ dùng bằng chứng trong EVIDENCE (trích dẫn [chunk_id] khi dùng ý từ đoạn đó). '
+            'Nếu EVIDENCE chưa đủ, giải thích ngắn gọn kiến thức tập luyện an toàn cơ bản. Trả lời trực tiếp, không suy luận dài dòng.'
         )
-        schema = {
-            'type': 'object',
-            'properties': {'answer': {'type': 'string'}},
-            'required': ['answer'],
-        }
+        user_prompt = f"Câu hỏi: {body.message}\n\nEVIDENCE:\n" + ('\n\n'.join(snippets) if snippets else '(không có)')
         try:
-            gen = structured(model_id, sys_prompt, {'question': body.message, 'evidence': snippets}, schema, 900, 25)
-            text = str(gen.get('answer') or '').strip()
+            with lock:
+                idx = state['idx'] % len(keys)
+                state['idx'] = (idx + 1) % len(keys)
+            resp = client.post(
+                f'{base_url}/chat/completions',
+                headers={'Authorization': f'Bearer {keys[idx]}', 'Content-Type': 'application/json'},
+                json={
+                    'model': model_id,
+                    'messages': [
+                        {'role': 'system', 'content': sys_prompt},
+                        {'role': 'user', 'content': user_prompt},
+                    ],
+                    'temperature': 0.2,
+                    'max_tokens': 1600,
+                    'reasoning': {'effort': 'none'},
+                },
+                timeout=25.0,
+                follow_redirects=False,
+            )
+            resp.raise_for_status()
+            text = (resp.json()['choices'][0]['message'].get('content') or '').strip()
             if text:
                 base['answer'] = text
                 base['status'] = 'generated'
