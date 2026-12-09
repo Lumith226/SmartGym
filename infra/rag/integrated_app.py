@@ -213,7 +213,47 @@ def install_openai_compat():
         raise last_err or RuntimeError('OpenAI-compatible provider failed')
 
     gemini.structured = structured
-    print(f'OpenAI-compatible provider enabled: {base_url} model={model_id} keys={len(keys)}', flush=True)
+
+    from kb_service import app as kb_app
+    orig_answer = kb_app.answer_chatbot
+
+    def single_call_answer(engine, body):
+        base = orig_answer(engine, body.model_copy(update={'generate': False}))
+        if not body.generate:
+            return base
+        # Greetings / direct non-generation replies already have a complete answer
+        if base.get('status') in ('greeting', 'chitchat') or (base.get('answer') and not base.get('evidence')):
+            return base
+        evidence = base.get('evidence') or []
+        snippets = [
+            {'chunk_id': e.get('chunk_id'), 'text': str(e.get('text') or e.get('excerpt') or '')[:600]}
+            for e in evidence[:5]
+        ]
+        sys_prompt = (
+            'Bạn là trợ lý huấn luyện viên SmartGym. Trả lời bằng tiếng Việt rõ ràng, ngắn gọn, dễ hiểu, có gạch đầu dòng nếu phù hợp. '
+            'Ưu tiên dùng bằng chứng trong EVIDENCE (trích dẫn [chunk_id] khi dùng ý từ đoạn đó). '
+            'Nếu EVIDENCE trống hoặc chưa đủ, vẫn giải thích kiến thức tập luyện an toàn cơ bản và nhắc người dùng tham khảo thêm.'
+        )
+        schema = {
+            'type': 'object',
+            'properties': {'answer': {'type': 'string'}},
+            'required': ['answer'],
+        }
+        try:
+            gen = structured(model_id, sys_prompt, {'question': body.message, 'evidence': snippets}, schema, 900, 25)
+            text = str(gen.get('answer') or '').strip()
+            if text:
+                base['answer'] = text
+                base['status'] = 'generated'
+                base['generation_used'] = True
+                base['llm_model'] = model_id
+                base['llm_provider'] = 'openai-compat'
+        except Exception as exc:
+            print(f'OpenAI-compat single_call fallback: {exc}', flush=True)
+        return base
+
+    kb_app.answer_chatbot = single_call_answer
+    print(f'OpenAI-compatible single-call provider enabled: {base_url} model={model_id} keys={len(keys)}', flush=True)
 
 
 install_openai_compat()
