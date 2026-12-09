@@ -139,6 +139,79 @@ def install_speedups():
 
 install_speedups()
 
+
+def install_openai_compat():
+    """Optional OpenAI-compatible adapter (e.g. Groq) when SMARTGYM_OPENAI_BASE_URL is set."""
+    base_url = _os.getenv('SMARTGYM_OPENAI_BASE_URL', '').strip().rstrip('/')
+    if not base_url:
+        return
+    import json as _json, threading, time as _time
+    from pathlib import Path
+    from kb_service import gemini
+
+    model_id = _os.getenv('SMARTGYM_OPENAI_MODEL', 'llama-3.3-70b-versatile').strip() or 'llama-3.3-70b-versatile'
+    key_file = Path(_os.getenv('SMARTGYM_OPENAI_KEY_FILE', _os.getenv('SMARTGYM_GEMINI_POOL_FILE', '/run/smartgym/gemini-pool.txt')))
+    keys = []
+    if key_file.is_file():
+        for line in key_file.read_text(encoding='utf-8-sig').splitlines():
+            k = line.strip()
+            if k and not k.startswith('#') and k not in keys:
+                keys.append(k)
+    if not keys:
+        return
+
+    client = httpx.Client(limits=httpx.Limits(max_keepalive_connections=8, keepalive_expiry=60))
+    lock = threading.Lock()
+    state = {'idx': 0}
+
+    def structured(_model, system, payload, schema, max_tokens, timeout):
+        sys_msg = (
+            system
+            + '\n\nTrả về DUY NHẤT một đối tượng JSON hợp lệ (không markdown, không giải thích ngoài JSON) tuân thủ JSON Schema sau:\n'
+            + _json.dumps(schema, ensure_ascii=False)
+        )
+        user_msg = _json.dumps(payload, ensure_ascii=False)
+        req_body = {
+            'model': model_id,
+            'messages': [
+                {'role': 'system', 'content': sys_msg},
+                {'role': 'user', 'content': user_msg},
+            ],
+            'temperature': 0,
+            'max_tokens': max_tokens,
+            'response_format': {'type': 'json_object'},
+        }
+        last_err = None
+        for attempt in range(len(keys) * 2):
+            with lock:
+                idx = state['idx'] % len(keys)
+                state['idx'] = (idx + 1) % len(keys)
+            key = keys[idx]
+            try:
+                resp = client.post(
+                    f'{base_url}/chat/completions',
+                    headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
+                    json=req_body,
+                    timeout=min(float(timeout), 25.0),
+                    follow_redirects=False,
+                )
+                if resp.status_code in (429, 503):
+                    last_err = httpx.HTTPStatusError(f'HTTP {resp.status_code}', request=resp.request, response=resp)
+                    _time.sleep(0.5 * (attempt + 1))
+                    continue
+                resp.raise_for_status()
+                content = resp.json()['choices'][0]['message']['content']
+                return _json.loads(content)
+            except Exception as exc:
+                last_err = exc
+        raise last_err or RuntimeError('OpenAI-compatible provider failed')
+
+    gemini.structured = structured
+    print(f'OpenAI-compatible provider enabled: {base_url} model={model_id} keys={len(keys)}', flush=True)
+
+
+install_openai_compat()
+
 def runtime_state(authorization):
     if not settings.internal_token or not hmac.compare_digest(authorization or '', 'Bearer ' + settings.internal_token):
         raise HTTPException(401)
