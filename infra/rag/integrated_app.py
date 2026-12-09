@@ -178,11 +178,10 @@ def install_openai_compat():
                 {'role': 'user', 'content': user_msg},
             ],
             'temperature': 0,
-            'max_tokens': max_tokens,
-            'response_format': {'type': 'json_object'},
+            'max_tokens': max(int(max_tokens), 1024),
         }
         last_err = None
-        for attempt in range(len(keys) * 2):
+        for attempt in range(max(len(keys) * 2, 2)):
             with lock:
                 idx = state['idx'] % len(keys)
                 state['idx'] = (idx + 1) % len(keys)
@@ -192,7 +191,7 @@ def install_openai_compat():
                     f'{base_url}/chat/completions',
                     headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
                     json=req_body,
-                    timeout=min(float(timeout), 25.0),
+                    timeout=min(float(timeout), 30.0),
                     follow_redirects=False,
                 )
                 if resp.status_code in (429, 503):
@@ -200,7 +199,14 @@ def install_openai_compat():
                     _time.sleep(0.5 * (attempt + 1))
                     continue
                 resp.raise_for_status()
-                content = resp.json()['choices'][0]['message']['content']
+                content = (resp.json()['choices'][0]['message'].get('content') or '').strip()
+                if not content:
+                    raise ValueError('Empty LLM content')
+                if content.startswith('```'):
+                    content = content.split('\n', 1)[1].rsplit('```', 1)[0].strip()
+                start, end = content.find('{'), content.rfind('}')
+                if start != -1 and end > start:
+                    content = content[start:end + 1]
                 return _json.loads(content)
             except Exception as exc:
                 last_err = exc
