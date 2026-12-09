@@ -86,23 +86,13 @@
         },
         "responses": {
           "202": {
-            "description": "Đã tạo tài khoản chờ xác minh email."
+            "description": "Đã tạo tài khoản chờ xác minh email. Email đã có tài khoản cũng nhận đúng phản hồi này (không lộ email tồn tại); chủ email được gửi thư xác minh lại hoặc thư đặt lại mật khẩu."
           },
           "400": {
             "$ref": "#/components/responses/Error400"
           },
           "403": {
             "$ref": "#/components/responses/Error403"
-          },
-          "409": {
-            "description": "Email đã được đăng ký. Problem.code = EMAIL_ALREADY_REGISTERED.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
           },
           "422": {
             "$ref": "#/components/responses/Error422"
@@ -1662,6 +1652,9 @@
           }
         ],
         "parameters": [
+          {"name": "muscle", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "equipment", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "difficulty", "in": "query", "required": false, "schema": {"type": "string"}},
           {
             "name": "q",
             "in": "query",
@@ -4948,140 +4941,6 @@
             "BAD_REQUEST"
           ]
         }
-      }
-    },
-    "/api/v1/progress/pose-imports": {
-      "post": {
-        "tags": [
-          "Progress"
-        ],
-        "operationId": "importPoseResult",
-        "summary": "Tạo nhật ký từ kết quả Pose theo yêu cầu chủ sở hữu",
-        "x-requirements": [
-          "PRG-003",
-          "POS-003"
-        ],
-        "x-visibility": "bff-public",
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 16,
-              "maxLength": 128,
-              "pattern": "^[A-Za-z0-9._-]+$"
-            },
-            "description": "Một khóa mới cho một thao tác nghiệp vụ mới. Giữ nguyên khóa và body khi gửi lại."
-          },
-          {
-            "name": "X-SmartGym-CSRF",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "const": "1"
-            },
-            "description": "Header cố định cùng kiểm tra Origin chính xác tại BFF cho request trình duyệt làm thay đổi trạng thái."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PoseResultImport"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Thao tác thành công.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WorkoutLog"
-                }
-              }
-            },
-            "headers": {
-              "Location": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Đường dẫn canonical hoặc đường dẫn xem tài nguyên vừa tạo."
-              },
-              "ETag": {
-                "schema": {
-                  "type": "string",
-                  "pattern": "^\"v[1-9][0-9]*\"$",
-                  "examples": [
-                    "\"v3\""
-                  ]
-                },
-                "description": "Phiên bản hiện tại cho thao tác có điều kiện."
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Error400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error401"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error403"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error404"
-          },
-          "409": {
-            "$ref": "#/components/responses/Error409"
-          },
-          "410": {
-            "$ref": "#/components/responses/Error410"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error422"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error429"
-          },
-          "503": {
-            "$ref": "#/components/responses/Error503"
-          }
-        },
-        "x-error-codes": {
-          "409": [
-            "POSE_RESULT_ALREADY_IMPORTED",
-            "OCCURRENCE_ALREADY_LOGGED",
-            "IDEMPOTENCY_CONFLICT"
-          ],
-          "410": [
-            "RESULT_EXPIRED",
-            "LOG_DELETED"
-          ],
-          "422": [
-            "NO_LOGGABLE_RESULT"
-          ],
-          "503": [
-            "POSE_UNAVAILABLE",
-            "CATALOG_UNAVAILABLE",
-            "WORKOUT_UNAVAILABLE"
-          ]
-        },
-        "x-backend-service": "progress",
-        "x-backend-allowed-callers": [
-          "bff"
-        ],
-        "description": "Chỉ nhận rep AVAILABLE từ 1–500, một set gộp; không suy ra duration/weight. completedAt làm performedAt mặc định. Replay cùng key trả log đầu tiên, reservation result/occurrence giữ qua xóa và TTL. Snapshot poseSummary chỉ đọc; duplicate có link log nếu chưa xóa."
       }
     },
     "/api/v1/pose/capabilities": {
@@ -8902,7 +8761,9 @@
                 "equipment",
                 "exercise-variant",
                 "media",
-                "import"
+                "import",
+                "program-template",
+                "program-category"
               ]
             },
             "description": "Tham số contentType (query)."
@@ -9744,6 +9605,70 @@
         }
       }
     },
+    "/api/v1/me/deletion": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "deleteOwnAccount",
+        "summary": "Tự xóa tài khoản đang đăng nhập",
+        "description": "Xác minh mật khẩu (hoặc email với tài khoản chỉ dùng Google), khóa tài khoản, thu hồi mọi phiên, xóa cookie và lên lịch saga xóa dữ liệu ở các service (T72) sau thời gian ân hạn; trong thời gian đó quản trị viên vẫn khôi phục được.",
+        "x-requirements": [
+          "IDN-005"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin tại Web BFF chống CSRF."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Đã khóa tài khoản và lên lịch xóa dữ liệu; cookie phiên bị xóa."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
     "/api/v1/admin/users": {
       "get": {
         "tags": [
@@ -10344,7 +10269,7 @@
         ],
         "operationId": "getProgressAdminStats",
         "summary": "Thống kê tổng quan nhật ký tập luyện (Admin)",
-        "description": "Tổng hợp số lượng nhật ký thủ công, từ lịch, từ AI Pose và số người tập hoạt động.",
+        "description": "Tổng hợp số lượng nhật ký thủ công, từ lịch, từ AI Pose và số người tập hoạt động. Trường daily: số lượng theo ngày (giờ Việt Nam) trong 366 ngày gần nhất, dạng [{date, count}], bỏ ngày bằng 0.",
         "x-requirements": [
           "ADM-001"
         ],
@@ -10396,7 +10321,7 @@
         ],
         "operationId": "getPoseAdminStats",
         "summary": "Thống kê tổng quan phân tích tư thế AI Pose (Admin)",
-        "description": "Tổng hợp số tác vụ phân tích video, phiên tập trực tiếp và kết quả còn thời hạn lưu trữ.",
+        "description": "Tổng hợp số tác vụ phân tích video, phiên tập trực tiếp và kết quả còn thời hạn lưu trữ. Trường daily: số lượng theo ngày (giờ Việt Nam) trong 366 ngày gần nhất, dạng [{date, count}], bỏ ngày bằng 0.",
         "x-requirements": [
           "ADM-001"
         ],
@@ -11372,7 +11297,7 @@
             "ACTIVE_SCHEDULE_EXISTS"
           ]
         },
-        "description": "Lưu trữ chương trình tập theo tuần (DELETE /api/v1/workout-programs/{programId})."
+        "description": "Lưu trữ chương trình tập theo tuần; gọi lại trên chương trình đã lưu trữ thì xóa hẳn khỏi danh sách (DELETE /api/v1/workout-programs/{programId})."
       }
     },
     "/api/v1/workout-programs/{programId}/apply": {
@@ -11483,6 +11408,108 @@
           ]
         },
         "description": "Áp dụng chương trình tập vào lịch (POST /api/v1/workout-programs/{programId}/apply)."
+      }
+    },
+    "/api/v1/workout-programs/{programId}/restore": {
+      "post": {
+        "tags": [
+          "Workout"
+        ],
+        "operationId": "restoreWorkoutProgram",
+        "summary": "Khôi phục chương trình tập đã lưu trữ",
+        "x-requirements": [
+          "WKT-004"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tham số programId (path)."
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"v[1-9][0-9]*\"$",
+              "examples": [
+                "\"v3\""
+              ]
+            },
+            "description": "Strong ETag từ lần đọc tài nguyên gần nhất."
+          },
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin chính xác tại BFF cho request trình duyệt làm thay đổi trạng thái."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutProgram"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"v[1-9][0-9]*\"$",
+                  "examples": [
+                    "\"v3\""
+                  ]
+                },
+                "description": "Phiên bản hiện tại cho thao tác có điều kiện."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "description": "Khôi phục chương trình tập đã lưu trữ cùng các buổi đã lưu trữ theo nó; chương trình trở lại chưa có lịch (POST /api/v1/workout-programs/{programId}/restore)."
       }
     },
     "/api/v1/workout-programs/{programId}/unapply": {
@@ -11621,7 +11648,7 @@
         ],
         "operationId": "saveBodyGoal",
         "summary": "Lưu mục tiêu thể hình",
-        "description": "Tính lại chỉ số và lưu trong một transaction; ghi thêm một lần cân trừ khi cùng cân nặng đã ghi trong 12 giờ qua (T88).",
+        "description": "Tính lại chỉ số và lưu trong một transaction; chỉ ghi thêm một lần cân khi cân nặng khác lần cân gần nhất (T88). Dưới 18 tuổi, hoặc thiếu cân chọn giảm mỡ, được lưu thành mục tiêu duy trì; goal.advisory là MINOR hoặc UNDERWEIGHT.",
         "x-requirements": [
           "PRG-001"
         ],
@@ -11651,13 +11678,24 @@
                 "type": "object",
                 "required": [
                   "sex",
-                  "age",
                   "heightCm",
                   "weightKg",
                   "activityFactor",
                   "goal"
                 ],
                 "properties": {
+                  "birthYear": {
+                    "type": "integer",
+                    "description": "Thay cho age; gửi một trong hai."
+                  },
+                  "trainingPlace": {
+                    "type": "string",
+                    "enum": [
+                      "home_none",
+                      "home_weights",
+                      "gym"
+                    ]
+                  },
                   "sex": {
                     "type": "string",
                     "enum": [
@@ -14260,6 +14298,8 @@
             "enum": [
               "CREATE_DRAFT",
               "UPDATE_DRAFT",
+              "CREATE",
+              "UPDATE",
               "PUBLISH",
               "UNPUBLISH",
               "DELETE",
@@ -14286,7 +14326,9 @@
               "equipment",
               "exercise-variant",
               "media",
-              "import"
+              "import",
+              "program-template",
+              "program-category"
             ]
           },
           "contentId": {
@@ -15171,15 +15213,16 @@
           },
           "aiSummary": {
             "$ref": "#/components/schemas/AiStudioSummary"
+          },
+          "aiResults": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/AiSetResult"
+            }
           }
         },
-        "description": "Lược đồ dữ liệu WorkoutLogInput của SmartGym Web.",
-        "not": {
-          "required": [
-            "occurrenceId",
-            "aiSummary"
-          ]
-        }
+        "description": "Lược đồ dữ liệu WorkoutLogInput của SmartGym Web. Một buổi theo lịch có thể kèm aiSummary của bài tập bằng AI trong buổi đó."
       },
       "WorkoutLog": {
         "type": "object",
@@ -15256,6 +15299,13 @@
           "aiSummary": {
             "$ref": "#/components/schemas/AiStudioSummary",
             "readOnly": true
+          },
+          "aiResults": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/AiSetResult"
+            }
           }
         },
         "allOf": [
@@ -15296,28 +15346,6 @@
           }
         ],
         "description": "Lược đồ dữ liệu WorkoutLog của SmartGym Web."
-      },
-      "PoseResultImport": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "poseResultId"
-        ],
-        "properties": {
-          "poseResultId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "occurrenceId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "performedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "description": "Lược đồ dữ liệu PoseResultImport của SmartGym Web."
       },
       "ProgressSummary": {
         "type": "object",
@@ -19192,6 +19220,11 @@
                 "type": "boolean"
               }
             }
+          },
+          "endedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Ngày kết thúc của lịch đã chạy xong; chỉ có khi chương trình không còn lịch đang chạy."
           }
         },
         "description": "Chương trình tập: một kế hoạch cho mỗi thứ trong tuần và lịch đang chạy nếu đã áp dụng."
@@ -19740,6 +19773,47 @@
             }
           }
         ]
+      },
+      "DeleteAccountRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 254,
+            "format": "password",
+            "description": "Mật khẩu hiện tại; tài khoản chỉ đăng nhập Google nhập email của tài khoản."
+          }
+        },
+        "description": "Lược đồ dữ liệu DeleteAccountRequest của SmartGym Web."
+      },
+      "AiSetResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "exerciseId",
+          "ordinal",
+          "summary"
+        ],
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+          },
+          "ordinal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AiStudioSummary"
+          }
+        },
+        "description": "Kết quả AI của một hiệp trong buổi tập."
       }
     }
   },
