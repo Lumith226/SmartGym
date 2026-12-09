@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Patch, Delete, Req, Res, Body, Param, Query, Inject, HttpCode } from '@nestjs/common';
 import { TLSSocket } from 'node:tls';
 import { isIP } from 'node:net';
-import { Identity, denied, type TokenPair } from './identity.service.js';
+import { Identity, canonicalEmail, denied, type TokenPair } from './identity.service.js';
 import { validate } from './validation.js';
 
 interface Request { method: string; path: string; headers: Record<string, string | string[] | undefined>; socket: TLSSocket }
@@ -38,7 +38,7 @@ export class IdentityController {
     await this.limitIp(request, category);
     const value = validate(schema, body);
     const emailLimit = ['login', 'google-login'].includes(category) ? 10 : 3;
-    if (value.email) await this.identity.limit('email:' + category, value.email.toLowerCase(), emailLimit);
+    if (value.email) await this.identity.limit('email:' + category, canonicalEmail(value.email), emailLimit);
     return value;
   }
   @Post('api/v1/auth/register') @HttpCode(202)

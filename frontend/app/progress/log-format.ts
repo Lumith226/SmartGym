@@ -75,6 +75,10 @@ export function extractPrs(notes?: string): string[] {
 }
 
 /** "Tháng 12, 2026" in the given time zone for grouping sessions by month. */
+export function dayGroupLabel(instant: string, zone: string): string {
+  return new Intl.DateTimeFormat('vi-VN', { timeZone: zone, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(instant));
+}
+
 export function monthGroupLabel(instant: string, zone: string): string {
   const m = part(instant, zone, { month: 'numeric' });
   const y = part(instant, zone, { year: 'numeric' });

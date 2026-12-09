@@ -7,7 +7,8 @@ import type { ExerciseCard } from '../../app/catalog';
 import { cn } from '../../lib/utils';
 import { imageOf, type PlannerDay } from './schedule-utils';
 import type { ExerciseDefaults } from './use-program-editor';
-import { FIELD } from './ui';
+import { FIELD } from '../ui/page-kit';
+import { Dropdown } from '../ui/dropdown-select';
 
 export function ExercisePicker({ days, focused, exercises, muscleLabels, defaults, onDefaults, onToggle, poseLinks = {} }: {
   poseLinks?: Record<string, string>;
@@ -43,8 +44,8 @@ export function ExercisePicker({ days, focused, exercises, muscleLabels, default
           <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
             {[['', 'Tất cả'] as const, ...muscles.map(m => [m, muscleLabels[m]] as const)].map(([id, label]) => (
               <button key={id || 'all'} type="button" aria-pressed={muscle === id} onClick={() => setMuscle(id)}
-                className={cn('h-7 shrink-0 cursor-pointer rounded-full border px-3 text-[11px] font-semibold transition-colors',
-                  muscle === id ? 'border-[#fcc100] bg-[#fcc100] text-black' : 'border-border bg-background text-muted-foreground hover:text-foreground')}>
+                className={cn('h-7 shrink-0 cursor-pointer border px-3 text-[11px] font-semibold transition-colors',
+                  muscle === id ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-muted-foreground hover:text-foreground')}>
                 {label}
               </button>
             ))}
@@ -56,10 +57,7 @@ export function ExercisePicker({ days, focused, exercises, muscleLabels, default
           <input type="number" min={1} max={30} aria-label="Số hiệp" value={defaults.sets} onChange={e => onDefaults({ ...defaults, sets: +e.target.value })} className={cn(small, 'w-12')} />
           <span>hiệp ×</span>
           <input type="number" min={1} max={600} aria-label="Số lần hoặc giây" value={defaults.target} onChange={e => onDefaults({ ...defaults, target: +e.target.value })} className={cn(small, 'w-14')} />
-          <select aria-label="Đơn vị mục tiêu" value={defaults.mode} onChange={e => onDefaults({ ...defaults, mode: e.target.value as ExerciseDefaults['mode'] })} className="h-8 rounded-md border border-border bg-background px-1 text-foreground">
-            <option value="reps">lần</option>
-            <option value="seconds">giây</option>
-          </select>
+          <Dropdown ariaLabel="Đơn vị mục tiêu" className="min-h-8 h-8 w-auto px-2" value={defaults.mode} onValueChange={v => onDefaults({ ...defaults, mode: v as ExerciseDefaults['mode'] })} options={[{ value: 'reps', label: 'lần' }, { value: 'seconds', label: 'giây' }]} />
           <span>· nghỉ</span>
           <input type="number" min={0} max={600} aria-label="Nghỉ (giây)" value={defaults.rest} onChange={e => onDefaults({ ...defaults, rest: +e.target.value })} className={cn(small, 'w-14')} />
           <span>giây</span>
@@ -71,12 +69,12 @@ export function ExercisePicker({ days, focused, exercises, muscleLabels, default
             return (
               <button key={ex.id} type="button" aria-pressed={added} onClick={() => onToggle(ex)}
                 className={cn('flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left focus-visible:-outline-offset-2',
-                  added ? 'bg-[#fcc100]/10 hover:bg-[#fcc100]/20' : 'hover:bg-muted/60')}>
+                  added ? 'bg-primary/10 hover:bg-primary/20' : 'hover:bg-muted/60')}>
                 <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded border border-border bg-white">
                   {img ? <img src={img} alt="" loading="lazy" className="h-full w-full object-contain" /> : <Dumbbell size={16} aria-hidden="true" className="text-neutral-600" />}
                 </span>
                 <span className="min-w-0 flex-1 text-sm font-medium text-foreground">{ex.nameVi}{Object.hasOwn(poseLinks, ex.id) && <span className="ml-2 align-middle"><PoseBadge /></span>}</span>
-                <span className={cn('grid h-6 w-6 shrink-0 place-items-center rounded', added ? 'bg-[#fcc100] text-black' : 'text-muted-foreground')}>
+                <span className={cn('grid h-6 w-6 shrink-0 place-items-center rounded', added ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>
                   {added ? <Check size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
                 </span>
               </button>

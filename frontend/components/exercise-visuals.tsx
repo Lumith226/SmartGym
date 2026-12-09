@@ -60,7 +60,7 @@ export function ExerciseDifficultyBars({ level }: { level: 1 | 2 | 3 | 4 | 5 }) 
           <span
             key={i}
             className={`h-2.5 w-1.5 rounded-[1px] ${
-              i <= level ? 'bg-[#fcc100]' : 'bg-muted'
+              i <= level ? 'bg-primary' : 'bg-muted'
             }`}
           />
         ))}

@@ -1,7 +1,6 @@
 import { requireProfile, AuthUnavailable } from '../../auth/session';
 import { Calendar } from '../../workout/calendar';
 import { range, todayIn, validZone } from '../../workout/time';
-import { ButtonLink, PAGE } from '../../../components/ui/page-kit';
 
 export const metadata = { title: 'Lịch tập — SmartGym' };
 
@@ -37,10 +36,7 @@ export default async function CalendarPage({
       : undefined;
 
   return (
-    <div className={`${PAGE} workout pb-12 pt-6 sm:pt-8`}>
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Lịch tập</h1>
-      </header>
+    <div className="workout w-full p-3">
       <Calendar
         zone={zone}
         date={date}

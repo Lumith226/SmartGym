@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useResource } from '../app/workout/shared';
 import type { Log } from '../app/progress/types';
+import { Dropdown } from './ui/dropdown-select';
 
 const day = (instant: string) => new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(new Date(instant));
 
@@ -26,11 +27,8 @@ export function OneRmHistory({ onPick }: { onPick: (weightKg: number, reps: numb
     <div className="space-y-1.5 text-xs">
       <label className="block space-y-1.5 font-semibold text-muted-foreground">
         Lấy từ bài đã tập
-        <select value={id} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-          onChange={e => { setId(e.target.value); const next = best.get(e.target.value); if (next) onPick(next.weight, next.reps); }}>
-          <option value="">Chọn bài…</option>
-          {[...best].sort((a, b) => a[1].name.localeCompare(b[1].name, 'vi')).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
-        </select>
+        <Dropdown value={id} placeholder="Chọn bài…" onValueChange={v => { setId(v); const next = best.get(v); if (next) onPick(next.weight, next.reps); }}
+          options={[{ value: '', label: 'Chọn bài…' }, ...[...best].sort((a, b) => a[1].name.localeCompare(b[1].name, 'vi')).map(([key, value]) => ({ value: key, label: value.name }))]} />
       </label>
       {picked && <p className="text-muted-foreground">Hiệp tốt nhất: {String(picked.weight).replace('.', ',')} kg × {picked.reps} lần, ngày {day(picked.at)}.</p>}
     </div>

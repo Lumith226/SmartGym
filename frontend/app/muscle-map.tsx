@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -257,7 +257,7 @@ export function MuscleMap({
             />
           </g>
 
-          {/* Các mảng nhóm cơ tương tác: nền xám trung tính sắc nét -> sáng vàng #fcc100 khi hover/chọn */}
+          {/* Các mảng nhóm cơ tương tác: nền xám trung tính sắc nét -> sáng vàng #e62d2d khi hover/chọn */}
           {controls.map(({ group, regions }, index) => {
             const isSelected = selected?.id === group.id;
             const isHovered = hoveredGroup?.id === group.id;
@@ -269,10 +269,10 @@ export function MuscleMap({
                 className={cn(
                   'muscle-map-region cursor-pointer transition-colors duration-150',
                   isSelected
-                    ? 'fill-[#fcc100] stroke-[#111111] dark:fill-[#fcc100] dark:stroke-white'
+                    ? 'fill-primary stroke-[#111111] dark:fill-primary dark:stroke-white'
                     : isHovered
-                      ? 'fill-[#ffd429] stroke-[#111111] dark:fill-[#fcc100] dark:stroke-white'
-                      : 'fill-[#c8c3b8] stroke-[#4a4843] hover:fill-[#fcc100] dark:fill-[#6e6a6a] dark:stroke-white/90 dark:hover:fill-[#fcc100]',
+                      ? 'fill-primary/85 stroke-[#111111] dark:fill-primary dark:stroke-white'
+                      : 'fill-[#c8c3b8] stroke-[#4a4843] hover:fill-primary dark:fill-[#6e6a6a] dark:stroke-white/90 dark:hover:fill-primary',
                 )}
                 style={{
                   strokeWidth: isSelected || isHovered ? 2 : 1.5,
@@ -336,14 +336,14 @@ export function MuscleMap({
     <section
       id="ban-do-co-the"
       aria-label="Bản đồ cơ thể tương tác"
-      className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center px-4 py-6 sm:px-6 lg:px-10"
+      className="flex w-full flex-1 flex-col p-3"
     >
       <h1 className="sr-only">Bản đồ cơ thể tương tác SmartGym</h1>
 
       {/* Bố cục chuẩn MuscleWiki: 2 hình giải phẫu chiếm ~68% chiều rộng bên trái, 1 panel điều khiển duy nhất bên phải */}
-      <div className="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_366px] lg:gap-10">
+      <div className="grid w-full grid-cols-1 items-start gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
         {/* Cột trái: Mô hình giải phẫu 2D (Mặt trước + Mặt sau sát nhau) hoặc 3D */}
-        <div className="min-w-0">
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
           {viewMode === '2d' ? (
             <div className="space-y-4">
               {/* Thanh chuyển Mặt trước / Mặt sau trên điện thoại (<640px) */}
@@ -394,11 +394,11 @@ export function MuscleMap({
         </div>
 
         {/* Cột phải: Panel điều khiển tối giản, ít chữ */}
-        <aside className="overflow-hidden rounded-[10px] border border-border bg-card text-card-foreground lg:sticky lg:top-24">
+        <aside className="bg-muted text-foreground lg:sticky lg:top-24 lg:col-start-1 lg:row-start-1">
           {/* 1 hàng tiêu đề gọn: Bộ lọc + chuyển 2D/3D */}
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <h2 className="text-sm font-bold tracking-tight text-foreground">
-              Bộ lọc
+            <h2 className="text-2xl font-bold text-foreground">
+              Bản đồ cơ thể
             </h2>
             <div
               role="tablist"
@@ -413,7 +413,7 @@ export function MuscleMap({
                 className={cn(
                   'cursor-pointer rounded-[3px] px-2.5 py-1 transition-colors',
                   viewMode === '2d'
-                    ? 'bg-[#fcc100] text-black'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -427,7 +427,7 @@ export function MuscleMap({
                 className={cn(
                   'cursor-pointer rounded-[3px] px-2.5 py-1 transition-colors',
                   viewMode === '3d'
-                    ? 'bg-[#fcc100] text-black'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -437,7 +437,7 @@ export function MuscleMap({
           </div>
 
           {/* Lưới 2 cột tối giản: Icon + Nhãn + Số bài (bỏ checkbox kép thừa) */}
-          <div className="grid grid-cols-2 gap-1.5 p-3">
+          <div className="grid grid-cols-2 gap-1.5 p-3 lg:grid-cols-1">
             {EQUIPMENT_PANEL_ITEMS.map(item => {
               const Icon = item.icon;
               const checked = isItemChecked(item);
@@ -455,7 +455,7 @@ export function MuscleMap({
                     'disabled:cursor-not-allowed disabled:opacity-35',
                     'group flex cursor-pointer items-center gap-2 rounded-[6px] border px-2.5 py-2 text-left text-[13px] transition-colors',
                     checked
-                      ? 'border-[#fcc100] bg-[#fcc100]/15 font-semibold text-[#8a6500] dark:text-[#fcc100]'
+                      ? 'border-primary bg-primary/15 font-semibold text-primary-ink dark:text-primary'
                       : 'border-transparent font-medium text-foreground/85 hover:bg-muted/70 hover:text-foreground',
                   )}
                 >
@@ -463,7 +463,7 @@ export function MuscleMap({
                     size={14}
                     className={cn(
                       'shrink-0 transition-colors',
-                      checked ? 'text-[#8a6500] dark:text-[#fcc100]' : 'text-muted-foreground group-hover:text-foreground',
+                      checked ? 'text-primary-ink dark:text-primary' : 'text-muted-foreground group-hover:text-foreground',
                     )}
                   />
                   <span className="truncate">{item.label}</span>
@@ -486,11 +486,11 @@ export function MuscleMap({
               {liveGroup ? (
                 <>
                   <span className="flex min-w-0 items-center gap-2 font-semibold text-foreground">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#fcc100]" aria-hidden="true" />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                     <span className="truncate">{liveGroup.labelVi}</span>
                   </span>
                   {liveCount !== undefined && (
-                    <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-[#8a6500] dark:text-[#fcc100]">
+                    <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-primary-ink dark:text-primary">
                       {liveCount} bài
                     </span>
                   )}

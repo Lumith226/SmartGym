@@ -40,7 +40,7 @@ export function VerifyEmailPrompt({ email }: { email: string }) {
   }
 
   return (
-    <div className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
+    <div className="mt-2 rounded-none border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
       <div className="flex items-start gap-2 text-amber-800 dark:text-amber-300">
         <MailWarning className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <div className="space-y-1">
@@ -56,7 +56,7 @@ export function VerifyEmailPrompt({ email }: { email: string }) {
         size="sm"
         disabled={pending || cooldown > 0}
         onClick={() => void resend()}
-        className="mt-2.5 h-8 w-full rounded-lg text-xs"
+        className="mt-2.5 h-8 w-full rounded-none text-xs"
       >
         {pending ? 'Đang gửi...' : cooldown > 0 ? `Gửi lại sau ${cooldown}s` : 'Gửi email xác minh'}
       </Button>

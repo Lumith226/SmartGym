@@ -98,7 +98,7 @@ export function Select({
         getLabel,
       }}
     >
-      <DropdownMenuPrimitive.Root open={open} onOpenChange={handleOpenChange}>
+      <DropdownMenuPrimitive.Root modal={false} open={open} onOpenChange={handleOpenChange}>
         {children}
       </DropdownMenuPrimitive.Root>
     </SelectContext.Provider>
@@ -119,7 +119,7 @@ export const SelectTrigger = React.forwardRef<
         ref={ref}
         type="button"
         className={cn(
-          'flex min-h-9 h-9 items-center justify-between gap-2 rounded-xl border border-border bg-card/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer select-none [&>span]:line-clamp-1',
+          'flex min-h-9 h-9 items-center justify-between gap-2 border border-border bg-card px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer select-none [&>span]:line-clamp-1',
           className,
         )}
         {...props}
@@ -166,14 +166,14 @@ export const SelectContent = React.forwardRef<
         ref={ref}
         sideOffset={sideOffset}
         className={cn(
-          'z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-xl border border-border bg-card/95 p-1 text-card-foreground shadow-xl backdrop-blur-md duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
+          'z-50 max-h-96 min-w-[8rem] overflow-hidden border border-border bg-card p-0 text-card-foreground shadow-lg duration-100 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
           position === 'popper' &&
             'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
           className,
         )}
         {...props}
       >
-        <div className="max-h-96 overflow-y-auto overflow-x-hidden p-0.5">{children}</div>
+        <div className="max-h-96 overflow-y-auto overflow-x-hidden p-0">{children}</div>
       </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   );
@@ -186,7 +186,7 @@ export const SelectLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Label
     ref={ref}
-    className={cn('px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground', className)}
+    className={cn('px-3 py-1.5 font-display text-base text-muted-foreground uppercase', className)}
     {...props}
   />
 ));
@@ -211,8 +211,8 @@ export const SelectItem = React.forwardRef<
       disabled={disabled}
       onSelect={() => onValueChange(itemValue)}
       className={cn(
-        'relative flex w-full cursor-pointer select-none items-center rounded-lg py-1.5 pl-8 pr-2.5 text-xs font-medium outline-none transition-colors focus:bg-muted focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-        isSelected && 'bg-muted/60 text-foreground font-semibold',
+        'relative flex min-h-9 w-full cursor-pointer select-none items-center py-1.5 pl-8 pr-3 text-sm outline-none transition-colors focus:bg-muted focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        isSelected && 'bg-muted font-semibold text-primary-ink',
         className,
       )}
       {...props}
@@ -232,7 +232,7 @@ export const SelectSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={cn('-mx-1 my-1 h-px bg-border/60', className)}
+    className={cn('my-0 h-px bg-border', className)}
     {...props}
   />
 ));

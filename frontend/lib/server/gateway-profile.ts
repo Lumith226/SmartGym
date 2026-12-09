@@ -36,7 +36,7 @@ async function readConfig() {
 }
 
 const isProfile = (value: any): value is GatewayProfile => !!value && typeof value.id === 'string' && typeof value.email === 'string' &&
-  typeof value.displayName === 'string' && value.emailVerified === true && Array.isArray(value.roles) &&
+  typeof value.displayName === 'string' && typeof value.emailVerified === 'boolean' && Array.isArray(value.roles) &&
   value.roles.every((role: unknown) => typeof role === 'string') && typeof value.timeZone === 'string' && typeof value.createdAt === 'string';
 
 export async function profileForSession(rawCookie: string): Promise<GatewayProfile> {

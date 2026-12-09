@@ -41,7 +41,7 @@ function Chart({ data, period }: { data: Summary; period: Period }) {
             <span className="pointer-events-none absolute -top-1 z-10 hidden -translate-y-full whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-[11px] text-foreground shadow group-hover:block">
               {r.label}: {r.workouts} buổi · {fmt(r.repetitions)} rep · {fmt(r.volumeKg)} kg
             </span>
-            <span className={cn('w-full max-w-8 rounded-t', r.workouts ? 'bg-[#fcc100]' : 'bg-muted')} style={{ height: r.workouts ? `${(r.workouts / peak) * 100}%` : 3 }} />
+            <span className={cn('w-full max-w-8 rounded-t', r.workouts ? 'bg-primary' : 'bg-muted')} style={{ height: r.workouts ? `${(r.workouts / peak) * 100}%` : 3 }} />
           </div>
         ))}
       </div>

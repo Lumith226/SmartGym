@@ -14,7 +14,7 @@ type Detail = { instructions?: string[]; commonMistakes?: string[]; media?: { ki
 const REP_MS = 3000;
 const READY_MS = 5000;
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-const BIG = 'inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#fcc100] px-6 text-base font-bold text-black no-underline hover:bg-[#ffd429]';
+const BIG = 'inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-6 text-base font-bold text-primary-foreground no-underline hover:bg-primary/85';
 const SOFT = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground no-underline hover:bg-muted disabled:opacity-40';
 
 /** A short beep for each count, plus the number read aloud where a Vietnamese voice exists. */
@@ -193,7 +193,7 @@ export function SessionFocus({ held, onCamera, storageKey, exercises, current, o
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-muted-foreground">Bài {current + 1}/{exercises.length}</p>
           <div className="mt-1 flex gap-1" aria-hidden="true">
-            {exercises.map((e, i) => <span key={i} className={cn('h-1.5 flex-1 rounded-full', e.liveSets.every(s => s.done) ? 'bg-emerald-500' : i === current ? 'bg-[#fcc100]' : 'bg-border')} />)}
+            {exercises.map((e, i) => <span key={i} className={cn('h-1.5 flex-1 rounded-full', e.liveSets.every(s => s.done) ? 'bg-emerald-500' : i === current ? 'bg-primary' : 'bg-border')} />)}
           </div>
         </div>
         <button type="button" className={SOFT} disabled={current === exercises.length - 1} onClick={() => onCurrent(current + 1)} aria-label="Bài tiếp"><ChevronRight size={18} /></button>
@@ -227,7 +227,7 @@ export function SessionFocus({ held, onCamera, storageKey, exercises, current, o
       </div>
 
       {resting ? (
-        <div className="space-y-3 rounded-xl border border-[#fcc100] bg-[#fcc100]/10 p-5">
+        <div className="space-y-3 rounded-xl border border-primary bg-primary/10 p-5">
           <p className="text-sm font-semibold text-foreground">Nghỉ</p>
           <p className="text-6xl font-black tabular-nums text-foreground" role="timer">{clock(restLeft)}</p>
           <div className="flex justify-center gap-2">
@@ -247,7 +247,7 @@ export function SessionFocus({ held, onCamera, storageKey, exercises, current, o
       ) : started && step ? (
         <div className="space-y-1" role="timer">
           <p className="text-sm font-semibold text-muted-foreground">{step.ready ? 'Chuẩn bị' : set?.isDuration ? 'Giữ thêm (giây)' : 'Còn lại (lần)'}</p>
-          <p className={cn('text-8xl font-black tabular-nums', step.ready ? 'text-[#b58900] dark:text-[#fcc100]' : 'text-foreground')}>{Math.max(0, count)}</p>
+          <p className={cn('text-8xl font-black tabular-nums', step.ready ? 'text-[#b58900] dark:text-primary' : 'text-foreground')}>{Math.max(0, count)}</p>
         </div>
       ) : null}
 

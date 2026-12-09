@@ -23,8 +23,8 @@ function response() {
 }
 
 test('landing and account recovery stay public; feature pages and data do not', () => {
-  for (const path of ['/', '/dang-nhap', '/dang-ky', '/xac-minh-email', '/quen-mat-khau', '/dat-lai-mat-khau', '/_next/static/chunks/app.js']) assert.equal(isPublicEntry(path), true, path);
-  for (const path of ['/bai-tap', '/bai-tap/push-up', '/ke-hoach-tap', '/cong-cu', '/ban-do-co-the', '/app', '/admin', '/sitemap.xml', '/_next/image', '/api/v1/exercises', '/dang-nhap/private']) assert.equal(isPublicEntry(path), false, path);
+  for (const path of ['/', '/dang-nhap', '/dang-ky', '/xac-minh-email', '/quen-mat-khau', '/dat-lai-mat-khau', '/_next/static/chunks/app.js', '/api/v1/media/repdb_abc123/1']) assert.equal(isPublicEntry(path), true, path);
+  for (const path of ['/bai-tap', '/bai-tap/push-up', '/ke-hoach-tap', '/cong-cu', '/ban-do-co-the', '/app', '/admin', '/sitemap.xml', '/_next/image', '/api/v1/exercises', '/dang-nhap/private', '/api/v1/media/repdb_abc123', '/api/v1/media/Bad/1/extra']) assert.equal(isPublicEntry(path), false, path);
 });
 
 test('guest HTML and RSC requests preserve the requested destination and query', async () => {

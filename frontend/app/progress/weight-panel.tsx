@@ -5,6 +5,7 @@ import { workout, message, WorkoutError } from '../workout/api';
 import { localInstant, localValue } from '../workout/time';
 import { cn } from '../../lib/utils';
 import { Button, EmptyState, FIELD, LABEL, Loading, Notice, Panel, StatCard } from '../../components/ui/page-kit';
+import { toast } from '../../lib/toast';
 
 export interface Measurement { id: string; measuredAt: string; weightKg: number; bmi: number; notes: string | null }
 
@@ -26,7 +27,7 @@ function WeightChart({ items, zone }: { items: Measurement[]; zone: string }) {
         <line x1="20" y1="140" x2="580" y2="140" className="stroke-border" />
         <text x="4" y="24" className="fill-muted-foreground text-[11px]">{kg(max)}</text>
         <text x="4" y="140" className="fill-muted-foreground text-[11px]">{kg(min)}</text>
-        <polyline fill="none" stroke="#fcc100" strokeWidth="3" strokeLinejoin="round" points={xy.map(p => p.join(',')).join(' ')} />
+        <polyline fill="none" stroke="#e62d2d" strokeWidth="3" strokeLinejoin="round" points={xy.map(p => p.join(',')).join(' ')} />
         {xy.map(([x, y], i) => <circle key={points[i].id} cx={x} cy={y} r="4" fill="#e0183a"><title>{`${day(points[i].measuredAt, zone)}: ${kg(points[i].weightKg)} kg`}</title></circle>)}
         <text x="20" y="162" className="fill-muted-foreground text-[11px]">{short(points[0].measuredAt)}</text>
         <text x="580" y="162" textAnchor="end" className="fill-muted-foreground text-[11px]">{short(points[points.length - 1].measuredAt)}</text>
@@ -70,7 +71,7 @@ export function WeightPanel({ zone, version = 0, onChange }: { zone: string; ver
     try {
       await workout('progress/metrics/measurements', { method: 'POST', body: { weightKg: value, ...(heightCm ? { heightCm } : {}), ...(measuredAt ? { measuredAt } : {}), ...(notes.trim() ? { notes: notes.trim() } : {}) } });
       setWeight(''); setNotes(''); setAt(''); setNeedHeight(false);
-      setNotice({ tone: 'success', text: `Đã ghi ${kg(value)} kg.` });
+      setNotice({ tone: 'success', text: `Đã ghi ${kg(value)} kg.` }); toast.success(`Đã ghi ${kg(value)} kg.`);
       await load();
     } catch (err) {
       if (err instanceof WorkoutError && err.code === 'HEIGHT_REQUIRED') { setNeedHeight(true); setNotice({ tone: 'error', text: 'Chưa có chiều cao đã lưu. Nhập chiều cao để tính BMI cho lần cân này.' }); }
@@ -81,7 +82,7 @@ export function WeightPanel({ zone, version = 0, onChange }: { zone: string; ver
 
   async function remove(id: string) {
     setBusy(true); setNotice(undefined);
-    try { await workout('progress/metrics/measurements/' + id, { method: 'DELETE' }); setConfirm(undefined); await load(); }
+    try { await workout('progress/metrics/measurements/' + id, { method: 'DELETE' }); setConfirm(undefined); await load(); toast.success('Đã xóa số đo cân nặng.'); }
     catch (err) { setNotice({ tone: 'error', text: message(err) }); }
     finally { setBusy(false); }
   }

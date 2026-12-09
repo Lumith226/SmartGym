@@ -264,7 +264,7 @@ export function AppleHeaderSearch({
         aria-hidden="true"
         onClick={() => onOpenChange(false)}
         className={cn(
-          'fixed inset-x-0 top-[52px] bottom-0 z-40 bg-black/15 backdrop-blur-[2px] transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] dark:bg-black/40',
+          'fixed inset-x-0 top-[70px] bottom-0 z-40 bg-black/20 transition-opacity duration-200 dark:bg-black/50',
           open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
         )}
       />
@@ -276,11 +276,11 @@ export function AppleHeaderSearch({
         aria-modal="true"
         aria-hidden={!open}
         className={cn(
-          'absolute inset-x-0 top-[52px] z-50 grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+          'absolute inset-x-0 top-[70px] z-50 grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
           open ? 'pointer-events-auto grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0',
         )}
       >
-        <div className="overflow-hidden border-b border-border/70 bg-card/82 shadow-[0_14px_32px_-10px_rgba(0,0,0,0.14)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#141416]/85 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.6)]">
+        <div className="overflow-hidden border-b border-border/70 bg-card shadow-lg dark:border-white/[0.08] dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.6)]">
           <div
             className={cn(
               CONTENT_WIDTH,
@@ -297,7 +297,7 @@ export function AppleHeaderSearch({
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Tìm bài tập, nhóm cơ, dụng cụ hoặc chương trình tập..."
+                placeholder="Tìm bài tập, nhóm cơ, dụng cụ hoặc kế hoạch tập..."
                 maxLength={100}
                 tabIndex={open ? 0 : -1}
                 className="w-full bg-transparent text-base font-medium tracking-tight text-foreground placeholder:font-normal placeholder:text-muted-foreground/60 focus:outline-none sm:text-lg"
@@ -421,7 +421,7 @@ export function AppleHeaderSearch({
                   {matchedPrograms.length > 0 && (
                     <div>
                       <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        Chương trình tập mẫu
+                        Kế hoạch tập mẫu
                       </p>
                       <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                         {matchedPrograms.map(prog => {
@@ -440,7 +440,7 @@ export function AppleHeaderSearch({
                                     : 'text-foreground hover:bg-muted/70',
                                 )}
                               >
-                                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#fcc100]/15 text-amber-600 dark:text-[#fcc100]">
+                                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-amber-600 dark:text-primary">
                                   <CalendarDays size={16} aria-hidden="true" />
                                 </div>
                                 <div className="min-w-0 flex-1">
@@ -515,12 +515,12 @@ export function AppleHeaderSearch({
                           className={cn(
                             'group flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold no-underline transition-colors',
                             isSelected
-                              ? 'bg-[#fcc100]/15 text-foreground'
+                              ? 'bg-primary/15 text-foreground'
                               : 'text-foreground hover:bg-muted/70',
                           )}
                         >
                           <span>
-                            Tìm tất cả bài tập cho <span className="text-amber-600 dark:text-[#fcc100]">“{query.trim()}”</span>
+                            Tìm tất cả bài tập cho <span className="text-amber-600 dark:text-primary">“{query.trim()}”</span>
                           </span>
                           <ArrowRight
                             size={15}

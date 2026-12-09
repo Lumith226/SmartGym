@@ -4,7 +4,7 @@ import { OnboardingWizard } from './onboarding-wizard';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
-  title: 'Thiết lập lộ trình cá nhân — SmartGym',
+  title: 'Thiết lập kế hoạch cá nhân — SmartGym',
   robots: { index: false, follow: false },
 };
 

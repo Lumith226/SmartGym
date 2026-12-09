@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { Dumbbell, Play } from 'lucide-react';
+import { CalendarDays, Dumbbell, Play } from 'lucide-react';
 import { workout, occurrenceStatus, type Occurrence } from './api';
 import { Feedback, useResource } from './shared';
 import type { ActiveExerciseInput } from '../../components/active-workout-session';
@@ -12,8 +12,9 @@ import { useTrainingHistory } from '../../components/planner/use-training-histor
 import { localValue, todayIn } from './time';
 import { splitPlanName } from './calendar';
 import { PoseBadge } from '../../components/pose-badge';
-import { Badge, Button, ButtonLink, ExerciseRow, Notice, SectionHeading } from '../../components/ui/page-kit';
+import { Badge, Button, ButtonLink, ExerciseRow, Notice } from '../../components/ui/page-kit';
 import { imageOf, sessionMedia } from '../../components/planner/schedule-utils';
+import { toast } from '../../lib/toast';
 
 /** "Chủ Nhật": the day the session is held, as a live session labels its log. */
 const weekdayName = (instant: string, zone: string) => {
@@ -28,6 +29,7 @@ const ActiveWorkoutSession = dynamic(() => import('../../components/active-worko
 });
 
 type PreparationProps = { catalogExercises: ExerciseCard[]; poseLinks: Record<string, string>; ownerId: string };
+const ROW = 'flex items-center justify-center gap-2 border-t border-border py-4 font-display text-lg text-foreground uppercase no-underline hover:text-primary-ink';
 const DONE = ['COMPLETED', 'PARTIALLY_COMPLETED', 'SKIPPED'];
 const time = (instant: string, zone: string) => new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: zone }).format(new Date(instant));
 const day = (instant: string, zone: string) => new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: zone }).format(new Date(instant));
@@ -79,18 +81,23 @@ function Details({ initial, catalogExercises, poseLinks, ownerId }: { initial: O
   }, [open]);
 
   return (
-    <div className="space-y-5">
-      <header className="space-y-3 border-b border-border pb-5">
-        <div className="flex flex-wrap items-center gap-2">
-          {names.program && <p className="text-sm font-medium text-muted-foreground">{names.program}</p>}
-          <Badge tone={tone}>{savedId ? 'Đã hoàn thành' : occurrenceStatus(item)}</Badge>
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{names.day}</h1>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span>{minutes} phút · {item.plannedExercises.length} bài · {totalSets} hiệp</span>
-        </div>
+    <div>
+      <header className="bg-[#161616] px-4 py-14 text-center text-white sm:py-20">
+        <p className="mb-2"><Badge tone={tone}>{savedId ? 'Đã hoàn thành' : occurrenceStatus(item)}</Badge></p>
+        <h1 className="font-display text-4xl leading-[1.2] font-extrabold text-balance sm:text-6xl">{names.day.replace(/^(T[2-7]|CN): /, '')}</h1>
+        {names.program && <p className="font-display text-xl text-white/70 uppercase">{names.program}</p>}
+        <dl className="mx-auto mt-8 grid max-w-sm grid-cols-3 gap-3">
+          {[[minutes, 'phút'], [item.plannedExercises.length, 'bài tập'], [totalSets, 'hiệp']].map(([value, label]) => (
+            <div key={label} className="flex aspect-square flex-col-reverse items-center justify-center border border-white/50">
+              <dt className="font-display text-sm text-white/70 uppercase">{label}</dt><dd className="font-display text-3xl font-bold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </header>
+      <div className="bg-muted px-4 py-8 text-center">
+        <p><span className="inline-block first-letter:uppercase">{day(item.startAt, zone)}</span> · {time(item.startAt, zone)}–{time(item.endAt, zone)}</p>
         {!canceled && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {logged ? (
               logId === null && !savedId && item.session?.status !== 'SKIPPED'
                 ? <p className="text-sm text-muted-foreground">Kết quả tập của buổi này đã bị xóa; buổi vẫn tính là đã tập nên không ghi lại được.</p>
@@ -104,13 +111,12 @@ function Details({ initial, catalogExercises, poseLinks, ownerId }: { initial: O
             )}
           </div>
         )}
-      </header>
-      {note && <Notice tone="success">{note}</Notice>}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
-        <section className="min-w-0 space-y-3">
-          <SectionHeading title="Bài trong buổi tập" count={item.plannedExercises.length}
-            action={<Link href={'/app/chuong-trinh/' + item.planId} className="text-sm font-semibold text-primary-ink hover:underline">Xem kế hoạch</Link>} />
-          <ol className="m-0 list-none divide-y divide-border rounded-xl border border-border bg-card px-3 sm:px-4">
+        {note && <Notice tone="success" className="mx-auto mt-4 max-w-md">{note}</Notice>}
+      </div>
+      <div className="w-full">
+        <section>
+          <h2 className="mt-10 mb-4 text-center text-xl font-normal text-muted-foreground">Bài trong buổi tập · {item.plannedExercises.length}</h2>
+          <ol className="m-0 list-none divide-y divide-border border border-border bg-card px-3 sm:px-4">
             {item.plannedExercises.map((row, i) => {
               const exercise = catalogExercises.find(e => e.id === row.exerciseId);
               const img = exercise ? imageOf(exercise) : undefined;
@@ -129,17 +135,15 @@ function Details({ initial, catalogExercises, poseLinks, ownerId }: { initial: O
             })}
           </ol>
         </section>
-
-        <section aria-labelledby="occurrence-schedule" className="space-y-3 rounded-lg border border-border bg-card p-4">
-          <h2 id="occurrence-schedule" className="text-base font-bold text-foreground">Lịch của buổi tập</h2>
-          <p className="text-sm text-muted-foreground"><span className="inline-block first-letter:uppercase">{day(item.startAt, zone)}</span> · {time(item.startAt, zone)}–{time(item.endAt, zone)}</p>
-          <Link href={'/app/lich?' + new URLSearchParams({ scheduleId: item.scheduleId })} className="inline-flex text-sm font-semibold text-primary-ink hover:underline">Sửa lịch lặp của buổi này</Link>
-        </section>
+        <div className="mt-10 border-b border-border">
+          <Link href={'/ke-hoach-tap/buoi/' + item.planId} className={ROW}><Dumbbell size={18} aria-hidden="true" />Xem kế hoạch</Link>
+          <Link href={'/app/lich?' + new URLSearchParams({ scheduleId: item.scheduleId })} className={ROW}><CalendarDays size={18} aria-hidden="true" />Sửa lịch lặp của buổi này</Link>
+        </div>
       </div>
 
       {open && <ActiveWorkoutSession templateTitle={names.program ?? names.day} dayLabel={weekdayName(item.startAt, zone)} dayTitle={names.day} exercises={exercises}
         historyMap={history.historyMap} poseLinks={poseLinks} ownerId={ownerId} images={sessionMedia(catalogExercises)} occurrenceId={item.id} onClose={() => setOpen(false)}
-        onSaved={logId => { setSavedId(logId); setNote('Đã lưu kết quả buổi tập.'); history.reload(); }} />}
+        onSaved={logId => { setSavedId(logId); setNote('Đã lưu kết quả buổi tập.'); toast.success('Đã lưu kết quả buổi tập.'); history.reload(); }} />}
     </div>
   );
 }

@@ -43,7 +43,7 @@ function shortDayMonth(isoDate: string): string {
 }
 
 /** The next sessions from today on, however far ahead. The API serves 35 days a page set, and canceled ones fill pages too. */
-function useUpcoming(from: string) {
+export function useUpcoming(from: string) {
   const [data, setData] = React.useState<Page<Occurrence>>();
   const [error, setError] = React.useState<unknown>();
   const [attempt, setAttempt] = React.useState(0);
@@ -179,29 +179,29 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
 
   const macroTotal = bodyGoal ? bodyGoal.macros.proteinGrams * 4 + bodyGoal.macros.carbsGrams * 4 + bodyGoal.macros.fatGrams * 9 : 0;
   const macroParts = bodyGoal ? [
-    { key: 'Đạm', grams: bodyGoal.macros.proteinGrams, kcal: bodyGoal.macros.proteinGrams * 4, tone: 'bg-[#fcc100]' },
+    { key: 'Đạm', grams: bodyGoal.macros.proteinGrams, kcal: bodyGoal.macros.proteinGrams * 4, tone: 'bg-primary' },
     { key: 'Tinh bột', grams: bodyGoal.macros.carbsGrams, kcal: bodyGoal.macros.carbsGrams * 4, tone: 'bg-foreground/70' },
     { key: 'Chất béo', grams: bodyGoal.macros.fatGrams, kcal: bodyGoal.macros.fatGrams * 9, tone: 'bg-foreground/30' },
   ] : [];
 
   const laterSessions = upcoming.slice(next ? 1 : 0, 5);
-  const linkCls = 'inline-flex min-h-11 items-center text-sm font-semibold text-[#8a6500] underline-offset-4 hover:underline dark:text-[#fcc100] sm:min-h-0';
+  const linkCls = 'inline-flex min-h-11 items-center text-sm font-semibold text-primary-ink underline-offset-4 hover:underline dark:text-primary sm:min-h-0';
 
   return (
     <div className="space-y-6">
       {showGoalError && (
-        <section role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+        <section role="alert" className="flex flex-wrap items-center justify-between gap-3  border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
           <p className="text-destructive">Chưa tải được mục tiêu cơ thể. Các dữ liệu khác vẫn dùng được.</p>
-          <button type="button" className="min-h-11 rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted sm:min-h-8" onClick={() => window.location.reload()}>Thử lại</button>
+          <button type="button" className="min-h-11  border border-border px-3 text-xs font-semibold hover:bg-muted sm:min-h-8" onClick={() => window.location.reload()}>Thử lại</button>
         </section>
       )}
 
       {showOnboarding && (
-        <section aria-label="Các bước bắt đầu" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3 sm:px-5">
+        <section aria-label="Các bước bắt đầu" className="flex flex-wrap items-center justify-between gap-3  border border-border bg-card px-4 py-3 sm:px-5">
           <ol className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {([['Chỉ số và mục tiêu', step1Done], ['Lập lịch tuần', step2Done], ['Tập buổi đầu', step3Done]] as const).map(([text, ok], i) => (
               <li key={text} className={ok ? 'inline-flex items-center gap-1.5 text-muted-foreground line-through decoration-muted-foreground/40' : 'inline-flex items-center gap-1.5 font-semibold text-foreground'}>
-                <span className={ok ? 'flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'flex h-5 w-5 items-center justify-center rounded-full bg-[#fcc100] text-[11px] font-bold text-black'}>
+                <span className={ok ? 'flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground'}>
                   {ok ? <Check size={12} strokeWidth={3} /> : i + 1}
                 </span>
                 {text}
@@ -211,7 +211,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
           <div className="flex items-center gap-1">
             <Link
               href={!step1Done ? '/cong-cu' : !step2Done ? (bodyGoal ? `/ke-hoach-tap/${encodeURIComponent(bodyGoal.recommendedTemplateId)}` : '/ke-hoach-tap') : '/ke-hoach-tap'}
-              className="inline-flex h-11 items-center rounded-md bg-[#fcc100] px-4 text-sm font-bold text-black no-underline hover:bg-[#ffd429] sm:h-9"
+              className="inline-flex h-11 items-center  bg-primary px-4 text-sm font-bold text-primary-foreground no-underline hover:bg-primary/85 sm:h-9"
             >
               {!step1Done ? 'Tính chỉ số' : !step2Done ? 'Chọn kế hoạch' : 'Bắt đầu tập'}
             </Link>
@@ -219,7 +219,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
               type="button"
               onClick={() => { setOnboardingDismissed(true); try { window.localStorage.setItem('smartgym_onboarding_dismissed', '1'); } catch {} }}
               aria-label="Ẩn các bước bắt đầu"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground sm:h-9 sm:w-9"
+              className="inline-flex h-11 w-11 items-center justify-center  text-muted-foreground hover:bg-muted hover:text-foreground sm:h-9 sm:w-9"
             >
               <X size={16} />
             </button>
@@ -228,25 +228,24 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
       )}
 
       {/* Buổi tiếp theo — the one loud element on this page */}
-      <section aria-labelledby="next-session-title" className="relative overflow-hidden rounded-xl border border-border bg-card">
-        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#fcc100]" />
+      <section aria-labelledby="next-session-title" className="relative border border-border bg-muted">
         {upcomingRes.error ? (
-          <div className="p-6 pl-8"><Feedback error={upcomingRes.error} retry={upcomingRes.retry} /></div>
+          <div className="p-5"><Feedback error={upcomingRes.error} retry={upcomingRes.retry} /></div>
         ) : !upcomingRes.data ? (
-          <div className="space-y-3 p-6 pl-8">
+          <div className="space-y-3 p-5">
             <div className="h-4 w-32 animate-pulse rounded bg-muted" />
             <div className="h-10 w-2/3 animate-pulse rounded bg-muted" />
             <div className="h-24 animate-pulse rounded bg-muted" />
           </div>
         ) : next ? (
-          <div className="grid gap-6 p-6 pl-8 sm:p-8 sm:pl-10 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[1fr_auto] lg:items-end">
             <div className="min-w-0">
               <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-muted-foreground">
                 <span className="font-semibold text-foreground">Buổi tiếp theo</span>
                 <span>{nextWhen}, {localTime(next.startAt)}{nextMinutes > 0 ? `, ${nextMinutes} phút` : ''}</span>
-                {countdown && <span className="rounded-full bg-[#fcc100]/15 px-2.5 py-0.5 text-xs font-semibold text-[#8a6500] dark:text-[#fcc100]">{countdown}</span>}
+                {countdown && <span className="bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary-ink dark:text-primary">{countdown}</span>}
               </p>
-              <h2 id="next-session-title" className="mt-3 font-display text-3xl font-black leading-[1.08] tracking-[-0.02em] text-foreground text-balance sm:text-[44px]">
+              <h2 id="next-session-title" className="mt-3 font-display text-4xl leading-tight font-bold text-foreground uppercase text-balance sm:text-5xl">
                 {nextName.day.replace(/^(T[2-7]|CN): /, '')}
               </h2>
               {nextName.program && <p className="mt-2 text-sm text-muted-foreground">Thuộc kế hoạch {nextName.program}</p>}
@@ -254,7 +253,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
                 <ol className="mt-6 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
                   {next.plannedExercises.slice(0, 6).map((ex, i) => (
                     <li key={ex.exerciseId + i} className="flex items-baseline gap-3 text-sm">
-                      <span className="w-5 shrink-0 font-display text-base font-black tabular-nums text-[#8a6500] dark:text-[#fcc100]">{i + 1}</span>
+                      <span className="w-5 shrink-0 font-display text-base font-black tabular-nums text-primary-ink dark:text-primary">{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate font-medium text-foreground">{ex.exerciseNameVi}</span>
                       {Object.hasOwn(poseLinks, ex.exerciseId) && <PoseBadge />}
                       <span className="shrink-0 tabular-nums text-muted-foreground">
@@ -271,7 +270,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
             <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
               <Link
                 href={'/app/lich/buoi/' + next.id + (['STARTED', 'PAUSED'].includes(next.session?.status ?? '') || nextDate === today ? '?tap=1' : '')}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#fcc100] px-6 text-sm font-bold text-black no-underline transition-colors hover:bg-[#ffd429] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fcc100]"
+                className="inline-flex h-12 items-center justify-center gap-2  bg-primary px-6 text-sm font-bold text-primary-foreground no-underline transition-colors hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <Play size={16} className="fill-current" aria-hidden="true" />
                 {['STARTED', 'PAUSED'].includes(next.session?.status ?? '') ? 'Tiếp tục buổi tập' : nextDate === today ? 'Bắt đầu buổi tập' : 'Xem buổi tập'}
@@ -279,13 +278,13 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-5 p-6 pl-8 sm:flex-row sm:items-center sm:justify-between sm:p-8 sm:pl-10">
+          <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
               <p className="text-sm font-semibold text-foreground">Buổi tiếp theo</p>
-              <h2 id="next-session-title" className="mt-2 font-display text-2xl font-black tracking-[-0.02em] text-foreground sm:text-3xl">Bạn chưa có buổi tập nào sắp tới</h2>
+              <h2 id="next-session-title" className="mt-1 font-display text-4xl leading-tight font-bold text-foreground uppercase">Bạn chưa có buổi tập nào sắp tới</h2>
               <p className="mt-2 max-w-prose text-sm text-muted-foreground">Chọn một kế hoạch rồi đặt lịch, SmartGym sẽ nhắc bạn trước giờ tập.</p>
             </div>
-            <Link href="/ke-hoach-tap" className="inline-flex h-12 shrink-0 items-center justify-center rounded-md bg-[#fcc100] px-6 text-sm font-bold text-black no-underline hover:bg-[#ffd429]">
+            <Link href="/ke-hoach-tap" className="inline-flex h-12 shrink-0 items-center justify-center  bg-primary px-6 text-sm font-bold text-primary-foreground no-underline hover:bg-primary/85">
               Chọn kế hoạch tập
             </Link>
           </div>
@@ -293,9 +292,9 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
       </section>
 
       {/* Nhịp tuần + số liệu */}
-      <section aria-labelledby="rhythm-title" className="rounded-xl border border-border bg-card p-5 sm:p-6">
+      <section aria-labelledby="rhythm-title" className="border-t border-border pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="rhythm-title" className="font-display text-lg font-bold text-foreground">Nhịp tuần</h2>
+          <h2 id="rhythm-title" className="font-display text-2xl font-normal text-muted-foreground uppercase">Nhịp tuần</h2>
           <Link href="/app/tien-do" className={linkCls}>Xem tiến độ</Link>
         </div>
         {summaryRes.error ? (
@@ -311,8 +310,8 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
                     key={day.date}
                     aria-label={`${fullWeekday(day.date)} ${shortDayMonth(day.date)}: ${desc}`}
                     className={
-                      'flex flex-col items-center gap-2 rounded-lg px-1 py-3 text-center ' +
-                      (day.isToday ? 'bg-foreground text-background' : 'bg-muted/50 text-foreground')
+                      'flex flex-col items-center gap-2 px-1 py-3 text-center ' +
+                      (day.isToday ? 'bg-foreground text-background' : 'bg-muted text-foreground')
                     }
                   >
                     <span className={'text-[11px] font-semibold ' + (day.isToday ? 'text-background/70' : 'text-muted-foreground')}>
@@ -323,8 +322,8 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
                       aria-hidden="true"
                       className={
                         'flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ' +
-                        (state === 'done' ? 'bg-[#fcc100] text-black'
-                          : state === 'planned' ? 'border-2 border-dashed border-[#fcc100] text-[#8a6500] dark:text-[#fcc100]'
+                        (state === 'done' ? 'bg-primary text-primary-foreground'
+                          : state === 'planned' ? 'border-2 border-dashed border-primary text-primary-ink dark:text-primary'
                           : 'text-transparent')
                       }
                     >
@@ -335,8 +334,8 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
               })}
             </ol>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-[#fcc100]" />Đã tập</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-2 border-dashed border-[#fcc100]" />Đã lên lịch</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-primary" />Đã tập</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-2 border-dashed border-primary" />Đã lên lịch</span>
             </div>
 
             <dl className="mt-6 grid grid-cols-3 divide-x divide-border border-t border-border pt-5">
@@ -347,7 +346,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
               ].map(([k, v, hint], i) => (
                 <div key={k} className={i === 0 ? 'pr-3' : 'px-3 sm:px-5'}>
                   <dt className="text-xs text-muted-foreground">{k}</dt>
-                  <dd className="mt-1 font-display text-2xl font-black tabular-nums text-foreground sm:text-3xl">{v}</dd>
+                  <dd className="mt-1 font-display text-4xl leading-tight font-bold tabular-nums text-foreground">{v}</dd>
                   <dd className="mt-0.5 text-xs text-muted-foreground">{hint}</dd>
                 </div>
               ))}
@@ -358,9 +357,9 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Nhật ký gần đây */}
-        <section aria-labelledby="logs-title" className="rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-7">
+        <section aria-labelledby="logs-title" className="border-t border-border pt-4 lg:col-span-7">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="logs-title" className="font-display text-lg font-bold text-foreground">Đã tập gần đây</h2>
+            <h2 id="logs-title" className="font-display text-2xl font-normal text-muted-foreground uppercase">Đã tập gần đây</h2>
             <Link href="/ket-qua-tap" className={linkCls}>Tất cả kết quả tập</Link>
           </div>
           {logsRes.error ? (
@@ -368,12 +367,12 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
           ) : !logsRes.data ? (
             <div className="mt-4 space-y-2.5"><div className="h-14 animate-pulse rounded bg-muted" /><div className="h-14 animate-pulse rounded bg-muted" /></div>
           ) : logs.length === 0 ? (
-            <div className="mt-4 rounded-lg border border-dashed border-border p-5">
+            <div className="mt-4 bg-muted p-5">
               <p className="text-sm font-medium text-foreground">Chưa có buổi tập nào được ghi lại</p>
               <p className="mt-1 text-sm text-muted-foreground">Tập trong Phòng tập AI hoặc tập theo một kế hoạch để bắt đầu theo dõi tiến độ.</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href="/app/tap-ai" className="inline-flex h-11 items-center gap-1.5 rounded-md bg-[#fcc100] px-4 text-sm font-semibold text-black no-underline hover:bg-[#ffd429] sm:h-9"><Camera size={15} aria-hidden="true" />Vào Phòng tập AI</Link>
-                <Link href="/ke-hoach-tap" className="inline-flex h-11 items-center gap-1.5 rounded-md border border-border px-4 text-sm font-semibold text-foreground no-underline hover:bg-muted sm:h-9"><Plus size={15} aria-hidden="true" />Bắt đầu theo kế hoạch</Link>
+                <Link href="/app/tap-ai" className="inline-flex h-11 items-center gap-1.5  bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline hover:bg-primary/85 sm:h-9"><Camera size={15} aria-hidden="true" />Vào Phòng tập AI</Link>
+                <Link href="/ke-hoach-tap" className="inline-flex h-11 items-center gap-1.5  border border-border px-4 text-sm font-semibold text-foreground no-underline hover:bg-muted sm:h-9"><Plus size={15} aria-hidden="true" />Bắt đầu theo kế hoạch</Link>
               </div>
             </div>
           ) : (
@@ -384,7 +383,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
                 return (
                   <li key={log.id}>
                     <Link href={'/ket-qua-tap/' + log.id} className="group flex min-h-14 items-center gap-4 py-3 no-underline">
-                      <div className="flex w-12 shrink-0 flex-col items-center rounded-md bg-muted/60 py-1.5">
+                      <div className="flex w-12 shrink-0 flex-col items-center bg-muted py-1.5">
                         <span className="font-display text-lg font-black leading-none tabular-nums text-foreground">{d.slice(8)}</span>
                         <span className="mt-0.5 text-[10px] text-muted-foreground">th {Number(d.slice(5, 7))}</span>
                       </div>
@@ -403,13 +402,13 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
         <div className="space-y-6 lg:col-span-5">
           {/* Dinh dưỡng */}
           {bodyGoal && bodyGoal.advisory !== 'MINOR' && (
-            <section aria-labelledby="nutrition-title" className="rounded-xl border border-border bg-card p-5 sm:p-6">
+            <section aria-labelledby="nutrition-title" className="border-t border-border pt-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="nutrition-title" className="font-display text-lg font-bold text-foreground">Năng lượng mỗi ngày</h2>
+                <h2 id="nutrition-title" className="font-display text-2xl font-normal text-muted-foreground uppercase">Năng lượng mỗi ngày</h2>
                 <Link href="/cong-cu" className={linkCls}>Cập nhật chỉ số</Link>
               </div>
               <p className="mt-3 flex items-baseline gap-2">
-                <span className="font-display text-4xl font-black tabular-nums text-foreground">{numberLabel(bodyGoal.targetCalories)}</span>
+                <span className="font-display text-5xl leading-tight font-bold tabular-nums text-foreground">{numberLabel(bodyGoal.targetCalories)}</span>
                 <span className="text-sm text-muted-foreground">kcal, mục tiêu {goalLabelVi.toLowerCase()}</span>
               </p>
               <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
@@ -425,7 +424,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
               </dl>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
                 <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Droplets size={15} aria-hidden="true" />Nước: <strong className="font-semibold text-foreground">{numberLabel(bodyGoal.waterMl)} ml</strong></span>
-                <Link href="/cong-cu" className="inline-flex h-11 items-center gap-1.5 rounded-md border border-border px-3.5 text-sm font-semibold text-foreground no-underline hover:bg-muted sm:h-9">
+                <Link href="/cong-cu" className="inline-flex h-11 items-center gap-1.5  border border-border px-3.5 text-sm font-semibold text-foreground no-underline hover:bg-muted sm:h-9">
                   <MessageSquare size={14} aria-hidden="true" />Chi tiết dinh dưỡng
                 </Link>
               </div>
@@ -433,9 +432,9 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
           )}
 
           {/* Lịch sắp tới */}
-          <section aria-labelledby="later-title" className="rounded-xl border border-border bg-card p-5 sm:p-6">
+          <section aria-labelledby="later-title" className="border-t border-border pt-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="later-title" className="font-display text-lg font-bold text-foreground">Sau đó</h2>
+              <h2 id="later-title" className="font-display text-2xl font-normal text-muted-foreground uppercase">Sau đó</h2>
               <Link href="/app/lich" className={linkCls}>Mở lịch</Link>
             </div>
             {!upcomingRes.data ? (

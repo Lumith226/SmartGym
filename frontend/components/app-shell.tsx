@@ -16,7 +16,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     pathname === '/app' || pathname.startsWith('/app/') ||
     pathname === '/ke-hoach-tap' || pathname.startsWith('/ke-hoach-tap/') ||
     pathname === '/bai-tap' || pathname.startsWith('/bai-tap/') ||
-    pathname === '/ban-do-co-the';
+    pathname === '/ban-do-co-the' ||
+    pathname === '/ket-qua-tap' || pathname.startsWith('/ket-qua-tap/') ||
+    pathname === '/cong-cu';
   const isAuth =
     pathname === '/dang-nhap' ||
     pathname === '/dang-ky' ||
@@ -35,9 +37,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (isChat || isPoseRoom) {
     return (
-      <div className="fixed inset-0 flex h-dvh max-h-dvh w-full flex-col overflow-hidden bg-background pt-[52px]">
+      <div className="fixed inset-0 flex h-dvh max-h-dvh w-full flex-col overflow-hidden bg-background pt-[70px]">
         <Sidebar />
-        <main id="noi-dung-chinh" tabIndex={-1} className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <main id="noi-dung-chinh" tabIndex={-1} className={cn('relative flex min-h-0 min-w-0 flex-1 overflow-hidden', isChat && 'mx-auto w-full max-w-[1320px]', isPoseRoom && 'w-full')}>
           {children}
         </main>
       </div>
@@ -47,15 +49,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <Sidebar />
-      <main
-        id="noi-dung-chinh"
-        tabIndex={-1}
-        className={cn(
-          'flex w-full min-w-0 flex-1 flex-col pt-[52px]',
-          !hasPageLayout && 'px-4 pb-6 sm:px-6 sm:pb-8 lg:px-10',
-        )}
-      >
-        {children}
+      <main id="noi-dung-chinh" tabIndex={-1} className="flex w-full min-w-0 flex-1 flex-col pt-[70px]">
+        {/* One white sheet on the grey page, shared by every screen. */}
+        <div className={cn('mx-auto flex w-full max-w-[1320px] min-w-0 flex-1 flex-col', pathname !== '/' && 'bg-card', !hasPageLayout && 'px-3 py-3 sm:px-6 sm:py-6')}>
+          {children}
+        </div>
       </main>
       <Footer />
     </div>

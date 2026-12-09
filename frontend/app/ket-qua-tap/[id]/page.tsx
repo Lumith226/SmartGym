@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { AuthUnavailable, requireProfile } from '../../auth/session';
 import { validZone } from '../../workout/time';
-import { NARROW } from '../../../components/ui/page-kit';
 import { ResultDetail } from '../result-detail';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +21,7 @@ export default async function ResultPage({
   const q = await searchParams;
   const zone = validZone(profile.timeZone) ? profile.timeZone : 'Asia/Bangkok';
   return (
-    <div className={`${NARROW} py-6 pb-14`}>
+    <div className="w-full p-2.5">
       <ResultDetail key={id} id={id} saved={q.saved === '1'} zone={zone} />
     </div>
   );

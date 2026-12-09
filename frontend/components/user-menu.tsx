@@ -3,8 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, LogIn, LogOut, Shield, TrendingUp, User, UserPlus, X } from 'lucide-react';
-import { CONTENT_WIDTH } from './layout-width';
+import { Bell, LogIn, LogOut, Shield, TrendingUp, User, UserPlus } from 'lucide-react';
 import { useUiStore } from '../lib/ui-store';
 import { cn } from '../lib/utils';
 
@@ -86,12 +85,11 @@ export function UserMenu({ className }: UserMenuProps) {
         aria-expanded={open}
         title={displayName}
         className={cn(
-          'group relative flex size-9 cursor-pointer items-center justify-center rounded-full text-[11px] font-bold tracking-tight transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30',
-          'border border-border bg-muted text-foreground hover:border-foreground/30 dark:border-white/15 dark:bg-[#1f1f1f] dark:text-[#f3f1ec] dark:hover:border-white/30',
-          open && 'border-foreground/40 bg-muted/90 dark:border-white/40',
+          'group relative flex size-9 cursor-pointer items-center justify-center rounded-full bg-primary text-[11px] font-bold tracking-tight text-primary-foreground transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30',
+          open && 'ring-2 ring-foreground/40 ring-offset-2 ring-offset-background',
         )}
       >
-        {open ? <X size={15} aria-hidden="true" /> : <span>{initials || 'SG'}</span>}
+        <span>{initials || 'SG'}</span>
       </button>
     </div>
   );
@@ -157,107 +155,49 @@ export function AppleAccountCurtain() {
 
   return (
     <>
-      {/* Full-screen blurred backdrop */}
-      <div
-        aria-hidden="true"
-        onClick={closePanels}
+      {/* Invisible layer: a click outside the box closes it. */}
+      <div aria-hidden="true" onClick={closePanels}
+        className={cn('fixed inset-x-0 top-[70px] bottom-0 z-40', open ? 'pointer-events-auto' : 'pointer-events-none')} />
+
+      <div role="dialog" aria-label="Tài khoản và cài đặt" aria-hidden={!open}
         className={cn(
-          'fixed inset-x-0 top-[52px] bottom-0 z-40 bg-black/15 backdrop-blur-[2px] transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] dark:bg-black/40',
-          open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
-        )}
-      />
-
-      {/* Unified Compact Account Dropdown */}
-      <div
-        role="dialog"
-        aria-label="Tài khoản và cài đặt"
-        aria-modal="true"
-        aria-hidden={!open}
-        className={cn(
-          'absolute inset-x-0 top-[52px] z-50 grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
-          open ? 'pointer-events-auto grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0',
-        )}
-      >
-        <div className="overflow-hidden border-b border-border/70 bg-card/82 shadow-[0_14px_32px_-10px_rgba(0,0,0,0.14)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#141416]/85 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.6)]">
-          <div
-            className={cn(
-              CONTENT_WIDTH,
-              'py-4 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
-              open ? 'translate-y-0' : '-translate-y-2',
-            )}
-          >
-            {/* Compact Identity Header Row */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] pb-3.5 dark:border-white/[0.08]">
-              <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border/80 bg-muted text-xs font-bold text-foreground dark:border-white/15 dark:bg-white/10">
-                  {initials || <User size={16} aria-hidden="true" />}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-semibold tracking-tight text-foreground">
-                      {displayName}
-                    </span>
-                    {isAdmin && (
-                      <span className="rounded-full bg-[#fcc100]/20 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-[#fcc100]">
-                        Admin
-                      </span>
-                    )}
-                  </div>
-                  <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
-                </div>
-              </div>
-
-              {isLoggedIn && (
-                <button
-                  type="button"
-                  disabled={loggingOut}
-                  tabIndex={open ? 0 : -1}
-                  onClick={() => void handleLogout()}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-[13px] font-medium text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
-                >
-                  <LogOut size={14} aria-hidden="true" />
-                  <span>{loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}</span>
-                </button>
-              )}
-            </div>
-
-            {/* Compact Horizontal Cards matching Tập luyện / Khám phá */}
-            <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {accountLinks.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(item.href + '/');
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    tabIndex={open ? 0 : -1}
-                    onClick={closePanels}
-                    className={cn(
-                      'group flex items-center gap-2.5 rounded-xl px-3 py-2.5 no-underline transition-all duration-200 ease-out hover:scale-[1.015]',
-                      active
-                        ? 'bg-primary/15 ring-1 ring-primary/40'
-                        : 'bg-black/[0.03] hover:bg-black/[0.06] dark:bg-white/[0.04] dark:hover:bg-white/[0.08]',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'inline-flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors',
-                        active
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-white/80 text-foreground/80 shadow-xs dark:bg-white/[0.08] dark:text-foreground',
-                      )}
-                    >
-                      <Icon size={15} aria-hidden="true" />
-                    </span>
-                    <span className="truncate text-[13px] font-semibold leading-none text-foreground">
-                      {item.label}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
+          'absolute top-[70px] right-[max(0.75rem,calc((100vw-1320px)/2))] z-50 w-[min(20rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-80px)] overflow-y-auto border border-border bg-card shadow-lg',
+          open ? 'pointer-events-auto visible' : 'pointer-events-none invisible',
+        )}>
+        <div className="flex items-center gap-3 bg-muted p-4">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+            {initials || <User size={18} aria-hidden="true" />}
+          </div>
+          <div className="min-w-0">
+            <p className="flex items-center gap-2">
+              <span className="truncate font-display text-2xl leading-none text-foreground uppercase">{displayName}</span>
+              {isAdmin && <span className="bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground uppercase">Admin</span>}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           </div>
         </div>
+        <ul className="divide-y divide-border">
+          {accountLinks.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(item.href + '/');
+            const Icon = item.icon;
+            return (
+              <li key={item.href}>
+                <Link href={item.href} tabIndex={open ? 0 : -1} onClick={closePanels} aria-current={active ? 'page' : undefined}
+                  className={cn('flex min-h-11 items-center gap-3 px-4 py-2.5 no-underline hover:bg-muted', active ? 'font-semibold text-primary-ink' : 'text-foreground')}>
+                  <Icon size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        {isLoggedIn && (
+          <button type="button" disabled={loggingOut} tabIndex={open ? 0 : -1} onClick={() => void handleLogout()}
+            className="flex min-h-11 w-full cursor-pointer items-center gap-3 border-t border-border px-4 py-2.5 text-left text-destructive hover:bg-muted disabled:opacity-50">
+            <LogOut size={16} aria-hidden="true" />
+            <span>{loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}</span>
+          </button>
+        )}
       </div>
     </>
   );

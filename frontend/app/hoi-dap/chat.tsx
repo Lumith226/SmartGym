@@ -152,7 +152,7 @@ export function Chat({
   const pendingStartRef = useRef<number>(0);
 
   // Resizable sidebar state
-  const [sidebarWidth, setSidebarWidth] = useState<number>(260);
+  const [sidebarWidth, setSidebarWidth] = useState<number>(300);
   const [isResizing, setIsResizing] = useState<boolean>(false);
   const sidebarRef = useRef<HTMLElement>(null);
 
@@ -181,7 +181,7 @@ export function Chat({
       const savedWidth = localStorage.getItem('smartgym.chat.sidebar-width');
       if (savedWidth) {
         const val = parseInt(savedWidth, 10);
-        if (val >= 180 && val <= 560) setSidebarWidth(val);
+        if (val >= 260 && val <= 560) setSidebarWidth(val);
       }
     } catch {
       // Ignore
@@ -217,7 +217,7 @@ export function Chat({
         setSidebarOpen(false);
       } else {
         if (!sidebarOpen) setSidebarOpen(true);
-        const clamped = Math.max(180, Math.min(560, newWidth));
+        const clamped = Math.max(260, Math.min(560, newWidth));
         setSidebarWidth(clamped);
       }
     }
@@ -572,7 +572,7 @@ export function Chat({
   const activeTitle = activeConversation ? activeConversation.title : 'Cuộc trò chuyện mới';
 
   return (
-    <div className="relative flex h-full w-full overflow-hidden bg-background text-foreground font-sans antialiased select-text">
+    <div className="relative flex h-full w-full overflow-hidden bg-card text-foreground font-sans antialiased select-text">
       {sidebarOpen && (
         <button type="button" aria-label="Đóng thanh cuộc trò chuyện" onClick={() => setSidebarOpen(false)} className="absolute inset-0 z-20 bg-black/25 md:hidden" />
       )}
@@ -585,7 +585,7 @@ export function Chat({
           width: sidebarOpen ? `${sidebarWidth}px` : 0,
         }}
         className={cn(
-          'relative z-30 flex h-full max-w-[calc(100%-3rem)] shrink-0 flex-col border-r border-border bg-sidebar',
+          'relative z-30 flex h-full max-w-[calc(100%-3rem)] shrink-0 flex-col border-r border-border bg-muted',
           !isResizing && 'transition-[width] duration-200 ease-in-out',
           sidebarOpen
             ? 'absolute inset-y-0 left-0 md:relative'
@@ -658,7 +658,7 @@ export function Chat({
             </label>
           )}
 
-          <h2 className="px-1 pb-2 pt-4 text-xs font-semibold text-muted-foreground">Gần đây</h2>
+          <h2 className="px-1 pb-2 pt-4 font-display text-xl text-muted-foreground uppercase">Gần đây</h2>
           <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:thin]">
             {filteredConversations.length === 0 ? (
               <p className="px-1 py-2 text-xs text-muted-foreground">
@@ -682,7 +682,7 @@ export function Chat({
                     loadConversation(chat);
                     if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
                   }}
-                  className="min-w-0 flex-1 truncate border-l-2 border-transparent py-2 pl-2 text-left text-sm text-foreground aria-current:border-primary aria-current:font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2">
+                  className="line-clamp-2 min-w-0 flex-1 break-words border-l-2 border-transparent py-2 pl-2 text-left text-sm leading-snug text-foreground aria-current:border-primary aria-current:font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2">
                   {chat.title}
                 </button>
                 )}
@@ -705,7 +705,7 @@ export function Chat({
         {sidebarOpen && (
           <div
             onMouseDown={startResizing}
-            onDoubleClick={() => setSidebarWidth(260)}
+            onDoubleClick={() => setSidebarWidth(300)}
             className="absolute -right-1 top-0 bottom-0 w-2 cursor-col-resize-adaptive z-40 bg-transparent select-none"
             title="Kéo sang ngang để chỉnh độ rộng"
           />
@@ -713,9 +713,9 @@ export function Chat({
       </aside>
 
       {/* 2. KHÔNG GIAN TRÒ CHUYỆN CHÍNH */}
-      <div className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background">
+      <div className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-card">
         {/* Top Header thanh điều hướng */}
-        <header className="flex h-12 shrink-0 items-center justify-between px-3 sm:px-4 text-foreground bg-background/80 backdrop-blur-md">
+        <header className="flex h-12 shrink-0 items-center justify-between px-3 sm:px-4 text-foreground bg-card">
           <div className="flex min-w-0 items-center gap-2">
             {!sidebarOpen && (
               <Button
@@ -730,7 +730,7 @@ export function Chat({
               </Button>
             )}
 
-            <h1 className="min-w-0 max-w-[min(320px,60vw)] truncate px-2.5 text-sm font-medium">{activeTitle}</h1>
+            <h1 className="min-w-0 max-w-[min(420px,60vw)] truncate px-2.5 font-display text-2xl leading-none text-foreground uppercase">{activeTitle}</h1>
           </div>
 
           <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -752,6 +752,12 @@ export function Chat({
         <div ref={messagesContainerRef} className={cn('min-h-0 overflow-y-auto px-4 sm:px-8',
           empty ? 'py-5' : 'flex-1 py-6')}>
           <div className="mx-auto max-w-[760px] space-y-7">
+            {empty && (
+              <div className="py-4 text-center">
+                <h2 className="font-display text-4xl leading-tight font-bold text-foreground uppercase sm:text-5xl">Hỏi SmartGym</h2>
+                <p className="mt-1 text-muted-foreground">Hỏi về kỹ thuật squat, hít đất, jumping jack, gập bụng ngược và kiến thức cơ bản về cơ.</p>
+              </div>
+            )}
             {/* Danh sách tin nhắn qua lại */}
             {turns.map((turn, index) => {
               const isUser = turn.role === 'user';
@@ -895,7 +901,7 @@ export function Chat({
                                 ...{ [index]: !prev[index] },
                               }))
                             }
-                            className="flex items-center gap-1.5 text-xs font-medium text-[#856000] hover:underline dark:text-[#fcc100] h-8 px-2"
+                            className="flex items-center gap-1.5 text-xs font-medium text-[#856000] hover:underline dark:text-primary h-8 px-2"
                           >
                             <BookOpen className="h-3.5 w-3.5" />
                             <span>Nguồn tài liệu khoa học ({turn.answer!.references.length})</span>
@@ -920,7 +926,7 @@ export function Chat({
                                         href={ref.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-[#856000] dark:text-[#fcc100] hover:underline flex items-center gap-1"
+                                        className="text-[#856000] dark:text-primary hover:underline flex items-center gap-1"
                                       >
                                         Mở nguồn gốc <ExternalLink className="h-3 w-3" />
                                       </a>
@@ -1019,13 +1025,13 @@ export function Chat({
         </div>
 
         {/* 3. THANH NHẬP LIỆU NỔI DẠNG VIÊN NANG (COMPOSER PILL) */}
-        <footer className="shrink-0 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-1 px-3 sm:px-6 bg-background/90 backdrop-blur-md z-10">
+        <footer className="shrink-0 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-1 px-3 sm:px-6 bg-card z-10">
           <div className="mx-auto max-w-[760px] space-y-2">
             {/* Banner ngữ cảnh từ Công cụ hoặc nút đính kèm chỉ số cơ thể đã lưu */}
             {promptBanner && (
-              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#fcc100]/10 border border-[#fcc100]/40 text-xs text-foreground">
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/40 text-xs text-foreground">
                 <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-[#fcc100] shrink-0" />
+                  <Sparkles className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span>{initialPrompt?.startsWith('Hồ sơ cơ thể') ? 'Đã đính kèm chỉ số cơ thể.' : 'Đã điền sẵn câu hỏi gợi ý.'}</span>
                 </span>
                 <button
@@ -1048,9 +1054,9 @@ export function Chat({
                     setMessage(prev => (prev.startsWith('Hồ sơ của tôi:') ? prev : prefix + prev));
                     input.current?.focus();
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-foreground hover:border-[#fcc100] hover:bg-[#fcc100]/10 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-foreground hover:border-primary hover:bg-primary/10 cursor-pointer transition-colors"
                 >
-                  <Sparkles className="h-3 w-3 text-[#fcc100]" />
+                  <Sparkles className="h-3 w-3 text-primary" />
                   <span>
                     Đính kèm chỉ số cơ thể ({vi(savedBodyGoal.weightKg)} kg · {savedBodyGoal.targetCalories} kcal)
                   </span>

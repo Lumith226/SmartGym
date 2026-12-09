@@ -92,69 +92,45 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
     '. Tôi nên cải thiện gì?';
 
   return (
-    <div className="space-y-5">
-      {/* Top Bar: Single back link + quick actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <BackToResults />
-        <div className="flex items-center gap-2">
+    <div className="w-full space-y-5 pb-6">
+      <nav aria-label="Đường dẫn" className="text-xs text-muted-foreground">
+        <Link href="/ket-qua-tap" className="text-muted-foreground no-underline hover:text-foreground">Kết quả tập</Link> <span aria-hidden="true">›</span> {exerciseName}
+      </nav>
+
+      {saved && <Notice tone="success">Đã lưu kết quả buổi tập.</Notice>}
+
+      <header className="bg-muted px-3 pt-10 pb-3 text-center" aria-label="Tóm tắt buổi tập">
+        <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Badge tone="accent">
+            <span className="inline-flex items-center gap-1">
+              {video ? <FileVideo size={12} aria-hidden="true" /> : <Camera size={12} aria-hidden="true" />}
+              {video ? 'Tập theo video' : 'Tập với camera'}
+            </span>
+          </Badge>
+          {dayTimeLabel(log.performedAt, zone)}
+        </p>
+        <h1 className="mt-2 text-4xl leading-[1.2] font-bold text-balance sm:text-7xl">{exerciseName}</h1>
+        <dl className="mt-8 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="flex flex-col justify-center border border-border px-2 py-3">
+            <dt className="font-display text-sm text-muted-foreground uppercase">Số rep ghi nhận</dt>
+            <dd className="font-display text-3xl leading-tight tabular-nums">{reps}</dd>
+          </div>
+          <div className="flex flex-col justify-center border border-border px-2 py-3">
+            <dt className="font-display text-sm text-muted-foreground uppercase">Thời gian tập</dt>
+            <dd className="font-display text-3xl leading-tight tabular-nums">{duration}</dd>
+          </div>
+          <div className="flex flex-col items-center justify-center gap-1 border border-border px-2 py-3">
+            <dt className="font-display text-sm text-muted-foreground uppercase">Trạng thái kỹ thuật</dt>
+            <dd><Badge tone={form.tone}>{form.label}</Badge></dd>
+          </div>
+        </dl>
+        <div className="mt-3 flex justify-center">
           <ButtonLink href={'/app/tap-ai' + (ai ? '?exercise=' + ai.poseExerciseId : '')} variant="primary">
             <RotateCcw size={14} aria-hidden="true" />
             Tập lượt mới
           </ButtonLink>
         </div>
-      </div>
-
-      {saved && <Notice tone="success">Đã lưu kết quả buổi tập.</Notice>}
-
-      {/* Hero Summary Card */}
-      <section className="overflow-hidden rounded-2xl border border-border bg-card" aria-label="Tóm tắt buổi tập">
-        <div className="p-5 sm:p-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="accent">
-              <span className="inline-flex items-center gap-1">
-                {video ? <FileVideo size={12} aria-hidden="true" /> : <Camera size={12} aria-hidden="true" />}
-                {video ? 'Tập theo video' : 'Tập với camera'}
-              </span>
-            </Badge>
-            <span className="text-xs text-muted-foreground">{dayTimeLabel(log.performedAt, zone)}</span>
-          </div>
-          <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-            {exerciseName}
-          </h1>
-        </div>
-
-        {/* 3-Column Metrics Bar */}
-        <div className="grid grid-cols-1 divide-y divide-border border-t border-border bg-muted/25 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <Repeat size={14} aria-hidden="true" />
-              Số rep ghi nhận
-            </div>
-            <div className="mt-1.5 flex items-baseline gap-1.5">
-              <span className="text-3xl font-extrabold tabular-nums text-foreground">{reps}</span>
-              <span className="text-xs text-muted-foreground">lần lặp</span>
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <Clock size={14} aria-hidden="true" />
-              Thời gian tập
-            </div>
-            <div className="mt-1.5 text-2xl font-extrabold tabular-nums text-foreground">{duration}</div>
-          </div>
-
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <Sparkles size={14} aria-hidden="true" />
-              Trạng thái kỹ thuật
-            </div>
-            <div className="mt-2">
-              <Badge tone={form.tone}>{form.label}</Badge>
-            </div>
-          </div>
-        </div>
-      </section>
+      </header>
 
       {/* Unified AI Technique Analysis Card */}
       <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-4" aria-labelledby="ai-analysis">
@@ -206,7 +182,7 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
         )}
 
         {ai?.feedbackVi && (
-          <div className="rounded-xl border-l-4 border-[#fcc100] bg-muted/35 px-4 py-3">
+          <div className="rounded-xl border-l-4 border-primary bg-muted/35 px-4 py-3">
             <p className="text-xs font-semibold text-muted-foreground">Nhận xét tổng hợp</p>
             <p className="mt-1 text-sm leading-relaxed text-foreground">{ai.feedbackVi}</p>
           </div>

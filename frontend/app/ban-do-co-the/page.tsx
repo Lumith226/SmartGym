@@ -46,7 +46,7 @@ export default async function BodyMapPage({ searchParams }: Props) {
             Không thể tải danh sách nhóm cơ lúc này. Bạn có thể tải lại trang sau giây lát.
           </p>
           <div className="mt-5">
-            <Button asChild className="rounded-[4px] bg-[#fcc100] font-semibold text-black hover:bg-[#ffd429]">
+            <Button asChild className="rounded-[4px] bg-primary font-semibold text-primary-foreground hover:bg-primary/85">
               <a href="/ban-do-co-the">Tải lại</a>
             </Button>
           </div>

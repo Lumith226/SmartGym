@@ -48,7 +48,7 @@ export function DeleteAccountForm({ email }: { email: string }) {
     );
   }
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4" aria-label="Xác nhận xóa tài khoản">
+    <form onSubmit={onSubmit} className="grid gap-3 rounded-none border border-destructive/40 bg-destructive/5 p-4" aria-label="Xác nhận xóa tài khoản">
       <p className="text-sm text-foreground">
         Tài khoản <span className="font-semibold">{email}</span> sẽ bị khóa và đăng xuất trên mọi thiết bị. Kế hoạch, lịch, kết quả tập,
         kết quả tập và lịch sử trò chuyện sẽ bị xóa vĩnh viễn sau 7 ngày; trong thời gian đó, hãy liên hệ quản trị viên nếu muốn giữ lại.
@@ -56,7 +56,7 @@ export function DeleteAccountForm({ email }: { email: string }) {
       <label className="grid gap-1.5 text-sm font-medium text-foreground">
         Mật khẩu hiện tại (tài khoản chỉ đăng nhập Google: nhập email)
         <input name="password" type="password" required autoComplete="current-password" maxLength={254}
-          className="h-10 rounded-md border border-border bg-background px-3 text-sm" />
+          className="h-10 rounded-none border border-border bg-background px-3 text-sm" />
       </label>
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       <div className="flex flex-wrap gap-2">

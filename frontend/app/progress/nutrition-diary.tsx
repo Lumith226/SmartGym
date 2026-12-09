@@ -5,6 +5,7 @@ import { workout, message } from '../workout/api';
 import { addDays, todayIn } from '../workout/time';
 import { Button, FIELD, Notice } from '../../components/ui/page-kit';
 import { cn } from '../../lib/utils';
+import { toast } from '../../lib/toast';
 
 export interface NutritionEntry { id: string; date: string; name: string; calories: number; proteinG: number; carbsG: number; fatG: number; createdAt: string }
 interface DayTotal { date: string; calories: number; proteinG: number; carbsG: number; fatG: number; count: number }
@@ -70,13 +71,13 @@ export function NutritionDiary({ zone, targets, targetsSaved, settings }: { zone
 
   async function add(food: Food) {
     setBusy(true); setNotice(undefined);
-    try { await workout('progress/nutrition/entries', { method: 'POST', body: { date, ...food } }); await load(); return true; }
+    try { await workout('progress/nutrition/entries', { method: 'POST', body: { date, ...food } }); await load(); toast.success('Đã thêm món vào nhật ký.'); return true; }
     catch (e) { setNotice({ tone: 'error', text: message(e) }); return false; }
     finally { setBusy(false); }
   }
   async function remove(id: string) {
     setBusy(true); setNotice(undefined);
-    try { await workout('progress/nutrition/entries/' + id, { method: 'DELETE' }); await load(); }
+    try { await workout('progress/nutrition/entries/' + id, { method: 'DELETE' }); await load(); toast.success('Đã xóa món khỏi nhật ký.'); }
     catch (e) { setNotice({ tone: 'error', text: message(e) }); }
     finally { setBusy(false); }
   }
@@ -86,7 +87,7 @@ export function NutritionDiary({ zone, targets, targetsSaved, settings }: { zone
     try {
       for (const food of legacy) { await workout('progress/nutrition/entries', { method: 'POST', body: { date: today, ...food } }); done++; }
       try { window.localStorage.removeItem(LEGACY_KEY); } catch {}
-      setLegacy([]); setNotice({ tone: 'success', text: `Đã chuyển ${done} món vào nhật ký hôm nay.` });
+      setLegacy([]); setNotice({ tone: 'success', text: `Đã chuyển ${done} món vào nhật ký hôm nay.` }); toast.success(`Đã chuyển ${done} món vào nhật ký hôm nay.`);
     } catch (e) {
       setLegacy(legacy.slice(done));
       try { window.localStorage.setItem(LEGACY_KEY, JSON.stringify(legacy.slice(done).map(f => ({ name: f.name, calories: f.calories, protein: f.proteinG, carbs: f.carbsG, fat: f.fatG })))); } catch {}
@@ -217,7 +218,7 @@ export function NutritionDiary({ zone, targets, targetsSaved, settings }: { zone
           <span className="text-xs text-muted-foreground">Vạch vàng: mục tiêu {num(targets.calories)} kcal · bấm cột để xem ngày</span>
         </div>
         <div className="relative mt-4 flex h-36 items-end gap-2">
-          <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-[#fcc100]" style={{ bottom: `${(targets.calories / peak) * 100}%` }} />
+          <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-primary" style={{ bottom: `${(targets.calories / peak) * 100}%` }} />
           {days.map(d => {
             const t = week.find(x => x.date === d);
             return (

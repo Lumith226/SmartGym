@@ -2,48 +2,24 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Calendar,
   CalendarCheck2,
   Camera,
   CheckCircle2,
-  ChevronRight,
-  Clock,
-  Dumbbell,
   FileVideo,
-  Layers,
   PenLine,
-  Repeat,
   Search,
   Trophy,
-  X,
+  BarChart3,
+  Play,
 } from 'lucide-react';
 import { workout, type Page } from '../workout/api';
 import { Feedback } from '../workout/shared';
 import { addDays, localInstant, todayIn } from '../workout/time';
-import { Badge, Button, ButtonLink, EmptyState, Loading } from '../../components/ui/page-kit';
-import { Input } from '../../components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from '../../components/ui/select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../components/ui/table';
-import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs';
+import { Badge, Button, ButtonLink, Loading } from '../../components/ui/page-kit';
+import { cn } from '../../lib/utils';
 import { FORM_LABEL } from '../ket-qua-tap/result-format';
 import {
   SOURCE,
@@ -54,24 +30,25 @@ import {
   extractPrs,
   formatNumber,
   logTotals,
-  monthGroupLabel,
+  dayGroupLabel,
   sessionTitle,
   userNotes,
 } from './log-format';
 import type { Log } from './types';
+import { Dropdown } from '../../components/ui/dropdown-select';
 
 type Period = 'today' | 'week' | 'month' | '7' | '30' | '90' | '365' | 'all' | 'custom';
 
 const PERIOD_LABELS: Record<Period, string> = {
   today: 'Hôm nay',
-  week: 'Tuần này',
-  month: 'Tháng này',
   '7': '7 ngày qua',
   '30': '30 ngày qua',
+  week: 'Tuần này',
+  month: 'Tháng này',
   '90': '90 ngày qua',
   '365': '1 năm qua',
   all: 'Tất cả thời gian',
-  custom: 'Tùy chọn ngày...',
+  custom: 'Chọn ngày hoặc khoảng ngày…',
 };
 
 type SourceFilter = 'ALL' | 'AI' | 'REGULAR';
@@ -218,7 +195,7 @@ export function LogList({ zone, initialPeriod = '30' }: { zone: string; initialP
   const grouped = useMemo(() => {
     const groups: { month: string; logs: Log[] }[] = [];
     for (const log of filtered) {
-      const month = monthGroupLabel(log.performedAt, zone);
+      const month = dayGroupLabel(log.performedAt, zone);
       const last = groups[groups.length - 1];
       if (last && last.month === month) last.logs.push(log);
       else groups.push({ month, logs: [log] });
@@ -231,324 +208,95 @@ export function LogList({ zone, initialPeriod = '30' }: { zone: string; initialP
   const periodHint =
     period === 'custom' ? `${customFrom} → ${customTo}` : PERIOD_LABELS[period].toLowerCase();
 
+  const SIDE = 'flex w-full cursor-pointer items-center justify-between gap-2 border-b border-border py-2 text-left text-sm';
+  const FIELD_CLS = 'h-10 w-full border border-border bg-card px-3 text-sm';
+
   return (
-    <div className="space-y-5">
-      {/* Unified KPI Strip */}
-      {items && (
-        <div className="grid grid-cols-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-          <KpiCell
-            icon={<CalendarCheck2 size={16} />}
-            iconTone="text-amber-600 dark:text-[#fcc100]"
-            label="Buổi đã tập"
-            value={formatNumber(filtered.length)}
-            hint={
-              hasActiveFilter
-                ? `trên ${formatNumber(loaded.length)} buổi`
-                : next
-                  ? 'còn thêm bên dưới'
-                  : periodHint
-            }
-          />
-          <KpiCell
-            icon={<Layers size={16} />}
-            iconTone="text-sky-600 dark:text-sky-400"
-            label="Tổng hiệp"
-            value={formatNumber(totals.sets)}
-            hint={filtered.length ? `TB ${formatNumber(avgSets)} hiệp/buổi` : undefined}
-          />
-          <KpiCell
-            icon={<Repeat size={16} />}
-            iconTone="text-emerald-600 dark:text-emerald-400"
-            label="Tổng rep"
-            value={formatNumber(totals.reps)}
-            hint={totals.duration ? durationLabel(totals.duration) : undefined}
-          />
-          <KpiCell
-            icon={totals.volume ? <Dumbbell size={16} /> : <Clock size={16} />}
-            iconTone="text-violet-600 dark:text-violet-400"
-            label={totals.volume ? 'Tổng khối lượng' : 'Thời gian tập'}
-            value={
-              totals.volume
-                ? formatNumber(Math.round(totals.volume))
-                : totals.duration
-                  ? durationLabel(totals.duration)
-                  : '—'
-            }
-            unit={totals.volume ? 'kg' : undefined}
-            hint={totals.volume ? 'Các hiệp có tạ' : 'Không dùng tạ'}
-          />
-        </div>
-      )}
-
-      {/* Single-Row shadcn Controls */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Tabs
-          value={sourceFilter}
-          onValueChange={v => setSourceFilter(v as SourceFilter)}
-          className="w-auto"
-        >
-          <TabsList className="h-9 rounded-lg bg-muted/70 p-1" aria-label="Lọc theo nguồn buổi tập">
-            {SOURCE_FILTERS.map(f => {
-              const count = sourceCounts[f.id];
-              return (
-                <TabsTrigger key={f.id} value={f.id} className="gap-1.5 rounded-md px-3 text-xs">
-                  <span>{f.label}</span>
-                  {items && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums leading-none ${
-                        count === 0 ? 'opacity-50' : 'bg-muted text-muted-foreground'
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  )}
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-        </Tabs>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* shadcn Select for Time Period */}
-          <Select value={period} onValueChange={v => setPeriod(v as Period)}>
-            <SelectTrigger
-              aria-label="Khoảng thời gian"
-              className="h-9 w-[175px] rounded-lg border-border bg-card text-xs font-semibold"
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <Calendar size={14} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                <SelectValue placeholder="Chọn thời gian" />
+    <div className="grid w-full items-start gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <aside aria-label="Bộ lọc kết quả tập" className="bg-muted p-4">
+        <h1 className="text-2xl font-bold text-foreground">Kết quả tập</h1>
+        <p className="text-sm text-muted-foreground">Lịch sử buổi tập và đánh giá kỹ thuật.</p>
+        {items && (
+          <dl className="mt-3 grid grid-cols-2 gap-px bg-border text-center">
+            {([
+              ['Buổi', formatNumber(filtered.length)],
+              ['Hiệp', formatNumber(totals.sets)],
+              ['Rep', formatNumber(totals.reps)],
+              [totals.volume ? 'Khối lượng' : 'Thời gian', totals.volume ? `${formatNumber(Math.round(totals.volume))} kg` : totals.duration ? durationLabel(totals.duration) : '—'],
+            ] as [string, string][]).map(([label, value]) => (
+              <div key={label} className="bg-card px-2 py-2">
+                <dt className="font-display text-sm text-muted-foreground uppercase">{label}</dt>
+                <dd className="font-display text-2xl leading-tight tabular-nums">{value}</dd>
               </div>
-            </SelectTrigger>
-            <SelectContent align="end" className="w-[200px]">
-              <SelectGroup>
-                <SelectLabel>Theo lịch</SelectLabel>
-                <SelectItem value="today">{PERIOD_LABELS.today}</SelectItem>
-                <SelectItem value="week">{PERIOD_LABELS.week}</SelectItem>
-                <SelectItem value="month">{PERIOD_LABELS.month}</SelectItem>
-              </SelectGroup>
-              <SelectSeparator />
-              <SelectGroup>
-                <SelectLabel>Khoảng gần đây</SelectLabel>
-                <SelectItem value="7">{PERIOD_LABELS['7']}</SelectItem>
-                <SelectItem value="30">{PERIOD_LABELS['30']}</SelectItem>
-                <SelectItem value="90">{PERIOD_LABELS['90']}</SelectItem>
-                <SelectItem value="365">{PERIOD_LABELS['365']}</SelectItem>
-              </SelectGroup>
-              <SelectSeparator />
-              <SelectGroup>
-                <SelectItem value="all">{PERIOD_LABELS.all}</SelectItem>
-                <SelectItem value="custom">{PERIOD_LABELS.custom}</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            ))}
+          </dl>
+        )}
+        <p className="mt-1 text-xs text-muted-foreground">{periodHint}{next ? ' · còn thêm bên dưới' : ''}</p>
 
-          {/* Custom date range inputs when user picks "Tùy chọn ngày..." */}
-          {period === 'custom' && (
-            <div className="flex items-center gap-1.5">
-              <Input
-                type="date"
-                value={customFrom}
-                max={customTo || initialToday}
-                onChange={e => setCustomFrom(e.target.value)}
-                aria-label="Từ ngày"
-                className="h-9 w-[136px] rounded-lg bg-card px-2.5 text-xs tabular-nums"
-              />
-              <span className="text-xs text-muted-foreground">–</span>
-              <Input
-                type="date"
-                value={customTo}
-                min={customFrom}
-                max={initialToday}
-                onChange={e => setCustomTo(e.target.value)}
-                aria-label="Đến ngày"
-                className="h-9 w-[136px] rounded-lg bg-card px-2.5 text-xs tabular-nums"
-              />
-            </div>
-          )}
-
-          {/* shadcn Input for Search */}
-          <div className="relative flex-1 sm:w-56 sm:flex-none">
-            <Search
-              size={14}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              type="search"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Tìm bài tập, lỗi kỹ thuật..."
-              aria-label="Tìm kiếm kết quả tập"
-              className="h-9 rounded-lg bg-card pl-8 pr-7 text-xs"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label="Xóa từ khóa"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
-              >
-                <X size={13} />
-              </button>
-            )}
+        <div className="relative mt-3">
+          <Search size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+          <input type="search" value={search} onChange={e => setSearch(e.target.value)} aria-label="Tìm kiếm kết quả tập" placeholder="Tìm bài tập, lỗi kỹ thuật..." className={cn(FIELD_CLS, 'pl-9')} />
+        </div>
+        <label className="mt-3 block">
+          <span className="font-display text-xl text-muted-foreground uppercase">Khoảng thời gian</span>
+          <Dropdown className="mt-1" value={period} onValueChange={v => setPeriod(v as Period)} ariaLabel="Khoảng thời gian" options={(Object.keys(PERIOD_LABELS) as Period[]).map(key => ({ value: key, label: PERIOD_LABELS[key] }))} />
+        </label>
+        {period === 'custom' && (
+          <div className="mt-2 space-y-2">
+            <label className="block text-xs text-muted-foreground">Từ ngày
+              <input type="date" value={customFrom} max={initialToday} onChange={e => { const v = e.target.value; setCustomFrom(v); if (!customTo || customTo < v) setCustomTo(v); }} className={cn(FIELD_CLS, 'mt-1')} />
+            </label>
+            <label className="block text-xs text-muted-foreground">Đến ngày
+              <input type="date" value={customTo} min={customFrom} max={initialToday} onChange={e => setCustomTo(e.target.value)} className={cn(FIELD_CLS, 'mt-1')} />
+            </label>
+            <p className="text-xs text-muted-foreground">Muốn xem một ngày thì chọn cùng ngày ở hai ô.</p>
           </div>
+        )}
+
+        <nav aria-label="Lọc theo nguồn buổi tập" className="mt-4 border-t border-border">
+          <p className="mt-3 font-display text-xl text-muted-foreground uppercase">Nguồn</p>
+          {SOURCE_FILTERS.map(f => (
+            <button key={f.id} type="button" aria-pressed={sourceFilter === f.id} onClick={() => setSourceFilter(f.id)}
+              className={cn(SIDE, sourceFilter === f.id ? 'font-bold text-primary-ink' : 'text-foreground hover:text-primary-ink')}>
+              <span>{f.label}</span>
+              {items && <span className="text-xs text-muted-foreground tabular-nums">{sourceCounts[f.id]}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="mt-3 flex flex-wrap gap-x-4 lg:block">
+          <Link href="/ke-hoach-tap" className="flex items-center gap-2 py-2 text-sm font-semibold text-primary-ink no-underline hover:underline"><Play size={15} aria-hidden="true" />Bắt đầu tập</Link>
+          <Link href="/app/tien-do" className="flex items-center gap-2 py-2 text-sm text-foreground no-underline hover:text-primary-ink"><BarChart3 size={15} aria-hidden="true" />Tiến độ</Link>
         </div>
+      </aside>
+
+      <div className="min-w-0 space-y-3">
+        {!!error && <Feedback error={error} retry={() => setAttempt(x => x + 1)} />}
+        {!items && !error && <Loading>Đang tải kết quả tập...</Loading>}
+        {items && (!loaded.length ? (
+          <div className="bg-muted p-8 text-center">
+            <p className="font-display text-2xl uppercase">Chưa có buổi tập nào</p>
+            <p className="mt-1 text-sm text-muted-foreground">Hoàn thành một buổi tập để xem lịch sử tại đây.</p>
+            <div className="mt-4"><ButtonLink href="/ke-hoach-tap" variant="primary">Bắt đầu tập</ButtonLink></div>
+          </div>
+        ) : !filtered.length ? (
+          <div className="bg-muted p-8 text-center">
+            <p className="font-display text-2xl uppercase">Không tìm thấy buổi tập phù hợp</p>
+            <div className="mt-3"><Button onClick={() => { setSourceFilter('ALL'); setSearch(''); }}>Đặt lại bộ lọc</Button></div>
+          </div>
+        ) : grouped.map(group => (
+          <section key={group.month} aria-label={group.month}>
+            <h2 className="mb-1 bg-muted px-4 py-2 font-display text-xl text-muted-foreground uppercase">{group.month} <span className="text-base tabular-nums">· {group.logs.length} buổi</span></h2>
+            <ul className="divide-y divide-border border border-border bg-card">
+              {group.logs.map(log => <LogRow key={log.id} log={log} zone={zone} />)}
+            </ul>
+          </section>
+        )))}
+        {items && next && (
+          <div className="flex justify-center pt-1">
+            <Button onClick={() => void more()} disabled={loadingMore}>{loadingMore ? 'Đang tải...' : 'Xem thêm buổi cũ hơn'}</Button>
+          </div>
+        )}
       </div>
-
-      {!!error && <Feedback error={error} retry={() => setAttempt(x => x + 1)} />}
-      {!items && !error && <Loading>Đang tải kết quả tập...</Loading>}
-
-      {items && (
-        <>
-          {!loaded.length ? (
-            <EmptyState
-              title="Chưa có buổi tập nào"
-              action={
-                <ButtonLink href="/ke-hoach-tap" variant="primary">
-                  Bắt đầu tập
-                </ButtonLink>
-              }
-            >
-              Hoàn thành một buổi tập để xem lịch sử tại đây.
-            </EmptyState>
-          ) : !filtered.length ? (
-            <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center">
-              <p className="text-sm font-semibold text-foreground">Không tìm thấy buổi tập phù hợp</p>
-              <div className="mt-3">
-                <Button
-                  onClick={() => {
-                    setSourceFilter('ALL');
-                    setSearch('');
-                  }}
-                >
-                  Đặt lại bộ lọc
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="overflow-hidden rounded-xl border border-border bg-card">
-              {/* Desktop shadcn Table */}
-              <div className="hidden md:block">
-                <Table aria-label="Danh sách kết quả tập">
-                  <TableHeader>
-                    <TableRow className="bg-muted/35 hover:bg-muted/35">
-                      <TableHead className="w-36 px-4 text-[11px] font-bold uppercase tracking-wider">
-                        Ngày &amp; giờ
-                      </TableHead>
-                      <TableHead className="px-4 text-[11px] font-bold uppercase tracking-wider">
-                        Buổi tập
-                      </TableHead>
-                      <TableHead className="w-32 px-4 text-[11px] font-bold uppercase tracking-wider">
-                        Nguồn
-                      </TableHead>
-                      <TableHead className="w-40 px-4 text-[11px] font-bold uppercase tracking-wider">
-                        Kết quả
-                      </TableHead>
-                      <TableHead className="w-28 px-4 text-[11px] font-bold uppercase tracking-wider">
-                        Thời lượng
-                      </TableHead>
-                      <TableHead className="w-60 px-4 text-[11px] font-bold uppercase tracking-wider">
-                        Đánh giá kỹ thuật
-                      </TableHead>
-                      <TableHead className="w-10 px-3">
-                        <span className="sr-only">Chi tiết</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {grouped.map(group => (
-                      <Fragment key={group.month}>
-                        <TableRow className="bg-muted/20 hover:bg-muted/20">
-                          <TableCell colSpan={7} className="px-4 py-2">
-                            <div className="flex items-center gap-2">
-                              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                                {group.month}
-                              </span>
-                              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
-                                {group.logs.length} buổi
-                              </span>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                        {group.logs.map(log => (
-                          <DesktopLogRow
-                            key={log.id}
-                            log={log}
-                            zone={zone}
-                            onOpen={() => router.push('/ket-qua-tap/' + log.id)}
-                          />
-                        ))}
-                      </Fragment>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Mobile Compact List */}
-              <div className="divide-y divide-border md:hidden" aria-label="Danh sách kết quả tập">
-                {grouped.map(group => (
-                  <div key={group.month}>
-                    <div className="flex items-center gap-2 bg-muted/30 px-4 py-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        {group.month}
-                      </span>
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
-                        {group.logs.length}
-                      </span>
-                    </div>
-                    <ul className="divide-y divide-border/70">
-                      {group.logs.map(log => (
-                        <MobileLogRow key={log.id} log={log} zone={zone} />
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {next && (
-            <div className="flex justify-center pt-1">
-              <Button onClick={() => void more()} disabled={loadingMore}>
-                {loadingMore ? 'Đang tải...' : 'Xem thêm buổi cũ hơn'}
-              </Button>
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-function KpiCell({
-  icon,
-  iconTone,
-  label,
-  value,
-  unit,
-  hint,
-}: {
-  icon: React.ReactNode;
-  iconTone: string;
-  label: string;
-  value: string;
-  unit?: string;
-  hint?: string;
-}) {
-  return (
-    <div className="p-4 sm:px-5">
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-        <span className={iconTone} aria-hidden="true">
-          {icon}
-        </span>
-        <span>{label}</span>
-      </div>
-      <div className="mt-1.5 flex items-baseline gap-1.5">
-        <span className="text-2xl font-extrabold tracking-tight tabular-nums text-foreground">{value}</span>
-        {unit && <span className="text-xs font-semibold text-muted-foreground">{unit}</span>}
-      </div>
-      {hint && <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -593,163 +341,34 @@ function getRowData(log: Log, zone: string) {
   return { t, source, prs, badge, dateOnly, duration, isAi, aiForm, aiErrors, displayTitle, subtitle, SourceIcon };
 }
 
-function DesktopLogRow({ log, zone, onOpen }: { log: Log; zone: string; onOpen: () => void }) {
-  const { t, source, prs, badge, dateOnly, duration, aiForm, aiErrors, displayTitle, subtitle, SourceIcon } =
-    getRowData(log, zone);
-
-  return (
-    <TableRow onClick={onOpen} className="group cursor-pointer">
-      <TableCell className="whitespace-nowrap px-4 py-3.5">
-        <div className="font-semibold tabular-nums text-foreground">{dateOnly}</div>
-        <div className="text-xs tabular-nums text-muted-foreground">
-          {badge.weekday} · {badge.time}
-        </div>
-      </TableCell>
-
-      <TableCell className="px-4 py-3.5">
-        <div className="flex items-center gap-2">
-          <Link
-            href={'/ket-qua-tap/' + log.id}
-            onClick={e => e.stopPropagation()}
-            className="font-bold text-foreground no-underline transition-colors group-hover:text-amber-600 dark:group-hover:text-[#fcc100]"
-          >
-            {displayTitle}
-          </Link>
-          {prs.length > 0 && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
-              <Trophy size={10} aria-hidden="true" />
-              PR
-            </span>
-          )}
-        </div>
-        {subtitle && <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{subtitle}</p>}
-      </TableCell>
-
-      <TableCell className="whitespace-nowrap px-4 py-3.5">
-        <Badge tone={source.tone}>
-          <span className="inline-flex items-center gap-1">
-            <SourceIcon size={11} aria-hidden="true" />
-            {source.label}
-          </span>
-        </Badge>
-      </TableCell>
-
-      <TableCell className="whitespace-nowrap px-4 py-3.5 tabular-nums">
-        <div className="font-semibold text-foreground">
-          {t.sets} hiệp{t.reps > 0 ? ` · ${formatNumber(t.reps)} rep` : ''}
-        </div>
-        {t.volumeKg > 0 && <div className="text-xs text-muted-foreground">{formatNumber(t.volumeKg)} kg</div>}
-      </TableCell>
-
-      <TableCell className="whitespace-nowrap px-4 py-3.5 tabular-nums text-muted-foreground">
-        {duration || '—'}
-      </TableCell>
-
-      <TableCell className="px-4 py-3.5">
-        {log.aiSummary ? (
-          aiErrors.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1">
-              {aiErrors.slice(0, 2).map(err => (
-                <span
-                  key={err.key}
-                  className="inline-flex items-center gap-1 rounded-md bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive"
-                >
-                  <AlertTriangle size={11} className="shrink-0" aria-hidden="true" />
-                  <span className="max-w-[140px] truncate">{err.nameVi}</span>
-                </span>
-              ))}
-              {aiErrors.length > 2 && (
-                <span className="rounded-md bg-destructive/10 px-1.5 py-0.5 text-[11px] font-bold text-destructive">
-                  +{aiErrors.length - 2}
-                </span>
-              )}
-            </div>
-          ) : log.aiSummary.formStatus === 'ASSESSED' ? (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              <CheckCircle2 size={14} aria-hidden="true" />
-              Tư thế tốt
-            </span>
-          ) : (
-            <span className="text-xs text-muted-foreground">{aiForm?.label ?? '—'}</span>
-          )
-        ) : (
-          <span className="text-xs text-muted-foreground">—</span>
-        )}
-      </TableCell>
-
-      <TableCell className="px-3 py-3.5 text-right">
-        <ChevronRight
-          size={16}
-          aria-hidden="true"
-          className="inline-block text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
-        />
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function MobileLogRow({ log, zone }: { log: Log; zone: string }) {
-  const { t, source, prs, badge, dateOnly, duration, aiForm, aiErrors, displayTitle, SourceIcon } =
-    getRowData(log, zone);
-
+function LogRow({ log, zone }: { log: Log; zone: string }) {
+  const { t, source, prs, badge, dateOnly, duration, aiForm, aiErrors, displayTitle, subtitle, SourceIcon } = getRowData(log, zone);
   return (
     <li>
-      <Link
-        href={'/ket-qua-tap/' + log.id}
-        className="block p-4 no-underline transition-colors hover:bg-muted/30"
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate font-bold text-foreground">{displayTitle}</span>
-              {prs.length > 0 && (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                  <Trophy size={10} />
-                  PR
-                </span>
-              )}
-            </div>
-            <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-              {badge.weekday}, {dateOnly} · {badge.time}
-            </div>
-          </div>
-          <Badge tone={source.tone}>
-            <span className="inline-flex items-center gap-1">
-              <SourceIcon size={11} aria-hidden="true" />
-              {source.label}
+      <Link href={'/ket-qua-tap/' + log.id} className="grid grid-cols-[5rem_minmax(0,1fr)] text-foreground no-underline hover:bg-muted/40 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+        <span className="flex flex-col items-center justify-center bg-muted py-3 text-center">
+          <span className="font-display text-2xl leading-tight font-bold uppercase">{badge.weekday}</span>
+          <span className="text-sm text-muted-foreground tabular-nums">{dateOnly}</span>
+          <span className="text-xs text-muted-foreground tabular-nums">{badge.time}</span>
+        </span>
+        <span className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-4">
+          <span className="min-w-0 flex-1 basis-64">
+            <span className="block font-display text-2xl leading-tight font-bold break-words uppercase sm:text-3xl">{displayTitle}</span>
+            {subtitle && <span className="block text-sm text-muted-foreground">{subtitle}</span>}
+            <span className="mt-1 block text-sm font-semibold tabular-nums">
+              {t.sets} hiệp{t.reps > 0 ? ` · ${formatNumber(t.reps)} rep` : ''}{t.volumeKg > 0 ? ` · ${formatNumber(t.volumeKg)} kg` : ''}{duration ? <span className="font-normal text-muted-foreground"> · {duration}</span> : null}
             </span>
-          </Badge>
-        </div>
-
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold tabular-nums text-foreground">
-          <span>{t.sets} hiệp</span>
-          {t.reps > 0 && <span>{formatNumber(t.reps)} rep</span>}
-          {t.volumeKg > 0 && <span>{formatNumber(t.volumeKg)} kg</span>}
-          {duration && <span className="text-muted-foreground">{duration}</span>}
-        </div>
-
-        {log.aiSummary && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {aiErrors.length > 0 ? (
-              <>
-                {aiErrors.slice(0, 2).map(err => (
-                  <span
-                    key={err.key}
-                    className="inline-flex items-center gap-1 rounded-md bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive"
-                  >
-                    <AlertTriangle size={11} />
-                    {err.nameVi}
-                  </span>
-                ))}
-                {aiErrors.length > 2 && (
-                  <span className="text-[11px] font-semibold text-destructive">+{aiErrors.length - 2}</span>
-                )}
-              </>
-            ) : (
-              <span className="text-xs text-muted-foreground">{aiForm?.label}</span>
-            )}
-          </div>
-        )}
+          </span>
+          <span className="flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-col sm:items-end">
+            <Badge tone={source.tone}><span className="inline-flex items-center gap-1"><SourceIcon size={11} aria-hidden="true" />{source.label}</span></Badge>
+            {prs.length > 0 && <span className="inline-flex items-center gap-1 bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground"><Trophy size={11} aria-hidden="true" />PR</span>}
+            {log.aiSummary && (aiErrors.length > 0
+              ? <span className="inline-flex items-center gap-1 bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive"><AlertTriangle size={11} aria-hidden="true" />{aiErrors.length} lỗi kỹ thuật</span>
+              : log.aiSummary.formStatus === 'ASSESSED'
+                ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400"><CheckCircle2 size={13} aria-hidden="true" />Tư thế tốt</span>
+                : <span className="text-xs text-muted-foreground">{aiForm?.label}</span>)}
+          </span>
+        </span>
       </Link>
     </li>
   );

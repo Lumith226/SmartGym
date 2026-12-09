@@ -24,7 +24,7 @@ async function login(page,email,next='',loginPassword=password){
 }
 test('signup, explicit verification, secure session, profile update and logout',async({page,context})=>{
   const email='browser-signup@example.test',shortPassword='GymDemo8';await page.goto(stack.url+'/dang-ky');
-  await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill(shortPassword);await page.getByLabel('Họ và tên').fill('Người tập mới');
+  await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill(shortPassword);await page.getByLabel('Nhập lại mật khẩu',{exact:true}).fill(shortPassword);await page.getByLabel('Họ và tên').fill('Người tập mới');
   await page.getByRole('button',{name:'Tạo tài khoản',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Nếu địa chỉ hợp lệ'})).toBeVisible();
   await login(page,email,'',shortPassword);await expect(page.getByRole('button',{name:'Tiếp tục với Google'})).toBeDisabled();await expect(page.getByRole('alert',{name:'Lỗi biểu mẫu'})).toContainText('Email chưa được xác minh');expect((await context.cookies()).find(c=>c.name==='__Host-sg_at')).toBeUndefined();
   const link=await stack.mailLink(email,'verify');await page.goto(link);await expect.poll(()=>new URL(page.url()).hash).toBe('');

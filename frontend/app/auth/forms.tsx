@@ -18,6 +18,7 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { cn } from '../../lib/utils';
 import { toast } from '../../lib/toast';
+import { Dropdown } from '../../components/ui/dropdown-select';
 
 const errors: Record<string, string> = {
   EMAIL_ALREADY_REGISTERED: 'Email này đã được đăng ký. Hãy đăng nhập hoặc đặt lại mật khẩu nếu bạn đã quên.',
@@ -157,7 +158,7 @@ export function Fields({
                 onInvalid={event => { event.currentTarget.setCustomValidity(fieldError(field, event.currentTarget.value)); }}
                 onInput={event => { event.currentTarget.setCustomValidity(''); }}
                 className={cn(
-                  'h-11 rounded-xl border border-border/70 bg-muted/40 px-3.5 text-[14px] text-foreground shadow-xs transition-all placeholder:text-muted-foreground hover:border-border hover:bg-muted/70 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-primary/20',
+                  'h-11 rounded-none border border-border/70 bg-muted/40 px-3.5 text-[14px] text-foreground shadow-xs transition-all placeholder:text-muted-foreground hover:border-border hover:bg-muted/70 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-primary/20',
                   isPassword && 'pr-10',
                   fieldErrors[field.name] && 'border-destructive focus-visible:border-destructive',
                 )}
@@ -169,7 +170,7 @@ export function Fields({
                     setShowPasswords(prev => ({ ...prev, [field.name]: !prev[field.name] }))
                   }
                   aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="absolute right-2.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+                  className="absolute right-2.5 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
                 >
                   {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -251,6 +252,7 @@ export function AccountForm({
         },
         emailField,
         newPassword,
+        { ...newPassword, name: 'confirmPassword', label: 'Nhập lại mật khẩu', placeholder: 'Nhập lại mật khẩu' },
       ],
     },
     login: {
@@ -287,6 +289,7 @@ export function AccountForm({
       const message = fieldError(field, body[field.name] ?? '');
       if (message) invalid[field.name] = message;
     }
+    if (kind === 'register' && !invalid.password && !invalid.confirmPassword && body.password !== body.confirmPassword) invalid.confirmPassword = 'Mật khẩu chưa khớp nhau.';
     setFieldErrors(invalid);
     command.clearError();
     if (Object.keys(invalid).length) {
@@ -294,6 +297,7 @@ export function AccountForm({
       return;
     }
     body.email = body.email.trim();
+    delete body.confirmPassword;
     if (body.displayName) body.displayName = body.displayName.trim();
     const res = await command.send('/api/v1/auth/' + settings.endpoint, body);
     if (res.ok) {
@@ -310,7 +314,7 @@ export function AccountForm({
           window.location.replace(safeReturnPath(next));
           return;
         }
-        toast.info('Đã tạo tài khoản', 'Bạn có thể đăng nhập ngay hoặc xác minh email trong hộp thư.');
+        toast.info('Kiểm tra email của bạn', 'Nếu email này đã có tài khoản (kể cả đăng nhập bằng Google), hãy đăng nhập hoặc đặt lại mật khẩu.');
         setSuccess(true);
         setSubmittedEmail(body.email);
         setResendIn(60);
@@ -325,19 +329,20 @@ export function AccountForm({
   return (
     <div className="space-y-4">
       {kind === 'register' && success ? (
-        <section aria-label="Chờ xác minh email" className="space-y-5 rounded-2xl border border-primary/30 bg-primary/5 p-5 sm:p-6">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-foreground"><MailCheck className="size-6" aria-hidden="true" /></div>
+        <section aria-label="Chờ xác minh email" className="space-y-5 rounded-none border border-primary/30 bg-primary/5 p-5 sm:p-6">
+          <div className="flex size-12 items-center justify-center rounded-none bg-primary/15 text-foreground"><MailCheck className="size-6" aria-hidden="true" /></div>
           <div role="status" className="space-y-2">
             <h3 className="text-xl font-bold tracking-tight">Kiểm tra email của bạn</h3>
             <p className="text-sm leading-relaxed text-muted-foreground">Nếu địa chỉ hợp lệ, liên kết xác minh sẽ được gửi đến <strong className="break-all text-foreground">{submittedEmail}</strong>.</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">Nếu email này đã có tài khoản (kể cả đăng nhập bằng Google), hãy đăng nhập bằng Google hoặc dùng “Quên mật khẩu” để đặt mật khẩu. Không có tài khoản thứ hai nào được tạo.</p>
           </div>
           <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
             <li>Mở thư từ SmartGym, kiểm tra cả thư mục thư rác.</li>
             <li>Mở liên kết và bấm xác nhận địa chỉ email.</li>
             <li>Đăng nhập để bắt đầu thiết lập kế hoạch tập.</li>
           </ol>
-          <Button asChild className="h-11 w-full rounded-xl"><Link href={'/dang-nhap?next=' + encodeURIComponent(safeReturnPath(next))}>Đến trang đăng nhập <ArrowRight className="size-4" aria-hidden="true" /></Link></Button>
-          <Button type="button" variant="outline" disabled={command.pending || resendIn > 0} className="h-11 w-full rounded-xl" onClick={async () => {
+          <Button asChild className="h-11 w-full rounded-none"><Link href={'/dang-nhap?next=' + encodeURIComponent(safeReturnPath(next))}>Đến trang đăng nhập <ArrowRight className="size-4" aria-hidden="true" /></Link></Button>
+          <Button type="button" variant="outline" disabled={command.pending || resendIn > 0} className="h-11 w-full rounded-none" onClick={async () => {
             if ((await command.send('/api/v1/auth/verification-requests', { email: submittedEmail })).ok) {
               setResendIn(60);
               toast.info('Đã gửi yêu cầu', 'Vui lòng kiểm tra email mới nhất trong hộp thư.');
@@ -368,7 +373,7 @@ export function AccountForm({
         <Button
           type="submit"
           disabled={!command.ready || command.pending}
-          className="mt-2 h-11 w-full rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+          className="mt-2 h-11 w-full rounded-none bg-primary text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
         >
           {command.pending ? 'Đang xử lý…' : settings.button}
         </Button>
@@ -379,7 +384,7 @@ export function AccountForm({
         <div
           role="alert"
           aria-label="Lỗi biểu mẫu"
-          className="form-error flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-destructive"
+          className="form-error flex items-start gap-2.5 rounded-none border border-destructive/25 bg-destructive/10 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-destructive"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
           <div className="space-y-1">
@@ -406,7 +411,7 @@ export function AccountForm({
       {success && kind !== 'register' && (
         <div
           role="status"
-          className="form-success flex items-start gap-2.5 rounded-md border border-emerald-500/20 bg-emerald-50/80 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-emerald-800"
+          className="form-success flex items-start gap-2.5 rounded-none border border-emerald-500/20 bg-emerald-50/80 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-emerald-800"
         >
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
           <p className="m-0">
@@ -460,7 +465,7 @@ export function ActionTokenForm({ kind, fallback }: { kind: 'verify' | 'reset'; 
       if (message) { setMismatch(message); return; }
     }
     if (kind === 'reset' && password !== values.get('confirmPassword')) {
-      setMismatch('Hai mật khẩu chưa khớp nhau.');
+      setMismatch('Mật khẩu chưa khớp nhau.');
       return;
     }
     const body: Record<string, string> =
@@ -475,7 +480,7 @@ export function ActionTokenForm({ kind, fallback }: { kind: 'verify' | 'reset'; 
 
   if (!loaded) {
     return (
-      <p role="status" className="rounded-md bg-muted px-3.5 py-2.5 text-xs font-medium text-muted-foreground">
+      <p role="status" className="rounded-none bg-muted px-3.5 py-2.5 text-xs font-medium text-muted-foreground">
         Đang đọc liên kết…
       </p>
     );
@@ -485,7 +490,7 @@ export function ActionTokenForm({ kind, fallback }: { kind: 'verify' | 'reset'; 
     return (
       <div
         role="status"
-        className="space-y-3 rounded-md border border-emerald-500/20 bg-emerald-50/80 p-4 text-sm text-emerald-900"
+        className="space-y-3 rounded-none border border-emerald-500/20 bg-emerald-50/80 p-4 text-sm text-emerald-900"
       >
         <div className="flex items-center gap-2 font-semibold">
           <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
@@ -495,7 +500,7 @@ export function ActionTokenForm({ kind, fallback }: { kind: 'verify' | 'reset'; 
               : 'Mật khẩu đã được đặt lại. Các phiên cũ đã kết thúc.'}
           </span>
         </div>
-        <Button asChild size="sm" className="rounded-md bg-[#171a20] text-white hover:bg-black">
+        <Button asChild size="sm" className="rounded-none bg-[#171a20] text-white hover:bg-black">
           <Link href="/dang-nhap" className="no-underline">
             Đăng nhập để tiếp tục
           </Link>
@@ -507,7 +512,7 @@ export function ActionTokenForm({ kind, fallback }: { kind: 'verify' | 'reset'; 
   return (
     <div className="space-y-4">
       {!token ? (
-        <div className="rounded-md bg-muted px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
+        <div className="rounded-none bg-muted px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
           Chưa có liên kết hợp lệ. Hãy mở liên kết từ email mới nhất hoặc yêu cầu gửi lại bên dưới.
         </div>
       ) : (
@@ -533,7 +538,7 @@ export function ActionTokenForm({ kind, fallback }: { kind: 'verify' | 'reset'; 
           <Button
             type="submit"
             disabled={command.pending}
-            className="h-11 w-full rounded-md bg-[#171a20] text-[14px] font-semibold text-white hover:bg-black"
+            className="h-11 w-full rounded-none bg-[#171a20] text-[14px] font-semibold text-white hover:bg-black"
           >
             {command.pending
               ? 'Đang xử lý…'
@@ -548,7 +553,7 @@ export function ActionTokenForm({ kind, fallback }: { kind: 'verify' | 'reset'; 
         <div
           role="alert"
           aria-label="Lỗi biểu mẫu"
-          className="form-error flex items-start gap-2.5 rounded-md border border-red-500/20 bg-red-50/80 px-3.5 py-2.5 text-xs font-medium text-red-700"
+          className="form-error flex items-start gap-2.5 rounded-none border border-red-500/20 bg-red-50/80 px-3.5 py-2.5 text-xs font-medium text-red-700"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
           <span>{mismatch || command.error}</span>
@@ -614,7 +619,7 @@ export function ProfileForm({ displayName, timeZone }: { displayName: string; ti
         </Button>
       </form>
       {command.error && (
-        <p role="alert" aria-label="Lỗi biểu mẫu" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">
+        <p role="alert" aria-label="Lỗi biểu mẫu" className="rounded-none bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">
           {command.errorCode === 'VALIDATION_ERROR'
             ? 'Tên hiển thị cần từ 1 đến 120 ký tự và múi giờ phải chọn trong danh sách.'
             : command.error}
@@ -622,7 +627,7 @@ export function ProfileForm({ displayName, timeZone }: { displayName: string; ti
       )}
       <div role="status">
         {success && (
-          <p className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+          <p className="flex items-center gap-2 rounded-none bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" /> Đã lưu hồ sơ.
           </p>
         )}
@@ -653,22 +658,11 @@ function TimeZoneSelect({ value, disabled }: { value: string; disabled: boolean 
   return (
     <div className="space-y-1.5">
       <label htmlFor="field-timeZone" className="text-[13px] font-semibold text-foreground/90">Múi giờ</label>
-      <select
-        id="field-timeZone"
-        name="timeZone"
-        required
-        disabled={disabled}
-        defaultValue={value}
-        aria-describedby="field-timeZone-help"
-        className="h-11 w-full rounded-xl border border-border/70 bg-muted/40 px-3 text-[14px] text-foreground shadow-xs transition-all hover:border-border focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-50"
-      >
-        <optgroup label="Thường dùng">
-          {zones.filter(zone => PREFERRED_ZONES.includes(zone) || zone === value).map(zone => <option key={zone} value={zone}>{label(zone)}</option>)}
-        </optgroup>
-        <optgroup label="Tất cả múi giờ">
-          {zones.filter(zone => !PREFERRED_ZONES.includes(zone) && zone !== value).map(zone => <option key={zone} value={zone}>{label(zone)}</option>)}
-        </optgroup>
-      </select>
+      <Dropdown id="field-timeZone" name="timeZone" required disabled={disabled} defaultValue={value} ariaDescribedBy="field-timeZone-help"
+        options={[
+          ...zones.filter(zone => PREFERRED_ZONES.includes(zone) || zone === value).map(zone => ({ value: zone, label: label(zone), group: 'Thường dùng' })),
+          ...zones.filter(zone => !PREFERRED_ZONES.includes(zone) && zone !== value).map(zone => ({ value: zone, label: label(zone), group: 'Tất cả múi giờ' })),
+        ]} />
       <p id="field-timeZone-help" className="text-sm text-muted-foreground">
         Dùng để hiển thị giờ lịch tập và nhắc nhở.{browserZone && browserZone !== value ? ` Thiết bị của bạn đang ở ${browserZone.replace(/_/g, ' ')}.` : ''}
       </p>

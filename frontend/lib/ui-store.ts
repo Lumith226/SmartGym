@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 
-export type HeaderPanel = 'search' | 'training' | 'explore' | 'account' | null;
+export type HeaderPanel = 'search' | 'training' | 'explore' | 'account' | 'notifications' | null;
 
 interface UiStore {
   activePanel: HeaderPanel;

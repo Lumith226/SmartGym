@@ -2,20 +2,19 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { CalendarDays, ChevronRight, Loader2, Trash2 } from 'lucide-react';
+import { CalendarDays, ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react';
 import type { ExerciseCard } from '../../app/catalog';
 import { cn } from '../../lib/utils';
 import { byRunningThenName, MyProgramCard } from './my-program-card';
-import { PlannerHeader } from './planner-header';
 import { apiJson, programsApi, type WorkoutProgram } from './programs-api';
 import { confirmDialog } from '../ui/confirm-dialog';
-import { Button, ButtonLink, Notice, PAGE, SectionHeading } from './ui';
+import { toast } from '../../lib/toast';
+import { Button, ButtonLink, Notice, SectionHeading } from '../ui/page-kit';
 
 type StandalonePlan = { id: string; name: string; exercises: { exerciseId: string }[]; programId?: string };
 
 /** /ke-hoach-tap/cua-toi: the user's programs (active or archived) and plans outside any program. */
-export function MyProgramsView({ status, catalogExercises }: { status: 'ACTIVE' | 'ARCHIVED'; catalogExercises: ExerciseCard[] }) {
-  const byId = React.useMemo(() => new Map(catalogExercises.map(e => [e.id, e])), [catalogExercises]);
+export function MyProgramsView({ status }: { status: 'ACTIVE' | 'ARCHIVED'; catalogExercises?: ExerciseCard[] }) {
   const [programs, setPrograms] = React.useState<WorkoutProgram[] | null>(null);
   const [plans, setPlans] = React.useState<StandalonePlan[]>([]);
   const [error, setError] = React.useState(false);
@@ -45,29 +44,41 @@ export function MyProgramsView({ status, catalogExercises }: { status: 'ACTIVE' 
     for (const p of list) { if ((await programsApi.archive(p)).ok) gone.add(p.id); }
     setPrograms(cur => (cur ?? []).filter(p => !gone.has(p.id)));
     setPicked(new Set()); setSelecting(false); setDeleting(false);
+    if (gone.size === list.length) toast.success(`Đã xóa ${gone.size} kế hoạch.`);
     if (gone.size < list.length) setNotice(`Đã xóa ${gone.size}/${list.length} kế hoạch. Tải lại trang rồi thử xóa phần còn lại.`);
   }
   const toggle = (id: string) => setPicked(cur => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
-  const pill = (on: boolean) => cn(
-    'inline-flex h-7 items-center rounded-[4px] px-2.5 text-xs font-semibold no-underline transition-colors',
-    on ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
-  );
+  const tab = (on: boolean) => cn('block py-2 text-sm no-underline', on ? 'font-bold text-primary-ink' : 'text-foreground hover:text-primary-ink');
+  const running = status === 'ACTIVE' ? programs?.find(p => p.schedule) : undefined;
 
   return (
-    <div className="w-full pb-20">
-      <PlannerHeader
-        active="mine"
-        extraActions={<ButtonLink href="/app/lich"><CalendarDays size={15} aria-hidden="true" /> Lịch tập</ButtonLink>}
-        rightSlot={
-          <div role="group" aria-label="Trạng thái kế hoạch" className="inline-flex items-center gap-0.5 rounded-md border border-border bg-card p-0.5">
-            <Link href="/ke-hoach-tap/cua-toi" aria-current={status === 'ACTIVE' ? 'page' : undefined} className={pill(status === 'ACTIVE')}>Đang dùng</Link>
-            <Link href="/ke-hoach-tap/cua-toi?status=ARCHIVED" aria-current={status === 'ARCHIVED' ? 'page' : undefined} className={pill(status === 'ARCHIVED')}>Đã lưu trữ</Link>
-          </div>
-        }
-      />
+    <div className="grid w-full content-start items-start gap-3 p-3 lg:grid-cols-[17rem_1fr]">
+      <aside className="bg-muted p-4">
+        <nav aria-label="Đường dẫn" className="text-xs text-muted-foreground"><Link href="/ke-hoach-tap" className="text-muted-foreground no-underline hover:text-foreground">Kế hoạch mẫu</Link> <span aria-hidden="true">›</span></nav>
+        <h1 className="text-2xl font-bold text-foreground">Kế hoạch của tôi</h1>
+        <p className="text-sm text-muted-foreground"><b className="text-lg text-foreground tabular-nums">{programs?.length ?? 0}</b> kế hoạch</p>
+        <div role="group" aria-label="Trạng thái kế hoạch" className="mt-3 divide-y divide-border border-y border-border">
+          <Link href="/ke-hoach-tap/cua-toi" aria-current={status === 'ACTIVE' ? 'page' : undefined} className={tab(status === 'ACTIVE')}>Đang dùng</Link>
+          <Link href="/ke-hoach-tap/cua-toi?status=ARCHIVED" aria-current={status === 'ARCHIVED' ? 'page' : undefined} className={tab(status === 'ARCHIVED')}>Đã lưu trữ</Link>
+        </div>
+        <div className="mt-3 grid gap-2">
+          <ButtonLink variant="primary" href="/ke-hoach-tap/tu-tao"><Plus size={15} aria-hidden="true" /> Tự tạo kế hoạch</ButtonLink>
+          <ButtonLink href="/app/lich"><CalendarDays size={15} aria-hidden="true" /> Lịch tập</ButtonLink>
+        </div>
+      </aside>
 
-      <div className={`${PAGE} space-y-7 pt-5`}>
+      <div className="min-w-0 space-y-4">
+        {running && (
+          <section aria-label="Kế hoạch đang tập" className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-primary bg-muted p-4">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-primary-ink uppercase">Đang tập</p>
+              <h2 className="truncate text-2xl font-bold text-foreground">{running.name}</h2>
+              <p className="text-sm text-muted-foreground">{running.durationWeeks} tuần · {running.days.length} buổi/tuần</p>
+            </div>
+            <ButtonLink href={`/ke-hoach-tap/cua-toi/${encodeURIComponent(running.id)}`}>Mở kế hoạch</ButtonLink>
+          </section>
+        )}
         {programs === null ? (
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin" /> Đang tải...</p>
         ) : error ? (
@@ -77,13 +88,13 @@ export function MyProgramsView({ status, catalogExercises }: { status: 'ACTIVE' 
             <p className="text-sm text-muted-foreground">{status === 'ACTIVE' ? 'Bạn chưa có kế hoạch nào.' : 'Chưa có kế hoạch nào được lưu trữ.'}</p>
             {status === 'ACTIVE' && (
               <div className="mt-4 flex flex-wrap justify-center gap-2">
-                <ButtonLink href="/ke-hoach-tap">Chọn lộ trình mẫu</ButtonLink>
+                <ButtonLink href="/ke-hoach-tap">Chọn kế hoạch mẫu</ButtonLink>
               </div>
             )}
           </div>
         ) : (
           <section aria-label="Kế hoạch theo tuần" className="space-y-4">
-            <SectionHeading title={status === 'ACTIVE' ? 'Kế hoạch theo tuần' : 'Kế hoạch đã lưu trữ'} count={programs.length} />
+            {status === 'ARCHIVED' && <SectionHeading title="Kế hoạch đã lưu trữ" count={programs.length} />}
             {status === 'ARCHIVED' && (
               <div className="flex flex-wrap items-center gap-2">
                 {selecting ? <>
@@ -101,14 +112,14 @@ export function MyProgramsView({ status, catalogExercises }: { status: 'ACTIVE' 
               </div>
             )}
             {notice && <Notice tone="error" className="text-xs">{notice}</Notice>}
-            <div className="grid gap-2.5 lg:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
               {programs.map(p => selecting ? (
                 <label key={p.id} className="relative block cursor-pointer">
                   <input type="checkbox" checked={picked.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Chọn ${p.name}`}
-                    className="absolute right-3 top-3 z-10 h-5 w-5 accent-[#fcc100]" />
-                  <div className={cn('pointer-events-none rounded-[10px]', picked.has(p.id) && 'ring-2 ring-[#fcc100]')}><MyProgramCard program={p} byId={byId} /></div>
+                    className="absolute right-3 top-3 z-10 h-5 w-5 accent-primary" />
+                  <div className={cn('pointer-events-none', picked.has(p.id) && 'ring-2 ring-primary')}><MyProgramCard program={p} /></div>
                 </label>
-              ) : <MyProgramCard key={p.id} program={p} byId={byId} />)}
+              ) : <MyProgramCard key={p.id} program={p} />)}
             </div>
           </section>
         )}
@@ -119,7 +130,7 @@ export function MyProgramsView({ status, catalogExercises }: { status: 'ACTIVE' 
             <ul className="divide-y divide-border rounded-lg border border-border bg-card">
               {plans.map(p => (
                 <li key={p.id}>
-                  <Link href={`/app/chuong-trinh/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm no-underline hover:bg-muted/40">
+                  <Link href={`/ke-hoach-tap/buoi/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm no-underline hover:bg-muted/40">
                     <span className="truncate font-semibold text-foreground">{p.name}</span>
                     <span className="inline-flex shrink-0 items-center gap-2 tabular-nums text-xs text-muted-foreground">{p.exercises.length} bài <ChevronRight size={14} aria-hidden="true" /></span>
                   </Link>

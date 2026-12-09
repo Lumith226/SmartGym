@@ -104,7 +104,7 @@ export function WorkoutSetTracker({
               className={cn(
                 'flex cursor-pointer flex-col items-center justify-center rounded-[4px] px-2 py-1.5 text-center transition-all',
                 active
-                  ? 'bg-card text-foreground shadow-xs ring-1 ring-border dark:bg-[#242423] dark:text-[#fcc100]'
+                  ? 'bg-card text-foreground shadow-xs ring-1 ring-border dark:bg-[#242423] dark:text-primary'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -135,8 +135,8 @@ export function WorkoutSetTracker({
                 className={cn(
                   'flex h-11 cursor-pointer items-center justify-center rounded-[6px] border font-mono text-sm font-bold tabular-nums transition-all active:scale-[0.97]',
                   done
-                    ? 'border-[#fcc100] bg-[#fcc100] text-black shadow-xs'
-                    : 'border-border bg-background text-foreground hover:border-[#fcc100]/70 hover:bg-muted/50',
+                    ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                    : 'border-border bg-background text-foreground hover:border-primary/70 hover:bg-muted/50',
                 )}
               >
                 {done ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : idx + 1}
@@ -157,7 +157,7 @@ export function WorkoutSetTracker({
               <span
                 className={cn(
                   'mt-0.5 block font-display text-2xl font-black leading-none tabular-nums',
-                  timerRunning ? 'text-[#b58400] dark:text-[#fcc100]' : 'text-foreground',
+                  timerRunning ? 'text-[#b58400] dark:text-primary' : 'text-foreground',
                 )}
               >
                 {formatRestTime(timeLeft)}
@@ -172,7 +172,7 @@ export function WorkoutSetTracker({
                   'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] px-3 text-xs font-semibold transition-colors',
                   timerRunning
                     ? 'border border-border bg-card text-foreground hover:bg-muted'
-                    : 'bg-[#fcc100] text-black hover:bg-[#ffd429]',
+                    : 'bg-primary text-primary-foreground hover:bg-primary/85',
                 )}
               >
                 {timerRunning ? <Pause size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}

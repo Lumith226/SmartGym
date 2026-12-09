@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { AlertTriangle, ArrowLeft, Camera, Dumbbell, MessageSquare } from 'lucide-react';
+import { Camera, MessageSquare } from 'lucide-react';
 import { catalog, readExercise, type TaxonomyItem } from '../../catalog';
 import { allowedMedia, publicMetadata } from '../../catalog-public';
 import { ExerciseMedia } from '../../exercise-media';
@@ -10,16 +10,11 @@ import { readExercisePoseLinks } from '../../exercise-pose';
 import { Button } from '../../../components/ui/button';
 import {
   cleanWikiText,
-  ExerciseDifficultyBars,
   WORKOUT_TYPE_LABELS,
   FOCUS_AREA_LABELS,
 } from '../../../components/exercise-visuals';
 import { QuickWorkoutButton } from './quick-workout-button';
-import {
-  ExerciseHeroVisual,
-  ExerciseMotionGallery,
-  type MotionFrame,
-} from './exercise-motion-player';
+import { ExerciseLoop, type MotionFrame } from './exercise-motion-player';
 import { DIFFICULTY_LEVELS } from '../exercise-library-constants';
 
 export const dynamic = 'force-dynamic';
@@ -109,274 +104,82 @@ export default async function ExercisePage({ params }: Props) {
     ...(levelSets ? [['Số hiệp gợi ý', `${levelSets[0]} / ${levelSets[1]} / ${levelSets[2]} hiệp`] as [string, string]] : []),
   ];
 
+  const H = 'mb-3 border-b-2 border-foreground pb-1 text-2xl font-bold text-foreground';
+
   return (
-    <article className="mx-auto w-full max-w-[1240px] space-y-6 px-4 pt-6 pb-20 sm:px-6 lg:px-10">
-      {/* Breadcrumb nằm gọn trên nền trang */}
-      <nav
-        aria-label="Đường dẫn điều hướng"
-        className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
-      >
-        <Link
-          href="/bai-tap"
-          className="inline-flex items-center gap-1.5 text-muted-foreground no-underline transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden="true" />
-          <span>Thư viện bài tập</span>
-        </Link>
-        {primaryMuscleNames[0] && (
-          <>
-            <span aria-hidden="true">›</span>
-            <Link
-              href={'/bai-tap?muscleGroupId=' + encodeURIComponent(exercise.primaryMuscleIds[0])}
-              className="text-muted-foreground no-underline transition-colors hover:text-foreground"
-            >
-              {primaryMuscleNames[0]}
-            </Link>
-          </>
-        )}
-        <span aria-hidden="true">›</span>
-        <span className="font-medium text-foreground">{displayNameVi}</span>
+    <article className="w-full space-y-8 p-2.5 pb-16">
+      <nav aria-label="Đường dẫn điều hướng" className="text-xs text-muted-foreground">
+        <Link href="/bai-tap" className="text-muted-foreground no-underline hover:text-foreground">Thư viện bài tập</Link> <span aria-hidden="true">›</span> {displayNameVi}
       </nav>
 
-      {/* ─── HERO CARD (Đồng bộ 1 ngôn ngữ bề mặt với các Card 8/4 bên dưới) ─── */}
-      <header className="grid gap-6 rounded-[10px] border border-border bg-card p-5 sm:p-6 md:grid-cols-[260px_minmax(0,1fr)] md:items-stretch lg:grid-cols-[300px_minmax(0,1fr)]">
-        {motionFrames.length > 0 ? (
-          <ExerciseHeroVisual frames={motionFrames} nameVi={displayNameVi} />
-        ) : (
-          <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 rounded-[8px] border border-border bg-muted/45 px-4 text-center md:aspect-auto md:h-full md:min-h-[210px] dark:bg-white/[0.03]">
-            <span className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-border bg-card text-muted-foreground">
-              <Dumbbell size={20} strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <span className="font-mono text-[11px] font-medium text-muted-foreground">
-              Chưa có ảnh minh họa
-            </span>
-          </div>
-        )}
-
-        <div className="flex min-w-0 flex-col justify-between gap-4 py-0.5">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              {workoutType && (
-                <Link
-                  href={'/bai-tap?workoutType=' + workoutType}
-                  className="rounded-[4px] bg-[#fcc100]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#8a6500] no-underline dark:text-[#fcc100]"
-                >
-                  {WORKOUT_TYPE_LABELS[workoutType]}
-                </Link>
-              )}
-              {poseId && (
-                <span className="rounded-[4px] bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                  AI POSE
-                </span>
-              )}
-              {difficulty && (
-                <span className="inline-flex items-center gap-2 tabular-nums text-xs text-muted-foreground">
-                  Độ khó <ExerciseDifficultyBars level={difficulty} />
-                </span>
-              )}
-            </div>
-
-            <div>
-              <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
-                {displayNameVi}
-              </h1>
-              {showSubtitleEn && (
-                <p lang="en" className="mt-1 text-sm text-muted-foreground">
-                  {rawEn}
-                </p>
-              )}
-            </div>
-
-            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              {cleanWikiText(exercise.summary)}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            {poseId && (
-              <Button
-                asChild
-                className="h-10 rounded-[4px] bg-[#fcc100] px-5 text-sm font-semibold text-black hover:bg-[#ffd429]"
-              >
-                <Link href={'/app/tap-ai?exercise=' + encodeURIComponent(poseId)}>
-                  <Camera className="size-4" aria-hidden="true" />
-                  <span>Tập trong Phòng tập AI</span>
-                </Link>
-              </Button>
-            )}
-            <QuickWorkoutButton
-              exerciseId={exercise.id}
-              slug={exercise.slug}
-              nameVi={displayNameVi}
-              defaultSets={levelSets?.[0] ?? 3}
-              restSeconds={restSeconds ?? 60}
-              poseId={poseId}
-              primary={!poseId}
-            />
-            <Button asChild variant="outline" className="h-10 rounded-[4px] px-4 text-sm">
-              <Link
-                href={
-                  '/hoi-dap?' +
-                  new URLSearchParams({
-                    prompt: `Hướng dẫn chi tiết kỹ thuật chuẩn, nhịp thở và 3 lỗi sai thường gặp nhất khi tập bài "${displayNameVi}"${primaryMuscleNames.length ? ` (nhóm cơ chính: ${primaryMuscleNames.join(', ')})` : ''}. Nếu thấy đau khớp thì nên điều chỉnh thế nào?`,
-                  }).toString()
-                }
-              >
-                <MessageSquare className="size-4" aria-hidden="true" />
-                <span>Hỏi AI Coach</span>
-              </Link>
-            </Button>
-          </div>
-        </div>
+      <header className="bg-muted px-3 pt-8 pb-3 text-center">
+        <h1 className="font-display text-5xl leading-[1.12] font-extrabold text-balance text-foreground sm:text-7xl">{displayNameVi}</h1>
+        <p className="mt-2 font-display text-xl text-muted-foreground uppercase">SmartGym · Bài tập{showSubtitleEn && <> · <span lang="en">{rawEn}</span></>}</p>
+        <dl className="mt-6 flex flex-wrap gap-2">
+          {techSpecs.map(([label, value]) => (
+            <div key={label} className="flex flex-1 basis-40 flex-col justify-center border border-border px-2 py-3"><dt className="font-display text-sm text-muted-foreground uppercase">{label}</dt><dd className="font-display text-xl leading-tight">{value}</dd></div>
+          ))}
+        </dl>
       </header>
 
-      {/* ─── BỐ CỤC 2 CỘT BẤT ĐỐI XỨNG (lg:grid-cols-12) + THỨ TỰ MOBILE CHUẨN ─── */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-          {/* CỘT TRÁI (Phần 1): Cách thực hiện + Lỗi thường gặp + Media + Đặc điểm */}
-          <div className="min-w-0 space-y-6 lg:col-span-8 lg:col-start-1">
-            {exercise.instructions.length > 0 && (
-              <section className="overflow-hidden rounded-[10px] border border-border bg-card">
-                <h2 className="border-b border-border px-5 py-3.5 text-base font-bold tracking-tight text-foreground">
-                  Cách thực hiện
-                </h2>
-                <ol role="list" className="divide-y divide-border">
-                  {exercise.instructions.map((step, index) => (
-                    <li
-                      key={index}
-                      className="grid grid-cols-[1.75rem_1fr] items-start gap-3.5 px-5 py-3.5 text-sm leading-relaxed text-foreground"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="grid size-7 place-items-center rounded-[4px] bg-muted font-mono text-xs font-semibold tabular-nums text-foreground"
-                      >
-                        {index + 1}
-                      </span>
-                      <span>{cleanWikiText(step)}</span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            )}
-
-            {!!exercise.commonMistakes?.length && (
-              <section className="overflow-hidden rounded-[10px] border border-border bg-card">
-                <h2 className="border-b border-border px-5 py-3.5 text-base font-bold tracking-tight text-foreground">
-                  Lỗi thường gặp
-                </h2>
-                <ul className="divide-y divide-border">
-                  {exercise.commonMistakes.map((item, index) => (
-                    <li
-                      key={index}
-                      className="flex items-start gap-3 px-5 py-3.5 text-sm leading-relaxed text-foreground/90"
-                    >
-                      <AlertTriangle
-                        size={16}
-                        aria-hidden="true"
-                        className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
-                      />
-                      <span>{cleanWikiText(item)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {motionFrames.length > 1 && (
-              <ExerciseMotionGallery frames={motionFrames} nameVi={displayNameVi} />
-            )}
-
-            {videos.length > 0 && (
-              <section
-                aria-labelledby="exercise-videos"
-                className="overflow-hidden rounded-[10px] border border-border bg-card p-5"
-              >
-                <h2 id="exercise-videos" className="mb-3.5 text-base font-bold tracking-tight text-foreground">
-                  Video minh họa
-                </h2>
-                <div className="grid gap-3">
-                  {videos.map(item => (
-                    <ExerciseMedia key={item.url} item={item} />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            <ExerciseProfileDetails profile={exercise.profile} publicView />
-          </div>
-
-          {/* CỘT PHẢI (Sticky Sidebar trên Desktop, hiện ngay sau Lỗi thường gặp trên Mobile) */}
-          <aside className="min-w-0 space-y-6 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-24 lg:self-start">
-            <section
-              aria-label="Tổng quan kỹ thuật"
-              className="overflow-hidden rounded-[10px] border border-border bg-card"
-            >
-              <h2 className="border-b border-border px-5 py-3.5 text-base font-bold tracking-tight text-foreground">
-                Tổng quan kỹ thuật
-              </h2>
-              <dl className="divide-y divide-border text-sm">
-                {techSpecs.map(([label, value]) => (
-                  <div
-                    key={label}
-                    className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-baseline gap-3 px-5 py-3"
-                  >
-                    <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-                    <dd className="text-right font-semibold tabular-nums text-foreground">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          </aside>
-
-          {/* CỘT TRÁI (Phần 2): Nhóm cơ tác động (Nằm dưới cùng trên Mobile, nằm gọn trong cột trái trên Desktop) */}
-          {(primaryMuscleNames.length > 0 || secondaryMuscleNames.length > 0) && (
-            <section className="min-w-0 overflow-hidden rounded-[10px] border border-border bg-card lg:col-span-8 lg:col-start-1">
-              <div className="border-b border-border px-5 py-4">
-                <h2 className="text-base font-bold tracking-tight text-foreground">Nhóm cơ tác động</h2>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Phân bổ lực vào nhóm cơ chính và nhóm cơ phụ trợ trong động tác.
-                </p>
-              </div>
-
-              <div className="divide-y divide-border/70 px-5 py-2">
-                {primaryMuscleNames.map(name => (
-                  <div
-                    key={name}
-                    className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_3.25rem] items-center gap-4 py-3 sm:grid-cols-[170px_minmax(0,1fr)_64px]"
-                  >
-                    <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-[#fcc100]" />
-                      <span className="truncate">{name}</span>
-                    </span>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                      <div className="h-full w-full rounded-full bg-[#fcc100]" />
-                    </div>
-                    <span className="text-right font-mono text-xs font-semibold text-[#8a6500] dark:text-[#fcc100]">
-                      Chính
-                    </span>
-                  </div>
-                ))}
-
-                {secondaryMuscleNames.map(name => (
-                  <div
-                    key={name}
-                    className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_3.25rem] items-center gap-4 py-3 sm:grid-cols-[170px_minmax(0,1fr)_64px]"
-                  >
-                    <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground">
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-muted-foreground/50" />
-                      <span className="truncate">{name}</span>
-                    </span>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                      <div className="h-full w-1/2 rounded-full bg-muted-foreground/45" />
-                    </div>
-                    <span className="text-right font-mono text-xs text-muted-foreground">
-                      Phụ
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div>
+        {motionFrames.length > 1 ? <ExerciseLoop frames={motionFrames} nameVi={displayNameVi} />
+          : motionFrames[0] && <img src={motionFrames[0].url} alt={motionFrames[0].altText} className="aspect-square w-full bg-white object-contain" />}
+        </div>
+        <div className="space-y-6 px-1">
+          <div>
+        <p className="text-lg leading-relaxed">{cleanWikiText(exercise.summary)}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {poseId && (
+            <Button asChild className="h-11 bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/85">
+              <Link href={'/app/tap-ai?exercise=' + encodeURIComponent(poseId)}><Camera className="size-4" aria-hidden="true" /><span>Tập trong Phòng tập AI</span></Link>
+            </Button>
           )}
+          <QuickWorkoutButton exerciseId={exercise.id} slug={exercise.slug} nameVi={displayNameVi} defaultSets={levelSets?.[0] ?? 3} restSeconds={restSeconds ?? 60} poseId={poseId} primary={!poseId} />
+          <Button asChild variant="outline" className="h-11 px-4 text-sm">
+            <Link href={'/hoi-dap?' + new URLSearchParams({ prompt: `Hướng dẫn chi tiết kỹ thuật chuẩn, nhịp thở và 3 lỗi sai thường gặp nhất khi tập bài "${displayNameVi}"${primaryMuscleNames.length ? ` (nhóm cơ chính: ${primaryMuscleNames.join(', ')})` : ''}. Nếu thấy đau khớp thì nên điều chỉnh thế nào?` }).toString()}>
+              <MessageSquare className="size-4" aria-hidden="true" /><span>Hỏi AI Coach</span>
+            </Link>
+          </Button>
+        </div>
+          </div>
+      {exercise.instructions.length > 0 && (
+        <section>
+          <h2 className={H}>Cách thực hiện</h2>
+          <ol className="list-decimal space-y-2 pl-6 leading-relaxed marker:font-bold marker:text-primary-ink">
+            {exercise.instructions.map((step, index) => <li key={index}>{cleanWikiText(step)}</li>)}
+          </ol>
+        </section>
+      )}
+        </div>
       </div>
+
+      {!!exercise.commonMistakes?.length && (
+        <section>
+          <h2 className={H}>Lỗi thường gặp</h2>
+          <ul className="list-disc space-y-2 pl-6 leading-relaxed marker:text-primary-ink">
+            {exercise.commonMistakes.map((item, index) => <li key={index}>{cleanWikiText(item)}</li>)}
+          </ul>
+        </section>
+      )}
+
+      {(primaryMuscleNames.length > 0 || secondaryMuscleNames.length > 0) && (
+        <section>
+          <h2 className={H}>Nhóm cơ tác động</h2>
+          <p><b>Chính:</b> {primaryMuscleNames.join(', ') || '—'}</p>
+          {secondaryMuscleNames.length > 0 && <p><b>Phụ:</b> {secondaryMuscleNames.join(', ')}</p>}
+        </section>
+      )}
+
+      {videos.length > 0 && (
+        <section aria-labelledby="exercise-videos">
+          <h2 id="exercise-videos" className={H}>Video minh họa</h2>
+          <div className="grid gap-3">{videos.map(item => <ExerciseMedia key={item.url} item={item} />)}</div>
+        </section>
+      )}
+
+      <ExerciseProfileDetails profile={exercise.profile} publicView />
     </article>
   );
 }

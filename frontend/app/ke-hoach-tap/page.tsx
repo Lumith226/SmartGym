@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return publicMetadata(
     '/ke-hoach-tap',
     'Kế hoạch tập luyện — SmartGym',
-    'Chọn lộ trình tập luyện từ thư viện SmartGym hoặc tự tạo kế hoạch 7 ngày, lưu lại, xếp vào lịch và xem kết quả tập.',
+    'Chọn kế hoạch tập luyện từ thư viện SmartGym hoặc tự tạo kế hoạch 7 ngày, lưu lại, xếp vào lịch và xem kết quả tập.',
   );
 }
 

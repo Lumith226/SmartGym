@@ -8,7 +8,7 @@ import type { ExerciseHistoryStats } from '../active-workout-session';
 import { cn } from '../../lib/utils';
 import { estimateMinutes, formatPrescription, imageOf, isRest, WEEK, type PlannerDay } from './schedule-utils';
 import type { ProgramEditor } from './use-program-editor';
-import { Button, ButtonLink } from './ui';
+import { Button, ButtonLink } from '../ui/page-kit';
 import { PoseBadge } from '../pose-badge';
 
 type Props = {
@@ -60,14 +60,14 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
             return (
               <button key={d.shortLabel} type="button" aria-pressed={selected} onClick={() => onFocus(d.dayIndex)}
                 className={cn('relative flex min-w-0 cursor-pointer flex-col items-center gap-0.5 px-1 py-3 text-center transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#b58300]',
-                  selected ? 'bg-[#fcc100]/15 shadow-[inset_0_-2px_0_#fcc100]' : 'hover:bg-muted')}>
+                  selected ? 'bg-primary/15 shadow-[inset_0_-2px_0_#e62d2d]' : 'hover:bg-muted')}>
                 <span className="flex items-center gap-1 text-xs font-semibold text-foreground">
                   {finished && <Check size={12} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />}
                   {d.shortLabel}
                 </span>
                 {!rest && d.title.trim() && <span className="line-clamp-1 w-full break-words text-[11px] font-semibold text-foreground/80">{d.title}</span>}
                 <span className="text-[11px] text-muted-foreground">{rest ? 'Nghỉ' : `${d.exercises.length} bài`}</span>
-                {today && <span className="text-[10px] font-medium text-[#8a6500] dark:text-[#fcc100]">Hôm nay</span>}
+                {today && <span className="text-[10px] font-medium text-primary-ink dark:text-primary">Hôm nay</span>}
               </button>
             );
           })}
@@ -96,7 +96,7 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
           </div>
         </div>
       ) : (
-        <div className={cn('overflow-hidden rounded-lg border bg-card', offset === 0 ? 'border-[#fcc100]' : 'border-border')}>
+        <div className={cn('overflow-hidden rounded-lg border bg-card', offset === 0 ? 'border-primary' : 'border-border')}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/45 px-4 py-5 sm:px-5">
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -111,7 +111,7 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
               {editor ? (
                 <input type="text" aria-label={`Tên buổi tập ${day.fullLabel}`} value={day.title} maxLength={50}
                   onChange={e => editor.updateDay(day.dayIndex, d => ({ ...d, title: e.target.value }))}
-                  className="mt-1 h-9 w-full max-w-md rounded-lg border border-border bg-background px-3 text-sm font-bold text-foreground focus:border-[#fcc100] focus:outline-none" />
+                  className="mt-1 h-9 w-full max-w-md rounded-lg border border-border bg-background px-3 text-sm font-bold text-foreground focus:border-primary focus:outline-none" />
               ) : (
                 <h3 className="text-base font-bold text-foreground sm:text-lg">{day.title}</h3>
               )}
@@ -149,8 +149,8 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
 function DayLabel({ when, label }: { when: string | null; label: string }) {
   return (
     <span className="inline-flex items-center gap-2">
-      {when && <span className={cn('rounded-md px-2 py-0.5 text-[11px] font-semibold', when === 'Hôm nay' ? 'bg-[#fcc100] text-black' : 'bg-muted text-foreground')}>{when}</span>}
-      <span className="tabular-nums text-xs font-semibold text-[#8a6500] dark:text-[#fcc100]">{label}</span>
+      {when && <span className={cn('rounded-md px-2 py-0.5 text-[11px] font-semibold', when === 'Hôm nay' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground')}>{when}</span>}
+      <span className="tabular-nums text-xs font-semibold text-primary-ink dark:text-primary">{label}</span>
     </span>
   );
 }
@@ -177,10 +177,10 @@ function ExerciseRow({ day, index, editor, byId, catalogExercises, history, pose
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-white">
-            {img ? <img src={img} alt="" loading="lazy" className="h-full w-full object-contain p-0.5" /> : <Dumbbell size={18} className="text-[#8a6500]" />}
+            {img ? <img src={img} alt="" loading="lazy" className="h-full w-full object-contain p-0.5" /> : <Dumbbell size={18} className="text-primary-ink" />}
           </span>
           <div className="min-w-0">
-            <Link href={'/bai-tap/' + item.slug} className="inline-flex max-w-full items-center gap-1 font-semibold text-foreground no-underline hover:text-[#8a6500] dark:hover:text-[#fcc100]">
+            <Link href={'/bai-tap/' + item.slug} className="inline-flex max-w-full items-center gap-1 font-semibold text-foreground no-underline hover:text-primary-ink dark:hover:text-primary">
               <span className="break-words">{item.nameVi}</span>
               <ChevronRight size={14} className="shrink-0 text-muted-foreground" />
             </Link>

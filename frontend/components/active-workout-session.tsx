@@ -568,7 +568,7 @@ export function ActiveWorkoutSession({
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="rounded bg-[#fcc100]/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#9c7200] dark:text-[#fcc100]">
+              <span className="rounded bg-primary/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-primary-ink dark:text-primary">
                 Buổi tập
               </span>
               <span className="font-mono text-xs text-muted-foreground">{dayLabel}</span>
@@ -583,7 +583,7 @@ export function ActiveWorkoutSession({
             </span>
             {/* Live Clock */}
             <div className="flex items-center gap-1.5 rounded-[4px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs font-bold tabular-nums text-foreground">
-              <Clock size={13} className="text-[#fcc100]" />
+              <Clock size={13} className="text-primary" />
               <span>{formatClock(elapsedSec)}</span>
               {phase === 'active' && (
                 <button
@@ -602,7 +602,7 @@ export function ActiveWorkoutSession({
               <button
                 type="button"
                 onClick={() => void finish()}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] bg-[#fcc100] px-4 text-xs font-bold text-black transition-colors hover:bg-[#ffd429]"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] bg-primary px-4 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/85"
               >
                 <Check size={14} strokeWidth={3} />
                 <span>Hoàn thành buổi tập</span>
@@ -649,7 +649,7 @@ export function ActiveWorkoutSession({
               </div>
 
               {restLeft > 0 ? (
-                <div className="flex items-center gap-2 rounded-[4px] bg-[#fcc100]/15 px-3 py-1 font-mono text-xs font-bold text-[#9c7200] dark:text-[#fcc100]">
+                <div className="flex items-center gap-2 rounded-[4px] bg-primary/15 px-3 py-1 font-mono text-xs font-bold text-primary-ink dark:text-primary">
                   <Timer size={14} className="animate-pulse" />
                   <span>Nghỉ: {formatClock(restLeft)}</span>
                   <button
@@ -692,7 +692,7 @@ export function ActiveWorkoutSession({
             {restLeft > 0 && restTotal > 0 && (
               <div className="h-1 w-full bg-border">
                 <div
-                  className="h-full bg-[#fcc100] transition-all duration-1000"
+                  className="h-full bg-primary transition-all duration-1000"
                   style={{ width: `${Math.min(100, (restLeft / restTotal) * 100)}%` }}
                 />
               </div>
@@ -755,7 +755,7 @@ export function ActiveWorkoutSession({
                             href={'/app/tap-ai?exercise=' + encodeURIComponent(poseLinks[ex.exerciseId]) + '&handoff=' + encodeURIComponent(handoffKey)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-8 items-center gap-1 rounded-[4px] border border-[#fcc100]/50 bg-[#fcc100]/10 px-2.5 text-[11px] font-semibold text-[#9c7200] no-underline hover:bg-[#fcc100]/20 dark:text-[#fcc100]"
+                            className="inline-flex h-8 items-center gap-1 rounded-[4px] border border-primary/50 bg-primary/10 px-2.5 text-[11px] font-semibold text-primary-ink no-underline hover:bg-primary/20 dark:text-primary"
                           >
                             <Camera size={12} />
                             <span>Đếm bằng Phòng tập AI</span>
@@ -901,7 +901,7 @@ export function ActiveWorkoutSession({
           {(phase === 'summary' || phase === 'saved') && (
             <section className="space-y-6 rounded-[4px] border border-border bg-card p-6">
               <div className="space-y-1 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#fcc100]/20 text-[#9c7200] dark:text-[#fcc100]">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 text-primary-ink dark:text-primary">
                   <Trophy size={24} />
                 </div>
                 <h2 className="text-2xl font-bold text-foreground">
@@ -916,7 +916,7 @@ export function ActiveWorkoutSession({
               {/* 4 SUMMARY KPI CARDS */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-[4px] border border-border bg-background p-4 text-center">
-                  <Clock size={16} className="mx-auto text-[#fcc100]" />
+                  <Clock size={16} className="mx-auto text-primary" />
                   <p className="mt-1 font-mono text-xl font-bold text-foreground">
                     {formatClock(elapsedSec)}
                   </p>
@@ -947,8 +947,8 @@ export function ActiveWorkoutSession({
 
               {/* PERSONAL RECORDS (PR) */}
               {totals.prList.length > 0 && (
-                <div className="rounded-[4px] border border-[#fcc100]/50 bg-[#fcc100]/10 p-4">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-[#9c7200] dark:text-[#fcc100]">
+                <div className="rounded-[4px] border border-primary/50 bg-primary/10 p-4">
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-primary-ink dark:text-primary">
                     <Trophy size={15} />
                     <span>Chúc mừng! Bạn đạt {totals.prList.length} kỷ lục cá nhân mới (PR)</span>
                   </h3>
@@ -986,7 +986,7 @@ export function ActiveWorkoutSession({
                     <div className="grid grid-cols-4 gap-2 pt-2">
                       {([['Nhẹ', 4], ['Vừa sức', 6], ['Nặng', 8], ['Hết sức', 10]] as const).map(([label, value]) => (
                         <button key={value} type="button" aria-pressed={rpe === value} onClick={() => setRpe(rpe === value ? 0 : value)}
-                          className={cn('min-h-11 cursor-pointer rounded-lg border text-xs font-semibold', rpe === value ? 'border-[#fcc100] bg-[#fcc100]/20 text-foreground' : 'border-border text-muted-foreground')}>{label}</button>
+                          className={cn('min-h-11 cursor-pointer rounded-lg border text-xs font-semibold', rpe === value ? 'border-primary bg-primary/20 text-foreground' : 'border-border text-muted-foreground')}>{label}</button>
                       ))}
                     </div>
                     <textarea value={notes} onChange={e => setNotes(e.target.value)} maxLength={1000} rows={2} aria-label="Ghi chú buổi tập" placeholder="Ghi chú (không bắt buộc)"
@@ -1012,7 +1012,7 @@ export function ActiveWorkoutSession({
                       type="button"
                       disabled={saving || starting || totals.doneSets === 0}
                       onClick={() => void handleSaveWorkout()}
-                      className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[4px] bg-[#fcc100] px-6 text-xs font-bold text-black hover:bg-[#ffd429] disabled:opacity-60"
+                      className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[4px] bg-primary px-6 text-xs font-bold text-primary-foreground hover:bg-primary/85 disabled:opacity-60"
                     >
                       {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
                       <span>{saving ? 'Đang lưu...' : saveError ? 'Thử lưu lại' : 'Lưu kết quả'}</span>
@@ -1024,7 +1024,7 @@ export function ActiveWorkoutSession({
                   {savedLogId && (
                     <Link
                       href={`/ket-qua-tap/${encodeURIComponent(savedLogId)}`}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-[4px] bg-[#fcc100] px-5 text-xs font-bold text-black no-underline hover:bg-[#ffd429]"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-[4px] bg-primary px-5 text-xs font-bold text-primary-foreground no-underline hover:bg-primary/85"
                     >
                       <span>Xem chi tiết kết quả</span>
                     </Link>

@@ -1,11 +1,9 @@
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { PAGE } from './ui';
 
 /**
- * Top band of every program page (template preview, new plan, saved plan): back link, badges,
- * title, summary, overview figures, weekly progress and the page's actions.
+ * Compact header of the user's program pages (new plan, editing a saved plan): back link, name, figures,
+ * weekly progress and the page's actions.
  */
 export function ProgramHeader({ back, badges, title, subtitle, stats = [], progress, actions }: {
   back: { href: string; label: string };
@@ -16,41 +14,21 @@ export function ProgramHeader({ back, badges, title, subtitle, stats = [], progr
   progress?: { done: number; total: number };
   actions?: ReactNode;
 }) {
-  const pct = progress && progress.total ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : 0;
   return (
-    <div className={`${PAGE} pt-5 sm:pt-7`}>
-      <header className="flex flex-col gap-4 border-b border-border pb-5 xl:flex-row xl:items-end xl:justify-between">
-        <div className="min-w-0 flex-1 space-y-3">
-          <Link href={back.href} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9c7200] no-underline hover:underline dark:text-[#fcc100]">
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>{back.label}</span>
-          </Link>
-          {badges && <div className="flex flex-wrap items-center gap-2">{badges}</div>}
-          <h1 className="break-words text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h1>
-          {subtitle && <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">{subtitle}</p>}
-          {stats.length > 0 && (
-            <dl className="flex flex-wrap gap-x-6 gap-y-2 pt-1 text-sm">
-              {stats.map(s => (
-                <div key={s.label}>
-                  <dt className="text-xs text-muted-foreground">{s.label}</dt>
-                  <dd className="font-semibold text-foreground">{s.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {progress && progress.total > 0 && (
-            <div className="max-w-md space-y-1.5 pt-1">
-              <p className="text-xs text-muted-foreground">
-                Tuần này: <strong className="text-foreground">{progress.done}/{progress.total}</strong> buổi đã tập
-              </p>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Số buổi đã tập trong tuần">
-                <div className="h-full rounded-full bg-[#fcc100] transition-all duration-500" style={{ width: `${pct}%` }} />
-              </div>
-            </div>
-          )}
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2.5 xl:max-w-[40%] xl:justify-end">{actions}</div>}
+    <div className="w-full p-2.5">
+      <nav aria-label="Đường dẫn" className="mb-3 text-xs text-muted-foreground">
+        <Link href={back.href} className="text-muted-foreground no-underline hover:text-foreground">{back.label}</Link> <span aria-hidden="true">›</span> {typeof title === 'string' ? title : 'Kế hoạch'}
+      </nav>
+      <header className="pt-4 text-center">
+        {badges && <div className="mb-2 flex flex-wrap items-center justify-center gap-2">{badges}</div>}
+        <h1 className="text-4xl leading-[1.2] font-bold break-words text-balance text-foreground">{title}</h1>
+        {stats.length > 0 && <p className="mt-1 text-sm text-muted-foreground">{stats.map((s, i) => <span key={s.label}>{i > 0 && ' · '}{s.label}: <b className="text-foreground">{s.value}</b></span>)}</p>}
       </header>
+      <div className="mt-3 space-y-2 text-center">
+        {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+        {progress && progress.total > 0 && <p className="text-sm">Tuần này: <strong>{progress.done}/{progress.total}</strong> buổi đã tập</p>}
+        {actions && <div className="flex flex-wrap items-center justify-center gap-2">{actions}</div>}
+      </div>
     </div>
   );
 }

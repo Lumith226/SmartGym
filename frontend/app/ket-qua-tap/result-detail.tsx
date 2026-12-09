@@ -134,75 +134,34 @@ function StandardLogDetail({ log, zone, saved }: { log: Log; zone: string; saved
   const SourceIcon = log.source === 'OCCURRENCE' ? CalendarCheck2 : PenLine;
 
   return (
-    <div className="space-y-5">
-      {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href="/ket-qua-tap"
-          className="-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-1 text-sm font-semibold text-muted-foreground no-underline transition-colors hover:text-foreground"
-        >
-          <ChevronLeft size={16} aria-hidden="true" />
-          Kết quả tập
-        </Link>
-      </div>
+    <div className="w-full space-y-5 pb-6">
+      <nav aria-label="Đường dẫn" className="text-xs text-muted-foreground">
+        <Link href="/ket-qua-tap" className="text-muted-foreground no-underline hover:text-foreground">Kết quả tập</Link> <span aria-hidden="true">›</span> {heading}
+      </nav>
 
       {saved && <Notice tone="success">Đã lưu buổi tập.</Notice>}
 
-      {/* Hero Summary Card */}
-      <section className="overflow-hidden rounded-2xl border border-border bg-card" aria-label="Tóm tắt buổi tập">
-        <div className="p-5 sm:p-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={source.tone}>
-              <span className="inline-flex items-center gap-1">
-                <SourceIcon size={12} aria-hidden="true" />
-                {source.label}
-              </span>
-            </Badge>
-            <span className="text-xs text-muted-foreground">{dayTimeLabel(log.performedAt, zone)}</span>
-          </div>
-          <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{heading}</h1>
-        </div>
-
-        <div className="grid grid-cols-2 divide-x divide-y divide-border border-t border-border bg-muted/25 sm:flex sm:divide-y-0 [&>*]:flex-1">
-          <div className="p-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <Layers size={13} aria-hidden="true" />
-              Tổng hiệp
+      <header className="bg-muted px-3 pt-10 pb-3 text-center" aria-label="Tóm tắt buổi tập">
+        <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Badge tone={source.tone}><span className="inline-flex items-center gap-1"><SourceIcon size={12} aria-hidden="true" />{source.label}</span></Badge>
+          {dayTimeLabel(log.performedAt, zone)}
+        </p>
+        <h1 className="mt-2 text-4xl leading-[1.2] font-bold text-balance sm:text-7xl">{heading}</h1>
+        <dl className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {([
+            ['Tổng hiệp', formatNumber(t.sets) + (plannedSets ? '/' + plannedSets : '')],
+            ['Tổng rep', t.reps ? formatNumber(t.reps) : '—'],
+            ...(weighted ? [['Khối lượng', t.volumeKg ? `${formatNumber(t.volumeKg)} kg` : '—']] : []),
+            ['Thời lượng', duration || '—'],
+            ...(effort !== undefined ? [['Cảm nhận', effort <= 4 ? 'Nhẹ' : effort <= 6 ? 'Vừa sức' : effort <= 8 ? 'Nặng' : 'Hết sức']] : []),
+          ] as [string, string][]).map(([label, value]) => (
+            <div key={label} className="flex flex-col justify-center border border-border px-2 py-3">
+              <dt className="font-display text-sm text-muted-foreground uppercase">{label}</dt>
+              <dd className="font-display text-3xl leading-tight tabular-nums">{value}</dd>
             </div>
-            <div className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">{formatNumber(t.sets)}{plannedSets ? '/' + plannedSets : ''}</div>
-          </div>
-          <div className="p-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <Repeat size={13} aria-hidden="true" />
-              Tổng rep
-            </div>
-            <div className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">
-              {t.reps ? formatNumber(t.reps) : '—'}
-            </div>
-          </div>
-          {weighted && (
-          <div className="p-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <Dumbbell size={13} aria-hidden="true" />
-              Khối lượng
-            </div>
-            <div className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">
-              {t.volumeKg ? `${formatNumber(t.volumeKg)} kg` : '—'}
-            </div>
-          </div>
-          )}
-          <div className="p-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <Clock size={13} aria-hidden="true" />
-              Thời lượng
-            </div>
-            <div className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">{duration || '—'}</div>
-          </div>
-        </div>
-        {effort !== undefined && (
-          <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground">Cảm nhận cả buổi: <strong className="text-foreground">{effort <= 4 ? 'Nhẹ' : effort <= 6 ? 'Vừa sức' : effort <= 8 ? 'Nặng' : 'Hết sức'}</strong></p>
-        )}
-      </section>
+          ))}
+        </dl>
+      </header>
 
       {/* Personal Records Highlight */}
       {prs.length > 0 && (
@@ -222,7 +181,7 @@ function StandardLogDetail({ log, zone, saved }: { log: Log; zone: string; saved
 
       {/* Exercises & Sets Table */}
       <section className="space-y-3" aria-label="Chi tiết các bài tập">
-        <h2 className="text-sm font-bold text-foreground">Chi tiết bài tập ({rows.length})</h2>
+        <h2 className="mt-6 mb-1 text-center text-xl font-normal text-muted-foreground uppercase">Chi tiết bài tập · {rows.length}</h2>
         {rows.map((group, idx) => {
           const mixedEffort = effort === undefined && group.sets.some(s => s.rpe !== undefined);
           const compare = compareText(group.exerciseId, group.sets, earlier);
@@ -281,7 +240,7 @@ function StandardLogDetail({ log, zone, saved }: { log: Log; zone: string; saved
 
       {!!log.aiResults?.length && (
         <section className="space-y-3 rounded-2xl border border-border bg-card p-5" aria-label="Nhận xét từ Phòng tập AI">
-          <h2 className="text-base font-bold text-foreground">Nhận xét từ Phòng tập AI</h2>
+          <h2 className="text-xl font-normal text-muted-foreground uppercase">Nhận xét từ Phòng tập AI</h2>
           <ul className="space-y-3">
             {log.aiResults.map(({ exerciseId, ordinal, summary }) => (
               <li key={exerciseId + ':' + ordinal} className="rounded-lg border border-border p-3 text-sm text-foreground">

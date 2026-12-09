@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-inter-tight), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-archivo), var(--font-inter-tight), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-roboto), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-condensed), var(--font-roboto), "Arial Narrow", sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
   --shadow-card: none;
   --shadow-lift: 0 8px 28px rgb(0 0 0 / .45);
@@ -13,42 +13,42 @@
 
 /* Font chữ mặc định toàn ứng dụng */
 html, body {
-  font-family: var(--font-inter-tight), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-roboto), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Token ngữ nghĩa phong cách Boostcamp (Obsidian #111111 · Gold #FCC100 · Alabaster #F3F1EC) */
+/* Token ngữ nghĩa phong cách Boostcamp (Obsidian #111111 · Gold #e62d2d · Alabaster #F3F1EC) */
 :root {
-  --background: #f3f1ec;
-  --foreground: #111111;
+  --background: #e5e5e5;
+  --foreground: #333333;
   --card: #ffffff;
-  --card-foreground: #111111;
+  --card-foreground: #333333;
   --popover: #ffffff;
-  --popover-foreground: #111111;
-  --muted: #e8e5dd;
-  --muted-foreground: #5c5952;
-  --accent: #e8e5dd;
-  --accent-foreground: #111111;
-  --border: #ddd9ce;
-  --line-soft: #eae7df;
+  --popover-foreground: #333333;
+  --muted: #f2f2f2;
+  --muted-foreground: #666666;
+  --accent: #f2f2f2;
+  --accent-foreground: #222222;
+  --border: #dddddd;
+  --line-soft: #eeeeee;
   --input: #ffffff;
-  --primary: #fcc100;
-  --primary-foreground: #000000;
-  --ring: #fcc100;
-  --primary-ink: #8a6500;
+  --primary: #e62d2d;
+  --primary-foreground: #ffffff;
+  --ring: #e62d2d;
+  --primary-ink: #c01c1c;
   --sidebar: #ffffff;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
 
   /* Design Tokens (Light) */
-  --border-default: #ddd9ce;
-  --border-subtle: #eae7df;
+  --border-default: #dddddd;
+  --border-subtle: #eeeeee;
   --border-strong: #111111;
-  --border-focus: #d69d00;
-  --bg-canvas: #f3f1ec;
+  --border-focus: #e62d2d;
+  --bg-canvas: #e5e5e5;
   --bg-sidebar: #ffffff;
   --bg-panel: #ffffff;
   --bg-card: #ffffff;
-  --bg-paper: #f3f1ec;
+  --bg-paper: #f2f2f2;
 }
 
 .dark {
@@ -65,11 +65,11 @@ html, body {
   --border: #2a2a2a;
   --line-soft: #202020;
   --input: #161616;
-  --primary: #fcc100;
-  --primary-foreground: #000000;
-  --ring: #fcc100;
-  --primary-ink: #fcc100;
-  --sidebar: #000000;
+  --primary: #e62d2d;
+  --primary-foreground: #ffffff;
+  --ring: #e62d2d;
+  --primary-ink: #ff6b6b;
+  --sidebar: #111111;
   --destructive: #ef4444;
   --destructive-foreground: #111111;
 
@@ -77,7 +77,7 @@ html, body {
   --border-default: #2a2a2a;
   --border-subtle: #202020;
   --border-strong: #3f3f3f;
-  --border-focus: #fcc100;
+  --border-focus: #e62d2d;
   --bg-canvas: #111111;
   --bg-sidebar: #000000;
   --bg-panel: #1a1a1a;
@@ -509,7 +509,7 @@ html.dark:has(.cms-shell) {
   opacity: 0;
   background: radial-gradient(
     360px circle at var(--px, 50%) var(--py, 50%),
-    rgba(252, 193, 0, 0.1),
+    rgba(230,45,45, 0.1),
     transparent 65%
   );
   transition: opacity 0.45s var(--ease-boostcamp);
@@ -573,3 +573,7 @@ input[data-no-spin] { -moz-appearance: textfield; appearance: textfield; }
 
 /* CMS tables: column rules, as in a data grid. */
 .cms-shell table th + th, .cms-shell table td + th, .cms-shell table th + td, .cms-shell table td + td { border-left: 1px solid var(--border); }
+
+/* Quy chuẩn trang người dùng (docs/design/DAREBEE_REFACTOR_PLAN.md): góc vuông, tiêu đề chữ hẹp in hoa. Trang quản trị giữ nguyên. */
+body:not(:has(.cms-shell)) [class*="rounded"]:not([class*="rounded-full"]) { border-radius: 0; }
+body:not(:has(.cms-shell)) :is(h1, h2) { font-family: var(--font-condensed), var(--font-roboto), sans-serif; text-transform: uppercase; letter-spacing: 0; font-weight: 500; }

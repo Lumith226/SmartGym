@@ -2,8 +2,6 @@ import { notFound } from 'next/navigation';
 import { requireProfile, AuthUnavailable } from '../../../../auth/session';
 import { OccurrenceDetail } from '../../../../workout/occurrence';
 import Link from 'next/link';
-import { ChevronLeft } from 'lucide-react';
-import { PAGE } from '../../../../../components/ui/page-kit';
 import { catalog, type ExerciseCard } from '../../../../catalog';
 import { readExercisePoseLinks } from '../../../../exercise-pose';
 
@@ -27,11 +25,11 @@ export default async function OccurrencePage({
   ]);
 
   return (
-    <div className="pb-12">
-      <div className={`${PAGE} workout pt-4`}>
-        <Link href="/app/lich" className="-ml-1 mb-3 inline-flex min-h-11 items-center gap-1 px-1 text-sm font-semibold text-muted-foreground no-underline hover:text-foreground"><ChevronLeft size={16} aria-hidden="true" />Lịch tập</Link>
+    <div className="workout w-full p-2.5 pb-16">
+      <nav aria-label="Đường dẫn" className="mb-2 text-xs text-muted-foreground">
+        <Link href="/app/lich" className="text-muted-foreground no-underline hover:text-foreground">Lịch tập</Link> <span aria-hidden="true">›</span> Buổi tập
+      </nav>
         <OccurrenceDetail id={id} catalogExercises={exercises} poseLinks={poseLinks} ownerId={profile.id} />
-      </div>
     </div>
   );
 }

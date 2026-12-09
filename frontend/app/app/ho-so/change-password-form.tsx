@@ -4,6 +4,7 @@ import * as React from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { Fields } from '../../auth/forms';
+import { toast } from '../../../lib/toast';
 
 export function ChangePasswordForm() {
   const [busy, setBusy] = React.useState(false);
@@ -51,6 +52,7 @@ export function ChangePasswordForm() {
         return;
       }
       form.reset();
+      toast.success('Đã đổi mật khẩu.');
       setStatus({ ok: true, text: 'Đã đổi mật khẩu. Bạn vẫn đăng nhập trên thiết bị này; các thiết bị khác cần đăng nhập lại.' });
     } catch {
       setStatus({ ok: false, text: 'Kết nối gián đoạn, vui lòng thử lại.' });
@@ -77,11 +79,11 @@ export function ChangePasswordForm() {
         </Button>
       </form>
       {status && (status.ok ? (
-        <p role="status" className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+        <p role="status" className="flex items-center gap-2 rounded-none bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
           <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" /> {status.text}
         </p>
       ) : (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">{status.text}</p>
+        <p role="alert" className="rounded-none bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">{status.text}</p>
       ))}
     </div>
   );

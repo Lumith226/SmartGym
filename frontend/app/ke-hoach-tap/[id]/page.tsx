@@ -13,11 +13,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const templates = await catalog('/api/v1/program-templates').catch(() => undefined);
   const found = Array.isArray(templates?.items) ? (templates.items as ProgramTemplateDto[]).find(t => t.id === id) : undefined;
-  return publicMetadata(`/ke-hoach-tap/${id}`, (found?.title ?? 'Lộ trình tập') + ' — SmartGym',
-    'Xem lịch tập 7 ngày của lộ trình, bắt đầu một buổi hoặc dùng lộ trình làm kế hoạch của bạn trên SmartGym.');
+  return publicMetadata(`/ke-hoach-tap/${id}`, (found?.title ?? 'Kế hoạch tập') + ' — SmartGym',
+    'Xem lịch tập 7 ngày của kế hoạch, bắt đầu một buổi hoặc dùng kế hoạch làm kế hoạch của bạn trên SmartGym.');
 }
 
-/** A Catalog template, read-only; "Dùng lộ trình này" copies it into the user's plans. */
+/** A Catalog template, read-only; "Dùng kế hoạch này" copies it into the user's plans. */
 export default async function TemplatePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const profile = await requireProfile(`/ke-hoach-tap/${id}`);

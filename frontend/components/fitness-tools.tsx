@@ -6,6 +6,8 @@ import { cn } from '../lib/utils';
 import { NutritionDiary } from '../app/progress/nutrition-diary';
 import Link from 'next/link';
 import { OneRmHistory } from './one-rm-history';
+import { Dropdown } from './ui/dropdown-select';
+import { toast } from '../lib/toast';
 
 type Gender = 'male' | 'female';
 type ActivityLevel = '1.2' | '1.375' | '1.55' | '1.725';
@@ -166,6 +168,7 @@ export function FitnessTools({
         setGoal(data.goal.goal);
         remember(data.goal, birthYear);
         setSavedGoalAt(data.goal.updatedAt ?? new Date().toISOString());
+        toast.success('Đã lưu mục tiêu dinh dưỡng.');
       }
       setSaveGoalMsg({
         ok: true,
@@ -222,85 +225,34 @@ export function FitnessTools({
   const bmr = serverMetrics?.bmr ?? localBmr;
   const tdee = serverMetrics?.tdee ?? Math.round(bmr * Number(activity));
   return (
-    <div className="mx-auto w-full max-w-[1240px] space-y-6 pb-12">
-      {/* Compact 1-row Header + Tool Switcher */}
-      <header className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-            Chỉ số cơ thể &amp; Dinh dưỡng
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Tính toán BMI, lượng calo tiêu hao TDEE/BMR, 1RM và theo dõi Macro hàng ngày.
-          </p>
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Chọn công cụ"
-          className="inline-flex w-fit flex-wrap gap-1 rounded-[6px] border border-border bg-muted/60 p-1 text-xs font-semibold"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTool === 'bmi'}
-            onClick={() => setActiveTool('bmi')}
-            className={cn(
-              'cursor-pointer rounded-[4px] px-3.5 py-1.5 font-semibold transition-colors',
-              activeTool === 'bmi'
-                ? 'bg-[#fcc100] text-black'
-                : 'text-muted-foreground hover:bg-card hover:text-foreground',
-            )}
-          >
+    <div className="w-full pb-6">
+      <header className="bg-muted px-3 pt-8 pb-4 text-center">
+        <h1 className="font-display text-4xl leading-tight font-bold text-foreground uppercase sm:text-5xl">Chỉ số cơ thể &amp; Dinh dưỡng</h1>
+        <p className="mt-1 text-muted-foreground">Tính BMI, calo tiêu hao TDEE/BMR, 1RM và theo dõi Macro hàng ngày.</p>
+      </header>
+      <div role="tablist" aria-label="Chọn công cụ" className="grid grid-cols-2 border-b border-border text-center sm:grid-cols-4">
+          <button type="button" role="tab" aria-selected={activeTool === 'bmi'} onClick={() => setActiveTool('bmi')}
+            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'bmi' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#e62d2d]' : 'text-foreground hover:bg-muted/50')}>
             Hồ sơ của tôi
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTool === 'macro'}
-            onClick={() => setActiveTool('macro')}
-            className={cn(
-              'cursor-pointer rounded-[4px] px-3.5 py-1.5 font-semibold transition-colors',
-              activeTool === 'macro'
-                ? 'bg-[#fcc100] text-black'
-                : 'text-muted-foreground hover:bg-card hover:text-foreground',
-            )}
-          >
+          <button type="button" role="tab" aria-selected={activeTool === 'macro'} onClick={() => setActiveTool('macro')}
+            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'macro' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#e62d2d]' : 'text-foreground hover:bg-muted/50')}>
             Calories &amp; Macro
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTool === 'one_rm'}
-            onClick={() => setActiveTool('one_rm')}
-            className={cn(
-              'cursor-pointer rounded-[4px] px-3.5 py-1.5 font-semibold transition-colors',
-              activeTool === 'one_rm'
-                ? 'bg-[#fcc100] text-black'
-                : 'text-muted-foreground hover:bg-card hover:text-foreground',
-            )}
-          >
+          <button type="button" role="tab" aria-selected={activeTool === 'one_rm'} onClick={() => setActiveTool('one_rm')}
+            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'one_rm' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#e62d2d]' : 'text-foreground hover:bg-muted/50')}>
             Tính 1RM
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTool === 'body_fat'}
-            onClick={() => setActiveTool('body_fat')}
-            className={cn(
-              'cursor-pointer rounded-[4px] px-3.5 py-1.5 font-semibold transition-colors',
-              activeTool === 'body_fat'
-                ? 'bg-[#fcc100] text-black'
-                : 'text-muted-foreground hover:bg-card hover:text-foreground',
-            )}
-          >
+          <button type="button" role="tab" aria-selected={activeTool === 'body_fat'} onClick={() => setActiveTool('body_fat')}
+            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'body_fat' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#e62d2d]' : 'text-foreground hover:bg-muted/50')}>
             % Mỡ &amp; Cơ nạc
           </button>
-        </div>
-      </header>
+      </div>
+      <div className="space-y-3 p-3">
 
       {/* CHẾ ĐỘ 1: BMI CALCULATOR */}
       {activeTool === 'bmi' && (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
           {/* Cột trái: Các thanh trượt thông số nhập liệu */}
           <div className="rounded-[10px] border border-border bg-card p-5 sm:p-6 md:col-span-5">
             <div className="divide-y divide-border/70">
@@ -314,7 +266,7 @@ export function FitnessTools({
                     className={cn(
                       'cursor-pointer rounded-[4px] px-4 py-1.5 transition-colors',
                       gender === 'male'
-                        ? 'bg-[#fcc100] font-bold text-black'
+                        ? 'bg-primary font-bold text-primary-foreground'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
@@ -326,7 +278,7 @@ export function FitnessTools({
                     className={cn(
                       'cursor-pointer rounded-[4px] px-4 py-1.5 transition-colors',
                       gender === 'female'
-                        ? 'bg-[#fcc100] font-bold text-black'
+                        ? 'bg-primary font-bold text-primary-foreground'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
@@ -361,7 +313,7 @@ export function FitnessTools({
                   max={205}
                   value={heightCm}
                   onChange={e => setHeightCm(Number(e.target.value))}
-                  className="mt-3.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-[#fcc100]"
+                  className="mt-3.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-primary"
                 />
               </div>
 
@@ -376,7 +328,7 @@ export function FitnessTools({
                       onChange={e => setWeightKg(Number(e.target.value) || 0)} className="h-10 w-28 rounded-[6px] border border-border bg-background px-3 text-right tabular-nums" />
                   )}
                 </div>
-                {savedGoalAt && <Link href="/app/tien-do" className="mt-1 inline-block text-xs font-semibold text-[#8a6500] hover:underline dark:text-[#fcc100]">Ghi lần cân mới ở Tiến độ</Link>}
+                {savedGoalAt && <Link href="/app/tien-do" className="mt-1 inline-block text-xs font-semibold text-primary-ink hover:underline dark:text-primary">Ghi lần cân mới ở Tiến độ</Link>}
               </div>
 
               <div className="flex items-center justify-between gap-3 py-5">
@@ -387,9 +339,7 @@ export function FitnessTools({
 
               <div className="py-5">
                 <label htmlFor="smartgym-activity" className="text-sm font-semibold text-foreground">Mức độ vận động</label>
-                <select id="smartgym-activity" value={activity} onChange={e => setActivity(e.target.value as ActivityLevel)} className="mt-2 h-10 w-full rounded-[6px] border border-border bg-background px-3 text-sm">
-                  {ACTIVITY_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-                </select>
+                <Dropdown id="smartgym-activity" className="mt-2" value={activity} onValueChange={v => setActivity(v as ActivityLevel)} options={ACTIVITY_OPTIONS.map(opt => ({ value: opt.value, label: opt.label }))} />
               </div>
 
               {!minor && (
@@ -399,7 +349,7 @@ export function FitnessTools({
                     {GOAL_OPTIONS.map(g => (
                       <button key={g.key} type="button" aria-pressed={goal === g.key} onClick={() => setGoal(g.key)} disabled={noCut && g.key === 'cut'}
                         title={noCut && g.key === 'cut' ? 'BMI dưới 18,5: không đặt mục tiêu giảm mỡ' : undefined}
-                        className={cn('cursor-pointer rounded-[4px] py-2 disabled:cursor-not-allowed disabled:opacity-40', goal === g.key ? 'bg-[#fcc100] text-black' : 'text-muted-foreground hover:text-foreground')}>
+                        className={cn('cursor-pointer rounded-[4px] py-2 disabled:cursor-not-allowed disabled:opacity-40', goal === g.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}>
                         {g.label}
                       </button>
                     ))}
@@ -409,7 +359,7 @@ export function FitnessTools({
 
               <div className="pt-5">
                 <button type="button" disabled={savingGoal || !complete || !dirty} onClick={() => void handleSaveGoal()}
-                  className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[6px] bg-[#fcc100] text-sm font-bold text-black hover:bg-[#ffd429] disabled:cursor-not-allowed disabled:opacity-50">
+                  className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[6px] bg-primary text-sm font-bold text-primary-foreground hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-50">
                   {savingGoal ? <Loader2 size={14} className="animate-spin" /> : <BookmarkCheck size={14} />}
                   Lưu hồ sơ
                 </button>
@@ -465,7 +415,7 @@ export function FitnessTools({
               <div className="relative w-full">
                 <div
                   style={{ left: `${bmiPercent}%` }}
-                  className="absolute -top-3.5 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-card bg-[#fcc100] shadow-md ring-2 ring-[#fcc100]/40 transition-all duration-200"
+                  className="absolute -top-3.5 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-card bg-primary shadow-md ring-2 ring-primary/40 transition-all duration-200"
                 />
               </div>
               <div className="mt-3 flex justify-between font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">
@@ -488,8 +438,8 @@ export function FitnessTools({
                   {vn(minIdealWeight)} – {vn(maxIdealWeight)} kg
                 </strong>
               </div>
-              <div className="rounded-[8px] border border-[#fcc100]/45 bg-[#fcc100]/10 p-4">
-                <span className="block text-xs font-semibold text-[#8a6500] dark:text-[#fcc100]">
+              <div className="rounded-[8px] border border-primary/45 bg-primary/10 p-4">
+                <span className="block text-xs font-semibold text-primary-ink dark:text-primary">
                   Năng lượng duy trì (TDEE)
                 </span>
                 <strong className="mt-1 block font-display text-xl font-extrabold tracking-tight tabular-nums text-foreground">
@@ -520,7 +470,7 @@ export function FitnessTools({
               ) : (
                 <p className="text-muted-foreground">Bạn chưa lưu hồ sơ nên đang dùng mức mẫu 2.000 kcal.</p>
               )}
-              <button type="button" onClick={() => setActiveTool('bmi')} className="cursor-pointer font-semibold text-[#8a6500] hover:underline dark:text-[#fcc100]">Sửa ở Hồ sơ của tôi</button>
+              <button type="button" onClick={() => setActiveTool('bmi')} className="cursor-pointer font-semibold text-primary-ink hover:underline dark:text-primary">Sửa ở Hồ sơ của tôi</button>
             </div>
           }
         />
@@ -545,7 +495,7 @@ export function FitnessTools({
           { pct: 65, reps: '12–15 rep', goal: 'Sức bền cơ bắp & Khởi động' },
         ];
         return (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
             <div className="space-y-5 rounded-[10px] border border-border bg-card p-5 sm:p-6 md:col-span-5">
               <div>
                 <h2 className="text-base font-bold text-foreground">Thông số buổi tập hiện tại</h2>
@@ -568,7 +518,7 @@ export function FitnessTools({
                     step={0.5}
                     value={rmWeight}
                     onChange={e => setRmWeight(Number(e.target.value))}
-                    className="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground focus:border-[#fcc100] focus:outline-none"
+                    className="h-10 w-full rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
                   />
                 </label>
 
@@ -583,7 +533,7 @@ export function FitnessTools({
                     max={15}
                     value={safeR}
                     onChange={e => setRmReps(Number(e.target.value))}
-                    className="w-full accent-[#fcc100]"
+                    className="w-full accent-primary"
                   />
                 </label>
 
@@ -601,7 +551,7 @@ export function FitnessTools({
                         className={cn(
                           'h-9 cursor-pointer rounded-lg border px-3 text-xs font-semibold transition-colors',
                           rmFormula === f.id
-                            ? 'border-[#fcc100] bg-[#fcc100]/15 text-[#9c7200] dark:text-[#fcc100]'
+                            ? 'border-primary bg-primary/15 text-primary-ink dark:text-primary'
                             : 'border-border bg-background text-muted-foreground hover:text-foreground',
                         )}
                       >
@@ -616,7 +566,7 @@ export function FitnessTools({
             <div className="space-y-5 rounded-[10px] border border-border bg-card p-5 sm:p-6 md:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                 <div>
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#9c7200] dark:text-[#fcc100]">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary-ink dark:text-primary">
                     SỨC MẠNH TỐI ĐA ƯỚC TÍNH (1RM)
                   </span>
                   <p className="mt-1 font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
@@ -646,7 +596,7 @@ export function FitnessTools({
                             <p className="text-[11px] text-muted-foreground">{z.reps}</p>
                           </div>
                         </div>
-                        <span className="font-mono text-sm font-bold text-[#9c7200] dark:text-[#fcc100]">
+                        <span className="font-mono text-sm font-bold text-primary-ink dark:text-primary">
                           {vn(load)} kg
                         </span>
                       </div>
@@ -701,7 +651,7 @@ export function FitnessTools({
                     : 'Thừa mỡ';
 
         return (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
             <div className="space-y-4 rounded-[10px] border border-border bg-card p-5 sm:p-6 md:col-span-5">
               <div>
                 <h2 className="text-base font-bold text-foreground">Số đo cơ thể (US Navy)</h2>
@@ -713,14 +663,7 @@ export function FitnessTools({
               <div className="grid grid-cols-2 gap-3 text-xs font-semibold">
                 <label className="space-y-1">
                   <span className="block text-muted-foreground">Giới tính</span>
-                  <select
-                    value={fat.gender}
-                    onChange={e => setFat(f => ({ ...f, gender: e.target.value as Gender }))}
-                    className="h-10 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground"
-                  >
-                    <option value="male">Nam</option>
-                    <option value="female">Nữ</option>
-                  </select>
+                  <Dropdown value={fat.gender} onValueChange={v => setFat(f => ({ ...f, gender: v as Gender }))} options={[{ value: 'male', label: 'Nam' }, { value: 'female', label: 'Nữ' }]} />
                 </label>
                 <label className="space-y-1">
                   <span className="block text-muted-foreground">Chiều cao (cm)</span>
@@ -788,14 +731,14 @@ export function FitnessTools({
             <div className="space-y-5 rounded-[10px] border border-border bg-card p-5 sm:p-6 md:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                 <div>
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#9c7200] dark:text-[#fcc100]">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary-ink dark:text-primary">
                     TỶ LỆ MỠ CƠ THỂ ƯỚC TÍNH
                   </span>
                   <p className="mt-1 font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
                     {vn(bf)}<span className="text-xl font-semibold text-muted-foreground">%</span>
                   </p>
                 </div>
-                <span className="rounded-[4px] border border-[#fcc100]/45 bg-[#fcc100]/15 px-3 py-1 text-xs font-bold text-[#8a6500] dark:text-[#fcc100]">
+                <span className="rounded-[4px] border border-primary/45 bg-primary/15 px-3 py-1 text-xs font-bold text-primary-ink dark:text-primary">
                   {bfCategory}
                 </span>
               </div>
@@ -835,6 +778,7 @@ export function FitnessTools({
           {activeTool === 'one_rm' ? <>Không cần thử nâng tối đa 1 lần dễ chấn thương — chỉ cần nhập mức tạ bạn đẩy được 5–10 lần, hệ thống sẽ tính ra <strong>75–85% 1RM</strong> tối ưu cho mục tiêu tăng cơ &amp; sức mạnh.</> : activeTool === 'body_fat' ? <>Người tập gym nhiều cơ bắp thường có BMI cao dù thân hình săn chắc. Công thức <strong>US Navy</strong> dựa trên vòng cổ và vòng eo giúp phân biệt rõ khối lượng cơ nạc (LBM) và mỡ thừa.</> : <><strong>TDEE</strong> là tổng calo đốt mỗi ngày. Muốn <strong>giảm mỡ</strong> hãy ăn thấp hơn TDEE khoảng 350–500 kcal; muốn <strong>tăng cơ</strong> hãy ăn dư 250–350 kcal kết hợp tập kháng lực.</>}
         </p>
       )}
+      </div>
     </div>
   );
 }

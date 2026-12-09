@@ -14,6 +14,15 @@ const ROTATION_GRACE_MS = 10000;
 const REFRESH_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 export interface TokenPair { profile: ReturnType<Identity['profileOf']>; accessToken: string; refreshToken: string }
 
+/** Gmail ignores dots, "+tag" and googlemail.com, so those spellings are one mailbox: one account. */
+export function canonicalEmail(raw: string): string {
+  const email = raw.trim().toLowerCase(), at = email.lastIndexOf('@');
+  if (at < 1) return email;
+  const domain = email.slice(at + 1);
+  if (domain !== 'gmail.com' && domain !== 'googlemail.com') return email;
+  const local = email.slice(0, at).split('+')[0].replace(/\./g, '');
+  return local ? local + '@gmail.com' : email;
+}
 export function denied(code: string, status: number): never { throw new HttpException({ code }, status); }
 type User = Record<string, unknown> & { id: string; email: string; display_name: string; time_zone: string;
   role: string; status: string; email_normalized: string; google_subject: string | null;
@@ -100,15 +109,15 @@ export class Identity {
       VALUES($1,$2,1,$3,1,$4,$5,$6::jsonb,$4,$7)`, [eventId, envelope.type, id, now, requestId, JSON.stringify(envelope), traceHeaders.traceparent ?? null]);
   }
   async register(body: Record<string, string>) {
-    const email = body.email.toLowerCase(), encoded = await hashPassword(body.password), now = this.now();
+    const email = body.email.toLowerCase(), key = canonicalEmail(email), encoded = await hashPassword(body.password), now = this.now();
     await this.database.transaction(async client => {
       // Soft email verification: new account starts PENDING (email_verified_at = NULL) so it respects
       // the DB CHECK constraint, while login/session allow both PENDING and ACTIVE accounts.
       const inserted = await client.query<User>(`INSERT INTO users(id,email,email_normalized,display_name,created_at,updated_at)
-        VALUES($1,$2,$2,$3,$4,$4) ON CONFLICT(email_normalized) DO NOTHING RETURNING *`, [randomUUID(), email, body.displayName.trim(), now]);
+        VALUES($1,$2,$5,$3,$4,$4) ON CONFLICT(email_normalized) DO NOTHING RETURNING *`, [randomUUID(), email, body.displayName.trim(), now, key]);
       const user = inserted.rows[0];
       if (!user) {
-        const existing = (await client.query<User>('SELECT * FROM users WHERE email_normalized=$1 FOR UPDATE', [email])).rows[0];
+        const existing = (await client.query<User>('SELECT * FROM users WHERE email_normalized=$1 FOR UPDATE', [key])).rows[0];
         if (existing && !existing.deleted_at && existing.status !== 'DISABLED')
           await this.createAction(client, existing.id, !existing.email_verified_at ? 'VERIFY_EMAIL' : 'RESET_PASSWORD', now);
         return;
@@ -120,7 +129,7 @@ export class Identity {
   }
   async requestEmail(email: string, purpose: 'VERIFY_EMAIL' | 'RESET_PASSWORD') {
     await this.database.transaction(async client => {
-      const { rows } = await client.query<User>('SELECT * FROM users WHERE email_normalized=$1 FOR UPDATE', [email.toLowerCase()]);
+      const { rows } = await client.query<User>('SELECT * FROM users WHERE email_normalized=$1 FOR UPDATE', [canonicalEmail(email)]);
       const user = rows[0];
       if (!user || user.status === 'DISABLED' || (purpose === 'VERIFY_EMAIL' && !!user.email_verified_at)) return;
       await this.createAction(client, user.id, purpose, this.now());
@@ -152,7 +161,7 @@ export class Identity {
   }
   async login(body: Record<string, string>, previous?: string) {
     const row = (await this.database.query<User & { password_hash: string | null; credential_version: number }>(
-      'SELECT u.*,c.password_hash,c.credential_version FROM users u JOIN credentials c ON c.user_id=u.id WHERE email_normalized=$1', [body.email.toLowerCase()])).rows[0];
+      'SELECT u.*,c.password_hash,c.credential_version FROM users u JOIN credentials c ON c.user_id=u.id WHERE email_normalized=$1', [canonicalEmail(body.email)])).rows[0];
     const valid = await verifyPassword(body.password, row?.password_hash ?? await this.dummy);
     if (!row?.password_hash || !valid) denied('INVALID_CREDENTIALS', 401);
     const upgradedHash = isLegacyPasswordHash(row.password_hash) ? await hashPassword(body.password) : undefined;
@@ -165,25 +174,33 @@ export class Identity {
     });
   }
   async loginWithGoogle(body: Record<string, string>, previous?: string) {
-    const email = body.email.toLowerCase(), now = this.now();
+    const email = body.email.toLowerCase(), key = canonicalEmail(email), now = this.now();
     return this.database.transaction(async client => {
       const inserted = await client.query<User>(`INSERT INTO users(id,email,email_normalized,display_name,google_subject,status,email_verified_at,created_at,updated_at)
-        VALUES($1,$2,$2,$3,$4,'ACTIVE',$5,$5,$5) ON CONFLICT DO NOTHING RETURNING *`,
-      [randomUUID(), email, body.displayName.trim(), body.subject, now]);
+        VALUES($1,$2,$6,$3,$4,'ACTIVE',$5,$5,$5) ON CONFLICT DO NOTHING RETURNING *`,
+      [randomUUID(), email, body.displayName.trim(), body.subject, now, key]);
       const created = inserted.rows[0];
       if (created) {
         await client.query('INSERT INTO credentials(user_id,password_changed_at) VALUES($1,$2)', [created.id, now]);
         await this.audit(client, created, 'REGISTER_GOOGLE', now);
         return this.openSession(client, created, 1, 'LOGIN_GOOGLE', previous);
       }
+      // The Google subject never changes, so it finds the account even after the user changed their Google email.
       let user = (await client.query<User>('SELECT * FROM users WHERE google_subject=$1 FOR UPDATE', [body.subject])).rows[0];
       if (!user) {
         // The mTLS-only endpoint receives an authoritative Google email verified by the BFF.
-        user = (await client.query<User>('SELECT * FROM users WHERE email_normalized=$1 FOR UPDATE', [email])).rows[0];
+        user = (await client.query<User>('SELECT * FROM users WHERE email_normalized=$1 FOR UPDATE', [key])).rows[0];
       }
-      if (!user || user.email_normalized !== email || user.status === 'DISABLED') denied('INVALID_CREDENTIALS', 401);
+      if (!user || user.status === 'DISABLED') denied('INVALID_CREDENTIALS', 401);
       if (user.google_subject && user.google_subject !== body.subject) denied('GOOGLE_EMAIL_EXISTS', 409);
       if (!user.google_subject || !user.email_verified_at || user.status !== 'ACTIVE') {
+        // Whoever registered this address with a password never proved they own it: the real owner arriving
+        // through Google takes the account over, so that password and every session it opened are dropped.
+        if (!user.email_verified_at) {
+          await client.query('UPDATE credentials SET password_hash=NULL,credential_version=credential_version+1,password_changed_at=$2 WHERE user_id=$1', [user.id, now]);
+          await client.query('UPDATE refresh_tokens SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL', [user.id, now]);
+          await client.query("UPDATE email_actions SET superseded_at=$2,encrypted_delivery_secret=NULL WHERE user_id=$1 AND used_at IS NULL AND superseded_at IS NULL", [user.id, now]);
+        }
         user = (await client.query<User>(`UPDATE users SET google_subject=coalesce(google_subject,$2), status='ACTIVE', email_verified_at=coalesce(email_verified_at,$3), updated_at=$3, version=version+1
           WHERE id=$1 RETURNING *`, [user.id, body.subject, now])).rows[0];
         await this.audit(client, user, 'LINK_GOOGLE', now);
@@ -360,7 +377,7 @@ export class Identity {
     });
   }
   async createUserByAdmin(handle: string | undefined, body: Record<string, string>) {
-    const email = body.email.toLowerCase();
+    const email = body.email.toLowerCase(), key = canonicalEmail(email);
     const encoded = await hashPassword(body.password);
     return this.session(handle, async (client, actor) => {
       if (actor.role !== 'ADMIN') denied('FORBIDDEN', 403);
@@ -369,8 +386,8 @@ export class Identity {
       const timeZone = body.timeZone ?? 'Asia/Ho_Chi_Minh';
       const inserted = await client.query<User>(
         `INSERT INTO users(id,email,email_normalized,display_name,time_zone,role,status,email_verified_at,created_at,updated_at)
-         VALUES($1,$2,$2,$3,$4,$5,'ACTIVE',$6,$6,$6) ON CONFLICT(email_normalized) DO NOTHING RETURNING *`,
-        [randomUUID(), email, body.displayName.trim(), timeZone, role, now]);
+         VALUES($1,$2,$7,$3,$4,$5,'ACTIVE',$6,$6,$6) ON CONFLICT(email_normalized) DO NOTHING RETURNING *`,
+        [randomUUID(), email, body.displayName.trim(), timeZone, role, now, key]);
       const created = inserted.rows[0];
       if (!created) denied('EMAIL_EXISTS', 409);
       await client.query('INSERT INTO credentials(user_id,password_hash,password_changed_at) VALUES($1,$2,$3)', [created.id, encoded, now]);

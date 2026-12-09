@@ -26,7 +26,7 @@ export function SectionHeading({ title, count, description, action }: { title: R
   return (
     <div className="flex flex-wrap items-end justify-between gap-2">
       <div>
-        <h2 className="font-display text-lg font-bold tracking-[-0.01em] text-foreground">
+        <h2 className="font-display text-2xl font-normal tracking-normal text-muted-foreground uppercase">
           {title}
           {count !== undefined && <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">{count}</span>}
         </h2>
@@ -42,19 +42,19 @@ export function Notice({ tone, children, className }: { tone: 'success' | 'error
     <div role="status" className={cn('rounded-lg border px-4 py-3 text-sm', {
       success: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200',
       error: 'border-destructive/40 bg-destructive/10 text-destructive',
-      info: 'border-[#fcc100]/50 bg-[#fcc100]/10 text-foreground',
+      info: 'border-primary/50 bg-primary/10 text-foreground',
     }[tone], className)}>{children}</div>
   );
 }
 
 /** Page width and gutters shared by every plans page. */
 export const PAGE = CONTENT_WIDTH;
-export const FIELD = 'h-11 sm:h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none';
+export const FIELD = 'h-11 sm:h-10 w-full rounded-none border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none';
 
 /** Narrower column for forms and single-record pages. */
 export const NARROW = 'mx-auto w-full max-w-[880px] px-4 sm:px-6';
 export const LABEL = 'text-xs font-semibold text-muted-foreground';
-export const TEXTAREA = 'min-h-24 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none';
+export const TEXTAREA = 'min-h-24 w-full rounded-none border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none';
 
 /** Title band of an app page: back link, title, one line of help and the page's main actions. */
 export function PageHeader({ back, eyebrow, title, description, actions, children, width = PAGE }: {
@@ -91,7 +91,7 @@ export function PageHeader({ back, eyebrow, title, description, actions, childre
 /** A bordered block of a page with an optional heading row. */
 export function Panel({ title, description, action, children, className }: { title?: ReactNode; description?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn('space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6', className)}>
+    <section className={cn('space-y-3 border-t border-border pt-4', className)}>
       {(title || action) && <SectionHeading title={title} description={description} action={action} />}
       {children}
     </section>
@@ -102,10 +102,10 @@ export function Panel({ title, description, action, children, className }: { tit
 export function StatCard({ label, value, unit, hint, delta }: { label: string; value: ReactNode; unit?: string; hint?: ReactNode; delta?: { value: number; better?: 'up' | 'down' } }) {
   const good = delta && (delta.better === 'down' ? delta.value < 0 : delta.value > 0);
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 flex items-baseline gap-1">
-        <span className="font-display text-3xl font-black tabular-nums text-foreground">{value}</span>
+    <div className="flex flex-col justify-center border border-border bg-card px-3 py-3 text-center">
+      <div className="font-display text-sm text-muted-foreground uppercase">{label}</div>
+      <div className="flex items-baseline justify-center gap-1">
+        <span className="font-display text-4xl leading-tight font-bold tabular-nums text-foreground">{value}</span>
         {unit && <span className="text-xs text-muted-foreground">{unit}</span>}
       </div>
       {delta && delta.value !== 0 && (
@@ -124,8 +124,8 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
     <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1.5">
       {options.map(([key, text]) => (
         <button key={key} type="button" role="radio" aria-checked={value === key} onClick={() => onChange(key)}
-          className={cn('h-11 sm:h-9 cursor-pointer rounded-full border px-4 text-sm font-semibold transition-colors',
-            value === key ? 'border-[#fcc100] bg-[#fcc100] text-black' : 'border-border bg-card text-muted-foreground hover:text-foreground')}>
+          className={cn('h-11 sm:h-9 cursor-pointer border px-4 font-display text-lg uppercase transition-colors',
+            value === key ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground')}>
           {text}
         </button>
       ))}
@@ -135,8 +135,8 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
 
 export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center">
-      <p className="text-sm font-semibold text-foreground">{title}</p>
+    <div className="bg-muted p-8 text-center">
+      <p className="font-display text-2xl text-foreground uppercase">{title}</p>
       {children && <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{children}</p>}
       {action && <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
@@ -152,7 +152,7 @@ export function HeroCard({ eyebrow, title, meta, actions, children, className }:
   eyebrow?: ReactNode; title: ReactNode; meta?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string;
 }) {
   return (
-    <section className={cn('relative overflow-hidden rounded-xl border border-border bg-card p-5 sm:p-7', className)}>
+    <section className={cn('relative overflow-hidden rounded-none border border-border bg-card p-5 sm:p-7', className)}>
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-primary" />
       {eyebrow && <div className="text-sm font-semibold text-primary-ink">{eyebrow}</div>}
       <h2 className="mt-1 font-display text-3xl font-black tracking-[-0.02em] text-foreground text-balance sm:text-4xl">{title}</h2>
@@ -166,7 +166,7 @@ export function HeroCard({ eyebrow, title, meta, actions, children, className }:
 /** Two to four numbers in one row, split by hairlines instead of separate cards. */
 export function StatRow({ items, className }: { items: { label: string; value: ReactNode; unit?: string; hint?: ReactNode }[]; className?: string }) {
   return (
-    <dl className={cn('grid grid-cols-2 divide-border rounded-xl border border-border bg-card sm:flex sm:divide-x', className)}>
+    <dl className={cn('grid grid-cols-2 divide-border rounded-none border border-border bg-card sm:flex sm:divide-x', className)}>
       {items.map((item) => (
         <div key={item.label} className="min-w-0 flex-1 p-4 sm:p-5">
           <dt className="text-xs text-muted-foreground">{item.label}</dt>
@@ -189,7 +189,7 @@ export function DayStrip({ days, label = 'Nhịp tuần' }: { days: { key: strin
     <ol aria-label={label} className="grid grid-cols-7 gap-1.5 sm:gap-2">
       {days.map((day) => (
         <li key={day.key} title={day.title}
-          className={cn('flex flex-col items-center gap-1 rounded-lg border py-2 text-xs',
+          className={cn('flex flex-col items-center gap-1 rounded-none border py-2 text-xs',
             day.state === 'done' ? 'border-primary bg-primary text-primary-foreground'
               : day.state === 'planned' ? 'border-primary/60 text-foreground' : 'border-border text-muted-foreground',
             day.today && 'ring-2 ring-foreground ring-offset-2 ring-offset-background')}>
@@ -207,7 +207,7 @@ export function ExerciseRow({ index, name, detail, media, href, trailing }: { in
   const body = (
     <>
       {index !== undefined && <span className="w-6 shrink-0 text-center font-display text-sm font-black tabular-nums text-muted-foreground">{index}</span>}
-      {media && <span className="size-12 shrink-0 overflow-hidden rounded-md bg-muted">{media}</span>}
+      {media && <span className="size-12 shrink-0 overflow-hidden rounded-none bg-muted">{media}</span>}
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold text-foreground">{name}</span>
         {detail && <span className="block text-sm tabular-nums text-muted-foreground">{detail}</span>}

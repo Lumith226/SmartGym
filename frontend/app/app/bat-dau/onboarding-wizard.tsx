@@ -265,10 +265,10 @@ export function OnboardingWizard({
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       {/* TOP BAR */}
-      <header className="border-b border-border bg-card/80 backdrop-blur">
+      <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-[#fcc100] tabular-nums text-sm font-black text-black">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-primary tabular-nums text-sm font-black text-primary-foreground">
               SG
             </span>
             <div className="leading-tight">
@@ -285,8 +285,8 @@ export function OnboardingWizard({
               <div
                 key={n}
                 className={cn(
-                  'h-1.5 flex-1 rounded-full transition-colors',
-                  n <= step ? 'bg-[#fcc100]' : 'bg-muted',
+                  'h-1.5 flex-1 transition-colors',
+                  n <= step ? 'bg-primary' : 'bg-muted',
                 )}
               />
             ))}
@@ -309,14 +309,14 @@ export function OnboardingWizard({
           {step === 1 && (
             <div className="space-y-6">
               <div className="space-y-2 text-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fcc100]/15 px-3 py-1 text-xs font-semibold text-[#8a6500] dark:text-[#fcc100]">
+                <span className="inline-flex items-center gap-1.5 bg-primary/15 px-3 py-1 text-xs font-semibold text-primary-ink dark:text-primary">
                   <Target size={12} /> Xin chào, {displayName}
                 </span>
-                <h1 tabIndex={-1} className="font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
+                <h1 tabIndex={-1} className="outline-none focus:outline-none font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
                   Mục tiêu luyện tập chính của bạn là gì?
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  SmartGym sẽ tính lượng Calo, Macro và đề xuất lộ trình tập phù hợp nhất cho riêng bạn.
+                  SmartGym sẽ tính lượng Calo, Macro và đề xuất kế hoạch tập phù hợp nhất cho riêng bạn.
                 </p>
               </div>
 
@@ -332,16 +332,16 @@ export function OnboardingWizard({
                       aria-label={`${item.title}: ${item.subtitle}`}
                       onClick={() => setGoal(item.id)}
                       className={cn(
-                        'flex w-full cursor-pointer items-start gap-4 rounded-xl border p-5 text-left transition-all',
+                        'flex w-full cursor-pointer items-start gap-4 rounded-none border p-5 text-left transition-all',
                         active
-                          ? 'border-[#fcc100] bg-[#fcc100]/10 ring-1 ring-[#fcc100]'
+                          ? 'border-primary bg-primary/10 ring-1 ring-primary'
                           : 'border-border bg-card hover:border-foreground/30',
                       )}
                     >
                       <div
                         className={cn(
-                          'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg',
-                          active ? 'bg-[#fcc100] text-black' : 'bg-muted text-foreground',
+                          'flex h-11 w-11 shrink-0 items-center justify-center rounded-none',
+                          active ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
                         )}
                       >
                         <Icon size={20} />
@@ -365,7 +365,7 @@ export function OnboardingWizard({
                   type="button"
                   disabled={saving}
                   onClick={() => setStep(2)}
-                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-[#fcc100] px-7 text-sm font-bold text-black transition-colors hover:bg-[#ffd429]"
+                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-none bg-primary px-7 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85"
                 >
                   <span>Tiếp tục</span>
                   <ArrowRight size={16} />
@@ -378,10 +378,10 @@ export function OnboardingWizard({
           {step === 2 && (
             <div className="space-y-6">
               <div className="space-y-2 text-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fcc100]/15 px-3 py-1 text-xs font-semibold text-[#8a6500] dark:text-[#fcc100]">
+                <span className="inline-flex items-center gap-1.5 bg-primary/15 px-3 py-1 text-xs font-semibold text-primary-ink dark:text-primary">
                   <Scale size={12} /> Chỉ số cơ thể
                 </span>
-                <h1 tabIndex={-1} className="font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
+                <h1 tabIndex={-1} className="outline-none focus:outline-none font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
                   Cho SmartGym biết thông số của bạn
                 </h1>
                 <p className="text-sm text-muted-foreground">
@@ -389,7 +389,7 @@ export function OnboardingWizard({
                 </p>
               </div>
 
-              <div className="space-y-5 rounded-2xl border border-border bg-card p-6">
+              <div className="space-y-5 rounded-none border border-border bg-card p-6">
                 {/* Gender */}
                 <div className="space-y-2">
                   <span className="block text-sm font-semibold text-foreground">
@@ -406,9 +406,9 @@ export function OnboardingWizard({
                         aria-pressed={sex === val}
                         onClick={() => setSex(val)}
                         className={cn(
-                          'h-12 cursor-pointer rounded-xl border text-sm font-bold transition-all',
+                          'h-12 cursor-pointer rounded-none border text-sm font-bold transition-all',
                           sex === val
-                            ? 'border-[#fcc100] bg-[#fcc100] text-black'
+                            ? 'border-primary bg-primary text-primary-foreground'
                             : 'border-border bg-background text-foreground hover:border-foreground/30',
                         )}
                       >
@@ -434,7 +434,7 @@ export function OnboardingWizard({
                       onChange={e => { setBirthYear(Number(e.target.value)); if (fieldErrors.age) setFieldErrors(f => ({ ...f, age: undefined })); }}
                       aria-invalid={fieldErrors.age ? true : undefined}
                       aria-describedby={fieldErrors.age ? 'metric-age-error' : undefined}
-                      className={cn('h-12 w-full rounded-xl border bg-background px-4 tabular-nums text-lg font-bold text-foreground focus:border-[#fcc100] focus:outline-none', fieldErrors.age ? 'border-destructive' : 'border-border')}
+                      className={cn('h-12 w-full rounded-none border bg-background px-4 tabular-nums text-lg font-bold text-foreground focus:border-primary focus:outline-none', fieldErrors.age ? 'border-destructive' : 'border-border')}
                     />
                     {fieldErrors.age && <span id="metric-age-error" className="block text-xs text-destructive">{fieldErrors.age}</span>}
                   </label>
@@ -453,7 +453,7 @@ export function OnboardingWizard({
                       onChange={e => { setHeightCm(Number(e.target.value)); if (fieldErrors.height) setFieldErrors(f => ({ ...f, height: undefined })); }}
                       aria-invalid={fieldErrors.height ? true : undefined}
                       aria-describedby={fieldErrors.height ? 'metric-height-error' : undefined}
-                      className={cn('h-12 w-full rounded-xl border bg-background px-4 tabular-nums text-lg font-bold text-foreground focus:border-[#fcc100] focus:outline-none', fieldErrors.height ? 'border-destructive' : 'border-border')}
+                      className={cn('h-12 w-full rounded-none border bg-background px-4 tabular-nums text-lg font-bold text-foreground focus:border-primary focus:outline-none', fieldErrors.height ? 'border-destructive' : 'border-border')}
                     />
                     {fieldErrors.height && <span id="metric-height-error" className="block text-xs text-destructive">{fieldErrors.height}</span>}
                   </label>
@@ -473,17 +473,17 @@ export function OnboardingWizard({
                       onChange={e => { setWeightKg(Number(e.target.value)); if (fieldErrors.weight) setFieldErrors(f => ({ ...f, weight: undefined })); }}
                       aria-invalid={fieldErrors.weight ? true : undefined}
                       aria-describedby={fieldErrors.weight ? 'metric-weight-error' : undefined}
-                      className={cn('h-12 w-full rounded-xl border bg-background px-4 tabular-nums text-lg font-bold text-foreground focus:border-[#fcc100] focus:outline-none', fieldErrors.weight ? 'border-destructive' : 'border-border')}
+                      className={cn('h-12 w-full rounded-none border bg-background px-4 tabular-nums text-lg font-bold text-foreground focus:border-primary focus:outline-none', fieldErrors.weight ? 'border-destructive' : 'border-border')}
                     />
                     {fieldErrors.weight && <span id="metric-weight-error" className="block text-xs text-destructive">{fieldErrors.weight}</span>}
                   </label>
                 </div>
 
                 {/* Live BMI indicator */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/40 px-4 py-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-none border border-border/80 bg-muted/40 px-4 py-3 text-xs">
                   <span className="text-muted-foreground">Chỉ số BMI ước tính:</span>
                   <span className="tabular-nums text-sm font-bold text-foreground">
-                    {heightCm >= 100 && weightKg >= 25 ? liveBmi : '—'} · <span className="text-[#8a6500] dark:text-[#fcc100]">{heightCm >= 100 && weightKg >= 25 ? liveBmiLabel : 'Nhập thông số hợp lệ'}</span>
+                    {heightCm >= 100 && weightKg >= 25 ? liveBmi : '—'} · <span className="text-primary-ink dark:text-primary">{heightCm >= 100 && weightKg >= 25 ? liveBmiLabel : 'Nhập thông số hợp lệ'}</span>
                   </span>
                 </div>
               </div>
@@ -492,7 +492,7 @@ export function OnboardingWizard({
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-muted"
+                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-none border border-border px-5 text-sm font-semibold text-foreground hover:bg-muted"
                 >
                   <ArrowLeft size={16} />
                   <span>Quay lại</span>
@@ -500,7 +500,7 @@ export function OnboardingWizard({
                 <button
                   type="button"
                   onClick={() => { if (validateMetrics()) setStep(3); }}
-                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-[#fcc100] px-7 text-sm font-bold text-black transition-colors hover:bg-[#ffd429]"
+                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-none bg-primary px-7 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85"
                 >
                   <span>Tiếp tục</span>
                   <ArrowRight size={16} />
@@ -513,14 +513,14 @@ export function OnboardingWizard({
           {step === 3 && (
             <div className="space-y-6">
               <div className="space-y-2 text-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fcc100]/15 px-3 py-1 text-xs font-semibold text-[#8a6500] dark:text-[#fcc100]">
+                <span className="inline-flex items-center gap-1.5 bg-primary/15 px-3 py-1 text-xs font-semibold text-primary-ink dark:text-primary">
                   <Dumbbell size={12} /> Tần suất luyện tập
                 </span>
-                <h1 tabIndex={-1} className="font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
+                <h1 tabIndex={-1} className="outline-none focus:outline-none font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
                   Bạn dự định tập bao nhiêu buổi / tuần?
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  Giúp hệ thống tính đúng TDEE và chọn lộ trình tập mẫu khớp nhất với lịch sinh hoạt của bạn.
+                  Giúp hệ thống tính đúng TDEE và chọn kế hoạch tập mẫu khớp nhất với lịch sinh hoạt của bạn.
                 </p>
               </div>
 
@@ -536,16 +536,16 @@ export function OnboardingWizard({
                       disabled={saving}
                       onClick={() => setActivityFactor(item.factor)}
                       className={cn(
-                        'flex w-full cursor-pointer items-start justify-between gap-4 rounded-xl border p-4 text-left transition-all',
+                        'flex w-full cursor-pointer items-start justify-between gap-4 rounded-none border p-4 text-left transition-all',
                         active
-                          ? 'border-[#fcc100] bg-[#fcc100]/10 ring-1 ring-[#fcc100]'
+                          ? 'border-primary bg-primary/10 ring-1 ring-primary'
                           : 'border-border bg-card hover:border-foreground/30',
                       )}
                     >
                       <div className="space-y-1">
                         <p className="text-sm font-bold text-foreground">{item.title}</p>
                         <p className="text-xs text-muted-foreground">{item.subtitle}</p>
-                        <p className="tabular-nums text-[11px] font-semibold text-[#8a6500] dark:text-[#fcc100]">
+                        <p className="tabular-nums text-[11px] font-semibold text-primary-ink dark:text-primary">
                           {item.recLabel}
                         </p>
                       </div>
@@ -553,7 +553,7 @@ export function OnboardingWizard({
                         className={cn(
                           'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border',
                           active
-                            ? 'border-[#fcc100] bg-[#fcc100] text-black'
+                            ? 'border-primary bg-primary text-primary-foreground'
                             : 'border-border bg-background',
                         )}
                       >
@@ -569,7 +569,7 @@ export function OnboardingWizard({
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {PLACES.map(([value, label]) => (
                     <button key={value} type="button" aria-pressed={place === value} onClick={() => setPlace(value)}
-                      className={cn('min-h-12 cursor-pointer rounded-xl border px-3 text-sm font-bold', place === value ? 'border-[#fcc100] bg-[#fcc100] text-black' : 'border-border bg-card text-foreground hover:border-foreground/30')}>
+                      className={cn('min-h-12 cursor-pointer rounded-none border px-3 text-sm font-bold', place === value ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:border-foreground/30')}>
                       {label}
                     </button>
                   ))}
@@ -577,7 +577,7 @@ export function OnboardingWizard({
               </fieldset>
 
               {error && (
-                <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-xs text-destructive">
+                <p role="alert" className="rounded-none border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-xs text-destructive">
                   {error}
                 </p>
               )}
@@ -587,7 +587,7 @@ export function OnboardingWizard({
                   type="button"
                   disabled={saving}
                   onClick={() => setStep(2)}
-                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-foreground hover:bg-muted"
+                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-none border border-border px-5 text-sm font-semibold text-foreground hover:bg-muted"
                 >
                   <ArrowLeft size={16} />
                   <span>Quay lại</span>
@@ -596,7 +596,7 @@ export function OnboardingWizard({
                   type="button"
                   disabled={saving}
                   onClick={() => void finishAndSave()}
-                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-[#fcc100] px-7 text-sm font-bold text-black transition-colors hover:bg-[#ffd429] disabled:opacity-60"
+                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-none bg-primary px-7 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-60"
                 >
                   {saving ? (
                     <>
@@ -621,7 +621,7 @@ export function OnboardingWizard({
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
                   <Check size={24} strokeWidth={3} />
                 </div>
-                <h1 tabIndex={-1} className="font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
+                <h1 tabIndex={-1} className="outline-none focus:outline-none font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
                   Đã lưu mục tiêu của bạn!
                 </h1>
                 <p className="text-sm text-muted-foreground">
@@ -630,7 +630,7 @@ export function OnboardingWizard({
               </div>
 
               {result.advisory && (
-                <p role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+                <p role="status" className="rounded-none border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
                   {result.advisory === 'MINOR'
                     ? 'Bạn dưới 18 tuổi nên SmartGym không tính calo mục tiêu hay xếp loại BMI. Hãy hỏi người lớn hoặc bác sĩ về chế độ ăn.'
                     : 'BMI của bạn đang dưới 18,5 nên SmartGym không đặt mục tiêu giảm mỡ.'}
@@ -638,26 +638,26 @@ export function OnboardingWizard({
               )}
 
               {/* BLUEPRINT CARD */}
-              <div className="space-y-5 rounded-2xl border border-[#fcc100]/50 bg-card p-6">
+              <div className="space-y-5 rounded-none border border-primary/50 bg-card p-6">
                 {result.advisory !== 'MINOR' && <><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="rounded-xl border border-border bg-background p-3.5 text-center">
+                  <div className="rounded-none border border-border bg-background p-3.5 text-center">
                     <span className="block text-xs text-muted-foreground">Calo mục tiêu</span>
-                    <span className="mt-1 block font-display tabular-nums text-2xl font-black text-[#8a6500] dark:text-[#fcc100]">
+                    <span className="mt-1 block font-display tabular-nums text-2xl font-black text-primary-ink dark:text-primary">
                       {result.targetCalories}
                     </span>
                     <span className="text-[11px] text-muted-foreground">kcal / ngày</span>
                   </div>
-                  <div className="rounded-xl border border-border bg-background p-3.5 text-center">
+                  <div className="rounded-none border border-border bg-background p-3.5 text-center">
                     <span className="block text-xs text-muted-foreground">TDEE</span>
                     <span className="mt-1 block font-display tabular-nums text-2xl font-black text-foreground">{result.tdee}</span>
                     <span className="text-[11px] text-muted-foreground">BMR {result.bmr}</span>
                   </div>
-                  <div className="rounded-xl border border-border bg-background p-3.5 text-center">
+                  <div className="rounded-none border border-border bg-background p-3.5 text-center">
                     <span className="block text-xs text-muted-foreground">BMI</span>
                     <span className="mt-1 block font-display tabular-nums text-2xl font-black text-foreground">{String(result.bmi).replace(".", ",")}</span>
                     <span className="text-[11px] text-muted-foreground">{String(result.weightKg).replace(".", ",")} kg</span>
                   </div>
-                  <div className="rounded-xl border border-border bg-background p-3.5 text-center">
+                  <div className="rounded-none border border-border bg-background p-3.5 text-center">
                     <span className="block text-xs text-muted-foreground">Nước uống</span>
                     <span className="mt-1 flex items-center justify-center gap-1 font-display tabular-nums text-2xl font-black text-foreground">
                       <Droplets size={15} /> {result.waterMl}
@@ -667,7 +667,7 @@ export function OnboardingWizard({
                 </div>
 
                 {/* Macro breakdown */}
-                <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted/40 p-3.5 text-center tabular-nums text-xs">
+                <div className="grid grid-cols-3 gap-2 rounded-none bg-muted/40 p-3.5 text-center tabular-nums text-xs">
                   <div>
                     <span className="block text-muted-foreground">Đạm (Protein)</span>
                     <strong className="text-base text-foreground">{result.macros.proteinGrams}g</strong>
@@ -685,9 +685,9 @@ export function OnboardingWizard({
                 </>}
 
                 {/* Recommended template */}
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+                <div className="rounded-none border border-emerald-500/30 bg-emerald-500/10 p-4">
                   <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                    LỘ TRÌNH TẬP ĐỀ XUẤT DÀNH CHO BẠN
+                    KẾ HOẠCH TẬP ĐỀ XUẤT DÀNH CHO BẠN
                   </span>
                   <h2 className="mt-1 text-base font-bold text-foreground">{recInfo.name}</h2>
                   <p className="mt-0.5 text-xs text-muted-foreground">{recInfo.desc}</p>
@@ -698,15 +698,15 @@ export function OnboardingWizard({
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <Link
                   href={`/ke-hoach-tap?template=${encodeURIComponent(liveTemplate?.id ?? result.recommendedTemplateId)}`}
-                  className="inline-flex min-h-12 shrink-0 sm:flex-1 items-center justify-center gap-2 rounded-xl bg-[#fcc100] px-5 text-sm font-bold text-black no-underline transition-colors hover:bg-[#ffd429]"
+                  className="inline-flex min-h-12 shrink-0 sm:flex-1 items-center justify-center gap-2 rounded-none bg-primary px-5 text-sm font-bold text-primary-foreground no-underline transition-colors hover:bg-primary/85"
                 >
                   <Dumbbell size={16} />
-                  <span>Bắt đầu lộ trình đề xuất</span>
+                  <span>Bắt đầu kế hoạch đề xuất</span>
                   <ArrowRight size={15} />
                 </Link>
                 <Link
                   href={aiMenuHref}
-                  className="inline-flex min-h-12 shrink-0 sm:flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-semibold text-foreground no-underline transition-colors hover:bg-muted"
+                  className="inline-flex min-h-12 shrink-0 sm:flex-1 items-center justify-center gap-2 rounded-none border border-border bg-card px-5 text-sm font-semibold text-foreground no-underline transition-colors hover:bg-muted"
                 >
                   <MessageSquare size={15} />
                   <span>Hỏi AI cách bắt đầu tập</span>

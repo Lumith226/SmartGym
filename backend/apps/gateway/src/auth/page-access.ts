@@ -2,12 +2,14 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { AuthError, problem } from './http.js';
 import { assertionForSession } from './session.js';
 
-// Account recovery must remain reachable before a session exists. No feature pages are public.
+// Account recovery must remain reachable before a session exists. No feature pages are public;
+// the only public asset route is published exercise media, which the landing page shows to guests.
 const PUBLIC_PAGES = new Set(['/', '/dang-nhap', '/dang-ky', '/xac-minh-email', '/quen-mat-khau', '/dat-lai-mat-khau']);
 const PUBLIC_FILES = new Set(['/favicon.ico', '/robots.txt']);
+const PUBLIC_MEDIA = /^\/api\/v1\/media\/[a-z][a-z0-9_]{0,79}\/[1-9][0-9]{0,9}$/;
 
 export function isPublicEntry(path: string): boolean {
-  return PUBLIC_PAGES.has(path) || PUBLIC_FILES.has(path) || path.startsWith('/_next/static/');
+  return PUBLIC_PAGES.has(path) || PUBLIC_FILES.has(path) || path.startsWith('/_next/static/') || PUBLIC_MEDIA.test(path);
 }
 
 /** Runs after auth endpoints, before service routing and Web (including RSC requests). */

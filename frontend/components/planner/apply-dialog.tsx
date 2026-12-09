@@ -6,7 +6,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import { CalendarPlus, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog';
 import { addDays, vietnameseDate, WEEK } from './schedule-utils';
-import { Button, FIELD, Notice } from './ui';
+import { Button, FIELD, Notice } from '../ui/page-kit';
 
 /**
  * Puts a saved program in the calendar: start date and time; it runs `weeks` weeks. `onApply`
@@ -87,14 +87,14 @@ export function ApplyDialog({ open, onClose, name, weekdays, weeks, todayIso, on
           </div>
           {onNameChange && (
             <label className="block space-y-1.5 text-xs font-semibold">
-              <span className="block text-muted-foreground">Tên lộ trình của bạn</span>
+              <span className="block text-muted-foreground">Tên kế hoạch của bạn</span>
               <input type="text" maxLength={60} required disabled={busy} value={name} onChange={e => onNameChange(e.target.value)} className={FIELD} />
               {nameError && <span role="alert" className="block text-destructive">{nameError}</span>}
             </label>
           )}
           {onWeeksChange && (
             <label className="block space-y-1.5 text-xs font-semibold">
-              <span className="block text-muted-foreground">Thời lượng lộ trình (tuần)</span>
+              <span className="block text-muted-foreground">Thời lượng kế hoạch (tuần)</span>
               <input type="number" inputMode="numeric" min={1} max={52} required disabled={busy} value={weeks} data-no-spin
                 onChange={e => onWeeksChange(Math.max(1, Math.min(52, Math.round(Number(e.target.value)) || 1)))} className={FIELD} />
             </label>

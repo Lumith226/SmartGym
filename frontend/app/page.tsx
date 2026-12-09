@@ -1,9 +1,14 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowRight, Check, Search } from 'lucide-react';
+import { Tile, TileLabel, TileTitle } from '../components/tiles';
+import Link from 'next/link';
+import { catalog, type CatalogFacets, type ExerciseCard } from './catalog';
+import { PlanCard } from '../components/planner/poster';
+import { coverOf, templateDays, type ProgramTemplateDto } from '../components/planner/schedule-utils';
 import { publicMetadata } from './catalog-public';
 import { optionalProfile } from './auth/session';
+import { HomeNextSession } from '../components/home-next-session';
+import { todayIn, validZone } from './workout/time';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,34 +19,6 @@ export async function generateMetadata(): Promise<Metadata> {
     'Theo dõi buổi tập, rèn luyện theo giáo án chuẩn hóa, phân tích kỹ thuật trong Phòng tập AI và hỏi đáp cùng Trợ lý AI.',
   );
 }
-
-const programShowcase = [
-  {
-    level: 'CƠ BẢN – TRUNG BÌNH',
-    title: 'Full Body · 3 buổi',
-    subtitle: 'Kích hoạt toàn bộ nhóm cơ lớn 3 lần/tuần với 48 giờ phục hồi tối ưu.',
-    days: '3 ngày / tuần',
-    duration: '45 phút',
-    focus: 'Toàn thân · Sức mạnh',
-  },
-  {
-    level: 'TRUNG BÌNH',
-    title: 'Upper / Lower · 4 buổi',
-    subtitle: 'Tách riêng thân trên và thân dưới để tối đa hóa khối lượng tập mỗi nhóm cơ.',
-    days: '4 ngày / tuần',
-    duration: '50 phút',
-    focus: 'Tăng cơ · Cân đối',
-    featured: true,
-  },
-  {
-    level: 'NÂNG CAO',
-    title: 'Push / Pull / Legs · 5 buổi',
-    subtitle: 'Phân chia nhóm đẩy, kéo và chân chuyên sâu cho người tập có kinh nghiệm.',
-    days: '5 ngày / tuần',
-    duration: '55 phút',
-    focus: 'Hypertrophy · Chuyên sâu',
-  },
-];
 
 export default async function Home({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const params = searchParams ? await searchParams : {};
@@ -57,326 +34,155 @@ export default async function Home({ searchParams }: { searchParams?: Promise<Re
     }
     redirect('/bai-tap?' + query.toString());
   }
-  const profile = await optionalProfile();
+  const [profile, exercises, templates, facets] = await Promise.all([
+    optionalProfile(),
+    catalog('/api/v1/exercises').then(data => data.items as ExerciseCard[]).catch(() => []),
+    catalog('/api/v1/program-templates').then(data => data.items as ProgramTemplateDto[]).catch(() => [] as ProgramTemplateDto[]),
+    catalog('/api/v1/exercises/facets').then(data => data as CatalogFacets).catch(() => undefined),
+  ]);
+  // One pick per day, the same for everyone.
+  const day = Math.floor(Date.now() / 86_400_000);
+  const illustrated = exercises.filter(e => e.media?.some(m => m.kind === 'IMAGE'));
+  const exercise = illustrated[day % (illustrated.length || 1)];
+  const program = templates[day % (templates.length || 1)];
+  const byId = new Map(exercises.map(e => [e.id, e]));
+  const featured = [...templates].sort((a, b) => Number(!!b.isFeatured) - Number(!!a.isFeatured) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0)).slice(0, 4);
+  const picks = illustrated.length ? Array.from({ length: Math.min(6, illustrated.length) }, (_, i) => illustrated[(day * 6 + i) % illustrated.length]) : [];
+  const stats = [
+    [facets?.total ?? exercises.length, 'Bài tập'],
+    [templates.length, 'Kế hoạch mẫu'],
+    [facets ? Object.keys(facets.muscleGroups).length : 0, 'Nhóm cơ'],
+    [facets ? Object.keys(facets.equipment).length : 0, 'Loại dụng cụ'],
+  ].filter(([n]) => Number(n) > 0);
+  const steps = [
+    ['01', 'Chọn kế hoạch', 'Lấy một kế hoạch mẫu hợp trình độ và dụng cụ, hoặc tự tạo kế hoạch của riêng bạn.', '/ke-hoach-tap', 'Xem kế hoạch mẫu'],
+    ['02', 'Đặt lịch và tập', 'Xếp buổi tập vào lịch tuần, tập từng bài có hướng dẫn hoặc bật Phòng tập AI để đếm rep qua camera.', '/app/lich', 'Mở lịch tập'],
+    ['03', 'Xem kết quả', 'Mỗi buổi được lưu lại: số hiệp, rep, khối lượng và tiến độ theo thời gian.', '/app/tien-do', 'Xem tiến độ'],
+  ] as const;
+  const zone = profile && validZone(profile.timeZone) ? profile.timeZone : 'Asia/Bangkok';
+  const links = [
+    ['/app/lich', 'Lịch tập', 'Xem và sắp xếp các buổi tập trong tuần.'],
+    ['/app/tien-do', 'Tiến độ', 'Số buổi, rep, khối lượng và cân nặng theo thời gian.'],
+    ['/ket-qua-tap', 'Kết quả từng buổi', 'Xem lại từng buổi đã tập và đánh giá kỹ thuật.'],
+  ] as const;
+  const h2 = 'font-display text-3xl leading-tight font-bold text-foreground uppercase';
+  const more = 'font-display text-xl text-primary-ink uppercase no-underline hover:underline';
 
   return (
-    <div className="w-full overflow-x-clip bg-card dark:bg-[#0b0b0a] text-foreground dark:text-[#f3f1ec]">
-      {/* ─── SECTION 1: BOOSTCAMP FULL-BLEED OBSIDIAN HERO ─── */}
-      <section className="relative flex min-h-[calc(100dvh-72px)] flex-col items-center justify-center overflow-hidden bg-card dark:bg-[#0b0b0a] px-4 py-14 text-center sm:px-6 sm:py-20 lg:px-10">
-        {/* Subtle radial stadium spotlight + dark architectural grid */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse 70% 55% at 50% 38%, rgba(252,193,0,0.14) 0%, transparent 70%)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.07] dark:opacity-[0.04]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, var(--foreground) 1px, transparent 1px), linear-gradient(to bottom, var(--foreground) 1px, transparent 1px)',
-            backgroundSize: '64px 64px',
-          }}
-        />
-
-        <div className="relative z-10 mx-auto flex max-w-[1320px] flex-col items-center">
-          {/* Boostcamp Social Proof Eyebrow */}
-          <div
-            className="bc-up inline-flex flex-wrap items-center justify-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground dark:text-[#a8a49b]"
-            style={{ '--bc-delay': '0.05s' } as React.CSSProperties}
-          >
-            <span>SMARTGYM AI TRAINING</span>
-            <span className="text-foreground/25">|</span>
-            <span>AI POSE 2D · THƯ VIỆN 3D · TRỢ LÝ RAG</span>
-          </div>
-
-          {/* Boostcamp Condensed 2-Line Display H1 */}
-          <h1
-            className="mt-7 font-display font-black uppercase tracking-[-0.02em] text-foreground dark:text-[#f3f1ec] text-balance"
-            style={{
-              fontSize: 'clamp(27px, 5.2vw, 84px)',
-              lineHeight: 1.04,
-            }}
-          >
-            <span className="bc-line-clip text-balance sm:whitespace-nowrap">
-              <span style={{ '--bc-delay': '0.2s' } as React.CSSProperties}>
-                NỀN TẢNG TẬP LUYỆN
-              </span>
-            </span>
-            <span className="bc-line-clip text-balance sm:whitespace-nowrap">
-              <span style={{ '--bc-delay': '0.29s' } as React.CSSProperties}>
-                NGƯỜI TẬP <span className="text-primary-ink">THỰC SỰ</span> CẦN.
-              </span>
-            </span>
-          </h1>
-
-          <p
-            className="bc-up mt-7 max-w-[540px] text-base leading-[1.6] text-muted-foreground dark:text-[#a8a49b] sm:text-lg"
-            style={{ '--bc-delay': '0.5s' } as React.CSSProperties}
-          >
-            Ghi lại buổi tập, theo sát giáo án chuẩn hóa và phân tích kỹ thuật qua camera. Tất cả trên một nền tảng.
-          </p>
-
-          {/* Dual Boostcamp Action Buttons */}
-          <div
-            className="bc-up mt-9 flex flex-wrap items-center justify-center gap-3"
-            style={{ '--bc-delay': '0.62s' } as React.CSSProperties}
-          >
-            {profile ? (
-              <>
-                <Link
-                  href="/app/tap-ai"
-                  className="group bc-cta-sheen inline-flex h-12 items-center gap-2 rounded-[4px] bg-[#fcc100] px-7 text-[15px] font-semibold text-black no-underline transition-colors hover:bg-[#ffd429]"
-                >
-                  <span>Vào Phòng tập AI</span>
-                  <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1" />
-                </Link>
-                <Link
-                  href="/ke-hoach-tap"
-                  className="inline-flex h-12 items-center gap-2 rounded-[4px] border border-border bg-muted dark:border-white/15 dark:bg-[#1f1f1f] px-6 text-[15px] font-semibold text-foreground no-underline transition-colors hover:bg-accent dark:text-white dark:hover:bg-[#2a2a2a]"
-                >
-                  <span>Xem kế hoạch tập</span>
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/dang-ky"
-                  className="group bc-cta-sheen inline-flex h-12 items-center gap-2 rounded-[4px] bg-[#fcc100] px-7 text-[15px] font-semibold text-black no-underline transition-colors hover:bg-[#ffd429]"
-                >
-                  <span>Bắt đầu miễn phí</span>
-                  <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1" />
-                </Link>
-                <Link
-                  href="/bai-tap"
-                  className="inline-flex h-12 items-center gap-2 rounded-[4px] border border-border bg-muted dark:border-white/15 dark:bg-[#1f1f1f] px-6 text-[15px] font-semibold text-foreground no-underline transition-colors hover:bg-accent dark:text-white dark:hover:bg-[#2a2a2a]"
-                >
-                  <span>Khám phá thư viện</span>
-                </Link>
-              </>
-            )}
-          </div>
+    <div className="flex w-full flex-col gap-[10px]">
+      <h1 className="sr-only">SmartGym: tập luyện cùng thư viện bài tập, kế hoạch và phòng tập AI</h1>
+      <section className="flex flex-wrap items-center justify-between gap-4 bg-card px-5 py-6 sm:px-8">
+        <p className="max-w-[60ch] text-lg text-foreground">
+          <strong className="font-display text-3xl font-bold uppercase">SmartGym</strong>
+          <span className="mt-1 block text-muted-foreground">Thư viện bài tập có hướng dẫn, kế hoạch tập theo trình độ và Phòng tập AI chấm động tác bằng camera. Miễn phí.</span>
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/ke-hoach-tap" className="inline-flex h-11 items-center bg-primary px-5 font-display text-xl text-primary-foreground uppercase no-underline hover:bg-primary/85">Xem kế hoạch mẫu</Link>
+          <Link href={profile ? '/app' : '/dang-ky'} className="inline-flex h-11 items-center border border-border px-5 font-display text-xl text-foreground uppercase no-underline hover:bg-muted">{profile ? 'Vào tổng quan' : 'Đăng ký'}</Link>
         </div>
       </section>
+      {profile && <HomeNextSession zone={zone} today={todayIn(zone)} />}
+      <div className="grid gap-[10px] lg:grid-cols-2">
+      <Tile href={exercise ? `/bai-tap/${exercise.slug}` : '/bai-tap'} className="lg:row-span-2">
+        {exercise && <img src={exercise.media!.find(m => m.kind === 'IMAGE')!.url} alt="" className="aspect-square w-full max-w-[340px] object-contain" />}
+        <span className="text-3xl">{exercise?.nameVi ?? 'Thư viện bài tập'}</span>
+        <TileLabel>{exercise ? 'Bài tập gợi ý' : 'Xem bài tập'}</TileLabel>
+      </Tile>
+      <Tile href={program ? `/ke-hoach-tap/${encodeURIComponent(program.id)}` : '/ke-hoach-tap'}>
+        <TileTitle>{program?.title ?? 'Kế hoạch tập'}</TileTitle>
+        <TileLabel>Kế hoạch gợi ý</TileLabel>
+      </Tile>
+      <Tile href="/app/tap-ai">
+        <TileTitle>Phòng tập AI</TileTitle>
+        <TileLabel>Đếm rep qua camera</TileLabel>
+      </Tile>
+      <Tile href="/ban-do-co-the">
+        <span className="max-w-[18ch] font-display text-5xl leading-[1.15] uppercase">Chọn bài tập theo nhóm cơ <span className="text-primary">›</span></span>
+      </Tile>
+      <Tile href={profile ? '/ke-hoach-tap/cua-toi' : '/dang-ky'}>
+        <TileTitle>{profile ? 'Kế hoạch của tôi' : 'Bắt đầu miễn phí'}</TileTitle>
+        <TileLabel>{profile ? 'Tập tiếp' : 'Tạo tài khoản'}</TileLabel>
+      </Tile>
+      </div>
 
-      {/* ─── SECTION 2: BOOSTCAMP #F3F1EC LIGHT 4-COLUMN FEATURE BAND WITH FLOATING DARK WIDGETS ─── */}
-      <section className="relative bg-background dark:bg-[#171716] pt-20 pb-32 text-foreground sm:pt-24 sm:pb-40">
-        <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-10">
-          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-7">
-            {/* Column 1: AI Pose & Log */}
-            <Link href="/app/tap-ai" data-bc-reveal="" data-bc-delay="0ms" className="group block text-left no-underline">
-              <div className="flex h-[74px] items-center justify-between rounded-[10px] border border-white/[0.08] bg-[#161615] px-4 text-white transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-[4px] bg-white/10 text-[#fcc100]">
-                    <Check size={14} strokeWidth={3} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-[13px] font-bold leading-tight text-white tabular-nums">12 rep · Chuẩn</p>
-                    <p className="mt-0.5 text-[11px] text-[#8f8c85]">Hiệp 1 · Squat ở Phòng tập AI</p>
-                  </div>
-                </div>
-                <span className="font-mono text-[11px] tabular-nums text-[#8f8c85]">01:48</span>
-              </div>
-              <div className="mt-7 border-t border-border pt-5">
-                <h2 className="text-[18px] font-bold tracking-tight text-foreground transition-colors group-hover:text-primary-ink">
-                  Phân tích &amp; ghi buổi tập
-                </h2>
-                <p className="mt-2 text-[14px] leading-[1.6] text-muted-foreground">
-                  Bật camera để đếm rep, kiểm tra góc khớp theo thời gian thực và lưu thẳng vào nhật ký tập.
-                </p>
-              </div>
-            </Link>
-
-            {/* Column 2: Follow Proven Programs */}
-            <Link href="/ke-hoach-tap" data-bc-reveal="" data-bc-delay="80ms" className="group block text-left no-underline">
-              <div className="flex h-[74px] items-center justify-between rounded-[10px] border border-white/[0.08] bg-[#161615] px-4 text-white transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-[#262624] font-display text-[11px] font-black text-[#fcc100]">
-                    PPL
-                  </span>
-                  <div>
-                    <p className="text-[13px] font-bold leading-tight text-white">Push / Pull / Legs</p>
-                    <p className="mt-0.5 text-[11px] tabular-nums text-[#8f8c85]">5 buổi/tuần · 55 phút</p>
-                  </div>
-                </div>
-                <span className="text-[12px] font-bold text-[#fcc100]">Tập</span>
-              </div>
-              <div className="mt-7 border-t border-border pt-5">
-                <h2 className="text-[18px] font-bold tracking-tight text-foreground transition-colors group-hover:text-primary-ink">
-                  Theo sát giáo án chuẩn
-                </h2>
-                <p className="mt-2 text-[14px] leading-[1.6] text-muted-foreground">
-                  Chọn ngay lộ trình Full Body, Upper/Lower hoặc PPL với số hiệp, số rep và thời gian nghỉ rõ ràng.
-                </p>
-              </div>
-            </Link>
-
-            {/* Column 3: Build & Auto-Schedule */}
-            <Link href="/app/lich" data-bc-reveal="" data-bc-delay="160ms" className="group block text-left no-underline">
-              <div className="flex h-[74px] items-center justify-between rounded-[10px] border border-white/[0.08] bg-[#161615] px-4 text-white transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1">
-                <div>
-                  <p className="text-[13px] font-bold leading-tight text-white">Lịch lặp tự động</p>
-                  <p className="mt-0.5 text-[11px] tabular-nums text-[#8f8c85]">Cuốn chiếu 5 tuần không trùng giờ</p>
-                </div>
-                <span className="flex h-6 w-10 items-center justify-end rounded-full bg-[#fcc100] p-0.5">
-                  <span className="h-5 w-5 rounded-full bg-white shadow-xs" />
-                </span>
-              </div>
-              <div className="mt-7 border-t border-border pt-5">
-                <h2 className="text-[18px] font-bold tracking-tight text-foreground transition-colors group-hover:text-primary-ink">
-                  Tự thiết kế lịch tập
-                </h2>
-                <p className="mt-2 text-[14px] leading-[1.6] text-muted-foreground">
-                  Tùy chỉnh bài tập từng ngày, quản lý chương trình riêng và nhận nhắc lịch trước giờ tập.
-                </p>
-              </div>
-            </Link>
-
-            {/* Column 4: Measure Progress */}
-            <Link href="/app" data-bc-reveal="" data-bc-delay="240ms" className="group block text-left no-underline">
-              <div className="flex h-[74px] items-center gap-3.5 rounded-[10px] border border-white/[0.08] bg-[#161615] px-4 text-white transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[3px] border-[#fcc100] font-mono text-[11px] font-bold tabular-nums text-[#fcc100]">
-                  94
-                </span>
-                <div>
-                  <p className="text-[15px] font-bold leading-tight text-white tabular-nums">94.0</p>
-                  <p className="mt-0.5 text-[11px] text-[#8f8c85]">Điểm kỹ thuật · Ổn định</p>
-                </div>
-              </div>
-              <div className="mt-7 border-t border-border pt-5">
-                <h2 className="text-[18px] font-bold tracking-tight text-foreground transition-colors group-hover:text-primary-ink">
-                  Đo lường tiến độ rõ ràng
-                </h2>
-                <p className="mt-2 text-[14px] leading-[1.6] text-muted-foreground">
-                  Theo dõi số buổi, tổng rep, khối lượng tạ và chỉ số BMI/TDEE xuyên suốt từng tuần tập.
-                </p>
-              </div>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ─── SECTION 3: BOOSTCAMP DIAGONAL CUT INTO DARK PROGRAM SHOWCASE ─── */}
-      <section
-        data-bc-wipe=""
-        className="relative -mt-16 bg-[#e9e5db] dark:bg-[#0b0b0a] pt-28 pb-24 text-foreground sm:-mt-20 sm:pt-36"
-        style={{ clipPath: 'polygon(0 14vh, 100% 0, 100% 100%, 0 100%)' }}
-      >
-        <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-10">
-          {/* Asymmetric Header */}
-          <div data-bc-reveal="" className="grid items-end gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <h2
-                className="font-display font-black uppercase tracking-[-0.01em] text-foreground text-balance"
-                style={{
-                  fontSize: 'clamp(34px, 4.4vw, 62px)',
-                  lineHeight: 1.06,
-                }}
-              >
-                CHỌN GIÁO ÁN PHÙ HỢP
-                <br />
-                MỤC TIÊU CỦA BẠN
-              </h2>
+      {stats.length > 0 && (
+        <dl className="grid grid-cols-2 gap-[10px] lg:grid-cols-4">
+          {stats.map(([n, label]) => (
+            <div key={label} className="bg-card px-3 py-5 text-center">
+              <dd className="font-display text-5xl leading-tight font-bold tabular-nums text-foreground">{Number(n).toLocaleString('vi-VN')}</dd>
+              <dt className="font-display text-xl text-muted-foreground uppercase">{label}</dt>
             </div>
-            <div className="space-y-4 lg:col-span-5">
-              <p className="text-[15px] leading-[1.6] text-muted-foreground">
-                Dù bạn tập tại nhà không cần dụng cụ hay tập gym chuyên sâu, SmartGym đều có lộ trình chi tiết kèm hướng dẫn từng bài tập.
-              </p>
-              <Link
-                href="/ke-hoach-tap"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-ink no-underline hover:underline"
-              >
-                <span>Mở toàn bộ giáo án</span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
+          ))}
+        </dl>
+      )}
 
-          {/* Boostcamp Program Cards (Hairline 1px borders, rounded-[10px], featured hierarchy) */}
-          <div className="mt-12 grid gap-5 md:grid-cols-[1fr_1.18fr_1fr]">
-            {programShowcase.map((prog, idx) => (
-              <Link
-                key={prog.title}
-                href="/ke-hoach-tap"
-                data-bc-reveal=""
-                data-bc-delay={`${idx * 90}ms`}
-                className={`bc-spotlight group flex flex-col justify-between rounded-[10px] border bg-card dark:bg-[#151514] p-7 no-underline transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 ${
-                  prog.featured
-                    ? 'border-[#fcc100]/70 dark:border-[#fcc100]/50'
-                    : 'border-border hover:border-foreground/30 dark:border-white/[0.1] dark:hover:border-white/25'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary-ink">
-                      {prog.level}
-                    </span>
-                    {prog.featured && (
-                      <span className="rounded-[4px] bg-[#fcc100] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-black">
-                        Phổ biến
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="mt-3 text-xl font-bold tracking-tight text-foreground transition-colors group-hover:text-primary-ink">
-                    {prog.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
-                    {prog.subtitle}
-                  </p>
-                </div>
-
-                <div className="mt-8 flex items-center justify-between border-t border-border pt-4 font-mono text-xs tabular-nums text-muted-foreground dark:border-white/[0.08]">
-                  <span>{prog.days} · {prog.duration}</span>
-                  <span className="font-semibold text-foreground transition-colors group-hover:text-primary-ink">
-                    Xem lịch →
-                  </span>
-                </div>
-              </Link>
+      {!profile ? (
+        <section aria-labelledby="home-steps" className="bg-card p-5 sm:p-8">
+          <h2 id="home-steps" className={h2}>Cách SmartGym hoạt động</h2>
+          <ol className="mt-4 grid gap-[10px] md:grid-cols-3">
+            {steps.map(([n, title, text, href, cta]) => (
+              <li key={n} className="flex flex-col bg-muted p-5">
+                <span className="font-display text-5xl leading-none font-bold text-primary-ink">{n}</span>
+                <h3 className="mt-2 font-display text-2xl text-foreground uppercase">{title}</h3>
+                <p className="mt-1 flex-1 text-muted-foreground">{text}</p>
+                <Link href={href} className={more + ' mt-3'}>{cta} ›</Link>
+              </li>
             ))}
-          </div>
+          </ol>
+        </section>
+      ) : (
+        <section aria-labelledby="home-steps" className="bg-card p-5 sm:p-8">
+          <h2 id="home-steps" className={h2}>Tiếp tục của bạn</h2>
+          <ul className="mt-4 grid gap-[10px] md:grid-cols-3">
+            {links.map(([href, title, text]) => (
+              <li key={href}>
+                <Link href={href} className="flex h-full flex-col bg-muted p-5 no-underline hover:text-primary-ink">
+                  <span className="font-display text-2xl text-foreground uppercase">{title} ›</span>
+                  <span className="mt-1 text-muted-foreground">{text}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-          {/* Quick Exercise Search Bar (Boostcamp /programs style) */}
-          <div data-bc-reveal="" className="bc-spotlight mt-14 rounded-[10px] border border-border bg-card dark:border-white/[0.08] dark:bg-[#131312] p-6 sm:p-8">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary-ink">
-                  • THƯ VIỆN GIẢI PHẪU
-                </span>
-                <h3 className="mt-1 text-xl font-bold tracking-tight text-foreground">
-                  Tra cứu nhanh bài tập theo tên hoặc nhóm cơ
-                </h3>
-              </div>
-
-              <form
-                action="/bai-tap"
-                method="get"
-                className="flex w-full min-w-0 items-center gap-2 rounded-[4px] border border-border bg-background dark:border-white/[0.1] dark:bg-[#1a1a1a] p-1.5 lg:max-w-lg"
-              >
-                <label htmlFor="home-exercise-search" className="sr-only">
-                  Tìm kiếm bài tập
-                </label>
-                <Search size={16} className="ml-2 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <input
-                  id="home-exercise-search"
-                  type="search"
-                  name="q"
-                  placeholder="Tìm Squat, Chống đẩy, Plank, Kéo xà..."
-                  className="h-9 min-w-0 flex-1 bg-transparent px-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="h-9 shrink-0 cursor-pointer rounded-[4px] bg-[#fcc100] px-4 text-sm font-semibold text-black transition-colors hover:bg-[#ffd429] sm:px-5"
-                >
-                  Tìm kiếm
-                </button>
-              </form>
-            </div>
+      {featured.length > 0 && (
+        <section aria-labelledby="home-plans" className="bg-card p-5 sm:p-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="home-plans" className={h2}>Kế hoạch mẫu nổi bật</h2>
+            <Link href="/ke-hoach-tap" className={more}>Tất cả kế hoạch ›</Link>
           </div>
-        </div>
-      </section>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {featured.map(p => (
+              <li key={p.id}>
+                <Link href={`/ke-hoach-tap/${encodeURIComponent(p.id)}`} aria-label={p.title} className="block no-underline hover:opacity-90">
+                  <PlanCard title={p.title} caption={p.focus} days={templateDays(p.schedule)} image={coverOf(templateDays(p.schedule), byId, p.coverImageUrl)}
+                    facts={[`${p.daysPerWeek} buổi/tuần`, p.level, `${p.durationWeeks} tuần`]} badge={p.isFeatured ? 'Nổi bật' : undefined} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {picks.length > 0 && (
+        <section aria-labelledby="home-exercises" className="bg-card p-5 sm:p-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="home-exercises" className={h2}>Bài tập gợi ý</h2>
+            <Link href="/bai-tap" className={more}>Thư viện bài tập ›</Link>
+          </div>
+          <ul className="mt-4 grid grid-cols-2 gap-[10px] md:grid-cols-3 lg:grid-cols-6">
+            {picks.map(e => (
+              <li key={e.id}>
+                <Link href={`/bai-tap/${e.slug}`} className="block bg-muted text-center text-foreground no-underline hover:text-primary-ink">
+                  <img src={e.media.find(m => m.kind === 'IMAGE')!.url} alt="" className="aspect-square w-full bg-white object-contain" />
+                  <span className="block px-2 py-2 font-display text-xl leading-tight uppercase">{e.nameVi}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

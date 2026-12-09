@@ -15,12 +15,14 @@ import { ApplyDialog } from './apply-dialog';
 import { confirmDialog } from '../ui/confirm-dialog';
 import { ExercisePicker } from './exercise-picker';
 import { ProgramHeader } from './program-header';
+import { TemplateView } from './template-view';
 import { apiJson, newIdempotencyKey, programDays, programError, programsApi, type ProgramDraft, type WorkoutProgram } from './programs-api';
 import { averageMinutes, emptyWeek, imageOf, sessionMedia, isRest, mainMuscles, shortDate, templateDays, todayContext, type PlannerDay, type ProgramTemplateDto } from './schedule-utils';
 import { useProgramEditor, type ExerciseDefaults } from './use-program-editor';
 import { useTrainingHistory } from './use-training-history';
-import { Badge, Button, ButtonLink, FIELD, Notice, PAGE } from './ui';
+import { Badge, Button, ButtonLink, FIELD, Notice, PAGE } from '../ui/page-kit';
 import { WeekView } from './week-view';
+import { toast } from '../../lib/toast';
 
 const ActiveWorkoutSession = dynamic(() => import('../active-workout-session').then(mod => mod.ActiveWorkoutSession), {
   ssr: false,
@@ -78,12 +80,15 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
   const [sessionOccurrence, setSessionOccurrence] = React.useState<string | undefined>();
   const [feedback, setFeedback] = React.useState<{ text: string; href?: string; linkLabel?: string } | null>(null);
   const [message, setMessage] = React.useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(
-    mode.kind === 'program' && mode.created ? { tone: 'success', text: 'Đã lưu bản riêng của lộ trình vào “Kế hoạch của tôi”. Sửa bài nếu muốn, rồi bấm “Áp dụng vào lịch” để xếp các buổi vào Lịch tập.' } : null);
+    mode.kind === 'program' && mode.created ? { tone: 'success', text: 'Đã lưu bản riêng của kế hoạch vào “Kế hoạch của tôi”. Sửa bài nếu muốn, rồi bấm “Áp dụng vào lịch” để xếp các buổi vào Lịch tập.' } : null);
   const [busy, setBusy] = React.useState<'save' | 'use' | 'unapply' | 'archive' | 'restore' | null>(null);
+  React.useEffect(() => { if (message?.tone === 'success') toast.success(message.text); }, [message]);
   const [doneAhead, setDoneAhead] = React.useState<Set<number>>(() => new Set());
   // This week's sessions from the calendar: which weekdays are completed and how many are planned.
   const [weekStats, setWeekStats] = React.useState<{ completed: Set<number>; planned: number }>({ completed: new Set(), planned: 0 });
   const [applyOpen, setApplyOpen] = React.useState(false);
+  // A saved plan opens as a read-only page; arriving with an exercise to add opens the editor.
+  const [editing, setEditing] = React.useState(mode.kind === 'program' && Boolean(mode.addExerciseId));
   const addId = mode.kind === 'new' || mode.kind === 'program' ? mode.addExerciseId : undefined;
   const [quickAdd, setQuickAdd] = React.useState<ExerciseCard | null>(addId ? byId.get(addId) ?? null : null);
   // "Thêm vào kế hoạch tập" from an exercise page: the user may rather add it to a plan they already have.
@@ -199,7 +204,7 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
     return () => { cancelled = true; };
   }, [live, todayIso, userTimeZone]);
 
-  const editable = mode.kind === 'new' || (mode.kind === 'program' && program?.status === 'ACTIVE');
+  const editable = mode.kind === 'new' || (mode.kind === 'program' && program?.status === 'ACTIVE' && editing);
   useUnsaved(editable && editor.dirty);
   const days = state.days;
   const training = days.filter(d => !isRest(d));
@@ -252,7 +257,7 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
     setApplyOpen(false);
     setMessage(scheduled.ok
       ? { tone: 'success', text: `Đã lưu vào “Kế hoạch của tôi” và xếp ${training.length} buổi mỗi tuần vào Lịch tập lúc ${startLocalTime}. Đến đúng ngày, bấm “Tập hôm nay” để tập.` }
-      : { tone: 'error', text: `Đã lưu vào “Kế hoạch của tôi” nhưng chưa xếp được lịch: ${programError(scheduled)} Bấm “Chỉnh sửa lộ trình” để chọn lại ngày giờ.` });
+      : { tone: 'error', text: `Đã lưu vào “Kế hoạch của tôi” nhưng chưa xếp được lịch: ${programError(scheduled)} Bấm “Chỉnh sửa kế hoạch” để chọn lại ngày giờ.` });
     setBusy(null);
     return null;
   }
@@ -260,7 +265,7 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
   async function otherRunning(): Promise<string | null> {
     const res = await programsApi.list('ACTIVE');
     const other = res.ok ? res.data?.items.find(p => p.schedule && p.id !== program?.id) : null;
-    return other ? `Bạn đang dùng lộ trình “${other.name}”. Hãy gỡ nó khỏi lịch trước khi áp dụng lộ trình khác.` : null;
+    return other ? `Bạn đang dùng kế hoạch “${other.name}”. Hãy gỡ nó khỏi lịch trước khi áp dụng kế hoạch khác.` : null;
   }
 
   /** From a template: an independent copy with the template's original data, opened for editing. */
@@ -322,12 +327,12 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
     const ok = await confirmDialog({
       title: source ? `Gỡ “${program.name}”?` : `Lưu trữ “${program.name}”?`,
       description: source ? (applied
-        ? 'Lộ trình sẽ bị gỡ khỏi Kế hoạch của tôi và lịch tập; các buổi sắp tới bị hủy (kể cả buổi đang tập dở), buổi đã tập xong vẫn được giữ. Bạn có thể bắt đầu lại từ thư viện lộ trình.'
-        : 'Lộ trình sẽ bị gỡ khỏi Kế hoạch của tôi. Bạn có thể bắt đầu lại từ thư viện lộ trình.')
+        ? 'Kế hoạch sẽ bị gỡ khỏi Kế hoạch của tôi và lịch tập; các buổi sắp tới bị hủy (kể cả buổi đang tập dở), buổi đã tập xong vẫn được giữ. Bạn có thể bắt đầu lại từ thư viện kế hoạch.'
+        : 'Kế hoạch sẽ bị gỡ khỏi Kế hoạch của tôi. Bạn có thể bắt đầu lại từ thư viện kế hoạch.')
       : applied
         ? 'Kế hoạch sẽ được gỡ khỏi lịch (các buổi sắp tới và buổi đang tập dở bị hủy, buổi đã tập xong vẫn được giữ) rồi chuyển sang mục Đã lưu trữ. Bạn có thể khôi phục lại bất cứ lúc nào.'
         : 'Kế hoạch sẽ chuyển sang mục Đã lưu trữ. Bạn có thể khôi phục lại bất cứ lúc nào.',
-      confirmLabel: source ? 'Gỡ lộ trình' : 'Lưu trữ',
+      confirmLabel: source ? 'Gỡ kế hoạch' : 'Lưu trữ',
       cancelLabel: 'Hủy',
       variant: applied ? 'destructive' : undefined,
     });
@@ -389,7 +394,7 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
     ...(minutes ? [{ label: 'Mỗi buổi', value: `khoảng ${minutes} phút` }] : []),
     ...(live?.schedule ? [{ label: 'Lịch', value: `${live.schedule.variedTimes?'Nhiều khung giờ':live.schedule.startLocalTime} · ${shortDate(live.schedule.startDate)}${live.schedule.endDate ? ` → ${shortDate(live.schedule.endDate)}` : ''}` }] : []),
   ];
-  const back = mode.kind === 'template' ? { href: '/ke-hoach-tap', label: 'Thư viện lộ trình' } : { href: '/ke-hoach-tap/cua-toi', label: 'Kế hoạch của tôi' };
+  const back = mode.kind === 'template' ? { href: '/ke-hoach-tap', label: 'Thư viện kế hoạch' } : { href: '/ke-hoach-tap/cua-toi', label: 'Kế hoạch của tôi' };
   const nextDay = order.slice(1).map(i => days[i]).find(d => !isRest(d));
   const idleButton = applied && live?.status === 'ACTIVE' && !startDay && !editor.dirty && (
     <Button disabled>
@@ -411,11 +416,11 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
       ? <>
           {startButton}
           {copyButton}
-          <ButtonLink variant={startButton ? undefined : 'primary'} href={`/ke-hoach-tap/cua-toi/${mine.id}`}><Pencil size={15} /> Chỉnh sửa lộ trình</ButtonLink>
+          <ButtonLink variant={startButton ? undefined : 'primary'} href={`/ke-hoach-tap/cua-toi/${mine.id}`}><Pencil size={15} /> Chỉnh sửa kế hoạch</ButtonLink>
         </>
       : <>
           <Button variant="primary" onClick={() => setApplyOpen(true)} disabled={!training.length || Boolean(busy)}>
-            <CalendarPlus size={15} /> Lên lộ trình
+            <CalendarPlus size={15} /> Lên lịch
           </Button>
           {copyButton}
         </>;
@@ -426,28 +431,31 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
       </Button>
     </> : <>
       {startButton}
+      {editing
+        ? <Button onClick={() => setEditing(false)} disabled={editor.dirty} title={editor.dirty ? 'Lưu hoặc bỏ thay đổi trước' : undefined}>Xong</Button>
+        : <Button onClick={() => { const first = order.find(i => days[i] && !isRest(days[i])); if (first !== undefined && !addId) setFocused(first); setEditing(true); }}><Pencil size={15} /> Sửa</Button>}
       {!applied
         && <Button variant="primary" onClick={() => setApplyOpen(true)} disabled={!training.length || editor.dirty}
             title={editor.dirty ? 'Lưu thay đổi trước khi áp dụng' : undefined}><CalendarPlus size={15} /> {finished ? 'Áp dụng lại vào lịch' : 'Áp dụng vào lịch'}</Button>}
-      {<Button variant="ghost" onClick={archive} disabled={busy === 'archive'}>{source ? <CalendarX size={15} /> : <Archive size={15} />} {source ? (applied ? 'Gỡ khỏi lịch' : 'Gỡ lộ trình') : 'Lưu trữ'}</Button>}
+      {<Button variant="ghost" onClick={archive} disabled={busy === 'archive'}>{source ? <CalendarX size={15} /> : <Archive size={15} />} {source ? (applied ? 'Gỡ khỏi lịch' : 'Gỡ kế hoạch') : 'Lưu trữ'}</Button>}
     </>;
   }
 
   const badges = <>
     {applied && live?.status === 'ACTIVE' && <Badge tone="solid"><span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" /> Đang sử dụng</Badge>}
     {template && <Badge tone="accent">{template.level}</Badge>}
-    {mode.kind !== 'new' && <Badge tone="success">{template ? 'Lộ trình mẫu' : source ? 'Từ lộ trình mẫu' : 'Tự thiết kế'}</Badge>}
+    {mode.kind !== 'new' && <Badge tone="success">{template ? 'Kế hoạch mẫu' : source ? 'Từ kế hoạch mẫu' : 'Tự thiết kế'}</Badge>}
     {mode.kind !== 'new' && <Badge>{sessionsLabel}</Badge>}
-    {finished && program?.endedOn && <Badge tone="solid"><CalendarCheck size={12} aria-hidden="true" /> Đã hoàn thành lộ trình · hết {shortDate(program.endedOn)}</Badge>}
+    {finished && program?.endedOn && <Badge tone="solid"><CalendarCheck size={12} aria-hidden="true" /> Đã hoàn thành kế hoạch · hết {shortDate(program.endedOn)}</Badge>}
     {applied && <Badge tone="solid"><CalendarCheck size={12} aria-hidden="true" /> Có lịch {Math.min(live?.schedule?.scheduleIds.length??0,training.length)}/{training.length} buổi{live?.schedule?.endDate ? ` · đến ${shortDate(live.schedule.endDate)}` : ''}</Badge>}
     {program?.status === 'ARCHIVED' && <Badge>Đã lưu trữ</Badge>}
   </>;
 
   const metaFields = editable && (
-    <section aria-label="Thông tin chương trình" className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+    <section aria-label="Thông tin kế hoạch" className="grid gap-3 bg-muted p-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
       <label className="space-y-1">
-        <span className="block text-[11px] font-semibold text-muted-foreground">Tên chương trình</span>
-        <input type="text" maxLength={60} value={state.name} readOnly={Boolean(source)} title={source ? 'Lộ trình mẫu không đổi tên được' : undefined} onChange={e => editor.setMeta({ name: e.target.value })} placeholder="Ví dụ: Giảm mỡ buổi tối" className={cn(FIELD, 'font-semibold', source && 'cursor-not-allowed opacity-60')} />
+        <span className="block text-[11px] font-semibold text-muted-foreground">Tên kế hoạch</span>
+        <input type="text" maxLength={60} value={state.name} readOnly={Boolean(source)} title={source ? 'Kế hoạch mẫu không đổi tên được' : undefined} onChange={e => editor.setMeta({ name: e.target.value })} placeholder="Ví dụ: Giảm mỡ buổi tối" className={cn(FIELD, 'font-semibold', source && 'cursor-not-allowed opacity-60')} />
       </label>
       <label className="space-y-1">
         <span className="block text-[11px] font-semibold text-muted-foreground">Thời lượng</span>
@@ -466,24 +474,7 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
       onStart={startDay ? day => void startSession(day) : undefined} feedback={feedback} doneAhead={doneAhead} emptyHint="Kế hoạch chưa có bài nào. Chọn ngày và thêm bài từ thư viện để bắt đầu." />
   );
 
-  return (
-    <div className={cn('w-full', editable ? 'pb-32' : 'pb-20')}>
-      {activeDay !== null && days[activeDay] && (
-        <ActiveWorkoutSession templateTitle={state.name} dayLabel={days[activeDay].fullLabel} dayTitle={days[activeDay].title}
-          exercises={days[activeDay].exercises} historyMap={history.historyMap} poseLinks={poseLinks} images={sessionMedia(catalogExercises)} occurrenceId={sessionOccurrence} ownerId={ownerId} storageKey={(live?.id??template?.id??'draft')+':'+days[activeDay].weekday}
-          onClose={() => setActiveDay(null)}
-          onSaved={logId => {
-            setFeedback({ text: 'Đã hoàn thành và lưu vào Kết quả tập.', href: `/ket-qua-tap/${encodeURIComponent(logId)}`, linkLabel: 'Xem kết quả' });
-            history.reload();
-          }} />
-      )}
-
-      <ProgramHeader back={back} badges={mode.kind === 'new' ? undefined : badges}
-        title={mode.kind === 'new' ? 'Tạo chương trình tập' : state.name.trim() || 'Kế hoạch'}
-        subtitle={template ? template.subtitle : source ? <>Tạo từ lộ trình mẫu <a href={`/ke-hoach-tap/${source.id}`} className="font-semibold text-[#8a6500] dark:text-[#fcc100]">{source.title}</a>. </> : undefined}
-        stats={stats} progress={applied ? { done: weekStats.completed.size, total: weekStats.planned } : undefined} actions={actions} />
-
-      <div className={`${PAGE} space-y-6 pt-8`}>
+  const notices = <>
         {message && (
           <Notice tone={message.tone} className="flex items-start justify-between gap-3">
             <span>{message.text}</span>
@@ -500,9 +491,52 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
         )}
         {program?.status === 'ARCHIVED' && <Notice tone="info">Kế hoạch này đã lưu trữ nên chỉ xem được. Bấm “Khôi phục kế hoạch” để sửa và xếp lịch lại; bạn vẫn có thể bắt đầu tập một buổi.</Notice>}
         {finished && editable && <Notice tone="success">Bạn đã chạy hết lịch của kế hoạch này. Bấm “Áp dụng lại vào lịch” để tập thêm một vòng, hoặc chỉnh bài trước khi áp dụng.</Notice>}
+        {feedback && !editable && <p role="status" className="text-sm">{feedback.text} {feedback.href && <a href={feedback.href} className="font-semibold underline">{feedback.linkLabel}</a>}</p>}
+  </>;
+
+  return (
+    <div className={cn('w-full', editable ? 'pb-32' : 'pb-20')}>
+      {activeDay !== null && days[activeDay] && (
+        <ActiveWorkoutSession templateTitle={state.name} dayLabel={days[activeDay].fullLabel} dayTitle={days[activeDay].title}
+          exercises={days[activeDay].exercises} historyMap={history.historyMap} poseLinks={poseLinks} images={sessionMedia(catalogExercises)} occurrenceId={sessionOccurrence} ownerId={ownerId} storageKey={(live?.id??template?.id??'draft')+':'+days[activeDay].weekday}
+          onClose={() => setActiveDay(null)}
+          onSaved={logId => {
+            setFeedback({ text: 'Đã hoàn thành và lưu vào Kết quả tập.', href: `/ket-qua-tap/${encodeURIComponent(logId)}`, linkLabel: 'Xem kết quả' });
+            history.reload();
+          }} />
+      )}
+
+      {template ? (
+        <TemplateView muscleLabels={muscleLabels} template={template} days={days} weeks={state.durationWeeks} todayDayIndex={todayDayIndex} completedDays={weekStats.completed}
+          byId={byId} poseLinks={poseLinks} historyMap={history.historyMap} running={applied && live?.status === 'ACTIVE'}
+          schedule={stats.find(s => s.label === 'Lịch')?.value} progress={applied ? { done: weekStats.completed.size, total: weekStats.planned } : undefined} actions={actions}>
+          {message && (
+            <Notice tone={message.tone} className="mb-4 flex items-start justify-between gap-3">
+              <span>{message.text}</span>
+              <button type="button" aria-label="Đóng thông báo" onClick={() => setMessage(null)} className="cursor-pointer opacity-70 hover:opacity-100"><X size={15} /></button>
+            </Notice>
+          )}
+          {feedback && <p role="status" className="mb-4 text-sm">{feedback.text} {feedback.href && <a href={feedback.href} className="font-semibold underline">{feedback.linkLabel}</a>}</p>}
+        </TemplateView>
+      ) : mode.kind === 'program' && !editable ? (
+        <TemplateView muscleLabels={muscleLabels} back={back} days={days} weeks={state.durationWeeks} todayDayIndex={todayDayIndex} completedDays={weekStats.completed}
+          template={{ title: state.name.trim() || 'Kế hoạch', focus: muscles.join(', '), level: source?.level, equipmentSummary: source?.equipmentSummary,
+            subtitle: source ? <>Tạo từ kế hoạch mẫu <a href={`/ke-hoach-tap/${source.id}`} className="font-semibold text-primary-ink">{source.title}</a>.</> : 'Kế hoạch bạn tự thiết kế.' }}
+          byId={byId} poseLinks={poseLinks} historyMap={history.historyMap} running={applied && live?.status === 'ACTIVE'}
+          schedule={stats.find(s => s.label === 'Lịch')?.value} progress={applied ? { done: weekStats.completed.size, total: weekStats.planned } : undefined} actions={actions}>
+          <div className="mt-4 space-y-3 empty:hidden">{notices}</div>
+        </TemplateView>
+      ) : <>
+      <ProgramHeader back={back} badges={mode.kind === 'new' ? undefined : badges}
+        title={mode.kind === 'new' ? 'Tạo kế hoạch tập' : state.name.trim() || 'Kế hoạch'}
+        subtitle={source ? <>Tạo từ kế hoạch mẫu <a href={`/ke-hoach-tap/${source.id}`} className="font-semibold text-primary-ink dark:text-primary">{source.title}</a>. </> : undefined}
+        stats={stats} progress={applied ? { done: weekStats.completed.size, total: weekStats.planned } : undefined} actions={actions} />
+
+      <div className="w-full  space-y-6 pt-4">
+        {notices}
 
         {quickAdd && editable && (
-          <section aria-label="Thêm nhanh bài tập" className="rounded-lg border border-[#fcc100] bg-[#fcc100]/10 p-5">
+          <section aria-label="Thêm nhanh bài tập" className="rounded-lg border border-primary bg-primary/10 p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-foreground">Thêm &ldquo;{quickAdd.nameVi}&rdquo; vào ngày nào?</h2>
@@ -523,7 +557,7 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
               })}
             </div>
             {ownPlans.length > 0 && (
-              <div className="mt-4 border-t border-[#fcc100]/40 pt-3">
+              <div className="mt-4 border-t border-primary/40 pt-3">
                 <p className="text-xs font-semibold text-foreground">Hoặc thêm vào kế hoạch bạn đang có:</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {ownPlans.map(p => (
@@ -546,6 +580,7 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
           </>
         ) : week}
       </div>
+      </>}
 
       {editable && (mode.kind === 'new' || editor.dirty) && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur">
@@ -578,7 +613,7 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
         <ApplyDialog open={applyOpen} onClose={() => setApplyOpen(false)} name={program?.name ?? state.name}
           weekdays={program ? program.days.map(day => day.weekday) : training.map(d => d.weekday)}
           weeks={program?.durationWeeks ?? state.durationWeeks} todayIso={todayIso} onApply={program ? apply : startTemplate}
-          title={program ? undefined : 'Lên lộ trình'} submitLabel={program ? undefined : 'Áp dụng lộ trình'}
+          title={program ? undefined : 'Lên lịch'} submitLabel={program ? undefined : 'Áp dụng kế hoạch'}
           onWeeksChange={program ? undefined : w => editor.setMeta({ durationWeeks: w })}
           onNameChange={program ? undefined : n => editor.setMeta({ name: n })} />
       )}

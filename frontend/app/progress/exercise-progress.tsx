@@ -5,6 +5,7 @@ import { addDays, todayIn } from '../workout/time';
 import { localInstant } from '../workout/time';
 import { EmptyState, Loading, Notice, Panel } from '../../components/ui/page-kit';
 import type { Log } from './types';
+import { Dropdown } from '../../components/ui/dropdown-select';
 
 const fmt = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const dm = (iso: string, zone: string) => new Intl.DateTimeFormat('vi-VN', { timeZone: zone, day: '2-digit', month: '2-digit' }).format(new Date(iso));
@@ -62,7 +63,7 @@ function Trend({ stat, zone }: { stat: Stat; zone: string }) {
             <span className="pointer-events-none absolute -top-1 z-10 hidden -translate-y-full whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-[11px] text-foreground shadow group-hover:block">
               {dm(p.at, zone)}: {fmt(p[metric])} {unit}{stat.usesWeight && p.reps ? ` × ${p.reps} rep` : ''}
             </span>
-            <span className="w-full max-w-8 rounded-t bg-[#fcc100]" style={{ height: `${Math.max(4, (p[metric] / peak) * 100)}%` }} />
+            <span className="w-full max-w-8 rounded-t bg-primary" style={{ height: `${Math.max(4, (p[metric] / peak) * 100)}%` }} />
           </div>
         ))}
       </div>
@@ -124,9 +125,7 @@ export function ExerciseProgress({ zone }: { zone: string }) {
         <div className="space-y-5">
           <label className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Bài tập</span>
-            <select className="h-9 rounded-md border border-border bg-background px-2" value={stat.name} onChange={e => setPicked(e.target.value)}>
-              {stats.map(s => <option key={s.name} value={s.name}>{s.name} ({s.points.length} buổi)</option>)}
-            </select>
+            <Dropdown className="min-h-9 h-9 w-auto min-w-48" value={stat.name} onValueChange={setPicked} options={stats.map(s => ({ value: s.name, label: `${s.name} (${s.points.length} buổi)` }))} />
           </label>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {([

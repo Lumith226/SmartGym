@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Archivo, Inter_Tight, JetBrains_Mono } from 'next/font/google';
+import { Roboto, Saira_Extra_Condensed, JetBrains_Mono } from 'next/font/google';
 import { AppShell } from '../components/app-shell';
 import { BoostcampMotionObserver } from '../components/boostcamp-motion';
 import { THEME_INIT_SCRIPT } from '../lib/theme';
@@ -8,19 +8,21 @@ import { ConfirmDialogHost } from '../components/ui/confirm-dialog';
 import { ViValidation } from '../components/vi-validation';
 import './globals.css';
 
-const interTight = Inter_Tight({
+const roboto = Roboto({
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-inter-tight',
+  weight: ['400', '500', '700'],
+  variable: '--font-roboto',
   display: 'swap',
 });
 
-const archivo = Archivo({
+const condensed = Saira_Extra_Condensed({
   subsets: ['latin', 'vietnamese'],
-  weight: ['600', '700', '800', '900'],
-  variable: '--font-archivo',
+  weight: ['400', '500', '700', '800'],
+  variable: '--font-condensed',
   display: 'swap',
 });
+
+// Wordmark faces of the program posters; loaded only where a poster uses them.
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin', 'vietnamese'],
@@ -38,7 +40,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="vi"
-      className={`${interTight.variable} ${archivo.variable} ${jetbrainsMono.variable} scroll-smooth`}
+      className={`${roboto.variable} ${condensed.variable} ${jetbrainsMono.variable} scroll-smooth`}
       suppressHydrationWarning
     >
       <head>

@@ -68,7 +68,7 @@ export function QuickWorkoutButton({
         onClick={() => setOpen(true)}
         className={
           primary
-            ? 'h-10 rounded-[4px] bg-[#fcc100] px-5 text-sm font-semibold text-black hover:bg-[#ffd429]'
+            ? 'h-10 rounded-[4px] bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/85'
             : 'h-10 rounded-[4px] px-4 text-sm font-semibold'
         }
       >
