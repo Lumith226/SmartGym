@@ -15,7 +15,7 @@ if [ "${MUSCLE_COUNT:-0}" = "0" ] && [ -f infra/seed/catalog-db.sql ] && [ -f in
   $COMPOSE stop catalog catalog-media-worker catalog-objects || true
 
   CATALOG_CID=$($COMPOSE ps -aq catalog-objects | head -n1)
-  docker run --rm --user 0 --volumes-from "$CATALOG_CID" -v "$(pwd)/infra/seed:/seed:ro" smartgym/catalog:local sh -c \
+  docker run --rm --user 0 --volumes-from "$CATALOG_CID" -v "$(pwd)/infra/seed:/seed:ro" postgres:18 sh -c \
     'find /data -mindepth 1 -delete && tar -xzf /seed/catalog-objects.tar.gz -C /data && chown -R 10001:10001 /data'
 
   $COMPOSE exec -T postgres sh -c \
@@ -46,6 +46,5 @@ BEGIN
 END $$;
 SQL
 
-$COMPOSE up -d
-$COMPOSE restart catalog catalog-media-worker web edge
-echo "VPS catalog sync complete."
+$COMPOSE up -d catalog-objects
+echo "VPS catalog DB & object restore complete."

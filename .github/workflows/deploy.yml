@@ -27,6 +27,8 @@ jobs:
             git fetch origin SmartGym_Web
             git checkout SmartGym_Web
             git pull --ff-only origin SmartGym_Web
-            docker compose --env-file .env -f infra/compose.yaml up -d --build
+            docker compose --env-file .env -f infra/compose.yaml up -d postgres catalog-objects
             sed -i 's/\r$//' infra/seed/restore-vps-catalog.sh
             bash infra/seed/restore-vps-catalog.sh
+            docker compose --env-file .env -f infra/compose.yaml up -d --build
+            docker compose --env-file .env -f infra/compose.yaml restart edge
