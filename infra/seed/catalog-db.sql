@@ -2,7 +2,6 @@
 -- PostgreSQL database dump
 --
 
-\restrict 3f1jilipraZuKppVfomHHOauVXJSMFnrkmpex3kgfpMQXGLPqQROHzWtIKFix4b
 
 -- Dumped from database version 18.6 (Debian 18.6-1.pgdg13+2)
 -- Dumped by pg_dump version 18.6 (Debian 18.6-1.pgdg13+2)
@@ -5378,5 +5377,4 @@ ALTER TABLE ONLY public.support_revisions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 3f1jilipraZuKppVfomHHOauVXJSMFnrkmpex3kgfpMQXGLPqQROHzWtIKFix4b
 
