@@ -46,5 +46,13 @@ BEGIN
 END $$;
 SQL
 
+# Always sync catalog_migrations SHA256 checksums with current VPS migration files
+for f in backend/apps/catalog/migrations/[0-9][0-9][0-9]_*.sql; do
+  [ -f "$f" ] || continue
+  ver=$((10#$(basename "$f" | cut -c1-3)))
+  sum=$(sha256sum "$f" | awk '{print $1}')
+  $COMPOSE exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d smartgym_catalog -c \"UPDATE catalog_migrations SET checksum='${sum}' WHERE version=${ver};\"" >/dev/null
+done
+
 $COMPOSE up -d catalog-objects
 echo "VPS catalog DB & object restore complete."
