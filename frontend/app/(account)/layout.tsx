@@ -1,171 +1,59 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, Dumbbell, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, CalendarDays, ChartNoAxesCombined, ScanLine, ShieldCheck } from 'lucide-react';
 import { ThemeToggle } from '../../components/theme-toggle';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {
-  robots: { index: false, follow: false },
-  referrer: 'no-referrer',
-};
+export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: 'no-referrer' };
+
+const features = [
+  { icon: CalendarDays, title: 'Kế hoạch của bạn', text: 'Chọn giáo án, sắp xếp lịch và ghi lại từng buổi tập.' },
+  { icon: ScanLine, title: 'Tập cùng AI', text: 'Phân tích kỹ thuật qua camera hoặc video ở bài tập được hỗ trợ.' },
+  { icon: ChartNoAxesCombined, title: 'Thấy rõ tiến bộ', text: 'Theo dõi lịch sử tập luyện và điều chỉnh theo mục tiêu.' },
+];
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative min-h-dvh w-full bg-background text-foreground selection:bg-[#6366f1]/30">
-      {/* Nút điều hướng nổi phía trên */}
-      <header className="absolute left-0 right-0 top-0 z-50 flex items-center justify-between p-4 sm:p-6 pointer-events-none">
-        <Link
-          href="/"
-          className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3.5 py-1.5 text-xs font-medium text-foreground backdrop-blur-md shadow-xs transition-all hover:bg-accent hover:border-border hover:shadow-sm"
-        >
-          <ArrowLeft className="size-3.5" />
-          <span>Quay lại trang chủ</span>
-        </Link>
-
-        <div className="pointer-events-auto">
-          <ThemeToggle withTooltip />
-        </div>
-      </header>
-
-      {/* Grid Split 50/50: Cột trái Showcase AI Thể thao, Cột phải Form Auth */}
-      <div className="grid min-h-dvh w-full grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
-
-        {/* CỘT TRÁI: Hero Showcase (Linear Athletic Dark Precision) */}
-        <section
-          aria-label="Giới thiệu SmartGym AI"
-          className="relative hidden flex-col justify-between overflow-hidden border-r border-[#232736] bg-[#090a0e] p-8 sm:p-12 lg:flex lg:pt-24"
-        >
-          {/* Lưới Ambient Grid & Glows */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_25%,rgba(99,102,241,0.18)_0%,transparent_50%),radial-gradient(circle_at_80%_80%,rgba(16,185,129,0.12)_0%,transparent_45%)]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-[0.03] [background-image:linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] [background-size:36px_36px]"
-          />
-
-          {/* Nội dung Showcase */}
-          <div className="relative z-10 mx-auto flex w-full max-w-xl flex-col gap-7">
-            {/* Logo & AI Badge */}
-            <div className="flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[#6366f1] to-[#4338ca] text-white shadow-[0_0_20px_rgba(99,102,241,0.5)]">
-                <Dumbbell className="size-5" />
-              </span>
-              <span className="text-xl font-bold tracking-tight text-white">SmartGym</span>
-              <span className="rounded-md border border-[#6366f1]/30 bg-[#6366f1]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#818cf8]">
-                AI FITNESS
-              </span>
+    <div className="min-h-dvh bg-background text-foreground selection:bg-primary/30">
+      <div className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]">
+        <aside aria-label="Giới thiệu SmartGym" className="relative hidden overflow-hidden border-r border-white/10 bg-[#10110f] text-[#f3f1ec] lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_0%_100%,rgba(230,45,45,0.12),transparent_65%)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.035] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:48px_48px]" />
+          <Link href="/" aria-label="SmartGym Trang chủ" className="relative inline-flex w-fit items-center gap-3 no-underline">
+            <span className="grid size-10 place-items-center rounded-lg bg-primary text-sm font-black text-primary-foreground">SG</span>
+            <span className="text-lg font-extrabold tracking-wider text-white">SMARTGYM</span>
+          </Link>
+          <div className="relative my-12 max-w-lg space-y-10">
+            <div className="space-y-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-primary">Mỗi buổi tập, một bước tiến</p>
+              <h2 className="font-display text-4xl font-extrabold leading-[1.12] tracking-tight xl:text-5xl">Bắt đầu hôm nay.<br /><span className="text-primary">Tiến bộ mỗi ngày.</span></h2>
+              <p className="max-w-sm text-base leading-relaxed text-white/60">Một không gian cho kế hoạch, kỹ thuật và hành trình tập luyện của riêng bạn.</p>
             </div>
-
-            {/* Headline */}
-            <div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl leading-tight">
-                Luyện tập thông minh hơn với{' '}
-                <span className="bg-gradient-to-r from-[#818cf8] via-[#a5b4fc] to-[#34d399] bg-clip-text text-transparent">
-                  phân tích AI thời gian thực.
-                </span>
-              </h1>
-              <p className="mt-3 text-sm text-[#94a3b8] leading-relaxed">
-                Hệ thống thị giác máy tính nhận diện 33 điểm khớp cơ thể, chấm điểm góc độ và sửa lỗi sai tư thế tức thì ngay trên trình duyệt mà không cần cảm biến ngoài.
-              </p>
-            </div>
-
-            {/* Card Telemetry: Squat Session Simulation */}
-            <div className="rounded-2xl border border-[#232736] bg-[#12151e]/90 p-5 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-md">
-              <div className="mb-4 flex items-center justify-between border-b border-[#232736]/70 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="relative flex size-2.5">
-                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.9)]" />
-                  </span>
-                  <div>
-                    <span className="text-sm font-bold text-white">Squat (Gánh đùi)</span>
-                    <span className="ml-2 font-mono text-xs text-[#848d9f]">· Rep 08 / 12</span>
-                  </div>
-                </div>
-                <span className="rounded border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-400">
-                  12 FPS · Realtime Engine
-                </span>
-              </div>
-
-              {/* Wireframe Skeleton + Metrics Grid */}
-              <div className="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-white/5 bg-[#0b0d14] p-4">
-                {/* SVG Skeleton Wireframe */}
-                <div className="relative flex size-28 shrink-0 items-center justify-center rounded-lg bg-[radial-gradient(circle,rgba(99,102,241,0.2)_0%,transparent_70%)]">
-                  <svg className="size-full p-2" viewBox="0 0 100 100" fill="none">
-                    <circle cx="50" cy="50" r="46" stroke="rgba(99,102,241,0.25)" strokeWidth="0.8" strokeDasharray="2 3" />
-                    <circle cx="50" cy="20" r="6" fill="#818cf8" stroke="#ffffff" strokeWidth="1.5" />
-                    <line x1="50" y1="26" x2="50" y2="48" stroke="#818cf8" strokeWidth="2.5" strokeLinecap="round" />
-                    <line x1="32" y1="32" x2="68" y2="32" stroke="#818cf8" strokeWidth="2" strokeLinecap="round" />
-                    <circle cx="50" cy="48" r="3" fill="#6366f1" />
-                    <line x1="50" y1="48" x2="35" y2="64" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" />
-                    <circle cx="35" cy="64" r="3" fill="#34d399" stroke="#fff" strokeWidth="1" />
-                    <line x1="35" y1="64" x2="34" y2="86" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" />
-                    <circle cx="34" cy="86" r="2.5" fill="#34d399" />
-                    <line x1="50" y1="48" x2="65" y2="64" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" />
-                    <circle cx="65" cy="64" r="3" fill="#34d399" stroke="#fff" strokeWidth="1" />
-                    <line x1="65" y1="64" x2="66" y2="86" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" />
-                    <circle cx="66" cy="86" r="2.5" fill="#34d399" />
-                    <text x="36" y="58" fill="#38bdf8" fontSize="7" fontFamily="'DM Mono', monospace" fontWeight="700">92°</text>
-                  </svg>
-                </div>
-
-                {/* Metrics */}
-                <div className="grid w-full grid-cols-2 gap-2.5">
-                  <div className="rounded-lg border border-white/5 bg-white/[0.02] p-2.5">
-                    <span className="block font-mono text-[10px] uppercase text-[#64748b]">Góc gập gối</span>
-                    <span className="mt-0.5 block font-mono text-sm font-bold text-emerald-400">92° <span className="text-[10px] text-emerald-300 font-normal">(Chuẩn)</span></span>
-                  </div>
-                  <div className="rounded-lg border border-white/5 bg-white/[0.02] p-2.5">
-                    <span className="block font-mono text-[10px] uppercase text-[#64748b]">Nghiêng lưng</span>
-                    <span className="mt-0.5 block font-mono text-sm font-bold text-[#818cf8]">14° <span className="text-[10px] text-[#818cf8] font-normal">(Thẳng)</span></span>
-                  </div>
-                  <div className="col-span-2 rounded-lg border border-white/5 bg-white/[0.02] p-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] uppercase text-[#64748b]">Điểm kỹ thuật</span>
-                      <span className="font-mono text-xs font-bold text-emerald-400">98 / 100</span>
-                    </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#1c202e]">
-                      <div className="h-full w-[98%] rounded-full bg-gradient-to-r from-[#6366f1] to-emerald-400" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Status Box */}
-              <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-300">
-                <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
-                <span>Kỹ thuật hoàn hảo! Giữ vững trọng tâm và nhịp thở đều.</span>
-              </div>
-            </div>
-
-            {/* Quote */}
-            <div className="border-l-2 border-[#6366f1] pl-4 text-xs italic text-[#94a3b8]">
-              &ldquo;SmartGym giúp tôi tự tin tập đúng form ngay tại nhà mà không lo chấn thương cột sống hay khớp gối.&rdquo;
+            <div className="space-y-6">
+              {features.map(({ icon: Icon, title, text }) => <div key={title} className="flex gap-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-primary"><Icon className="size-5" aria-hidden="true" /></span>
+                <div className="space-y-1"><p className="text-sm font-semibold">{title}</p><p className="text-sm leading-relaxed text-white/55">{text}</p></div>
+              </div>)}
             </div>
           </div>
-
-          {/* Footer Showcase */}
-          <div className="relative z-10 flex items-center justify-between border-t border-[#232736]/60 pt-6 text-xs text-[#64748b]">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-emerald-400" />
-              <span>Bảo mật chuẩn mã hóa TLS &amp; Token</span>
-            </div>
-            <span>Catalog 500+ bài tập thể hình</span>
+          <div className="relative flex items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/50">
+            <span className="inline-flex items-center gap-2"><ShieldCheck className="size-4 text-primary" aria-hidden="true" />Không gian tập luyện cá nhân</span>
+            <Link href="/" className="inline-flex items-center gap-1 text-white/70 hover:text-white">Khám phá SmartGym <ArrowUpRight className="size-3.5" aria-hidden="true" /></Link>
           </div>
+        </aside>
+        <section aria-label="Biểu mẫu xác thực" className="flex min-w-0 flex-col">
+          <header className="flex items-center justify-between gap-4 p-5 sm:p-7">
+            <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="size-4" aria-hidden="true" />Trang chủ</Link>
+            <ThemeToggle withTooltip />
+          </header>
+          <div className="flex flex-1 items-center justify-center px-5 py-8 sm:px-10 sm:py-12">
+            <div className="w-full max-w-[440px]">
+              <div className="mb-7 flex items-center gap-2 lg:hidden"><span className="grid size-8 place-items-center rounded-lg bg-primary text-xs font-black text-primary-foreground">SG</span><span className="font-bold tracking-wide">SMARTGYM</span></div>
+              {children}
+            </div>
+          </div>
+          <footer className="px-5 pb-6 text-center text-xs text-muted-foreground">© 2026 SmartGym · Đồng hành cùng từng buổi tập</footer>
         </section>
-
-        {/* CỘT PHẢI: Form Canvas (Đăng nhập / Đăng ký) */}
-        <section
-          aria-label="Biểu mẫu xác thực"
-          className="flex min-h-dvh flex-col justify-center px-4 py-20 sm:px-8 lg:px-16 xl:px-20"
-        >
-          <div className="mx-auto w-full max-w-[420px]">
-            {children}
-          </div>
-        </section>
-
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ export class IdentityHealthController {
   @Get('health/live') live() { return { status: 'alive' }; }
 
   @Get('health/ready') async ready() {
-  const result = await this.identity.database.query('SELECT version FROM identity_migrations WHERE version=3');
+  const result = await this.identity.database.query('SELECT version FROM identity_migrations WHERE version=6');
   if (!result.rows.length) throw new Error('Migration not applied');
   return { status: 'ready' };
 }

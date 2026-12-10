@@ -1,21 +1,15 @@
 'use client';
 
-import { signIn } from 'next-auth/react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '../../components/ui/button';
 
 export function GoogleButton({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const [pending, setPending] = useState(false);
 
-  async function start() {
+  // The Gateway runs the OAuth flow (ADR 0031) and redirects back to /app or /dang-nhap?google=...
+  function start() {
     setPending(true);
-    try {
-      await signIn('google', { redirectTo: '/app' });
-      return;
-    } catch {
-      // Fall back to the application's localized login error below.
-    }
-    window.location.assign('/dang-nhap?google=failed');
+    window.location.assign('/api/auth/google');
   }
 
   return (

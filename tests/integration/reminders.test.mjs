@@ -162,6 +162,8 @@ test('T19 Notification reminders on independent PostgreSQL/RabbitMQ/mTLS/SMTP', 
   });
   await t.test('expired/late occurrence never sends; due time uses instant through DST offsets',async()=>{
     const e=event({startAt:new Date(time.getTime()-60000).toISOString()});await accept(e);assert.equal(await worker.tick(),false);assert.equal((await getJob(e)).status,'CANCELED');
+    const soon=event({startAt:new Date(time.getTime()+60000).toISOString()});await accept(soon);assert.equal(await worker.tick(),false);
+    assert.equal((await getJob(soon)).error_code,'OCCURRENCE_IMMINENT','a session moved to start now gets no reminder');
     const dst=event({startAt:'2026-11-09T01:30:00-05:00',endAt:'2026-11-09T02:30:00-05:00',timeZone:'America/New_York'});await accept(dst);assert.equal(new Date((await getJob(dst)).due_at).toISOString(),'2026-11-09T05:30:00.000Z');await reset();
   });
   await t.test('SMTP ambiguous acceptance becomes UNKNOWN and operator must reconcile before retry',async()=>{

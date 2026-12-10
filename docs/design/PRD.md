@@ -1,5 +1,7 @@
 # Đặc tả sản phẩm SmartGym Web
 
+**Cập nhật chính sách truy cập 2026-12-04:** theo yêu cầu người dùng và [ADR 0032](../adr/0032-members-only-website.md), chỉ landing page cùng trang xác thực/khôi phục tài khoản mở cho khách. Mọi chức năng gồm thư viện, bản đồ, kế hoạch, công cụ và AI cần đăng nhập. Mô tả “công khai” bên dưới là phạm vi thiết kế cũ, được thay thế ở lớp truy cập Web bởi quyết định này.
+
 **Trạng thái M0.** Phạm vi toàn hệ thống đã được yêu cầu. Các chính sách nghiệp vụ chi tiết ghi dưới dạng quyết định thiết kế hoặc giả định cần kiểm chứng. Các khả năng của bản web đều là thiết kế đến khi có bằng chứng triển khai.
 
 [Mục lục](../../README.md) · [Luồng nghiệp vụ](USER_FLOWS.md) · [UI/UX](UI_UX.md) · [Frontend](FRONTEND_ARCHITECTURE.md) · [Kiến trúc](ARCHITECTURE.md) · [API](../api/API_CONTRACTS.md) · [Dữ liệu](DATABASE.md) · [Roadmap](../planning/IMPLEMENTATION_PLAN.md) · [Test](../planning/TEST_PLAN.md) · [Truy vết](../planning/TRACEABILITY.md)
@@ -42,6 +44,7 @@ Mỗi hàng mô tả hành vi đích. [Ma trận truy vết](../planning/TRACEAB
 | WKT-001 | CRUD chương trình tập riêng, thứ tự bài và mục tiêu set. | Người dùng lưu được chương trình gồm bài Catalog hợp lệ và mục tiêu set, rep/thời lượng, nghỉ khi phù hợp. Mở lại giữ thứ tự. Bài bị gỡ giữ được tên lịch sử và không dùng làm lựa chọn mới. | FLOW-04 |
 | WKT-002 | Lập lịch một lần hoặc hằng tuần theo múi giờ IANA. | Lịch ghi rõ múi giờ, thời điểm địa phương và phạm vi. Quy tắc hằng tuần sinh buổi trong cửa sổ 35 ngày. Người dùng thấy thời điểm kế tiếp và trường hợp giờ DST cần xử lý. | FLOW-05 |
 | WKT-003 | Dời/hủy buổi và chống trùng giờ. | Người dùng dời hoặc hủy phạm vi được hỗ trợ. Hai yêu cầu đồng thời tạo buổi hoạt động chồng giờ cho cùng chủ sở hữu chỉ cho phép một kết quả hợp lệ. Buổi liền kề không xung đột. Buổi đổi/hủy phát thông tin để điều chỉnh nhắc lịch. | FLOW-05 |
+| WKT-004 | Chương trình tập theo tuần: mỗi thứ một buổi, áp dụng cả tuần vào lịch. | Người dùng lưu chương trình từ lộ trình mẫu hoặc tự tạo trên server, sửa được khi đang áp dụng, áp dụng/gỡ khỏi lịch trong một thao tác; trùng giờ thì không tạo lịch nào. | FLOW-05 |
 | PRG-001 | Nhật ký thủ công hoặc từ buổi theo lịch. | Ghi được set và chỉ số thực tế, sửa/xóa log của mình. Một buổi có tối đa một log được liên kết theo quy tắc dữ liệu. Gửi lặp không tạo log trùng. Thay đổi lịch giữ lịch sử log. | FLOW-06 |
 | PRG-002 | Dashboard và tổng hợp tiến độ. | Hiển thị buổi kế tiếp, log gần đây và chỉ số tiến độ có đơn vị theo khoảng lọc. Số liệu khớp dữ liệu kiểm thử. Dữ liệu rỗng, thiếu và lỗi từng widget có cách xử lý riêng. | FLOW-03, FLOW-06 |
 | PRG-003 | Lưu kết quả Pose qua xác nhận của người dùng. | Chỉ nhập kết quả hoàn tất còn hợp lệ và thuộc người dùng. Một kết quả được nhập một lần, gồm trường chỉ số đã chọn và provenance. Gửi lại mở log đã có. Dữ liệu video/frame không thuộc log. | FLOW-06, FLOW-07 |

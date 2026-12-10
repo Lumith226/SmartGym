@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
-import { authenticatePassword, createGoogleHandler } from '../../frontend/server/auth-js.mjs';
+import { authenticatePassword, createGoogleHandler } from '../../backend/apps/gateway/src/bff/auth-js.mjs';
 
 const identityProfile = { id: '00000000-0000-4000-8000-000000000001', email: 'demo@gmail.com',
   displayName: 'Demo', timeZone: 'Asia/Bangkok', roles: ['USER'], emailVerified: true, createdAt: new Date().toISOString() };
@@ -36,7 +36,8 @@ test('Google callback verifies state, PKCE and signed claims before requesting a
     return input + '.' + sign('RSA-SHA256', Buffer.from(input), privateKey).toString('base64url');
   }
   let exchange;
-  const session = `__Host-sg_session=${'a'.repeat(43)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800`;
+  const session = `__Host-sg_at=h.${'a'.repeat(40)}.x; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=900`;
+  const refresh = `__Host-sg_rt=${'r'.repeat(43)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800`;
   const handler = createGoogleHandler({
     configuration: async () => ({ secret, google: { clientId, clientSecret: 'test-only' } }),
     keys: publicKey,
@@ -60,7 +61,7 @@ test('Google callback verifies state, PKCE and signed claims before requesting a
       identityCalls++;
       assert.equal(path, '/internal/v1/identity/google-login');
       assert.deepEqual(request.body, { subject: 'demo-subject', email: 'demo@gmail.com', displayName: 'Demo' });
-      return { status: identityStatus, cookies: [session], body: identityProfile };
+      return { status: identityStatus, cookies: [session, refresh], body: identityProfile };
     },
   });
   async function call(path, cookie = '', body, origin = webOrigin) {
@@ -97,6 +98,7 @@ test('Google callback verifies state, PKCE and signed claims before requesting a
   const success = await call(callback + state, cookie);
   assert.equal(location(success), webOrigin + '/app');
   assert.ok(success.headers.getSetCookie().includes(session));
+  assert.ok(success.headers.getSetCookie().includes(refresh));
   assert.ok(success.headers.getSetCookie().some(value => /state=.*Max-Age=0/.test(value)));
   assert.ok(success.headers.getSetCookie().every(value => !value.includes('authjs.session-token')));
   assert.equal(createHash('sha256').update(exchange.get('code_verifier')).digest('base64url'), redirect.searchParams.get('code_challenge'));

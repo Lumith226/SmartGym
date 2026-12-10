@@ -1,78 +1,88 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
-@theme {
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: 'DM Mono', monospace;
+@theme inline {
+  --font-sans: var(--font-roboto), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-condensed), var(--font-roboto), "Arial Narrow", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --shadow-card: none;
+  --shadow-lift: 0 8px 28px rgb(0 0 0 / .45);
 }
 
 /* Chế độ tối được bật bằng class `dark` trên <html> (xem components/theme-toggle.tsx) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Font chữ mặc định chuẩn Option A toàn ứng dụng */
+/* Font chữ mặc định toàn ứng dụng */
 html, body {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-roboto), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Token ngữ nghĩa theo chuẩn shadcn/ui & Option A — mọi component dùng chung một bộ màu sáng/tối */
+/* Token ngữ nghĩa phong cách Boostcamp (Obsidian #111111 · Gold #e62d2d · Alabaster #F3F1EC) */
 :root {
-  --background: #f8f9fc;
-  --foreground: #0f172a;
+  --background: #e5e5e5;
+  --foreground: #333333;
   --card: #ffffff;
-  --card-foreground: #0f172a;
-  --muted: #f1f3f8;
-  --muted-foreground: #64748b;
-  --accent: #eef1f7;
-  --accent-foreground: #0f172a;
-  --border: #e2e8f0;
-  --line-soft: #edf2f7;
+  --card-foreground: #333333;
+  --popover: #ffffff;
+  --popover-foreground: #333333;
+  --muted: #f2f2f2;
+  --muted-foreground: #666666;
+  --accent: #f2f2f2;
+  --accent-foreground: #222222;
+  --border: #dddddd;
+  --line-soft: #eeeeee;
   --input: #ffffff;
-  --primary: #4f46e5;
+  --primary: #e62d2d;
   --primary-foreground: #ffffff;
-  --ring: #4f46e5;
+  --ring: #e62d2d;
+  --primary-ink: #c01c1c;
   --sidebar: #ffffff;
-  --destructive: #ef4444;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
 
-  /* Option A Design Tokens (Light) */
-  --border-default: #e2e8f0;
-  --border-subtle: #edf2f7;
-  --border-strong: #cbd5e1;
-  --border-focus: #6366f1;
-  --bg-canvas: #f8f9fc;
+  /* Design Tokens (Light) */
+  --border-default: #dddddd;
+  --border-subtle: #eeeeee;
+  --border-strong: #111111;
+  --border-focus: #e62d2d;
+  --bg-canvas: #e5e5e5;
   --bg-sidebar: #ffffff;
   --bg-panel: #ffffff;
   --bg-card: #ffffff;
-  --bg-paper: #f4efe6;
+  --bg-paper: #f2f2f2;
 }
 
 .dark {
-  --background: #0b0c10;
-  --foreground: #f1f3f9;
-  --card: #141721;
-  --card-foreground: #f1f3f9;
-  --muted: #1c202d;
-  --muted-foreground: #848d9f;
-  --accent: #222634;
-  --accent-foreground: #f1f3f9;
-  --border: #232736;
-  --line-soft: #1a1e2b;
-  --input: #0b0c10;
-  --primary: #6366f1;
+  --background: #111111;
+  --foreground: #f2f2f2;
+  --card: #1a1a1a;
+  --card-foreground: #f2f2f2;
+  --popover: #1a1a1a;
+  --popover-foreground: #f2f2f2;
+  --muted: #1f1f1f;
+  --muted-foreground: #a8a49b;
+  --accent: #242424;
+  --accent-foreground: #f2f2f2;
+  --border: #2a2a2a;
+  --line-soft: #202020;
+  --input: #161616;
+  --primary: #e62d2d;
   --primary-foreground: #ffffff;
-  --ring: #6366f1;
-  --sidebar: #101217;
+  --ring: #e62d2d;
+  --primary-ink: #ff6b6b;
+  --sidebar: #111111;
   --destructive: #ef4444;
+  --destructive-foreground: #111111;
 
-  /* Option A Design Tokens (Dark) */
-  --border-default: #232736;
-  --border-subtle: #1c202d;
-  --border-strong: #333a4f;
-  --border-focus: #6366f1;
-  --bg-canvas: #0b0c10;
-  --bg-sidebar: #101217;
-  --bg-panel: #141721;
-  --bg-card: #151822;
-  --bg-paper: #f5f2eb;
+  /* Design Tokens (Dark) */
+  --border-default: #2a2a2a;
+  --border-subtle: #202020;
+  --border-strong: #3f3f3f;
+  --border-focus: #e62d2d;
+  --bg-canvas: #111111;
+  --bg-sidebar: #000000;
+  --bg-panel: #1a1a1a;
+  --bg-card: #1a1a1a;
+  --bg-paper: #f3f1ec;
 }
 
 /* Giao diện CMS Option A: Linear Precision (Hỗ trợ cả Sáng & Tối) */
@@ -81,11 +91,14 @@ html, body {
 }
 
 /* Light Mode cho CMS */
-html:not(.dark) .cms-shell {
+html:not(.dark):has(.cms-shell) {
   --background: #f8f9fc;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary-ink: #4338ca;
   --muted: #f1f3f8;
   --muted-foreground: #64748b;
   --accent: #eef1f7;
@@ -102,11 +115,14 @@ html:not(.dark) .cms-shell {
 }
 
 /* Dark Mode cho CMS */
-html.dark .cms-shell {
+html.dark:has(.cms-shell) {
   --background: #0b0c10;
   --foreground: #f1f3f9;
   --card: #141721;
   --card-foreground: #f1f3f9;
+  --popover: #141721;
+  --popover-foreground: #f1f3f9;
+  --primary-ink: #a5b4fc;
   --muted: #1c202d;
   --muted-foreground: #848d9f;
   --accent: #222634;
@@ -148,6 +164,8 @@ html.dark .cms-shell {
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
@@ -157,29 +175,28 @@ html.dark .cms-shell {
   --color-input: var(--input);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-ink: var(--primary-ink);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-destructive: var(--destructive);
-}
-
-@theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-surface: #f5f5f7;
-  --color-ink: #1d1d1f;
-  --color-ink-soft: #515154;
-  --color-line: #d2d2d7;
-  --color-line-strong: #86868b;
-  --color-accent-soft: #e8f2ff;
-  --color-accent-ring: #0071e34d;
-  --color-volt: #0071e3;
-  --shadow-card: 0 2px 12px rgb(0 0 0 / .04);
-  --shadow-lift: 0 12px 32px rgb(0 0 0 / .08);
+  --color-destructive-foreground: var(--destructive-foreground);
 }
 
 @layer base {
-  html { color-scheme: light; }
+  html {
+    color-scheme: light;
+    font-size: clamp(15px, 0.2vw + 13.5px, 19px);
+  }
   html.dark { color-scheme: dark; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 
   /* Giữ style cơ bản cho các trang con legacy trong layer base để các class Tailwind và shadcn/ui luôn được ưu tiên tuyệt đối */
   .muscle-map-outline { fill: #e8e8ed; stroke: #515154; stroke-width: 2.5; pointer-events: none; }
@@ -246,7 +263,7 @@ html.dark .cms-shell {
   opacity: 0.9;
 }
 
-.workout-list, .cms-list, .notification-list {
+.workout-list, .cms-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -255,7 +272,7 @@ html.dark .cms-shell {
   gap: 0.625rem;
 }
 
-.workout-list > li, .notification-list > li {
+.workout-list > li {
   padding: 1rem;
   border-radius: 0.875rem;
   border: 1px solid var(--border);
@@ -263,13 +280,8 @@ html.dark .cms-shell {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.workout-list > li:hover, .notification-list > li:hover {
+.workout-list > li:hover {
   border-color: rgba(0, 113, 227, 0.4);
-}
-
-.notification-unread {
-  border-left: 3px solid var(--primary) !important;
-  background-color: rgba(0, 113, 227, 0.03) !important;
 }
 
 .workout-week {
@@ -371,70 +383,6 @@ html.dark .cms-shell {
   color: var(--destructive);
 }
 
-.progress-table {
-  overflow-x: auto;
-  border-radius: 0.875rem;
-  border: 1px solid var(--border);
-  margin-top: 1rem;
-}
-
-.progress-table table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8125rem;
-  text-align: left;
-}
-
-.progress-table th, .progress-table td {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.progress-table th {
-  background-color: var(--muted);
-  font-weight: 700;
-  color: var(--foreground);
-}
-
-.progress-table tr:last-child td, .progress-table tr:last-child th {
-  border-bottom: none;
-}
-
-
-/* CMS palette, scoped so the public site and training room keep their own theme. */
-.cms-shell, .cms-surface {
-  --background: #f7f9fc;
-  --foreground: #18233a;
-  --card: #ffffff;
-  --card-foreground: #18233a;
-  --muted: #edf2f8;
-  --muted-foreground: #52617a;
-  --accent: #e9f0ff;
-  --accent-foreground: #174cb5;
-  --border: #dde5ef;
-  --input: #cfd9e6;
-  --sidebar: #f1f5fa;
-  --primary: #245cdb;
-  --ring: #245cdb;
-}
-
-.dark :is(.cms-shell, .cms-surface) {
-  --background: #111827;
-  --foreground: #edf3fc;
-  --card: #182233;
-  --card-foreground: #edf3fc;
-  --muted: #233147;
-  --muted-foreground: #a8b8ce;
-  --accent: #273b59;
-  --accent-foreground: #d5e5ff;
-  --border: #304057;
-  --input: #43546b;
-  --sidebar: #151f2f;
-  --primary: #8fb4ff;
-  --primary-foreground: #0f2248;
-  --ring: #8fb4ff;
-}
-
 /* Con trỏ kéo ngang thích ứng theo theme: Giao diện Light có màu tối/đen viền trắng rõ nét, không bị trắng chìm */
 .cursor-col-resize-adaptive {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M8 7L3 12L8 17V13.5H16V17L21 12L16 7V10.5H8V7Z' fill='%230f172a' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, col-resize !important;
@@ -444,3 +392,188 @@ html.dark .cms-shell {
 :root.dark .cursor-col-resize-adaptive {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M8 7L3 12L8 17V13.5H16V17L21 12L16 7V10.5H8V7Z' fill='%23f8fafc' stroke='%230f172a' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, col-resize !important;
 }
+
+/* ─── BOOSTCAMP MOTION SYSTEM ───────────────────────────────────────────────── */
+:root {
+  --ease-boostcamp: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes bc-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bc-line {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes bc-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes bc-nav-sweep {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  55% {
+    transform: scaleX(0.72);
+    opacity: 1;
+  }
+  85% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes bc-bio-scan {
+  0% {
+    transform: translateY(0%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.65;
+  }
+  88% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+.bc-up {
+  animation: bc-up 1.1s var(--ease-boostcamp) var(--bc-delay, 0s) both;
+}
+
+.bc-line-clip {
+  display: block;
+  overflow: hidden;
+  /* Leave room for stacked Vietnamese diacritics (Ề, Ả, Ầ) above caps. */
+  padding-block: 0.14em;
+  margin-block: -0.14em;
+}
+
+.bc-line-clip > span {
+  display: block;
+  animation: bc-line 1.1s var(--ease-boostcamp) var(--bc-delay, 0.2s) both;
+}
+
+/* Scroll reveal driven by IntersectionObserver (.is-in) */
+[data-bc-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.9s var(--ease-boostcamp) var(--bc-delay, 0ms),
+    transform 1.05s var(--ease-boostcamp) var(--bc-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+[data-bc-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Pointer spotlight glow (Boostcamp .bx-t::after) */
+.bc-spotlight {
+  position: relative;
+  overflow: hidden;
+}
+
+.bc-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--px, 50%) var(--py, 50%),
+    rgba(230,45,45, 0.1),
+    transparent 65%
+  );
+  transition: opacity 0.45s var(--ease-boostcamp);
+}
+
+.bc-spotlight:hover::after {
+  opacity: 1;
+}
+
+/* Cover image slow zoom on card hover (Boostcamp 1.4s) */
+.bc-card-zoom img {
+  transition: transform 1.4s var(--ease-boostcamp);
+}
+
+.group:hover .bc-card-zoom img,
+.bc-card-zoom:hover img {
+  transform: scale(1.05);
+}
+
+/* Primary CTA sheen sweep (Boostcamp 0.9s) */
+.bc-cta-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.bc-cta-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.9s var(--ease-boostcamp);
+}
+
+.bc-cta-sheen:hover::after {
+  transform: translateX(120%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-bc-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .bc-up,
+  .bc-line-clip > span {
+    animation: none;
+  }
+}
+
+/* Number fields without the browser's cramped spinner arrows. */
+input[data-no-spin]::-webkit-outer-spin-button,
+input[data-no-spin]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[data-no-spin] { -moz-appearance: textfield; appearance: textfield; }
+
+/* CMS tables: column rules, as in a data grid. */
+.cms-shell table th + th, .cms-shell table td + th, .cms-shell table th + td, .cms-shell table td + td { border-left: 1px solid var(--border); }
+
+/* Quy chuẩn trang người dùng (docs/design/DAREBEE_REFACTOR_PLAN.md): góc vuông, tiêu đề chữ hẹp in hoa. Trang quản trị giữ nguyên. */
+body:not(:has(.cms-shell)) [class*="rounded"]:not([class*="rounded-full"]) { border-radius: 0; }
+body:not(:has(.cms-shell)) :is(h1, h2) { font-family: var(--font-condensed), var(--font-roboto), sans-serif; text-transform: uppercase; letter-spacing: 0; font-weight: 500; }

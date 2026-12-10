@@ -1,23 +1,33 @@
 'use client';
 
-import * as React from 'react';
+import type { ReactNode } from 'react';
+import { cn } from '../lib/utils';
 import { usePathname } from 'next/navigation';
 import { Sidebar } from './sidebar';
-import { cn } from '../lib/utils';
+import { Footer } from './footer';
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
   const isChat = pathname === '/hoi-dap' || pathname.startsWith('/hoi-dap');
+  const isPoseRoom = pathname === '/app/tap-ai';
+  // These pages already supply their own content gutters.
+  const hasPageLayout = pathname === '/' ||
+    pathname === '/app' || pathname.startsWith('/app/') ||
+    pathname === '/ke-hoach-tap' || pathname.startsWith('/ke-hoach-tap/') ||
+    pathname === '/bai-tap' || pathname.startsWith('/bai-tap/') ||
+    pathname === '/ban-do-co-the' ||
+    pathname === '/ket-qua-tap' || pathname.startsWith('/ket-qua-tap/') ||
+    pathname === '/cong-cu';
   const isAuth =
     pathname === '/dang-nhap' ||
     pathname === '/dang-ky' ||
     pathname === '/quen-mat-khau' ||
     pathname === '/dat-lai-mat-khau' ||
-    pathname === '/xac-minh-email';
+    pathname === '/xac-minh-email' ||
+    pathname === '/app/bat-dau';
 
   if (isAdmin || isAuth) {
-    // CMS Quản trị viên & Phân hệ Xác thực Auth: Giao diện độc lập hoàn toàn, không hiển thị thanh sidebar người dùng
     return (
       <main id="noi-dung-chinh" tabIndex={-1} className="min-h-dvh w-full bg-background">
         {children}
@@ -25,54 +35,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (isChat) {
-    // Chatbot RAG: Giữ thanh điều hướng sidebar hệ thống, không padding ngoài để giao diện chat tràn màn hình
+  if (isChat || isPoseRoom) {
     return (
-      <div className="fixed inset-0 flex h-dvh max-h-dvh w-full flex-col md:flex-row overflow-hidden bg-background">
+      <div className="fixed inset-0 flex h-dvh max-h-dvh w-full flex-col overflow-hidden bg-background pt-[70px]">
         <Sidebar />
-        <main id="noi-dung-chinh" tabIndex={-1} className="flex min-w-0 flex-1 h-full overflow-hidden">
+        <main id="noi-dung-chinh" tabIndex={-1} className={cn('relative flex min-h-0 min-w-0 flex-1 overflow-hidden', isChat && 'mx-auto w-full max-w-[1320px]', isPoseRoom && 'w-full')}>
           {children}
         </main>
       </div>
     );
   }
 
-  const isStudio =
-    pathname === '/bai-tap' ||
-    pathname.startsWith('/bai-tap');
-  if (isStudio) {
-    // Thư viện bài tập: Tràn viền toàn màn hình đúng chuẩn Architectural Option A
-    const isScrollable = true;
-    return (
-      <div className="flex h-dvh w-full flex-col md:flex-row overflow-hidden bg-background">
-        <Sidebar />
-        <main
-          id="noi-dung-chinh"
-          tabIndex={-1}
-          className={cn(
-            'flex min-w-0 flex-1 h-full flex-col bg-background',
-            isScrollable ? 'overflow-y-auto' : 'overflow-hidden',
-          )}
-        >
-          {children}
-        </main>
-      </div>
-    );
-  }
-
-  // Giao diện người dùng Web App với Icon Rail bên trái (md+) & Header rút gọn (Mobile)
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
+    <div className="flex min-h-dvh flex-col bg-background">
       <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <main
-          id="noi-dung-chinh"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-[1460px] flex-1 px-3 py-5 sm:px-6 sm:py-7 lg:px-8"
-        >
+      <main id="noi-dung-chinh" tabIndex={-1} className="flex w-full min-w-0 flex-1 flex-col pt-[70px]">
+        {/* One white sheet on the grey page, shared by every screen. */}
+        <div className={cn('mx-auto flex w-full max-w-[1320px] min-w-0 flex-1 flex-col', pathname !== '/' && 'bg-card', !hasPageLayout && 'px-3 py-3 sm:px-6 sm:py-6')}>
           {children}
-        </main>
-      </div>
+        </div>
+      </main>
+      <Footer />
     </div>
   );
 }

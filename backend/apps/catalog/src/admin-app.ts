@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import { Logger, withServiceLogging } from '@smartgym/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { AdminConfig } from './modules/admin/admin-auth.js';
 import { AdminCatalog } from './modules/exercises/admin-catalog.service.js';
@@ -25,7 +26,8 @@ export async function createAdminApp(database: Database, config: AdminConfig, me
   const appModule = AdminModule.register(database, catalog, support, media, imports, feed, adminGuard, config);
 
   const httpsOptions = { ...config.tls, requestCert: true, rejectUnauthorized: true, minVersion: 'TLSv1.2' as const };
-  const app = await NestFactory.create<NestExpressApplication>(appModule, { logger: false, bodyParser: false, httpsOptions });
+  const app = await NestFactory.create<NestExpressApplication>(withServiceLogging(appModule, 'catalog-admin'), { bufferLogs: true, bodyParser: false, httpsOptions });
+  app.useLogger(app.get(Logger));
   app.use((_req: unknown, res: ResponseHeaders, next: () => void) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');

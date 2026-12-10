@@ -4,7 +4,7 @@ import type { Database, SqlClient } from '../../database.js';
 import { reject } from '../../contract.js';
 import { fingerprint, getOwnedPlan } from '../plans/plans.service.js';
 import { project, resolveLocal, type ScheduleInput } from './schedule-time.js';
-import { Schedules, insertOccurrence, lockOwner, occurrenceEvent, scheduleInput, scheduleSelect,
+import { Schedules, cancelSchedule, insertOccurrence, lockOwner, occurrenceEvent, scheduleInput, scheduleSelect,
   type OccurrenceRow, type ScheduleRow } from './schedules.service.js';
 
 export type OccurrenceChange = { startAt: string; endAt: string; timeZone: string };
@@ -29,18 +29,20 @@ export async function ownedSchedule(db: SqlClient, owner: string, id: string) {
 // User overrides and any session which has already started remain immutable here.
 export async function reconcile(db: SqlClient, row: ScheduleRow, now: Date, replace: boolean) {
   const today = Temporal.Instant.fromEpochMilliseconds(now.getTime()).toZonedDateTimeISO(row.time_zone).toPlainDate();
-  const old = (await db.query<OccurrenceRow>(`SELECT o.*,o.local_date::text AS local_date FROM workout_occurrences o
+  const old = (await db.query<OccurrenceRow>(`SELECT o.*,o.local_date::text AS local_date,
+    EXISTS(SELECT 1 FROM workout_sessions ws WHERE ws.occurrence_id=o.id AND ws.status NOT IN ('SCHEDULED','ABANDONED')) AS session_locked FROM workout_occurrences o
     WHERE o.schedule_id=$1 AND (o.starts_at>$2 OR o.local_date BETWEEN $3::date AND $4::date)
     ORDER BY o.local_date,o.id FOR UPDATE`, [row.id, now, today.toString(), today.add({ days: 34 }).toString()])).rows;
   const candidates = project(scheduleInput(row), now);
   await db.query('DELETE FROM schedule_conflicts WHERE schedule_id=$1', [row.id]);
-  const eligible = old.filter(item => !item.overridden && item.starts_at.getTime() > now.getTime());
+  const eligible = old.filter(item => !item.session_locked && !item.overridden && item.starts_at.getTime() > now.getTime());
   if (replace) await db.query(`UPDATE workout_occurrences SET status='CANCELED'
-    WHERE schedule_id=$1 AND NOT overridden AND starts_at>$2 AND status='SCHEDULED'`, [row.id, now]);
+    WHERE schedule_id=$1 AND NOT overridden AND starts_at>$2 AND status='SCHEDULED'
+    AND NOT EXISTS(SELECT 1 FROM workout_sessions ws WHERE ws.occurrence_id=workout_occurrences.id AND ws.status NOT IN ('SCHEDULED','ABANDONED'))`, [row.id, now]);
   const used = new Set<string>();
   for (const candidate of candidates) {
     const prior = old.find(item => item.local_date === candidate.localDate);
-    if (prior && (!replace || prior.overridden || prior.starts_at.getTime() <= now.getTime())) continue;
+    if (prior && (!replace || prior.session_locked || prior.overridden || prior.starts_at.getTime() <= now.getTime())) continue;
     try {
       // A failed statement must not abort the whole automatic projection batch.
       if (!replace) await db.query('SAVEPOINT projection_candidate');
@@ -90,7 +92,7 @@ export class ScheduleChanges {
         const plan = await getOwnedPlan(db, owner, input.planId, true);
         if (plan.status !== 'ACTIVE') reject(409, 'PLAN_ARCHIVED');
         const snapshot = row.plan_id === plan.id ? row.plan_snapshot : { planId: plan.id, exercises: plan.exercises };
-        await db.query(`UPDATE workout_schedules SET plan_id=$2,mode=$3,time_zone=$4,start_date=$5,end_date=$6,local_start=$7,
+        await db.query(`UPDATE workout_schedules SET program_application_id=CASE WHEN plan_id<>$2 THEN NULL ELSE program_application_id END,plan_id=$2,mode=$3,time_zone=$4,start_date=$5,end_date=$6,local_start=$7,
           duration_minutes=$8,weekdays=$9,plan_snapshot=$10,version=version+1,updated_at=now() WHERE id=$1`,
         [id, input.planId, input.recurrence, input.timeZone, input.startDate, input.endDate ?? null, input.startLocalTime,
           input.durationMinutes, input.weekdays ?? null, JSON.stringify(snapshot)]);
@@ -109,11 +111,7 @@ export class ScheduleChanges {
       const row = await ownedSchedule(db, owner, id);
       if (row.version !== expected) reject(412, 'VERSION_MISMATCH');
       if (row.status === 'CANCELED') return;
-      await db.query("UPDATE workout_schedules SET status='CANCELED',version=version+1,updated_at=now() WHERE id=$1", [id]);
-      const canceled = (await db.query<{ id: string }>(`UPDATE workout_occurrences SET status='CANCELED',version=version+1,updated_at=now()
-        WHERE schedule_id=$1 AND status='SCHEDULED' AND starts_at>$2 RETURNING id`, [id, this.now()])).rows;
-      for (const item of canceled) await occurrenceEvent(db, item.id);
-      await db.query('DELETE FROM schedule_conflicts WHERE schedule_id=$1', [id]);
+      await cancelSchedule(db, id, this.now());
     });
   }
 
@@ -128,6 +126,7 @@ export class ScheduleChanges {
         if (row.status === 'CANCELED') reject(409, 'OCCURRENCE_CANCELED');
         const now = this.now();
         if (row.starts_at.getTime() <= now.getTime()) reject(409, 'OCCURRENCE_STARTED');
+        if((await db.query("SELECT 1 FROM workout_sessions WHERE occurrence_id=$1 AND owner_user_id=$2 AND status NOT IN ('SCHEDULED','ABANDONED') LIMIT 1",[id,owner])).rows.length) reject(409,'OCCURRENCE_STARTED');
         if (input) {
           validateOccurrenceChange(input, now);
           if (row.overridden && row.starts_at.getTime() === Date.parse(input.startAt) && row.ends_at.getTime() === Date.parse(input.endAt) && row.time_zone === input.timeZone)

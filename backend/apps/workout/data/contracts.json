@@ -54,7 +54,8 @@
             },
             "minItems": 1
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu Jwks của SmartGym Web."
       },
       "Problem": {
         "type": "object",
@@ -110,7 +111,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu Problem của SmartGym Web."
       },
       "WorkoutPlanCreate": {
         "type": "object",
@@ -137,7 +139,8 @@
             "minItems": 1,
             "maxItems": 40
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutPlanCreate của SmartGym Web."
       },
       "WorkoutPlan": {
         "type": "object",
@@ -192,8 +195,18 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "programId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "programWeekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutPlan của SmartGym Web."
       },
       "WorkoutPlanPage": {
         "type": "object",
@@ -221,7 +234,210 @@
               }
             ]
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutPlanPage của SmartGym Web."
+      },
+      "WorkoutProgramInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "durationWeeks",
+          "days"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "sourceTemplateId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,80}$"
+          },
+          "durationWeeks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 52
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutProgramDayInput"
+            },
+            "minItems": 0,
+            "maxItems": 7
+          }
+        },
+        "description": "Nội dung chương trình tập: tên, số tuần và tối đa một buổi mỗi thứ."
+      },
+      "WorkoutProgram": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "durationWeeks",
+          "status",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "days"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "sourceTemplateId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,80}$"
+          },
+          "durationWeeks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 52
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutProgramDay"
+            },
+            "maxItems": 7
+          },
+          "schedule": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "startDate",
+              "startLocalTime",
+              "timeZone",
+              "scheduleIds"
+            ],
+            "properties": {
+              "startDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "endDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "startLocalTime": {
+                "type": "string",
+                "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "examples": [
+                  "Asia/Bangkok"
+                ]
+              },
+              "scheduleIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "minItems": 1,
+                "maxItems": 7
+              },
+              "variedTimes": {
+                "type": "boolean"
+              }
+            }
+          },
+          "endedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Ngày kết thúc của lịch đã chạy xong; chỉ có khi chương trình không còn lịch đang chạy."
+          }
+        },
+        "description": "Chương trình tập: một kế hoạch cho mỗi thứ trong tuần và lịch đang chạy nếu đã áp dụng."
+      },
+      "WorkoutProgramPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutProgram"
+            }
+          },
+          "nextCursor": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Lược đồ dữ liệu WorkoutProgramPage của SmartGym Web."
+      },
+      "WorkoutProgramApply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "timeZone",
+          "startDate",
+          "startLocalTime"
+        ],
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "examples": [
+              "Asia/Bangkok"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "startLocalTime": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          }
+        },
+        "description": "Áp dụng chương trình vào lịch từ một ngày, trong durationWeeks tuần."
       },
       "ExerciseRefBatch": {
         "type": "object",
@@ -243,7 +459,8 @@
             "maxItems": 100,
             "uniqueItems": true
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu ExerciseRefBatch của SmartGym Web."
       },
       "ExerciseRefList": {
         "type": "object",
@@ -280,7 +497,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu ExerciseRefList của SmartGym Web."
       },
       "WorkoutScheduleCreate": {
         "type": "object",
@@ -373,7 +591,8 @@
               }
             }
           }
-        ]
+        ],
+        "description": "Lược đồ dữ liệu WorkoutScheduleCreate của SmartGym Web."
       },
       "WorkoutSchedule": {
         "type": "object",
@@ -488,8 +707,14 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647
+          },
+          "planName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutSchedule của SmartGym Web."
       },
       "WorkoutSchedulePage": {
         "type": "object",
@@ -517,7 +742,8 @@
               }
             ]
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutSchedulePage của SmartGym Web."
       },
       "WorkoutOccurrence": {
         "type": "object",
@@ -580,8 +806,40 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647
+          },
+          "session": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "SCHEDULED",
+                  "STARTED",
+                  "PAUSED",
+                  "COMPLETED",
+                  "PARTIALLY_COMPLETED",
+                  "SKIPPED",
+                  "ABANDONED"
+                ]
+              }
+            }
+          },
+          "planName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutOccurrence của SmartGym Web."
       },
       "WorkoutOccurrencePage": {
         "type": "object",
@@ -609,7 +867,8 @@
               }
             ]
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutOccurrencePage của SmartGym Web."
       },
       "WorkoutOccurrenceChange": {
         "type": "object",
@@ -635,6 +894,120 @@
             "examples": [
               "Asia/Bangkok"
             ]
+          }
+        },
+        "description": "Lược đồ dữ liệu WorkoutOccurrenceChange của SmartGym Web."
+      },
+      "WorkoutSessionStart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "occurrenceId"
+        ],
+        "properties": {
+          "occurrenceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "WorkoutSessionUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "STARTED",
+              "PAUSED",
+              "COMPLETED",
+              "PARTIALLY_COMPLETED",
+              "ABANDONED"
+            ]
+          },
+          "observation": {
+            "type": "object"
+          }
+        }
+      },
+      "WorkoutSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "timeZone",
+          "plannedSnapshot",
+          "observationSnapshot",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurrenceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "STARTED",
+              "PAUSED",
+              "COMPLETED",
+              "PARTIALLY_COMPLETED",
+              "SKIPPED",
+              "ABANDONED"
+            ]
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "plannedSnapshot": {
+            "type": "object"
+          },
+          "observationSnapshot": {
+            "type": "object"
+          },
+          "reviewSnapshot": {
+            "type": "object"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pausedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -682,7 +1055,8 @@
             "minimum": 0,
             "maximum": 600
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutPlanItemInput của SmartGym Web."
       },
       "WorkoutPlanItem": {
         "type": "object",
@@ -734,7 +1108,73 @@
             "minimum": 0,
             "maximum": 600
           }
-        }
+        },
+        "description": "Lược đồ dữ liệu WorkoutPlanItem của SmartGym Web."
+      },
+      "WorkoutProgramDayInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "weekday",
+          "title",
+          "exercises"
+        ],
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutPlanItemInput"
+            },
+            "minItems": 1,
+            "maxItems": 40
+          }
+        },
+        "description": "Một buổi của chương trình: thứ trong tuần (1 = thứ Hai), tên buổi và bài tập."
+      },
+      "WorkoutProgramDay": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "weekday",
+          "planId",
+          "title",
+          "exercises"
+        ],
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutPlanItem"
+            },
+            "minItems": 1,
+            "maxItems": 40
+          }
+        },
+        "description": "Buổi của chương trình, gắn với một WorkoutPlan."
       }
     }
   }

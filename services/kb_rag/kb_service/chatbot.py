@@ -47,6 +47,9 @@ class ChatbotRequest(BaseModel):
         return self
 
 def answer_chatbot(engine, request):
+    if any('video_summary' in record.model_result for record in request.records):
+        from .video_coaching import answer_video_coaching
+        return answer_video_coaching(engine, request)
     snap=engine.retriever.snapshot
     if request.task=='knowledge':
         session=[];seen=set()

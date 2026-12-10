@@ -1,5 +1,7 @@
+import Link from 'next/link';
 import { Filter } from 'lucide-react';
 import { AuditPanel } from '../audit-panel';
+import { IdentityAuditPanel } from './identity-audit-panel';
 import { identifier, type AuditEntry } from '../cms';
 import { supportNames } from '../support-types';
 import { CmsHeading, cmsFilter } from '../cms-design';
@@ -9,6 +11,8 @@ const types = {
   ...supportNames,
   'exercise-variant': 'Biến thể cũ',
   import: 'Nhập KB',
+  'program-template': 'Lộ trình mẫu',
+  'program-category': 'Danh mục chương trình',
 } satisfies Record<AuditEntry['contentType'], string>;
 const uuid = '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}';
 function dateAtUtc(value: unknown) {
@@ -24,7 +28,8 @@ export default async function AuditPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { type, id, actor, from, to } = await searchParams;
+  const { tab, type, id, actor, from, to } = await searchParams;
+  const activeTab = tab === 'identity' ? 'identity' : 'catalog';
   const contentType =
     typeof type === 'string' && Object.hasOwn(types, type)
       ? (type as AuditEntry['contentType'])
@@ -40,8 +45,21 @@ export default async function AuditPage({
 
   return (
     <section className="space-y-6">
-      <CmsHeading title="Nhật ký quản trị" description="Tra cứu các thay đổi nội dung, người thực hiện và lịch sử công bố." />
+      <CmsHeading title="Nhật ký quản trị" description="Tra cứu toàn bộ lịch sử thay đổi nội dung (Catalog) và thao tác tài khoản người dùng (Identity)." />
 
+      <div className="flex gap-2 border-b border-border pb-2">
+        <Link href="/admin/nhat-ky" className={`rounded-lg px-3.5 py-2 text-xs font-semibold ${activeTab === 'catalog' ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-accent'}`}>
+          Nội dung (Catalog)
+        </Link>
+        <Link href="/admin/nhat-ky?tab=identity" className={`rounded-lg px-3.5 py-2 text-xs font-semibold ${activeTab === 'identity' ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-accent'}`}>
+          Người dùng (Identity)
+        </Link>
+      </div>
+
+      {activeTab === 'identity' ? (
+        <IdentityAuditPanel />
+      ) : (
+        <>
         <form
           method="get"
           action="/admin/nhat-ky"
@@ -141,7 +159,8 @@ export default async function AuditPage({
             key={`${contentType}:${contentId}:${actorId}:${first?.toISOString()}:${before}`}
           />
         )}
-
+        </>
+      )}
     </section>
   );
 }

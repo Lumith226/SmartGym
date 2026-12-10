@@ -244,6 +244,142 @@
       }
     }
   },
+  "sessionEvent": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$ref": "#/$defs/WorkoutSessionChanged",
+    "$defs": {
+      "Envelope": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "producer",
+          "schemaVersion",
+          "occurredAt",
+          "aggregateId",
+          "aggregateVersion",
+          "correlationId",
+          "data"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID duy nhất. Giữ nguyên khi gửi lại."
+          },
+          "type": {
+            "type": "string"
+          },
+          "producer": {
+            "type": "string",
+            "enum": [
+              "identity",
+              "catalog",
+              "workout"
+            ]
+          },
+          "schemaVersion": {
+            "const": 1
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "aggregateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "aggregateVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "traceparent": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "data": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WorkoutSessionChanged": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/Envelope"
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "workout.session.changed.v1"
+              },
+              "producer": {
+                "const": "workout"
+              },
+              "aggregateId": {
+                "format": "uuid"
+              },
+              "data": {
+                "type": "object",
+                "required": [
+                  "sessionId",
+                  "userId",
+                  "status"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "sessionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "userId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "occurrenceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "status": {
+                    "enum": [
+                      "STARTED",
+                      "PAUSED",
+                      "COMPLETED",
+                      "PARTIALLY_COMPLETED",
+                      "ABANDONED"
+                    ]
+                  },
+                  "timeZone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "startedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "pausedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
   "delivery": {
     "type": "object",
     "additionalProperties": false,
@@ -279,7 +415,8 @@
         "type": "string",
         "format": "date-time"
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu EmailDelivery của SmartGym Web."
   },
   "contact": {
     "type": "object",
@@ -311,7 +448,8 @@
           "Asia/Bangkok"
         ]
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu NotificationContact của SmartGym Web."
   },
   "preferences": {
     "type": "object",
@@ -333,7 +471,8 @@
         "minimum": 5,
         "maximum": 1440
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu NotificationPreferencesUpdate của SmartGym Web."
   },
   "schemas": {
     "Jwks": {
@@ -388,7 +527,8 @@
           },
           "minItems": 1
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu Jwks của SmartGym Web."
     },
     "NotificationPage": {
       "type": "object",
@@ -423,7 +563,8 @@
           "maximum": 2147483647,
           "description": "Tổng thông báo chưa đọc của owner, cùng snapshot với trang; không giới hạn bởi filter hoặc limit."
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu NotificationPage của SmartGym Web."
     },
     "NotificationPreferences": {
       "type": "object",
@@ -451,7 +592,8 @@
           "minimum": 1,
           "maximum": 2147483647
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu NotificationPreferences của SmartGym Web."
     },
     "Problem": {
       "type": "object",
@@ -507,7 +649,8 @@
             }
           }
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu Problem của SmartGym Web."
     },
     "Notification": {
       "type": "object",
@@ -561,7 +704,8 @@
             }
           ]
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu Notification của SmartGym Web."
     }
   }
 }

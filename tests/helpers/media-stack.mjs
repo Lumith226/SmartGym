@@ -16,8 +16,6 @@ export async function startMediaTools() {
   const ffmpeg = join(tools, 'ffmpeg/ffmpeg-9.0.2-essentials_build/bin/ffmpeg.exe');
   const ffprobe = join(tools, 'ffmpeg/ffmpeg-9.0.2-essentials_build/bin/ffprobe.exe');
   const weed = join(tools, 'seaweed/weed.exe');
-  const clamRoot = join(tools, 'clamav/clamav-1.5.4.win.x64');
-  const clamd = join(clamRoot, 'clamd.exe');
   const children = [], cleanup = [];
   async function stop() {
     const failures = [];
@@ -38,9 +36,9 @@ export async function startMediaTools() {
     return () => { if (failure) throw failure; if (child.exitCode !== null || child.signalCode !== null) throw new Error(output); };
   }
   try {
-    const ports = await Promise.all(Array.from({ length: 9 }, () => freePort()));
+    const ports = await Promise.all(Array.from({ length: 8 }, () => freePort()));
     if (new Set(ports).size !== ports.length) throw new Error('Media test port collision');
-    const [s3Port, masterPort, volumePort, filerPort, masterGrpc, volumeGrpc, filerGrpc, s3Grpc, clamdPort] = ports;
+    const [s3Port, masterPort, volumePort, filerPort, masterGrpc, volumeGrpc, filerGrpc, s3Grpc] = ports;
     const credentials = { accessKeyId: 'sg' + randomBytes(10).toString('hex'), secretAccessKey: randomBytes(30).toString('hex') };
     const bucket = 'smartgym-test', endpoint = 'http://127.0.0.1:' + s3Port;
     const weedAlive = run(weed, ['mini', '-dir=' + join(directory, 'objects'), '-ip=127.0.0.1', '-ip.bind=127.0.0.1',
@@ -59,31 +57,6 @@ export async function startMediaTools() {
     }
     if (!ready) throw new Error('S3 test store startup timed out');
     await client.send(new PutBucketVersioningCommand({ Bucket: bucket, VersioningConfiguration: { Status: 'Enabled' } }));
-    const virus = 'SmartGym Test Only Malware Signature 2026';
-    const signatures = join(directory, 'signatures');
-    await mkdir(signatures);
-    await writeFile(join(signatures, 'test.ndb'), 'SmartGym.Test.Signature:0:*:' + Buffer.from(virus).toString('hex') + '\n');
-    const clamConfig = join(directory, 'clamd.conf');
-    await writeFile(clamConfig, ['DatabaseDirectory "' + signatures.replaceAll('\\', '/') + '"',
-      'TemporaryDirectory "' + directory.replaceAll('\\', '/') + '"', 'TCPSocket ' + clamdPort, 'TCPAddr 127.0.0.1',
-      'Foreground yes', 'MaxThreads 2', 'StreamMaxLength 110M', 'MaxFileSize 110M', 'MaxScanSize 120M',
-      'ReadTimeout 30', 'CommandReadTimeout 10', 'ExitOnOOM yes'].join('\n') + '\n');
-    const clamAlive = run(clamd, ['--config-file=' + clamConfig]);
-    const { connect } = await import('node:net');
-    ready = false;
-    for (let attempt = 0; attempt < 100; attempt++) {
-      clamAlive();
-      try {
-        await new Promise((resolve, reject) => {
-          const socket = connect({ host: '127.0.0.1', port: clamdPort });
-          socket.once('error', reject); socket.setTimeout(500, () => socket.destroy(new Error('Clamd ping timeout')));
-          socket.on('data', data => { socket.destroy(); data.toString().includes('PONG') ? resolve() : reject(new Error('Bad clamd ping')); });
-          socket.end('zPING\0');
-        }); ready = true; break;
-      } catch {}
-      await delay(100);
-    }
-    if (!ready) throw new Error('Clamd fixture startup timed out');
     const png = join(directory, 'fixture.png'), video = join(directory, 'fixture.mp4');
     await exec(ffmpeg, ['-hide_banner', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=green:s=32x32', '-frames:v', '1', png], { windowsHide: true, timeout: 15000 });
     await exec(ffmpeg, ['-hide_banner', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=64x64:r=10:d=0.5',
@@ -100,7 +73,7 @@ export async function startMediaTools() {
       await exec(ffmpeg, ['-hide_banner', '-v', 'error', ...file.args, destination], { windowsHide: true, timeout: 15000 });
       extra.push({ mime: file.mime, bytes: await readFile(destination) });
     }
-    return { directory, ffmpeg, ffprobe, endpoint, bucket, client, credentials, scanner: { host: '127.0.0.1', port: clamdPort }, virus,
+    return { directory, ffmpeg, ffprobe, endpoint, bucket, client, credentials,
       png: await readFile(png), video: await readFile(video), extra, stop };
   } catch (error) { await stop(); throw error; }
 }

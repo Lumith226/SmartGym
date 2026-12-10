@@ -66,6 +66,8 @@ export class PoseJobs {
       if (!object) reject(409, 'UPLOAD_INCOMPLETE');
       if (object.mime !== upload.mime || object.size !== upload.size_bytes) reject(422, 'UPLOAD_METADATA_MISMATCH');
       await db.query('DELETE FROM pose_dedupe WHERE owner_id=$1 AND expires_at<=now()', [owner]);
+      // A failed or canceled job holds no result, so the same video may be analysed again.
+      await db.query(`DELETE FROM pose_dedupe d USING pose_jobs j WHERE d.job_id=j.id AND d.owner_id=$1 AND j.status IN('FAILED','CANCELED')`, [owner]);
       const old = (await db.query<{ job_id: string }>(`SELECT job_id FROM pose_dedupe WHERE owner_id=$1 AND source_sha256=$2 AND exercise_id=$3 AND model_sha256=$4 AND consent_version=$5`,
         [owner, upload.sha256, model.catalogId, model.sha256, input.consentVersion])).rows[0];
       if (old) return old.job_id;
@@ -91,12 +93,31 @@ export class PoseJobs {
       return this.get(owner, id, db);
     });
   }
-  async result(owner: string, id: string, raw: boolean) {
+  async result(owner: string, id: string, raw: boolean | 'video') {
     const r = (await this.db.query<{ summary: unknown; raw_model_result: unknown; source_sha256: string; model_sha256: string; expires_at: Date }>(
       'SELECT * FROM pose_results WHERE id=$1 AND owner_id=$2', [id, owner])).rows[0];
     if (!r) reject(404, 'NOT_FOUND');
     if (new Date(r.expires_at).getTime() <= Date.now()) reject(410, 'RESULT_EXPIRED');
     if (raw && !r.raw_model_result) reject(422, 'NO_RAW_OBSERVATION');
-    return raw ? { result: r.summary, rawModelResult: r.raw_model_result, sourceId: 'sha256:' + r.source_sha256, modelSha256: r.model_sha256 } : r.summary;
+    if (!raw) return r.summary;
+    const summary = r.summary as {source: 'VIDEO' | 'LIVE'; repCount: number | null; formStatus: string};
+    if (raw === 'video') {
+      if (summary.source !== 'VIDEO') reject(404, 'NOT_FOUND');
+      const {source: _source, model_provenance: _provenance, ...display} = r.raw_model_result as Record<string, unknown>;
+      return {...display, scope: summary.repCount === null ? display.scope : 'video_reps'};
+    }
+    const { rep_results, ...observation } = r.raw_model_result as Record<string, unknown>;
+    if (summary.source === 'VIDEO') {
+      // These rows were checked against the pinned model in the worker. Keep exact score/threshold
+      // pairs and use the enclosing manifest for label semantics. Do not forward repeated metadata.
+      const rows = (rep_results ?? []) as {quality: {usable: boolean};
+        label_results: {key: string; probability: number | null; threshold: number | null}[]}[];
+      observation.video_summary = {rep_count: summary.repCount, assessed: summary.formStatus === 'ASSESSED'};
+      observation.rep_results = rows.map((row, index) => ({
+        sequence: index + 1, usable: row.quality.usable,
+        scores: Object.fromEntries(row.label_results.map(label => [label.key, [label.probability, label.threshold]])),
+      }));
+    }
+    return { result: r.summary, rawModelResult: observation, sourceId: 'sha256:' + r.source_sha256, modelSha256: r.model_sha256 };
   }
 }

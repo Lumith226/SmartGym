@@ -19,8 +19,14 @@ export class ExerciseLibraryController {
   @Get('api/v1/equipment')
   equipment() { return this.library.equipment(); }
 
+  @Get('api/v1/program-categories')
+  programCategories() { return this.library.programCategories(); }
+
+  @Get('api/v1/program-templates')
+  programTemplates() { return this.library.programTemplates(); }
+
   @Get('api/v1/exercises/facets')
-  facets() { return this.library.facets(); }
+  facets(@Query() query: Record<string, unknown>) { return this.library.facets(query); }
 
   @Get('api/v1/exercises')
   list(@Query() query: Record<string, unknown>, @Res({ passthrough: true }) response: LibraryResponse) {

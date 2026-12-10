@@ -6,6 +6,14 @@ let stack;const password='SmartGym browser password 123!';
 test.beforeAll(async()=>{test.setTimeout(180000);stack=await startAuthStack();});
 test.afterAll(async()=>{test.setTimeout(90000);await stack?.stop();});
 const headers=()=>({Origin:stack.url,'X-SmartGym-CSRF':'1'});
+async function expectMissingExercise(request, url) {
+  const response = await request.get(url);
+  // Next notFound() may stream HTTP 200; the not-found UI and noindex must still be present.
+  expect([200, 404]).toContain(response.status());
+  const html = await response.text();
+  expect(html).toContain('Không tìm thấy bài tập');
+  expect(html).toMatch(/name="robots"[^>]*content="noindex/);
+}
 async function setupUser(context,email){
   const created=await context.request.post(stack.url+'/api/v1/auth/register',{headers:headers(),data:{email,password,displayName:'Người tập'}});expect(created.status()).toBe(202);
   const link=await stack.mailLink(email,'verify'),token=new URLSearchParams(new URL(link).hash.slice(1)).get('token');
@@ -16,31 +24,34 @@ async function login(page,email,next='',loginPassword=password){
 }
 test('signup, explicit verification, secure session, profile update and logout',async({page,context})=>{
   const email='browser-signup@example.test',shortPassword='GymDemo8';await page.goto(stack.url+'/dang-ky');
-  await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill(shortPassword);await page.getByLabel('Họ và tên').fill('Người tập mới');
+  await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill(shortPassword);await page.getByLabel('Nhập lại mật khẩu',{exact:true}).fill(shortPassword);await page.getByLabel('Họ và tên').fill('Người tập mới');
   await page.getByRole('button',{name:'Tạo tài khoản',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Nếu địa chỉ hợp lệ'})).toBeVisible();
-  await login(page,email,'',shortPassword);await expect(page.getByRole('button',{name:'Tiếp tục với Google'})).toBeDisabled();await expect(page.getByRole('alert',{name:'Lỗi biểu mẫu'})).toContainText('Email chưa được xác minh');expect((await context.cookies()).find(c=>c.name==='__Host-sg_session')).toBeUndefined();
+  await login(page,email,'',shortPassword);await expect(page.getByRole('button',{name:'Tiếp tục với Google'})).toBeDisabled();await expect(page.getByRole('alert',{name:'Lỗi biểu mẫu'})).toContainText('Email chưa được xác minh');expect((await context.cookies()).find(c=>c.name==='__Host-sg_at')).toBeUndefined();
   const link=await stack.mailLink(email,'verify');await page.goto(link);await expect.poll(()=>new URL(page.url()).hash).toBe('');
   expect((await stack.identityDb.query('SELECT status FROM users WHERE email_normalized=$1',[email])).rows[0].status).toBe('PENDING');
   await page.getByRole('button',{name:'Xác nhận địa chỉ email'}).click();await expect(page.getByRole('status').filter({hasText:'Email đã được xác minh'})).toBeVisible();
-  expect((await context.cookies()).find(c=>c.name==='__Host-sg_session')).toBeUndefined();
+  expect((await context.cookies()).find(c=>c.name==='__Host-sg_at')).toBeUndefined();
   await page.getByRole('link',{name:'Đăng nhập để tiếp tục'}).click();
   await expect(page).toHaveURL(stack.url+'/dang-nhap');
   await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill(shortPassword);
   const loginResponse=page.waitForResponse(response=>response.url()===stack.url+'/api/v1/auth/login'&&response.request().method()==='POST',{timeout:10000});
   await page.getByLabel('Mật khẩu',{exact:true}).press('Enter');expect((await loginResponse).status()).toBe(200);
-  await expect(page).toHaveURL(stack.url+'/app');await expect(page.getByRole('heading',{name:'Tài khoản của bạn'})).toBeVisible();
-  const cookie=(await context.cookies()).find(c=>c.name==='__Host-sg_session');expect(cookie).toMatchObject({secure:true,httpOnly:true,sameSite:'Lax',path:'/'});
-  expect(await page.evaluate(()=>document.cookie)).not.toContain('__Host-sg_session');
+  await expect(page).toHaveURL(stack.url+'/app/bat-dau');
+  await page.getByRole('button',{name:'Bỏ qua',exact:true}).click();
+  await expect(page).toHaveURL(stack.url+'/app');await expect(page.getByRole('heading',{name:'Xin chào, Người tập mới'})).toBeVisible();
+  const cookie=(await context.cookies()).find(c=>c.name==='__Host-sg_at');expect(cookie).toMatchObject({secure:true,httpOnly:true,sameSite:'Lax',path:'/'});
+  expect(await page.evaluate(()=>document.cookie)).not.toContain('__Host-sg_at');
   const response=await context.request.get(stack.url+'/api/v1/me');expect(response.status()).toBe(200);expect(response.headers()['cache-control']).toBe('no-store');expect(JSON.stringify(await response.json())).not.toContain('accessToken');
   const document=await page.reload();expect(document.headers()['cache-control']).toContain('no-store');expect(await document.text()).not.toContain('accessToken');
   await page.setViewportSize({width:320,height:740});
   const accountMenu = page.getByRole('button', { name: 'Tài khoản và cài đặt' });
   await accountMenu.click();
-  await expect(page.getByRole('menuitem', { name: 'Tài khoản của tôi' })).toHaveAttribute('href', '/app');
+  await expect(page.getByRole('menuitem', { name: 'Hồ sơ cá nhân' })).toHaveAttribute('href', '/app/ho-so');
   await expect(page.getByRole('menuitem', { name: 'Cài đặt thông báo' })).toHaveAttribute('href', '/app/cai-dat/thong-bao');
-  await accountMenu.click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
-  await page.getByRole('link',{name:'Quản lý hồ sơ',exact:true}).click();
+  await page.getByRole('link',{name:'Hồ sơ',exact:true}).click();
   await expect(page).toHaveURL(stack.url+'/app/ho-so');
   await expect(page.getByText('Email đã xác minh',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
@@ -49,11 +60,11 @@ test('signup, explicit verification, secure session, profile update and logout',
   await expect(page.getByRole('heading',{name:'Người tập đã cập nhật'})).toBeVisible();
   await page.reload();await expect(page.getByLabel('Tên hiển thị')).toHaveValue('Người tập đã cập nhật');
   await expect(page.getByLabel('Múi giờ',{exact:true})).toHaveValue('Asia/Ho_Chi_Minh');
-  expect(await page.evaluate(()=>({local:localStorage.length,session:sessionStorage.length}))).toEqual({local:0,session:0});
+  expect(await page.evaluate(()=>({local:{...localStorage},session:{...sessionStorage}}))).toEqual({local:{smartgym_onboarding_skipped:'1'},session:{}});
   await expect(page.getByRole('button',{name:'Lưu hồ sơ'})).toBeEnabled();
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:'.local/browser-results/auth-profile.png',fullPage:true});
-  await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await expect(page).toHaveURL(stack.url+'/dang-nhap');expect((await context.cookies()).find(c=>c.name==='__Host-sg_session')).toBeUndefined();
+  await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await expect(page).toHaveURL(stack.url+'/dang-nhap');expect((await context.cookies()).find(c=>c.name==='__Host-sg_at')).toBeUndefined();
   await page.goto(stack.url+'/app/ho-so');await expect(page).toHaveURL(/\/dang-nhap\?next=/);
 });
 test('reset link updates password and revokes an existing browser session',async({page,context,browser})=>{
@@ -63,7 +74,7 @@ test('reset link updates password and revokes an existing browser session',async
     await resetPage.goto(await stack.mailLink(email,'reset'));await expect.poll(()=>new URL(resetPage.url()).hash).toBe('');
     await resetPage.getByLabel('Mật khẩu mới',{exact:true}).fill('New SmartGym password 456!');await resetPage.getByLabel('Nhập lại mật khẩu mới').fill('Does not match password');await resetPage.getByRole('button',{name:'Đặt lại mật khẩu',exact:true}).click();await expect(resetPage.getByRole('alert',{name:'Lỗi biểu mẫu'})).toContainText('chưa khớp');
     await resetPage.getByLabel('Nhập lại mật khẩu mới').fill('New SmartGym password 456!');await resetPage.getByRole('button',{name:'Đặt lại mật khẩu',exact:true}).click();await expect(resetPage.getByRole('status').filter({hasText:'Các phiên cũ đã kết thúc'})).toBeVisible();
-    expect((await second.cookies()).find(c=>c.name==='__Host-sg_session')).toBeUndefined();await page.goto(stack.url+'/app');await expect(page).toHaveURL(/\/dang-nhap/);
+    expect((await second.cookies()).find(c=>c.name==='__Host-sg_at')).toBeUndefined();await page.goto(stack.url+'/app');await expect(page).toHaveURL(/\/dang-nhap/);
     await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill('New SmartGym password 456!');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page).toHaveURL(stack.url+'/app');
   }finally{await second.close();}
 });
@@ -85,14 +96,14 @@ test('CSRF, spoofed identity/IP and admin gate are enforced by servers',async({p
   expect((await context.request.patch(stack.url+'/api/v1/me',{headers:headers(),data:{roles:['ADMIN']}})).status()).toBe(422);
   expect((await context.request.get(stack.url+'/admin',{headers:{'x-user-role':'ADMIN'}})).status()).toBe(403);
   const user=(await stack.identityDb.query('SELECT id FROM users WHERE email_normalized=$1',[email])).rows[0];await stack.identity.setRole(user.id,'ADMIN',null);
-  await page.goto(stack.url+'/admin');await expect(page).toHaveURL(/\/dang-nhap/);await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill(password);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page).toHaveURL(stack.url+'/admin');await expect(page.getByRole('heading',{name:'Quản trị nội dung'})).toBeVisible();
-  expect((await context.request.post(stack.url+'/internal/v1/identity/sessions/introspect',{headers:headers(),data:{sessionHandle:'a'.repeat(43)}})).status()).toBe(404);
+  await page.goto(stack.url+'/admin');await expect(page).toHaveURL(/\/dang-nhap/);await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill(password);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page).toHaveURL(stack.url+'/admin');await expect(page.getByRole('heading',{name:'Tổng quan nội dung'})).toBeVisible();
+  expect((await context.request.post(stack.url+'/internal/v1/identity/sessions/introspect',{headers:headers(),data:{accessToken:'h.'+'a'.repeat(40)+'.x'}})).status()).toBe(404);
   const spoofed=await context.request.post(stack.url+'/api/v1/auth/login',{headers:{...headers(),'X-SmartGym-Client-IP':'203.0.113.77','X-Forwarded-For':'203.0.113.88'},data:{email,password}});expect(spoofed.status()).toBe(200);
   expect((await stack.identityDb.query('SELECT hits FROM identity_rate_limits WHERE bucket_hash=$1',[stack.keys.bucket('ip:login:203.0.113.77')])).rows.length).toBe(0);
 });
 test('safe return URL, mobile layout and accessible form errors',async({page,context})=>{
   const email='browser-return@example.test';await setupUser(context,email);await page.setViewportSize({width:320,height:740});
-  await login(page,email,'?next=https%3A%2F%2Fevil.test');await expect(page).toHaveURL(stack.url+'/app');await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await expect(page).toHaveURL(stack.url+'/dang-nhap');
+  await login(page,email,'?next=https%3A%2F%2Fevil.test');await expect(page).toHaveURL(stack.url+'/app/bat-dau');await page.getByRole('button',{name:'Bỏ qua',exact:true}).click();await expect(page).toHaveURL(stack.url+'/app');await page.goto(stack.url+'/app/ho-so');await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await expect(page).toHaveURL(stack.url+'/dang-nhap');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth)).toBe(false);
   await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill('wrong password');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page.getByRole('alert',{name:'Lỗi biểu mẫu'})).toContainText('Email hoặc mật khẩu chưa đúng');
   await page.getByLabel('Email',{exact:true}).focus();await page.keyboard.press('Tab');await expect(page.getByLabel('Mật khẩu',{exact:true})).toBeFocused();
@@ -134,9 +145,9 @@ test('admin CMS saves, previews, publishes and removes an exercise with an audit
   await expect(page).toHaveURL(/status=PUBLISHED&sort=name_asc&page=2$/);
   await expect(pages.locator('[aria-current="page"]')).toHaveText('2');
   await expect(page.getByText(/^21–\d+ \/ \d+ bài tập$/)).toBeVisible();
-  await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await page.getByRole('button', { name: 'Lọc', exact: true }).click();
   await expect(pages.locator('[aria-current="page"]')).toHaveText('1');
-  await cmsNav.getByRole('link', { name: 'Thêm bài tập', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Thêm bài tập' }).first().click();
   await expect(page).toHaveURL(stack.url + '/admin/bai-tap/moi');
   await expect(page.getByRole('heading', { name: 'Thêm bài tập' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Cài đặt bài tập' })).toBeVisible();
@@ -202,7 +213,7 @@ test('admin CMS saves, previews, publishes and removes an exercise with an audit
   await page.reload();
   await expect(page.getByRole('button', { name: 'Công bố bài tập' })).toBeEnabled();
   await expect(page.getByText('Media cần được duyệt', { exact: false })).toBeVisible();
-  expect((await context.request.get(stack.url + '/bai-tap/cms-browser')).status()).toBe(404);
+  await expectMissingExercise(context.request, stack.url + '/bai-tap/cms-browser');
   const saved = await context.request.get(savedPath);
   expect(saved.headers()['cache-control']).toBe('no-store');
   expect(await saved.text()).not.toContain('accessToken');
@@ -247,25 +258,32 @@ test('admin CMS saves, previews, publishes and removes an exercise with an audit
   await page.getByRole('button', { name: 'Lưu bản nháp' }).click();
   await expect(page.getByText('Thư viện đang hiển thị bản đã công bố', { exact: false })).toBeVisible();
   expect(await (await context.request.get(stack.url + '/bai-tap/cms-browser')).text()).toContain('Bản hướng dẫn đầu tiên.');
-  expect((await context.request.get(stack.url + '/bai-tap/cms-browser-renamed')).status()).toBe(404);
+  await expectMissingExercise(context.request, stack.url + '/bai-tap/cms-browser-renamed');
   await page.getByRole('button', { name: 'Công bố bài tập' }).click();
   await page.getByRole('button', { name: 'Xác nhận công bố', exact: true }).click();
   await expect(page.locator('main p[role=status]').filter({ hasText: 'Bài tập đã được công bố.' })).toBeVisible();
   const alias = await context.request.get(stack.url + '/bai-tap/cms-browser', { maxRedirects: 0 });
-  expect(alias.status()).toBe(308);
-  expect(alias.headers().location).toBe('/bai-tap/cms-browser-renamed');
-  expect(await (await context.request.get(stack.url + '/bai-tap/cms-browser')).text()).toContain('Bản hướng dẫn thứ hai.');
+  expect([200, 308]).toContain(alias.status());
+  if (alias.status() === 308) expect(alias.headers().location).toBe('/bai-tap/cms-browser-renamed');
+  else expect(await alias.text()).toContain('/bai-tap/cms-browser-renamed');
+  const publicPage = await context.newPage();
+  try {
+    await publicPage.goto(stack.url + '/bai-tap/cms-browser');
+    await expect(publicPage).toHaveURL(stack.url + '/bai-tap/cms-browser-renamed');
+    await expect(publicPage.getByText('Bản hướng dẫn thứ hai.', { exact: true }).first()).toBeVisible();
+  } finally { await publicPage.close(); }
   const sitemap = await context.request.get(stack.url + '/sitemap.xml');
   const xml = await sitemap.text();
-  expect(xml).toContain(`/bai-tap/cms-browser-renamed</loc>`);
+  // Confirmed public scope: sitemap lists landing/auth pages, not Catalog details.
+  expect(xml).not.toContain('/bai-tap/');
   expect(xml).not.toContain(`/bai-tap/cms-browser</loc>`);
   await page.getByRole('button', { name: 'Gỡ công bố', exact: true }).click();
   await page.getByLabel('Lý do gỡ công bố').fill('Cần rà soát nội dung.');
   await page.getByRole('button', { name: 'Xác nhận gỡ', exact: true }).click();
   await expect(page.locator('main p[role=status]').filter({ hasText: 'Bài tập đã được gỡ khỏi thư viện.' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Nhật ký quản trị' }).getByText('Cần rà soát nội dung.')).toBeVisible();
-  expect((await context.request.get(stack.url + '/bai-tap/cms-browser')).status()).toBe(404);
-  expect((await context.request.get(stack.url + '/bai-tap/cms-browser-renamed')).status()).toBe(404);
+  await expectMissingExercise(context.request, stack.url + '/bai-tap/cms-browser');
+  await expectMissingExercise(context.request, stack.url + '/bai-tap/cms-browser-renamed');
   expect(await (await context.request.get(stack.url + '/sitemap.xml')).text()).not.toContain('/bai-tap/cms-browser-renamed</loc>');
   await cmsNav.getByRole('link', { name: 'Kho bài tập', exact: true }).click();
   await page.getByLabel('Tìm bài tập').fill('dong tac thu trinh duyet');
@@ -275,7 +293,7 @@ test('admin CMS saves, previews, publishes and removes an exercise with an audit
   await page.getByRole('link', { name: 'Động tác thử trình duyệt', exact: true }).click();
   await page.getByRole('button', { name: 'Khôi phục bài thành bản nháp' }).click();
   await expect(page.locator('main p[role=status]').filter({ hasText: 'Đã khôi phục bản nháp.' })).toBeVisible();
-  expect((await context.request.get(stack.url + '/bai-tap/cms-browser')).status()).toBe(404);
+  await expectMissingExercise(context.request, stack.url + '/bai-tap/cms-browser');
   await page.goto(stack.url + '/admin/bai-tap?q=dong+tac+thu+trinh+duyet');
   const remove = page.getByRole('button', { name: 'Xóa Động tác thử trình duyệt', exact: true });
   await expect(page.getByRole('table', { name: 'Danh sách bài tập' }).getByText('Động tác thử trình duyệt')).toBeVisible();
@@ -313,7 +331,7 @@ test('two editor tabs preserve unsaved input on 412 until the admin reloads the 
     await page.getByLabel('Tóm tắt', { exact: true }).fill('Nội dung ở tab đến sau.');
     await other.getByLabel('Tóm tắt', { exact: true }).fill('Nội dung đã lưu ở tab đầu.');
     await other.getByRole('button', { name: 'Lưu bản nháp' }).click();
-    await expect(other.getByText('Đã lưu bản nháp.', { exact: true })).toBeVisible();
+    await expect(other.getByRole('status').filter({ hasText: 'Đã lưu bản nháp.' })).toBeVisible();
     await page.getByRole('button', { name: 'Lưu bản nháp' }).click();
     await expect(page.getByRole('alert', { name: 'Lỗi quản trị' })).toContainText('Nội dung đang nhập vẫn được giữ');
     await expect(page.getByLabel('Tóm tắt', { exact: true })).toHaveValue('Nội dung ở tab đến sau.');
@@ -370,7 +388,7 @@ test('CMS exercise list handles bulk publication, partial failures and row statu
   await page.getByLabel('Lý do lưu trữ').fill('Bản nháp không còn dùng.');
   await page.getByRole('button', { name: 'Xác nhận lưu trữ', exact: true }).click();
   await expect(page.getByText('Đã lưu trữ bản nháp.', { exact: true }).first()).toBeVisible();
-  expect((await context.request.get(stack.url + '/bai-tap/bulk-c')).status()).toBe(404);
+  await expectMissingExercise(context.request, stack.url + '/bai-tap/bulk-c');
   await page.getByRole('button', { name: 'Xóa bài tập', exact: true }).click();
   await dialog.getByRole('button', { name: 'Xóa bài tập', exact: true }).click();
   await expect(page).toHaveURL(stack.url + '/admin/bai-tap?status=ARCHIVED');
@@ -526,7 +544,7 @@ test('CMS manages support drafts and restores history from the admin UI', async 
     await other.getByLabel('Tên tiếng Việt').fill('Bản nhập ở tab cũ');
     await page.getByLabel('Tên tiếng Việt').fill('Dụng cụ giao diện mới');
     await page.getByRole('button', { name: 'Lưu bản nháp' }).click();
-    await expect(page.getByText('Đã lưu bản nháp.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Đã lưu bản nháp.' })).toBeVisible();
     await other.getByRole('button', { name: 'Lưu bản nháp' }).click();
     await expect(other.getByRole('alert', { name: 'Lỗi quản trị' })).toContainText('Nội dung đang nhập vẫn được giữ');
     await expect(other.getByLabel('Tên tiếng Việt')).toHaveValue('Bản nhập ở tab cũ');
@@ -545,21 +563,21 @@ test('CMS manages support drafts and restores history from the admin UI', async 
   await page.getByLabel('Lý do khôi phục').fill('Khôi phục tên đã duyệt cho bản nháp.');
   await page.getByRole('button', { name: 'Xác nhận khôi phục', exact: true }).click();
   await expect(page.getByLabel('Tên tiếng Việt')).toHaveValue('Dụng cụ giao diện gốc');
-  await expect(page.getByText('Đã khôi phục thành bản nháp.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã khôi phục thành bản nháp.' })).toBeVisible();
   await page.getByRole('button', { name: 'Công bố', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận công bố', exact: true }).click();
-  await expect(page.getByText('Đã công bố nội dung.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã công bố nội dung.' })).toBeVisible();
   await page.getByRole('button', { name: 'Lưu trữ', exact: true }).click();
   await page.getByLabel('Lý do lưu trữ').fill('Kết thúc ca kiểm thử.');
   await page.getByRole('button', { name: 'Xác nhận lưu trữ', exact: true }).click();
-  await expect(page.getByText('Đã lưu trữ nội dung.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã lưu trữ nội dung.' })).toBeVisible();
   await page.getByRole('button', { name: 'Khôi phục bản nháp', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận khôi phục bản nháp', exact: true }).click();
-  await expect(page.getByText('Đã khôi phục bản nháp.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã khôi phục bản nháp.' })).toBeVisible();
 });
 
 test('CMS uploads and verifies media in private storage', async ({ page, context }) => {
-  test.skip(process.env.CMS_TEST_TOOLS !== 'true', 'Requires local SeaweedFS, ClamAV and FFmpeg fixture');
+  test.skip(process.env.CMS_TEST_TOOLS !== 'true', 'Requires local SeaweedFS and FFmpeg fixture');
   const email = 'cms-media-ui@example.test';
   await setupUser(context, email);
   const actor = (await stack.identityDb.query('SELECT id FROM users WHERE email_normalized=$1', [email])).rows[0].id;
@@ -584,7 +602,7 @@ test('CMS uploads and verifies media in private storage', async ({ page, context
   await page.getByLabel('Mô tả thay thế').fill('Ảnh kiểm thử nội bộ');
   await page.getByRole('button', { name: 'Tạo bản nháp' }).click();
   await expect(page.getByRole('heading', { name: 'Ảnh kiểm thử nội bộ' })).toBeVisible();
-  await expect(page.getByLabel('Quyền công bố')).toHaveValue('APPROVED');
+  await expect(page.getByLabel('Quyền công bố')).toHaveValue('PENDING');
 
   const base = stack.url + '/api/v1/admin';
   const pictureId = new URL(page.url()).searchParams.get('id');
@@ -592,6 +610,13 @@ test('CMS uploads and verifies media in private storage', async ({ page, context
   const picturePath = base + '/content/media/' + pictureId;
   const etag = async path => (await context.request.get(path)).headers().etag;
   const command = (match = undefined) => ({ ...headers(), 'Idempotency-Key': randomUUID(), ...(match && { 'If-Match': match }) });
+  const pendingPublish = await context.request.post(picturePath + '/publish', { headers: command(await etag(picturePath)) });
+  expect(pendingPublish.status()).toBe(422);
+  expect((await pendingPublish.json()).code).toBe('MEDIA_NOT_APPROVED');
+  await page.getByLabel('Quyền công bố').selectOption('APPROVED');
+  await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Đã lưu bản nháp.' })).toBeVisible();
+  await expect(page.getByLabel('Quyền công bố')).toHaveValue('APPROVED');
   expect((await context.request.post(picturePath + '/publish', { headers: command(await etag(picturePath)) })).status()).toBe(200);
 
   const videoBytes = stack.mediaWebm;
@@ -665,7 +690,9 @@ test('CMS uploads and verifies media in private storage', async ({ page, context
   await page.goto(detail);
   await expect(page).toHaveURL(detail);
   await expect(page.getByRole('heading', { name: 'Cách thực hiện', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Nhóm cơ và dụng cụ' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tổng quan kỹ thuật' })).toBeVisible();
+  await expect(page.getByText('Đùi trước', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Không cần dụng cụ', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Tập tại phòng tập' })).toHaveCount(0);
   await expect(page.getByText('MediaPipe Pose Ready')).toHaveCount(0);
   await expect(page.getByText('Biến thể kiểm thử', { exact: true })).toHaveCount(0);
@@ -731,5 +758,5 @@ test('Identity outage fails private access closed while public Catalog remains u
   const email='browser-outage@example.test';await setupUser(context,email);await login(page,email);await expect(page).toHaveURL(stack.url+'/app');
   await stack.stopIdentity();await page.goto(stack.url+'/app');await expect(page.getByRole('heading',{name:'Kết nối tài khoản đang gián đoạn'})).toBeVisible();
   expect((await context.request.post(stack.url+'/api/v1/auth/login',{headers:headers(),data:{email:'offline@example.test',password}})).status()).toBe(503);
-  await page.goto(stack.url);await expect(page.getByRole('heading',{name:'Tìm bài tập phù hợp với bạn'})).toBeVisible();await expect(page.locator('article')).toHaveCount(20);
+  await page.goto(stack.url+'/bai-tap');await expect(page.getByRole('heading',{name:'Thư viện bài tập',exact:true})).toBeVisible();await expect(page.locator('article')).toHaveCount(24);
 });

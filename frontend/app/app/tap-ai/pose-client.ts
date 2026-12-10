@@ -17,6 +17,7 @@ type Grant = { uploadId: string; putUrl: string; headers: Record<string, string>
 
 export const exerciseNames: Record<string, string> = {
   bodyweight_squat: 'Squat không tạ', push_up: 'Chống đẩy', jumping_jacks: 'Bật nhảy dang tay chân', reverse_crunch: 'Gập bụng ngược',
+  high_knees: 'Nâng cao gối', butt_kickers: 'Gót chạm mông',
 };
 
 const messages: Record<string, string> = {
@@ -91,4 +92,20 @@ export function putVideo(grant: Grant, file: File, signal: AbortSignal, progress
     xhr.onloadend = () => signal.removeEventListener('abort', cancel);
     xhr.send(file);
   });
+}
+
+/** Uploads a video, waits for the analysis job and returns the server's result. */
+export async function analyzeVideo(file: File, exerciseId: string, signal: AbortSignal): Promise<Result> {
+  const { consentVersion } = await pose<{ consentVersion: string }>('/capabilities', { signal });
+  const grant = await prepareUpload(file, consentVersion, signal);
+  await putVideo(grant, file, signal, () => undefined);
+  let job = await pose<Job>('/jobs', { signal, key: crypto.randomUUID(), body: { uploadId: grant.uploadId, exerciseId, consentVersion } });
+  for (let i = 0; i < 90 && (job.status === 'QUEUED' || job.status === 'RUNNING'); i++) {
+    await sleep(2000, signal);
+    job = await pose<Job>('/jobs/' + job.id, { signal });
+  }
+  if (job.status !== 'SUCCEEDED' || !job.result || !UUID.test(job.result.id)) {
+    throw new Error('Chưa phân tích được video để gắn vào câu hỏi. Hãy thử lại.');
+  }
+  return job.result;
 }

@@ -2,81 +2,90 @@
   {
     "catalogId": "bodyweight_squat",
     "poseId": "squat",
-    "sha256": "eb6f2cefefbdcba392c0f2eda3bbcf0f9df6f0c6d1877ee3fcd5ad801668eb04",
-    "schemaVersion": "qualcomm-squat-14-clipbatch-v1",
+    "sha256": "3d614cf1b7a3f6f6fa4d57248d705095b350eacf4228ade762431397b4a6faf3",
+    "schemaVersion": "qualcomm-squat-14-clipbatch-v1-rep-no-context-v1",
     "modelFile": "best_stgcnpp_squat_v4_multihead.onnx",
     "labels": [
       {
         "key": "depth_90",
         "kind": "attribute",
         "raw_label": "squats - 90 degrees",
-        "threshold": 0.4,
+        "threshold": 0.5,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "depth_over_90",
         "kind": "attribute",
         "raw_label": "squats - over 90 degrees",
-        "threshold": 0.8250000000000001,
+        "threshold": 0.35,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "shallow",
         "kind": "error",
         "raw_label": "squats - shallow",
-        "threshold": 0.5750000000000001,
+        "threshold": 0.5,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "insufficient",
         "kind": "error",
         "raw_label": "squats - insufficient",
-        "threshold": 0.30000000000000004,
+        "threshold": 0.5750000000000001,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "back_not_straight",
         "kind": "error",
         "raw_label": "squats - back not straight",
-        "threshold": 0.325,
+        "threshold": 0.85,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "shoulder_width",
         "kind": "attribute",
         "raw_label": "squats - shoulder-width",
-        "threshold": 0.625,
+        "threshold": 0.5750000000000001,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "wide",
         "kind": "attribute",
         "raw_label": "squats - wide",
-        "threshold": 0.5750000000000001,
+        "threshold": 0.30000000000000004,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "narrow",
         "kind": "attribute",
         "raw_label": "squats - narrow",
-        "threshold": 0.17500000000000002,
+        "threshold": 0.525,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "plie",
         "kind": "attribute",
         "raw_label": "squats - plie",
-        "threshold": 0.35,
+        "threshold": 0.30000000000000004,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "knees_over_toes",
@@ -84,353 +93,397 @@
         "raw_label": "squats - knees over toes",
         "threshold": 0.325,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "no_obvious_issue",
         "kind": "positive",
         "raw_label": "squats - no obvious issue",
-        "threshold": 0.4,
+        "threshold": 0.375,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "not_visible",
         "kind": "visibility",
         "raw_label": "squats - not visible",
-        "threshold": 0.75,
+        "threshold": 0.375,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "hold",
         "kind": "context",
         "raw_label": "squats - hold",
-        "threshold": 0.775,
-        "calibrated": true,
-        "rep_supported": false
+        "threshold": 1.01,
+        "calibrated": false,
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "starting_late",
         "kind": "context",
         "raw_label": "squats - starting late",
-        "threshold": 0.9,
+        "threshold": 0.6,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       }
-    ]
+    ],
+    "contractFile": "squat_v4_contract.json"
   },
   {
     "catalogId": "push_up",
     "poseId": "push_up",
-    "sha256": "a61e117cd9563881cf0b1654f2f2c0c7c3733dfe802496bc59405556dd29226c",
-    "schemaVersion": "qualcomm-pushup-21-128frames-context32-v1",
+    "sha256": "4c48197245c4fddd035a7c6a6864c364aa9713fdb7c5e70b1217b16fa8bbb10e",
+    "schemaVersion": "qualcomm-pushup-21-128frames-context32-v1-rep-no-context-v1",
     "modelFile": "best_stgcnpp_pushup_v4_multihead.onnx",
     "labels": [
       {
         "key": "depth_90",
         "kind": "attribute",
         "raw_label": "pushups - 90 degrees",
-        "threshold": 0.6,
+        "threshold": 0.2,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "too_deep",
         "kind": "error",
         "raw_label": "pushups - deep",
-        "threshold": 0.35,
+        "threshold": 0.2,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "shallow",
         "kind": "error",
         "raw_label": "pushups - shallow",
-        "threshold": 0.5,
+        "threshold": 0.35,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "insufficient",
         "kind": "error",
         "raw_label": "pushups - insufficient",
-        "threshold": 0.55,
+        "threshold": 0.42500000000000004,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "shoulder_width",
         "kind": "attribute",
         "raw_label": "pushups - shoulder-width",
-        "threshold": 0.55,
+        "threshold": 0.30000000000000004,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "wide",
         "kind": "attribute",
         "raw_label": "pushups - wide",
-        "threshold": 0.6,
+        "threshold": 0.42500000000000004,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "very_wide",
         "kind": "error",
         "raw_label": "pushups - very wide",
-        "threshold": 0.5,
+        "threshold": 0.25,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "narrow",
         "kind": "error",
         "raw_label": "pushups - narrow",
-        "threshold": 0.45000000000000007,
+        "threshold": 0.9,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "elevated_hips",
         "kind": "error",
         "raw_label": "pushups - elevated hips",
-        "threshold": 0.775,
+        "threshold": 0.42500000000000004,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "butt_sinking",
         "kind": "error",
         "raw_label": "pushups - butt sinking",
-        "threshold": 0.15000000000000002,
+        "threshold": 0.775,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "legs_on_floor",
         "kind": "error",
         "raw_label": "pushups - legs on the floor",
-        "threshold": 0.325,
+        "threshold": 0.42500000000000004,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "side_to_side",
         "kind": "error",
         "raw_label": "pushups - side to side",
-        "threshold": 0.5,
+        "threshold": 0.17500000000000002,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "child_pose_cheat",
         "kind": "error",
         "raw_label": "pushups - child pose cheat",
-        "threshold": 0.5,
+        "threshold": 0.6,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "sloppy",
         "kind": "error",
         "raw_label": "pushups - sloppy",
-        "threshold": 0.45000000000000007,
+        "threshold": 0.65,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "moving_head",
         "kind": "attribute",
         "raw_label": "pushups - moving head",
-        "threshold": 0.7000000000000001,
+        "threshold": 0.675,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "head_down",
         "kind": "attribute",
         "raw_label": "pushups - head down",
-        "threshold": 0.875,
+        "threshold": 0.8250000000000001,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "head_out_of_frame",
         "kind": "visibility",
         "raw_label": "pushups - head moving in an out of frame",
-        "threshold": 0.5,
-        "calibrated": true,
-        "rep_supported": false
+        "threshold": 1.01,
+        "calibrated": false,
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "waiting_position",
         "kind": "context",
         "raw_label": "pushups - waiting position",
-        "threshold": 0.55,
+        "threshold": 0.5,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "early_stopping",
         "kind": "context",
         "raw_label": "pushups - early stopping",
-        "threshold": 0.5750000000000001,
+        "threshold": 0.325,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "fast",
         "kind": "attribute",
         "raw_label": "pushups - fast",
-        "threshold": 0.525,
+        "threshold": 0.375,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "not_visible",
         "kind": "visibility",
         "raw_label": "pushups - not visible",
-        "threshold": 0.42500000000000004,
+        "threshold": 0.775,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       }
-    ]
+    ],
+    "contractFile": "pushup_v4_contract.json"
   },
   {
     "catalogId": "jumping_jacks",
     "poseId": "jump_jack",
-    "sha256": "2af00a3ae132e3e684d44a04d49ed471e8e54f0d7ef71536aad0861535d7633f",
-    "schemaVersion": "qualcomm-jumpjack-29-128frames-context32-v1",
+    "sha256": "04c10f7d3f82112675dfa1ead50e7ab36c63b1d6751366776e4a66b48425ceac",
+    "schemaVersion": "qualcomm-jumpjack-29-128frames-context32-v1-rep-no-context-v1",
     "modelFile": "best_stgcnpp_jumpjack_v4_multihead.onnx",
     "labels": [
       {
         "key": "only_arms",
         "kind": "error",
         "raw_label": "jumping jacks - only arms",
-        "threshold": 0.5,
+        "threshold": 0.325,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "only_legs",
         "kind": "error",
         "raw_label": "jumping jacks - only legs",
-        "threshold": 0.625,
+        "threshold": 0.725,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "not_jumping",
         "kind": "error",
         "raw_label": "jumping jacks - not jumping",
-        "threshold": 0.475,
+        "threshold": 0.75,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "puppet_dance",
         "kind": "error",
         "raw_label": "jumping jacks - puppet dance",
-        "threshold": 0.5,
+        "threshold": 0.75,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "opposite",
         "kind": "error",
         "raw_label": "jumping jacks - opposite",
-        "threshold": 0.1,
+        "threshold": 0.5,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "not_synchronized",
         "kind": "error",
         "raw_label": "jumping jacks - not synchronized",
-        "threshold": 0.17500000000000002,
+        "threshold": 0.65,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "single_repetition",
         "kind": "context",
         "raw_label": "jumping jacks - single repetition",
-        "threshold": 0.4,
+        "threshold": 0.775,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "early_stopping",
         "kind": "context",
         "raw_label": "jumping jacks - early stopping",
-        "threshold": 0.2,
+        "threshold": 0.55,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "arms_rom_1_0",
         "kind": "attribute",
         "raw_label": "jumping jacks - arms_rom=1.0",
-        "threshold": 0.875,
+        "threshold": 0.85,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "arms_rom_1_5",
         "kind": "attribute",
         "raw_label": "jumping jacks - arms_rom=1.5",
-        "threshold": 0.45000000000000007,
+        "threshold": 0.85,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "arms_rom_2_0",
         "kind": "attribute",
         "raw_label": "jumping jacks - arms_rom=2.0",
-        "threshold": 0.30000000000000004,
+        "threshold": 0.6,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "arms_rom_2_5",
         "kind": "attribute",
         "raw_label": "jumping jacks - arms_rom=2.5",
-        "threshold": 0.5,
+        "threshold": 0.875,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "arms_rom_3_0",
         "kind": "attribute",
         "raw_label": "jumping jacks - arms_rom=3.0",
-        "threshold": 0.675,
+        "threshold": 0.625,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "arms_rom_3_5",
         "kind": "attribute",
         "raw_label": "jumping jacks - arms_rom=3.5",
-        "threshold": 0.42500000000000004,
+        "threshold": 0.15000000000000002,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "arms_rom_4_0",
         "kind": "attribute",
         "raw_label": "jumping jacks - arms_rom=4.0",
-        "threshold": 0.17500000000000002,
+        "threshold": 0.42500000000000004,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "legs_rom_1_0",
         "kind": "attribute",
         "raw_label": "jumping jacks - legs_rom=1.0",
-        "threshold": 0.875,
+        "threshold": 0.55,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "legs_rom_1_5",
@@ -438,31 +491,35 @@
         "raw_label": "jumping jacks - legs_rom=1.5",
         "threshold": 1.01,
         "calibrated": false,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "legs_rom_2_0",
         "kind": "attribute",
         "raw_label": "jumping jacks - legs_rom=2.0",
-        "threshold": 0.42500000000000004,
+        "threshold": 0.475,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "legs_rom_2_5",
         "kind": "attribute",
         "raw_label": "jumping jacks - legs_rom=2.5",
-        "threshold": 0.5,
+        "threshold": 0.25,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "legs_rom_3_0",
         "kind": "attribute",
         "raw_label": "jumping jacks - legs_rom=3.0",
-        "threshold": 0.525,
+        "threshold": 0.42500000000000004,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "legs_rom_3_5",
@@ -470,15 +527,17 @@
         "raw_label": "jumping jacks - legs_rom=3.5",
         "threshold": 1.01,
         "calibrated": false,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "legs_rom_4_0",
         "kind": "attribute",
         "raw_label": "jumping jacks - legs_rom=4.0",
-        "threshold": 0.1,
+        "threshold": 0.525,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "speed_0_25",
@@ -486,47 +545,53 @@
         "raw_label": "jumping jacks - speed=0.25 rps",
         "threshold": 0.5,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "speed_0_50",
         "kind": "attribute",
         "raw_label": "jumping jacks - speed=0.50 rps",
-        "threshold": 0.9,
+        "threshold": 0.5750000000000001,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "speed_0_75",
         "kind": "attribute",
         "raw_label": "jumping jacks - speed=0.75 rps",
-        "threshold": 0.1,
+        "threshold": 0.35,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "speed_1_00",
         "kind": "attribute",
         "raw_label": "jumping jacks - speed=1.00 rps",
-        "threshold": 0.875,
+        "threshold": 0.42500000000000004,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "speed_1_25",
         "kind": "attribute",
         "raw_label": "jumping jacks - speed=1.25 rps",
-        "threshold": 0.15000000000000002,
+        "threshold": 0.7000000000000001,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "speed_1_50",
         "kind": "attribute",
         "raw_label": "jumping jacks - speed=1.50 rps",
-        "threshold": 0.4,
+        "threshold": 0.42500000000000004,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "speed_1_75",
@@ -534,152 +599,171 @@
         "raw_label": "jumping jacks - speed=1.75 rps",
         "threshold": 1.01,
         "calibrated": false,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       }
-    ]
+    ],
+    "contractFile": "jumpjack_v4_contract.json"
   },
   {
     "catalogId": "reverse_crunch",
     "poseId": "situp",
-    "sha256": "b6150a5b98884df6e0e73e9dd0a85e78d160ff5c6f8eeb055fa98b39850520c7",
-    "schemaVersion": "qualcomm-reverse-crunch-19-128frames-context32-v1",
+    "sha256": "159dd566e3108a015872a98fd4853de73c031e7cd64f8e8d23fc3087312d2b3b",
+    "schemaVersion": "qualcomm-reverse-crunch-19-128frames-context32-v1-rep-no-context-v1",
     "modelFile": "best_stgcnpp_crunch_v4_multihead.onnx",
     "labels": [
       {
         "key": "range_90",
         "kind": "attribute",
         "raw_label": "reverse crunches - 90 degrees",
-        "threshold": 0.475,
+        "threshold": 0.42500000000000004,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "range_over_90",
         "kind": "attribute",
         "raw_label": "reverse crunches - over 90 degrees",
-        "threshold": 0.6,
+        "threshold": 0.4,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "range_below_90",
         "kind": "error",
         "raw_label": "reverse crunches - below 90 degrees",
-        "threshold": 0.325,
+        "threshold": 0.35,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "not_raising_hips",
         "kind": "error",
         "raw_label": "reverse crunches - not raising hips",
-        "threshold": 0.725,
+        "threshold": 0.325,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "extending_legs",
         "kind": "attribute",
         "raw_label": "reverse crunches - extending legs",
-        "threshold": 0.875,
+        "threshold": 0.7000000000000001,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "feet_down",
         "kind": "attribute",
         "raw_label": "reverse crunches - feet down",
-        "threshold": 0.75,
+        "threshold": 0.325,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "thighs_not_moving",
         "kind": "error",
         "raw_label": "reverse crunches - thighs not moving",
-        "threshold": 0.8250000000000001,
+        "threshold": 0.55,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "head_up",
         "kind": "attribute",
         "raw_label": "reverse crunches - head up",
-        "threshold": 0.4,
+        "threshold": 0.375,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "frontal",
         "kind": "attribute",
         "raw_label": "reverse crunches - frontal",
-        "threshold": 0.65,
+        "threshold": 0.5,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "not_moving",
         "kind": "context",
         "raw_label": "reverse crunches - not moving",
-        "threshold": 0.9,
-        "calibrated": true,
-        "rep_supported": false
+        "threshold": 1.01,
+        "calibrated": false,
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "getting_into_position",
         "kind": "context",
         "raw_label": "reverse crunches - getting into position",
-        "threshold": 0.55,
+        "threshold": 0.65,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "slow",
         "kind": "attribute",
         "raw_label": "reverse crunches - slow",
-        "threshold": 0.625,
+        "threshold": 0.375,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "fast",
         "kind": "attribute",
         "raw_label": "reverse crunches - fast",
-        "threshold": 0.35,
+        "threshold": 0.375,
         "calibrated": true,
-        "rep_supported": false
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "not_visible",
         "kind": "visibility",
         "raw_label": "reverse crunches - not visible",
-        "threshold": 0.5,
+        "threshold": 0.8,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "height_1",
         "kind": "attribute",
         "raw_label": "reverse crunches - height=1",
-        "threshold": 0.625,
+        "threshold": 0.45000000000000007,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "height_2",
         "kind": "attribute",
         "raw_label": "reverse crunches - height=2",
-        "threshold": 0.30000000000000004,
+        "threshold": 0.42500000000000004,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "height_3",
         "kind": "attribute",
         "raw_label": "reverse crunches - height=3",
-        "threshold": 0.5,
+        "threshold": 0.475,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "height_4",
@@ -687,15 +771,443 @@
         "raw_label": "reverse crunches - height=4",
         "threshold": 0.375,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
       },
       {
         "key": "height_5",
         "kind": "attribute",
         "raw_label": "reverse crunches - height=5",
+        "threshold": 0.225,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      }
+    ],
+    "contractFile": "crunch_v4_contract.json"
+  },
+  {
+    "catalogId": "high_knees",
+    "poseId": "high_knees",
+    "sha256": "9e9fc4b7b0fae31c2622c59cef7e43859b731c6b5e717f0f4740fb66280d9132",
+    "schemaVersion": "qualcomm-highknees-31-192frames-context48-v1-rep-no-context-v1",
+    "modelFile": "best_stgcnpp_highknees_v4_multihead.onnx",
+    "contractFile": "highknees_v4_contract.json",
+    "labels": [
+      {
+        "key": "not_straight",
+        "kind": "error",
+        "raw_label": "high knees - not straight",
+        "threshold": 0.85,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "not_in_place",
+        "kind": "error",
+        "raw_label": "high knees - not in place",
+        "threshold": 0.55,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "arms_down",
+        "kind": "error",
+        "raw_label": "high knees - arms down",
+        "threshold": 0.375,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "not_jumping",
+        "kind": "error",
+        "raw_label": "high knees - not jumping",
+        "threshold": 0.65,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "only_left_leg",
+        "kind": "attribute",
+        "raw_label": "high knees - only left leg",
+        "threshold": 0.875,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "only_right_leg",
+        "kind": "attribute",
+        "raw_label": "high knees - only right leg",
+        "threshold": 0.7000000000000001,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "single_repetition",
+        "kind": "context",
+        "raw_label": "high knees - single repetition",
+        "threshold": 0.725,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "early_stopping",
+        "kind": "context",
+        "raw_label": "high knees - early stopping",
+        "threshold": 0.45000000000000007,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "angle_30_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=30.0 degrees",
+        "threshold": 0.775,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "angle_37_5",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=37.5 degrees",
+        "threshold": 0.15000000000000002,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "angle_45_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=45.0 degrees",
+        "threshold": 0.42500000000000004,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "angle_52_5",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=52.5 degrees",
+        "threshold": 0.85,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "angle_60_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=60.0 degrees",
+        "threshold": 0.475,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "angle_75_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=75.0 degrees",
+        "threshold": 0.2,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "angle_90_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=90.0 degrees",
+        "threshold": 0.42500000000000004,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "angle_97_5",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=97.5 degrees",
+        "threshold": 0.42500000000000004,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "angle_105_0",
+        "kind": "attribute",
+        "raw_label": "high knees - angle=105.0 degrees",
+        "threshold": 0.5750000000000001,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_0_50",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=0.50 rps",
+        "threshold": 1.01,
+        "calibrated": false,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_1_00",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=1.00 rps",
         "threshold": 0.6,
         "calibrated": true,
-        "rep_supported": true
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_1_25",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=1.25 rps",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_1_50",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=1.50 rps",
+        "threshold": 0.725,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_1_75",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=1.75 rps",
+        "threshold": 0.1,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_2_00",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=2.00 rps",
+        "threshold": 0.45000000000000007,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_2_25",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=2.25 rps",
+        "threshold": 0.35,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_2_50",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=2.50 rps",
+        "threshold": 0.25,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_2_75",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=2.75 rps",
+        "threshold": 0.55,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_3_00",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=3.00 rps",
+        "threshold": 0.275,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_3_25",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=3.25 rps",
+        "threshold": 0.9,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_3_50",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=3.50 rps",
+        "threshold": 0.30000000000000004,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_3_75",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=3.75 rps",
+        "threshold": 0.1,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_4_00",
+        "kind": "attribute",
+        "raw_label": "high knees - speed=4.00 rps",
+        "threshold": 0.25,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      }
+    ]
+  },
+  {
+    "catalogId": "butt_kickers",
+    "poseId": "butt_kickers",
+    "sha256": "ae1a42f96109a70490d9440a39caaee9f411babf5a33c3f46806d6d86f39bb23",
+    "schemaVersion": "qualcomm-buttkickers-14-192frames-context48-v1-rep-no-context-v1",
+    "modelFile": "best_stgcnpp_buttkickers_v4_multihead.onnx",
+    "contractFile": "buttkickers_v4_contract.json",
+    "labels": [
+      {
+        "key": "bringing_knees_forward",
+        "kind": "error",
+        "raw_label": "buttkickers - bringing knees forward",
+        "threshold": 0.45000000000000007,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "feet_stay_below_knees",
+        "kind": "error",
+        "raw_label": "buttkickers - feet stay below knees",
+        "threshold": 0.65,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "stepping",
+        "kind": "attribute",
+        "raw_label": "buttkickers - stepping",
+        "threshold": 0.8,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "looking_at_feet",
+        "kind": "attribute",
+        "raw_label": "buttkickers - looking at feet",
+        "threshold": 0.85,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "not_in_place",
+        "kind": "error",
+        "raw_label": "buttkickers - not in place",
+        "threshold": 0.55,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "feet_disappear_behind_knees",
+        "kind": "attribute",
+        "raw_label": "buttkickers - feet disappear behind knees",
+        "threshold": 0.4,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "not_visible",
+        "kind": "context",
+        "raw_label": "buttkickers - not visible",
+        "threshold": 0.9,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "early_stopping",
+        "kind": "context",
+        "raw_label": "buttkickers - early stopping",
+        "threshold": 0.525,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_1_00",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=1.00 rps",
+        "threshold": 0.5,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_1_20",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=1.20 rps",
+        "threshold": 0.55,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_1_60",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=1.60 rps",
+        "threshold": 0.475,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_2_00",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=2.00 rps",
+        "threshold": 0.275,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_2_50",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=2.50 rps",
+        "threshold": 0.17500000000000002,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
+      },
+      {
+        "key": "speed_3_00",
+        "kind": "attribute",
+        "raw_label": "buttkickers - speed=3.00 rps",
+        "threshold": 0.35,
+        "calibrated": true,
+        "rep_supported": true,
+        "window_supported": false
       }
     ]
   }

@@ -56,7 +56,9 @@ export function readTrainingResults(profileId: string): TrainingResult[] {
 
 export function saveTrainingResult(profileId: string, result: TrainingResult) {
   const entries = readTrainingResults(profileId);
+  if(entries.some(entry=>entry.id===result.id))return false;
   localStorage.setItem(storageKey(profileId), JSON.stringify([result, ...entries]));
+  return true;
 }
 
 export function deleteTrainingResult(profileId: string, id: string) {

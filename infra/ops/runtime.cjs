@@ -54,9 +54,60 @@ if (telemetryEnabled && endpoint) {
     } finally { exporting = false; }
   }, 1000).unref();
 }
+// Sentry (T76): runtime errors go to Sentry when SENTRY_DSN is set. The event carries the same
+// fields as the JSON log line (service, message, error code, request and trace id), never request
+// bodies, headers or user data. At most 30 events a minute per process; sending never blocks.
+const sentry = (() => {
+  const dsn = process.env.SENTRY_DSN;
+  if (!dsn) return undefined;
+  try {
+    const url = new URL(dsn);
+    const project = url.pathname.replace(/^\/+/, '');
+    if (url.protocol !== 'https:' || !url.username || !/^\d+$/.test(project)) throw new Error();
+    return { envelope: new URL('/api/' + project + '/envelope/', url.origin), key: url.username, dsn: url.origin.replace('//', '//' + url.username + '@') + '/' + project };
+  } catch { write(JSON.stringify({ level: 'warn', service, message: 'Invalid SENTRY_DSN; Sentry disabled' }) + '\n'); return undefined; }
+})();
+let sentryWindow = 0, sentrySent = 0;
+function report(message, extra = {}, error) {
+  if (!sentry) return Promise.resolve();
+  const minute = Math.floor(Date.now() / 60000);
+  if (minute !== sentryWindow) { sentryWindow = minute; sentrySent = 0; }
+  if (++sentrySent > 30) return Promise.resolve();
+  const eventId = randomUUID().replaceAll('-', '');
+  const event = {
+    event_id: eventId, timestamp: Date.now() / 1000, platform: 'node', level: 'error', logger: service,
+    server_name: service, environment: process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV || 'development',
+    release: process.env.SENTRY_RELEASE, tags: { service, ...(extra.errorCode ? { errorCode: extra.errorCode } : {}) },
+    extra: { ...requestContext.getStore(), ...extra },
+    ...(error instanceof Error ? { exception: { values: [{ type: error.name, value: String(error.message).slice(0, 500),
+      stacktrace: { frames: String(error.stack ?? '').split('\n').slice(1, 30).reverse().map(line => ({ function: line.trim().slice(0, 200) })) } }] } }
+      : { message: { formatted: String(message).slice(0, 500) } }),
+  };
+  const body = JSON.stringify({ event_id: eventId, dsn: sentry.dsn, sent_at: new Date().toISOString() }) + '\n' +
+    JSON.stringify({ type: 'event' }) + '\n' + JSON.stringify(event);
+  return context.with(ROOT_CONTEXT, () => fetch(sentry.envelope, {
+    method: 'POST', body, signal: AbortSignal.timeout(3000),
+    headers: { 'content-type': 'application/x-sentry-envelope', 'x-sentry-auth': 'Sentry sentry_version=7, sentry_client=smartgym-runtime/1.0, sentry_key=' + sentry.key },
+  })).then(() => undefined, () => undefined);
+}
+if (sentry) {
+  // Keeps Node's default outcome (print the error, exit 1) but gives the report up to 2.5 s to leave.
+  // Unhandled rejections arrive here too, with origin 'unhandledRejection'.
+  process.on('uncaughtException', (error, origin) => {
+    process.stderr.write((error instanceof Error ? error.stack : String(error)) + '\n');
+    log('error', { message: origin === 'unhandledRejection' ? 'Unhandled promise rejection' : 'Uncaught exception' });
+    setTimeout(() => process.exit(1), 2500);
+    void report(origin, {}, error).finally(() => process.exit(1));
+  });
+}
+
 for (const [method, level] of [['log', 'info'], ['info', 'info'], ['warn', 'warn'], ['error', 'error']]) {
-  console[method] = (...args) => log(level, { message: typeof args[0] === 'string' ? args[0] : 'Application event',
-    ...(typeof args[1]?.code === 'string' ? { errorCode: args[1].code } : {}) });
+  console[method] = (...args) => {
+    const entry = { message: typeof args[0] === 'string' ? args[0] : 'Application event',
+      ...(typeof args[1]?.code === 'string' ? { errorCode: args[1].code } : {}) };
+    log(level, entry);
+    if (level === 'error') void report(entry.message, entry, args.find(arg => arg instanceof Error));
+  };
 }
 
 for (const prototype of [Server.prototype, HttpsServer.prototype]) {
@@ -65,8 +116,11 @@ for (const prototype of [Server.prototype, HttpsServer.prototype]) {
     if (event !== 'request') return emit.call(this, event, ...args);
     const [req, res] = args;
     const started = performance.now();
-    const incoming = req.socket.authorized && req.headers['x-smartgym-request-id'];
-    const requestId = typeof incoming === 'string' && /^[a-f0-9-]{36}$/.test(incoming) ? incoming : randomUUID();
+    // Gateway establishes the public correlation id. Other services accept it
+    // only on an authenticated internal TLS connection.
+    const incoming = service === 'gateway' ? req.headers['x-request-id'] : req.socket.authorized && req.headers['x-smartgym-request-id'];
+    const requestId = typeof incoming === 'string' && /^[A-Za-z0-9._-]{8,128}$/.test(incoming) ? incoming : randomUUID();
+    req.headers['x-request-id'] = requestId;
     const traceId = trace.getSpan(context.active())?.spanContext().traceId;
     const fields = { requestId, ...(traceId ? { traceId } : {}) };
     res.setHeader('x-request-id', requestId);
@@ -79,6 +133,7 @@ for (const prototype of [Server.prototype, HttpsServer.prototype]) {
         ...fields, event: 'request_complete', method: req.method, status: res.statusCode,
         durationMs: Math.round(elapsed),
       });
+      if (res.statusCode >= 500 && res.statusCode !== 503) void requestContext.run(fields, () => report('HTTP ' + res.statusCode + ' ' + req.method, { status: res.statusCode }));
     });
     return requestContext.run(fields, () => emit.call(this, event, ...args));
   };

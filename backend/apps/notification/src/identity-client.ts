@@ -1,14 +1,15 @@
 import { request } from 'node:https';
+import type { InternalSigner } from '@smartgym/common';
 import { EmailDelivery,parseDelivery,NotificationContact,parseContact } from './contracts.js';
 import { DeliveryError,IdentityDeliveryClient } from './modules/delivery/jobs.js';
 export class IdentityClient implements IdentityDeliveryClient {
-  constructor(private readonly origin:string,private readonly tls:{key:string;cert:string;ca:string},private readonly webOrigin:string){
+  constructor(private readonly origin:string,private readonly tls:{key:string;cert:string;ca:string},private readonly webOrigin:string,private readonly signer:InternalSigner){
     const url=new URL(origin);if(url.protocol!=='https:'||url.origin!==origin)throw new Error('Identity HTTPS origin required');
   }
   async contact(userId:string):Promise<NotificationContact>{
     if(!/^[0-9a-f-]{36}$/i.test(userId))throw new DeliveryError('FAILED','INVALID_REFERENCE');
     return new Promise((resolve,reject)=>{
-      const req=request(new URL('/internal/v1/identity/users/'+userId+'/notification-contact',this.origin),{...this.tls,agent:false,timeout:5000,signal:AbortSignal.timeout(5000),headers:{accept:'application/json'}},res=>{
+      const req=request(new URL('/internal/v1/identity/users/'+userId+'/notification-contact',this.origin),{...this.tls,agent:false,timeout:5000,signal:AbortSignal.timeout(5000),headers:{accept:'application/json',authorization:'Bearer '+this.signer.token('identity',{scope:['contacts.read']})}},res=>{
         let text='';res.setEncoding('utf8');res.on('data',chunk=>{text+=chunk;if(Buffer.byteLength(text)>4096)req.destroy(new Error('Response too large'));});
         res.on('error',()=>reject(new DeliveryError('RETRY','IDENTITY_UNAVAILABLE')));
         res.on('end',()=>{
@@ -26,7 +27,7 @@ export class IdentityClient implements IdentityDeliveryClient {
   async resolve(ref:string):Promise<EmailDelivery>{
     if(!/^[0-9a-f-]{36}$/i.test(ref))throw new DeliveryError('FAILED','INVALID_REFERENCE');
     return new Promise((resolve,reject)=>{
-      const req=request(new URL('/internal/v1/identity/email-deliveries/'+ref,this.origin),{...this.tls,agent:false,timeout:5000,signal:AbortSignal.timeout(5000),headers:{accept:'application/json'}},res=>{
+      const req=request(new URL('/internal/v1/identity/email-deliveries/'+ref,this.origin),{...this.tls,agent:false,timeout:5000,signal:AbortSignal.timeout(5000),headers:{accept:'application/json',authorization:'Bearer '+this.signer.token('identity',{scope:['deliveries.read']})}},res=>{
         let text='';res.setEncoding('utf8');res.on('data',chunk=>{text+=chunk;if(Buffer.byteLength(text)>16384)req.destroy(new Error('Response too large'));});
         res.on('error',()=>reject(new DeliveryError('RETRY','IDENTITY_UNAVAILABLE')));
         res.on('end',()=>{

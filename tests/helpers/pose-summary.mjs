@@ -1,12 +1,12 @@
 // Explicit stored final-result fixtures. No ONNX inference or video access is claimed here.
 import {randomUUID} from 'node:crypto';
 import {createPoseApp} from '../../backend/apps/pose/dist/app.js';
-export async function startPoseSummary(db,tls,identityOrigin){
+import {POSE_CALLERS} from '../../backend/apps/pose/dist/auth.js';
+export async function startPoseSummary(db,tls,internal){
   let storageCalls=0;
   const unused=async()=>{storageCalls++;throw Error('Summary import must not access object/video storage');};
   const {app,stopLive}=await createPoseApp(db,{ready:async()=>{},grant:unused,head:unused,read:unused,remove:unused},
-    {tls:{...tls.clients.server,ca:tls.ca},bffFingerprints:tls.callers.bff,progressFingerprints:tls.callers.catalog,
-      identity:{...tls.clients.notification,ca:tls.ca,origin:identityOrigin,issuer:'https://identity.test'}},'pose-v1');
+    {tls:{...tls.clients.server,ca:tls.ca},verifier:internal.verifier('pose',POSE_CALLERS)},'pose-v1');
   await app.listen(0,'127.0.0.1');let stopped=false;
   return {origin:'https://127.0.0.1:'+app.getHttpServer().address().port,storageCalls:()=>storageCalls,stop:async()=>{if(stopped)return;stopped=true;stopLive();await app.close();}};
 }

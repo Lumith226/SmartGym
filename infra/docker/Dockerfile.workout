@@ -8,9 +8,14 @@ COPY backend/apps/notification/package.json backend/apps/notification/
 COPY backend/apps/pose/package.json backend/apps/pose/
 COPY backend/apps/workout/package.json backend/apps/workout/
 COPY backend/apps/progress/package.json backend/apps/progress/
+COPY backend/apps/gateway/package.json backend/apps/gateway/
+COPY backend/apps/chat/package.json backend/apps/chat/
 COPY frontend/package.json frontend/
 COPY backend/package.json backend/
+COPY backend/libs/common/package.json backend/libs/common/
 RUN pnpm install --frozen-lockfile --ignore-scripts
+COPY backend/libs/common/tsconfig.json backend/libs/common/tsconfig.build.json backend/libs/common/
+COPY backend/libs/common/src backend/libs/common/src
 COPY backend/apps/workout/tsconfig.json backend/apps/workout/
 COPY backend/apps/workout/src backend/apps/workout/src
 COPY backend/apps/workout/data backend/apps/workout/data
@@ -19,6 +24,6 @@ COPY backend/nest-cli.json backend/
 RUN pnpm --filter @smartgym/workout build
 WORKDIR /app/backend/apps/workout
 USER node
-ENV WORKOUT_HOST=0.0.0.0
+ENV NODE_ENV=production WORKOUT_HOST=0.0.0.0
 EXPOSE 3444
 CMD ["node", "dist/main.js"]

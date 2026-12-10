@@ -15,6 +15,8 @@ import { startMediaTools } from '../helpers/media-stack.mjs';
 import { startProcess } from '../helpers/processes.mjs';
 import { createTestTls } from '../../backend/apps/identity/test/tls.cjs';
 import { createApp as createIdentity } from '../../backend/apps/identity/dist/app.js';
+import { InternalVerifier, loadInternalKeys } from '../../backend/libs/common/dist/index.js';
+import { createInternalKeys } from '../helpers/internal-keys.mjs';
 import { IdentityKeys, hashSecret } from '../../backend/apps/identity/dist/modules/accounts/crypto.js';
 import { migrate as migrateIdentity } from '../../backend/apps/identity/dist/migrate.js';
 import { connectDatabase } from '../../backend/apps/pose/dist/database.js';
@@ -44,6 +46,7 @@ test('Pose upload and live lifecycle over real PostgreSQL, S3 and mTLS', { timeo
   const tools = await startMediaTools(); cleanup.push(tools.stop);
   const storage = new PoseStorage(tools.client, tools.bucket);
   const tls = await createTestTls(); cleanup.push(tls.stop);
+  const internal = await createInternalKeys(); cleanup.push(internal.stop);
   const issuer = 'https://identity.test';
   const key = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
   const keys = new IdentityKeys(key, 'pose-test', issuer, randomBytes(32), randomBytes(32));
@@ -52,7 +55,7 @@ test('Pose upload and live lifecycle over real PostgreSQL, S3 and mTLS', { timeo
   const identityDb = connectDatabase(identityUrl.toString()); cleanup.push(() => identityDb.close());
   await migrateIdentity(identityDb);
   const { app: identity } = await createIdentity(identityDb,
-    { keys, webOrigin: 'https://gym.test', callers: tls.callers, tls: { ...tls.clients.server, ca: tls.ca } });
+    { keys, webOrigin: 'https://gym.test', verifier: new InternalVerifier('identity', { gateway: ['auth'] }, loadInternalKeys(internal.jwksFile)), tls: { ...tls.clients.server, ca: tls.ca } });
   await identity.listen(0, '127.0.0.1'); cleanup.push(() => identity.close());
   const port = await freePort();
   const config = { DATABASE_URL: pg.connectionString, POSE_HOST: '127.0.0.1', POSE_PORT: String(port), POSE_UPLOAD_ENABLED: 'true',
@@ -62,13 +65,14 @@ test('Pose upload and live lifecycle over real PostgreSQL, S3 and mTLS', { timeo
     POSE_TLS_KEY_FILE: join(tls.directory,'server.key'), POSE_TLS_CERT_FILE: join(tls.directory,'server.crt'), POSE_TLS_CA_FILE: join(tls.directory,'ca.crt'),
     POSE_IDENTITY_ORIGIN: 'https://127.0.0.1:' + identity.getHttpServer().address().port, POSE_IDENTITY_ISSUER: issuer,
     POSE_IDENTITY_TLS_KEY_FILE: join(tls.directory,'catalog.key'), POSE_IDENTITY_TLS_CERT_FILE: join(tls.directory,'catalog.crt'), POSE_IDENTITY_TLS_CA_FILE: join(tls.directory,'ca.crt'),
+    SMARTGYM_INTERNAL_JWKS_FILE: internal.jwksFile,
     POSE_S3_ENDPOINT: tools.endpoint, POSE_S3_BUCKET: tools.bucket, POSE_S3_REGION: 'us-east-1', POSE_S3_PREFIX: 'tests/pose',
     AWS_ACCESS_KEY_ID: tools.credentials.accessKeyId, AWS_SECRET_ACCESS_KEY: tools.credentials.secretAccessKey };
   const api = startProcess(['dist/main.js'], 'backend/apps/pose', config); cleanup.push(() => api.stop());
   const apiSchema = JSON.parse(await readFile('docs/api/openapi.yaml', 'utf8'));
   const ajv = new Ajv2020({ strict: false }); addFormats(ajv); ajv.addSchema({ $id: 'api', components: apiSchema.components });
   const userA = randomUUID(), userB = randomUUID(), admin = randomUUID();
-  const token = (owner = userA, role = 'USER') => keys.assertion(owner, role, new Date(), new Date(Date.now()+300000)).accessToken;
+  const token = (owner = userA, role = 'USER') => internal.signer('gateway').forUser('pose', owner, [role]);
   function call(path, { method = 'GET', body, owner = userA, role = 'USER', caller = 'bff', auth = token(owner, role), headers = {} } = {}) {
     return new Promise((resolve, reject) => {
       const req = request({ hostname: '127.0.0.1', port, path, method, ...(caller ? tls.clients[caller] : {}), ca: tls.ca,
@@ -109,9 +113,10 @@ test('Pose upload and live lifecycle over real PostgreSQL, S3 and mTLS', { timeo
 
   await t.test('mTLS, caller ACL, Identity assertions and strict inputs protect every private resource',async()=>{
     await assert.rejects(call('/health/ready',{caller:null}));
-    await checked('/health/ready',{caller:'unknown'},403);
+    await checked('/health/ready',{caller:'bff',auth:internal.signer('intruder').token('pose')},403);
     await checked('/api/v1/pose/uploads',{...post(input(tools.video)),auth:null},401);
-    await checked('/api/v1/pose/uploads',{...post(input(tools.video)),caller:'notification'},403);
+    // TLS only protects the channel; the service is the JWT sub. Reuse any valid cert and vary the token.
+    await checked('/api/v1/pose/uploads',{...post(input(tools.video)),caller:'notification',auth:internal.signer('notification').forUser('pose',userA,['USER'])},403);
     await checked('/api/v1/pose/uploads',post({...input(tools.video),ownerUserId:userB}),422);
     await checked('/api/v1/pose/uploads',post({...input(tools.video),consentVersion:'old'}),422);
     await checked('/api/v1/pose/uploads',post({...input(tools.video),sizeBytes:104857601}),422);
@@ -146,11 +151,12 @@ test('Pose upload and live lifecycle over real PostgreSQL, S3 and mTLS', { timeo
     const done=(await checked('/api/v1/pose/jobs/'+q.job.id,{owner:q.owner},200,'PoseJob')).body;
     assert.equal(done.status,'SUCCEEDED');assert.equal(done.result.repCount,null);assert.equal(done.result.repCountStatus,'UNAVAILABLE');
     const path='/internal/v1/pose/results/'+done.result.id;
-    const raw=await checked(path+'/raw',{owner:q.owner},200,'PoseRawResultEnvelope');
+    const raw=await checked(path+'/raw',{owner:q.owner,caller:'notification',auth:internal.signer('chat').token('pose',{actor:q.owner,scope:['user','results.read']})},200,'PoseRawResultEnvelope');
     assert.equal(raw.body.sourceId,'sha256:'+sha(tools.video));assert.equal(raw.body.rawModelResult.label_results.length,14);
-    await checked(path+'/raw',{owner:userB},404);await checked(path+'/raw',{owner:q.owner,caller:'notification'},403);
+    await checked(path+'/raw',{caller:'notification',auth:internal.signer('chat').token('pose',{actor:userB,scope:['user','results.read']})},404);
+    await checked(path+'/raw',{caller:'notification',auth:internal.signer('notification').token('pose',{actor:q.owner,scope:['user','results.read']})},403);
     await checked(path,{owner:q.owner},403);await checked(path+'/',{owner:q.owner},403);
-    await checked(path,{owner:q.owner,caller:'notification'},200,'PoseResult');
+    await checked(path,{caller:'progress',auth:internal.signer('progress').token('pose',{actor:q.owner,scope:['user','results.read']})},200,'PoseResult');
     await assert.rejects(db.query("UPDATE pose_results SET raw_model_result='{}' WHERE id=$1",[done.result.id]),/immutable/);
   });
   await t.test('expired dispatched lease becomes UNKNOWN without running inference again; cancellation fences late completion',async()=>{

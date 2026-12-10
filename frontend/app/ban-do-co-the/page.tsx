@@ -5,6 +5,7 @@ import { publicMetadata } from '../catalog-public';
 import { MuscleMap, type MuscleGroup } from '../muscle-map';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
+import { AuthUnavailable, requireProfile } from '../auth/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,35 +21,40 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function BodyMapPage({ searchParams }: Props) {
+  const profile = await requireProfile('/ban-do-co-the');
+  if (!profile) return <AuthUnavailable retry="/ban-do-co-the" />;
   const query = libraryQuery(await searchParams);
 
   if (query.get('muscleGroupId') || query.get('q')) {
     redirect(`/bai-tap?${query.toString()}`);
   }
 
-  const groupsResponse = await catalog('/api/v1/muscle-groups').catch(() => null);
+  const [groupsResponse, facets] = await Promise.all([
+    catalog('/api/v1/muscle-groups').catch(() => null),
+    catalog('/api/v1/exercises/facets').catch(() => undefined),
+  ]);
   const groups: MuscleGroup[] | undefined = groupsResponse?.items;
 
   if (!groups || !groups.length) {
     return (
-      <Card className="mx-auto max-w-xl p-8 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Đang kết nối bản đồ cơ thể
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">Bạn có thể tải lại trang sau giây lát.</p>
-        <div className="mt-4">
-          <Button asChild>
-            <a href="/ban-do-co-the">Tải lại</a>
-          </Button>
-        </div>
-      </Card>
+      <div className="mx-auto w-full max-w-[1240px] px-4 py-12 sm:px-6 lg:px-10">
+        <Card className="mx-auto max-w-xl rounded-[10px] p-8 text-center">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+            Đang kết nối bản đồ cơ thể
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Không thể tải danh sách nhóm cơ lúc này. Bạn có thể tải lại trang sau giây lát.
+          </p>
+          <div className="mt-5">
+            <Button asChild className="rounded-[4px] bg-primary font-semibold text-primary-foreground hover:bg-primary/85">
+              <a href="/ban-do-co-the">Tải lại</a>
+            </Button>
+          </div>
+        </Card>
+      </div>
     );
   }
 
-  return (
-    <div className="home -mt-2">
-      <MuscleMap groups={groups} query={query.toString()} basePath="/bai-tap" />
-    </div>
-  );
+  return <MuscleMap groups={groups} query={query.toString()} basePath="/bai-tap" facets={facets} />;
 }
 

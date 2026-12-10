@@ -9,9 +9,11 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { toast } from '../../lib/toast';
+import { confirmDialog } from '../../components/ui/confirm-dialog';
 import {
-  Plus,
+  Activity,
   SquarePen,
+  Pencil,
   ChevronDown,
   Square,
   ArrowUp,
@@ -21,28 +23,38 @@ import {
   Check,
   PanelLeft,
   Sparkles,
+  Search,
   Clock,
-  Cloud,
   Trash2,
-  Dumbbell,
-  AlertCircle,
   ExternalLink,
-  Flame,
-  Activity,
-  Calendar,
   BookOpen,
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '../../components/ui/select';
-import { OllamaRuntime } from './ollama-runtime';
+import { workout, type Page } from '../workout/api';
+import type { Log } from '../progress/types';
+import { dayTimeLabel } from '../progress/log-format';
+import { nameOf, repsOf } from '../ket-qua-tap/result-format';
+import { GeminiUsageChip, quotaExhaustedMessage, useGeminiUsage } from './gemini-usage';
 import { cn } from '../../lib/utils';
+import {
+  exerciseNames,
+  formatDuration,
+  FormattedContent,
+  inferTask,
+  resolveAnswerModel,
+  taskLabels,
+  type StoredConversation,
+} from './chat-helpers';
+import { deleteConversationRemote, fetchConversation, listConversations, renameConversationRemote, saveConversationRemote } from './chat-history';
+
+/** 71,5 instead of 71.5, as numbers read in Vietnamese. */
+const vi = (value: number) => String(value).replace('.', ',');
 
 export type Task = 'knowledge' | 'score' | 'summary' | 'practice';
 
 export type Reference = {
   number: number;
-  chunk_id: string;
   title: string;
   publisher: string;
   url: string | null;
@@ -81,232 +93,67 @@ export type Turn = {
 
 export type Selection = { id: string; name: string };
 
-function formatDuration(ms?: number) {
-  if (ms == null) return null;
-  if (ms < 1000) return `${ms}ms`;
-  const sec = ms / 1000;
-  if (sec < 60) return `${sec.toFixed(1)}s`;
-  const roundedSeconds = Math.round(sec);
-  const m = Math.floor(roundedSeconds / 60);
-  const s = roundedSeconds % 60;
-  return `${m}m ${s}s`;
-}
-
-function resolveAnswerModel(answer?: Answer) {
-  if (!answer) return null;
-  if (answer.generation_used === false) return 'Không dùng mô hình sinh câu trả lời';
-  const model = answer.model_version?.trim();
-  return model && model.toLowerCase() !== 'none' ? model : 'Chưa có tên mô hình';
-}
-
-type StoredConversation = {
-  id: string;
-  title: string;
-  turns: Turn[];
-  createdAt: number;
-  updatedAt: number;
-};
-
-const taskLabels: Record<Task, string> = {
-  knowledge: 'Kiến thức thể hình',
-  score: 'Đánh giá kỹ thuật',
-  summary: 'Nhận xét buổi tập',
-  practice: 'Gợi ý cách sửa',
-};
-
-function inferTask(question: string, hasResults: boolean): Task {
-  if (!hasResults) return 'knowledge';
-  const text = question.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
-  if (/\b(cham diem|cho diem|bao nhieu diem|tru diem|may diem)\b/.test(text)) return 'score';
-  if (/\b(bo tro|khac phuc|sua loi|chinh sua|cai thien|sua the nao|sua nhu the nao|cach sua|tap lai)\b/.test(text))
-    return 'practice';
-  return 'summary';
-}
-
-const exerciseNames: Record<string, string> = {
-  bodyweight_squat: 'Squat',
-  push_up: 'Chống đẩy',
-  jumping_jacks: 'Jumping Jack',
-  reverse_crunch: 'Gập bụng ngược',
-};
-
-const PROMPT_SUGGESTIONS = [
-  {
-    icon: Dumbbell,
-    title: 'Kỹ thuật Squat chuẩn',
-    desc: 'Tìm hướng dẫn có nguồn về chân, hông và thân người.',
-    prompt: 'Khi bắt đầu squat, tôi nên đặt chân và di chuyển hông như thế nào theo tài liệu?',
-  },
-  {
-    icon: Calendar,
-    title: 'So sánh hai động tác',
-    desc: 'Hiểu chuyển động của High Knees và Butt Kickers.',
-    prompt: 'Chuyển động chân trong nâng cao gối và gót hướng về mông khác nhau thế nào?',
-  },
-  {
-    icon: Flame,
-    title: 'Tốc độ và thời lượng',
-    desc: 'Phân biệt thời gian tập với số lần lặp mỗi phút.',
-    prompt: 'Tài liệu nói tập jumping jack trong 30–60 giây thì đó là thời lượng hay tốc độ lặp?',
-  },
-  {
-    icon: Activity,
-    title: 'Kiểm soát reverse crunch',
-    desc: 'Tìm hiểu pha nâng hông và hạ người có kiểm soát.',
-    prompt: 'Khi gập bụng ngược, tôi cần di chuyển xương chậu và kiểm soát pha hạ như thế nào?',
-  },
-];
-
-
-function FormattedContent({
-  content,
-  references = [],
-  onCitationClick,
-}: {
-  content: string;
-  references?: Reference[];
-  onCitationClick?: (cid: string) => void;
-}) {
-  const paragraphs = content.split(/\n{2,}/);
-
-  const renderInline = (text: string) => {
-    const parts: (string | React.ReactNode)[] = [];
-    const regex = /(\*\*[^*]+\*\*|`[^`]+`|\[[a-zA-Z0-9_#-]+\])/g;
-    let lastIndex = 0;
-    let match;
-
-    while ((match = regex.exec(text)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push(text.slice(lastIndex, match.index));
-      }
-      const token = match[0];
-      if (token.startsWith('**') && token.endsWith('**')) {
-        parts.push(
-          <strong key={match.index} className="font-semibold text-foreground">
-            {token.slice(2, -2)}
-          </strong>,
-        );
-      } else if (token.startsWith('`') && token.endsWith('`')) {
-        parts.push(
-          <code
-            key={match.index}
-            className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] text-primary border border-border"
-          >
-            {token.slice(1, -1)}
-          </code>,
-        );
-      } else if (token.startsWith('[') && token.endsWith(']')) {
-        const rawTag = token.slice(1, -1);
-        const reference = references.find((ref) => ref.chunk_id === rawTag || String(ref.number) === rawTag);
-        if (!reference) {
-          parts.push(token);
-          lastIndex = regex.lastIndex;
-          continue;
-        }
-        parts.push(
-          <button
-            key={match.index}
-            type="button"
-            onClick={() => onCitationClick?.(String(reference.number))}
-            aria-label={`Mở nguồn ${reference.number}`}
-            className="inline-flex items-center mx-0.5 px-1.5 py-0.5 rounded bg-muted hover:bg-accent text-primary font-mono text-[11px] font-medium border border-border transition cursor-pointer"
-          >
-            [{reference.number}]
-          </button>,
-        );
-      }
-      lastIndex = regex.lastIndex;
-    }
-    if (lastIndex < text.length) {
-      parts.push(text.slice(lastIndex));
-    }
-    return parts;
-  };
-
-  return (
-    <div className="space-y-3.5 text-[15px] leading-relaxed text-foreground">
-      {paragraphs.map((p, idx) => {
-        const trimmed = p.trim();
-        if (!trimmed) return null;
-
-        if (trimmed.startsWith('### ')) {
-          return (
-            <h4 key={idx} className="font-semibold text-[16px] text-foreground pt-1">
-              {renderInline(trimmed.replace(/^###\s+/, ''))}
-            </h4>
-          );
-        }
-        if (trimmed.startsWith('## ')) {
-          return (
-            <h3 key={idx} className="font-bold text-[17px] text-foreground pt-1.5">
-              {renderInline(trimmed.replace(/^##\s+/, ''))}
-            </h3>
-          );
-        }
-
-        if (trimmed.split('\n').every((line) => line.trim().startsWith('- ') || line.trim().startsWith('* '))) {
-          const lines = trimmed.split('\n').filter((l) => l.trim().length > 0);
-          return (
-            <ul key={idx} className="my-2 space-y-1.5 pl-4 list-disc marker:text-muted-foreground">
-              {lines.map((line, lidx) => (
-                <li key={lidx} className="pl-1">
-                  {renderInline(line.replace(/^[-*]\s+/, ''))}
-                </li>
-              ))}
-            </ul>
-          );
-        }
-
-        if (trimmed.split('\n').every((line) => /^\d+\.\s/.test(line.trim()))) {
-          const lines = trimmed.split('\n').filter((l) => l.trim().length > 0);
-          return (
-            <ol key={idx} className="my-2 space-y-1.5 pl-5 list-decimal marker:text-muted-foreground">
-              {lines.map((line, lidx) => (
-                <li key={lidx} className="pl-1">
-                  {renderInline(line.replace(/^\d+\.\s+/, ''))}
-                </li>
-              ))}
-            </ol>
-          );
-        }
-
-        return (
-          <p key={idx} className="whitespace-pre-wrap">
-            {renderInline(trimmed)}
-          </p>
-        );
-      })}
-    </div>
-  );
-}
+const sessionWhen = (log: Log) => dayTimeLabel(log.performedAt, Intl.DateTimeFormat().resolvedOptions().timeZone);
+const sessionErrors = (log: Log) => log.aiSummary?.labels?.filter(label => label.kind === 'error').map(label => label.nameVi) ?? [];
+const sessionDetail = (log: Log) => `${repsOf(log)} rep · ${sessionErrors(log).length ? `Lỗi: ${sessionErrors(log).join(', ')}` : 'Không ghi nhận lỗi'}`;
+// What goes with the question: only what the card shows, no personal fields or notes.
 
 export function Chat({
   resultIds,
   invalidSelection = false,
-  qwenEnabled: initialQwen = false,
-  geminiEnabled: initialGemini = false,
-  geminiPrimary = false,
+  initialPrompt,
+  geminiEnabled: initialGemini = true,
 }: {
   resultIds: string[];
   invalidSelection?: boolean;
-  qwenEnabled?: boolean;
+  initialPrompt?: string;
   geminiEnabled?: boolean;
-  geminiPrimary?: boolean;
 }) {
-  const [qwenEnabled, setQwenEnabled] = useState(initialQwen);
   const [geminiEnabled, setGeminiEnabled] = useState(initialGemini);
-  const [message, setMessage] = useState('');
-  const [provider, setProvider] = useState<'ollama' | 'qwen' | 'gemini'>(geminiPrimary ? 'gemini' : 'ollama');
+  const [message, setMessage] = useState(initialPrompt ?? '');
+  const [promptBanner, setPromptBanner] = useState(Boolean(initialPrompt));
+  // Titles the account already has (saved or renamed) are kept when the conversation is saved again.
+  const knownTitles = useRef(new Map<string, string>());
+  const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
+  const [savedBodyGoal, setSavedBodyGoal] = useState<{
+    sex: string; age: number; heightCm: number; weightKg: number;
+    bmi: number; tdee: number; targetCalories: number; goal: string; advisory?: string | null;
+    waterMl: number; macros: { proteinGrams: number; carbsGrams: number; fatGrams: number };
+  } | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [error, setError] = useState(
     invalidSelection ? 'Liên kết kết quả tập không hợp lệ.' : '',
   );
   const [pending, setPending] = useState(false);
   const [attached, setAttached] = useState<Selection[]>([]);
-  const cloudProvider = provider !== 'ollama';
-  const providerName = provider === 'gemini' ? 'Gemini API' : 'Qwen API';
-  const cloudHost = provider === 'gemini' ? 'Google' : 'Alibaba Cloud';
-  const cloudKnowledgeOnly = cloudProvider && !geminiPrimary && attached.length > 0;
+  const [usageVersion, setUsageVersion] = useState(0);
+  const [attachMenu, setAttachMenu] = useState(false);
+  const [session, setSession] = useState<Log | null>(null);
+  const [sessions, setSessions] = useState<Log[] | null>(null);
+  const [sessionsError, setSessionsError] = useState(false);
+  // A quick question on a result page arrives with ?log=<id>: attach that session.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('log');
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    let live = true;
+    workout<Log>('progress/logs/' + id).then(
+      ({ data }) => { if (live) { setSession(data); setPromptBanner(false); } },
+      () => { if (live) setError('Không đính kèm được buổi tập này. Hãy chọn lại bằng nút +.'); },
+    );
+    return () => { live = false; };
+  }, []);
+  useEffect(() => {
+    if (!attachMenu) return;
+    let live = true;
+    setSessionsError(false);
+    workout<Page<Log>>('progress/logs?limit=50').then(
+      ({ data }) => { if (live) setSessions(data.items.filter(log => log.aiSummary).slice(0, 15)); },
+      () => { if (live) setSessionsError(true); },
+    );
+    return () => { live = false; };
+  }, [attachMenu]);
+  const geminiUsage = useGeminiUsage(true, usageVersion);
+  const [searchVisible, setSearchVisible] = useState(false);
   const [selecting, setSelecting] = useState(resultIds.length > 0);
   const [blockedSelection, setBlockedSelection] = useState(
     invalidSelection || resultIds.length > 0,
@@ -314,6 +161,7 @@ export function Chat({
 
   // Modern chat history sidebar state (NO MOCK DATA)
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [historyQuery, setHistoryQuery] = useState('');
   useEffect(() => {
     if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
   }, []);
@@ -323,7 +171,6 @@ export function Chat({
       .then(async (res) => {
         if (!res.ok) return;
         const data = await res.json();
-        if (data?.qwenEnabled !== undefined) setQwenEnabled(Boolean(data.qwenEnabled));
         if (data?.geminiEnabled !== undefined) setGeminiEnabled(Boolean(data.geminiEnabled));
       })
       .catch(() => undefined);
@@ -339,12 +186,13 @@ export function Chat({
   const pendingStartRef = useRef<number>(0);
 
   // Resizable sidebar state
-  const [sidebarWidth, setSidebarWidth] = useState<number>(260);
+  const [sidebarWidth, setSidebarWidth] = useState<number>(300);
   const [isResizing, setIsResizing] = useState<boolean>(false);
   const sidebarRef = useRef<HTMLElement>(null);
 
   const generation = useRef(0);
   const inFlight = useRef<AbortController | undefined>(undefined);
+  const pendingDraft = useRef<{ question: string; turns: Turn[] } | undefined>(undefined);
   const selection = useRef<AbortController | undefined>(undefined);
   const active = useRef(false);
   const focusInput = useRef(false);
@@ -353,24 +201,21 @@ export function Chat({
   const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try {
-      if (geminiPrimary) { setProvider('gemini'); return; }
-      const saved = localStorage.getItem('smartgym_preferred_provider');
-      if ((saved === 'qwen' && qwenEnabled) || (saved === 'gemini' && geminiEnabled)) {
-        setProvider(saved);
-      } else {
-        setProvider('ollama');
-      }
-    } catch {}
-  }, [qwenEnabled, geminiEnabled, geminiPrimary]);
+    fetch('/api/v1/progress/metrics/goal', { credentials: 'same-origin', cache: 'no-store' })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data?.goal && typeof data.goal.bmi === 'number') setSavedBodyGoal(data.goal);
+      })
+      .catch(() => {});
+  }, []);
 
-  // Keep transcripts in memory. Only display preferences are device-wide.
+  // Layout preferences may persist; transcript content stays in this tab (ADR 0023).
   useEffect(() => {
     try {
       const savedWidth = localStorage.getItem('smartgym.chat.sidebar-width');
       if (savedWidth) {
         const val = parseInt(savedWidth, 10);
-        if (val >= 180 && val <= 560) setSidebarWidth(val);
+        if (val >= 260 && val <= 560) setSidebarWidth(val);
       }
     } catch {
       // Ignore
@@ -406,7 +251,7 @@ export function Chat({
         setSidebarOpen(false);
       } else {
         if (!sidebarOpen) setSidebarOpen(true);
-        const clamped = Math.max(180, Math.min(560, newWidth));
+        const clamped = Math.max(260, Math.min(560, newWidth));
         setSidebarWidth(clamped);
       }
     }
@@ -433,22 +278,34 @@ export function Chat({
     };
   }, [isResizing, sidebarOpen, sidebarWidth]);
 
+  // Load this account's saved conversations (titles only; turns load when one is opened).
+  useEffect(() => {
+    const controller = new AbortController();
+    void listConversations(controller.signal).then(items => {
+      if (items) {
+        for (const item of items) knownTitles.current.set(item.id, item.title);
+        setConversations(prev => [...prev, ...items.filter(item => !prev.some(c => c.id === item.id))]);
+      }
+    });
+    return () => controller.abort();
+  }, []);
+
   const saveConversation = useCallback(
     (newTurns: Turn[]) => {
       if (!newTurns.length) return;
+      const chatId = !activeChatId || activeChatId === 'new' ? crypto.randomUUID() : activeChatId;
+      setActiveChatId(chatId);
+      const firstUser = newTurns.find((t) => t.role === 'user');
+      const remoteTitle = knownTitles.current.get(chatId) ?? (firstUser
+        ? firstUser.content.slice(0, 32).trim() + (firstUser.content.length > 32 ? '…' : '')
+        : 'Cuộc trò chuyện mới');
+      knownTitles.current.set(chatId, remoteTitle || 'Cuộc trò chuyện mới');
+      void saveConversationRemote(chatId, remoteTitle || 'Cuộc trò chuyện mới', newTurns);
       try {
         setConversations((prev) => {
           let list = [...prev];
-          let chatId = activeChatId;
-          if (!chatId || chatId === 'new') {
-            chatId = 'conv_' + Date.now();
-            setActiveChatId(chatId);
-          }
 
-          const firstUserTurn = newTurns.find((t) => t.role === 'user');
-          const title = firstUserTurn
-            ? firstUserTurn.content.slice(0, 32).trim() + (firstUserTurn.content.length > 32 ? '…' : '')
-            : 'Cuộc trò chuyện mới';
+          const title = remoteTitle || 'Cuộc trò chuyện mới';
 
           const existingIndex = list.findIndex((c) => c.id === chatId);
           const updatedItem: StoredConversation = {
@@ -520,9 +377,12 @@ export function Chat({
             setBlockedSelection(false);
           }
         },
-        () => {
+        (failure) => {
           if (!c.signal.aborted) {
             setSelecting(false);
+            setError(failure instanceof Error && failure.message === 'UNAUTHENTICATED'
+              ? 'Phiên đã hết hạn. Hãy đăng nhập lại.'
+              : 'Không tìm thấy kết quả tập còn hiệu lực thuộc tài khoản của bạn.');
           }
         },
       );
@@ -536,6 +396,7 @@ export function Chat({
 
   function startNewChat() {
     cancel();
+    setSession(null);
     setTurns([]);
     setActiveChatId('new');
     setError('');
@@ -546,13 +407,32 @@ export function Chat({
   function loadConversation(conv: StoredConversation) {
     cancel();
     setActiveChatId(conv.id);
-    setTurns(conv.turns);
+    setTurns(conv.turns ?? []);
     setError('');
     setMessage('');
+    if (conv.turns) return;
+    void fetchConversation(conv.id).then(loaded => {
+      if (!loaded) { setError('Chưa tải được cuộc trò chuyện này. Hãy thử lại.'); return; }
+      setConversations(prev => prev.map(c => (c.id === conv.id ? { ...c, turns: loaded } : c)));
+      setActiveChatId(current => {
+        if (current === conv.id) setTurns(loaded);
+        return current;
+      });
+    });
   }
 
-  function deleteConversation(id: string, e: React.MouseEvent) {
+  async function deleteConversation(id: string, e: React.MouseEvent) {
     e.stopPropagation();
+    const title = conversations.find(c => c.id === id)?.title ?? 'này';
+    const ok = await confirmDialog({
+      title: `Xóa cuộc trò chuyện “${title}”?`,
+      description: 'Cuộc trò chuyện sẽ bị xóa vĩnh viễn và không thể khôi phục.',
+      confirmLabel: 'Xóa',
+      cancelLabel: 'Hủy',
+      variant: 'destructive',
+    });
+    if (!ok) return;
+    void deleteConversationRemote(id);
     setConversations((prev) => {
       const next = prev.filter((c) => c.id !== id);
       return next;
@@ -562,13 +442,38 @@ export function Chat({
     }
   }
 
+  function commitRename() {
+    if (!renaming) return;
+    const title = renaming.value.trim().slice(0, 120);
+    setRenaming(null);
+    if (!title || title === conversations.find(c => c.id === renaming.id)?.title) return;
+    knownTitles.current.set(renaming.id, title);
+    setConversations(prev => prev.map(c => (c.id === renaming.id ? { ...c, title } : c)));
+    void renameConversationRemote(renaming.id, title);
+  }
+
   function cancel() {
     generation.current++;
     inFlight.current?.abort();
     active.current = false;
     focusInput.current = true;
     setPending(false);
+    if (pendingDraft.current) {
+      setTurns(pendingDraft.current.turns);
+      setMessage(pendingDraft.current.question);
+      pendingDraft.current = undefined;
+    }
     input.current?.focus();
+  }
+
+  function discardSelection() {
+    cancel();
+    selection.current?.abort();
+    setAttached([]);
+    setSelecting(false);
+    setBlockedSelection(false);
+    setTurns([]);
+    setError('');
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -588,16 +493,20 @@ export function Chat({
     });
   }
 
-  function applySuggestion(item: typeof PROMPT_SUGGESTIONS[0]) {
-    setMessage(item.prompt);
-    input.current?.focus();
-  }
+  const poseConversation = useRef<{key: string; questions: string[]}>({key: '', questions: []});
 
   async function send(event?: FormEvent) {
     event?.preventDefault();
-    if (active.current || selecting || blockedSelection || cloudKnowledgeOnly || message.trim().length < 2) return;
+    if (active.current || selecting || blockedSelection || message.trim().length < 2) return;
     const question = message;
-    const chosenTask = inferTask(question, attached.length > 0);
+    const poseIds = attached.length ? attached.map(x => x.id) : session?.poseResultId ? [session.poseResultId] : [];
+    if (session && !poseIds.length) {
+      setError('Nhật ký này chưa có kết quả Pose để hỏi. Hãy mở kết quả video hoặc gỡ nhật ký để hỏi kiến thức.');
+      return;
+    }
+    const chosenTask = inferTask(question, poseIds.length > 0);
+    const poseKey = poseIds.join(':');
+    if (poseConversation.current.key !== poseKey) poseConversation.current = {key: poseKey, questions: []};
     const current = ++generation.current;
     const c = new AbortController();
     inFlight.current = c;
@@ -606,26 +515,32 @@ export function Chat({
     setElapsedDuration(0);
     setPending(true);
     setError('');
+    pendingDraft.current = { question, turns };
 
     const nextTurns: Turn[] = [
-      ...turns,
+      ...turns.slice(-38),
       {
         role: 'user',
         content: question,
         timestamp: Date.now(),
         attachment: attached.length
-          ? { name: `Dữ liệu ${attached[0].name}`, type: 'Buổi tập AI Pose' }
-          : undefined,
+          ? { name: `Dữ liệu ${attached[0].name}`, type: 'Buổi tập ở Phòng tập AI' }
+          : session
+            ? { name: `${nameOf(session)} · ${sessionWhen(session)}`, type: sessionDetail(session) }
+            : undefined,
       },
     ];
     setTurns(nextTurns);
     setMessage('');
+    setPromptBanner(false);
 
     try {
-      const conversation = turns
+      // Attached turns stay scoped to these server-owned results. Only user questions are needed
+      // to resolve a follow-up such as "that rep". Prior generated claims are not observations.
+      const conversation = poseKey ? poseConversation.current.questions.map(content => ({role: 'user', content})) : turns
+        .filter((t, i) => !t.attachment && !turns[i - 1]?.attachment)
         .slice(-8)
         .map((t) => ({ role: t.role, content: t.content.slice(0, 3000) }));
-      const includesWorkout = turns.some((turn) => turn.attachment);
       const r = await fetch('/api/v1/chat', {
         method: 'POST',
         credentials: 'same-origin',
@@ -635,16 +550,18 @@ export function Chat({
         body: JSON.stringify({
           message: question,
           task: chosenTask,
-          poseResultIds: attached.map((x) => x.id),
-          provider,
-          conversation: cloudProvider && (!geminiPrimary || includesWorkout) ? [] : conversation,
+          poseResultIds: poseIds,
+          provider: 'gemini',
+          conversation,
         }),
       });
       const data = await r.json();
       if (current !== generation.current || c.signal.aborted) return;
-      if (!r.ok || (cloudProvider && data.status === 'unavailable')) {
+      if (r.status === 401) throw new Error('UNAUTHENTICATED');
+      if (!r.ok || data.status === 'unavailable') {
         throw new Error(data.code ?? 'RAG_UNAVAILABLE');
       }
+      if (poseKey) poseConversation.current.questions = [...poseConversation.current.questions, question].slice(-8);
 
       const durationMs = Date.now() - pendingStartRef.current;
       const completedTurns: Turn[] = [
@@ -658,6 +575,7 @@ export function Chat({
         },
       ];
       setTurns(completedTurns);
+      if (data.status === 'unavailable') setMessage(question);
       saveConversation(completedTurns);
     } catch (failure) {
       if (current === generation.current && !c.signal.aborted) {
@@ -665,116 +583,173 @@ export function Chat({
         if (code === 'RATE_LIMITED') {
           setError('Bạn đã gửi nhiều câu hỏi trong thời gian ngắn. Hãy thử lại sau một phút.');
         } else if (code === 'RAG_TIMEOUT') {
-          setError('SmartGym chưa xử lý xong trong thời gian chờ. Hãy thử một câu hỏi ngắn hơn hoặc chọn mô hình API.');
+          setError('SmartGym chưa xử lý xong trong thời gian chờ. Hãy thử một câu hỏi ngắn hơn.');
+        } else if (code === 'RAG_EXERCISE_UNSUPPORTED') {
+          setError('Hỏi đáp chưa hỗ trợ đọc kết quả Pose của bài này. Bạn có thể xem các nhãn trong Kết quả tập.');
+        } else if (code === 'NO_RAW_OBSERVATION') {
+          setError('Video này chưa có lượt tập hoàn chỉnh nên không có nhãn để giải thích.');
         } else if (code === 'UNAUTHENTICATED') {
           setError('Phiên đã hết hạn. Hãy đăng nhập lại để hỏi về kết quả tập.');
-          setTurns([]);
           setConversations([]);
           setActiveChatId('new');
-          setMessage('');
-          return;
+          setAttached([]);
+        } else if (code === 'RAG_NOT_READY') {
+          setError('Kho tri thức chưa sẵn sàng. Hãy thử lại sau.');
+        } else if (quotaExhaustedMessage(geminiUsage)) {
+          setError(quotaExhaustedMessage(geminiUsage)!);
         } else {
-          setError(cloudProvider
-            ? `${providerName} chưa trả lời được. Hãy thử lại sau.`
-            : 'Hỏi đáp chưa nhận được câu trả lời hợp lệ. Hãy thử lại hoặc kiểm tra kết nối Ollama.');
+          setError('Hỏi đáp chưa nhận được câu trả lời hợp lệ. Hãy thử lại sau.');
         }
-        setTurns(turns);
+        setTurns(code === 'UNAUTHENTICATED' ? [] : turns);
         setMessage(question);
       }
     } finally {
       if (current === generation.current) {
         active.current = false;
+        pendingDraft.current = undefined;
+        focusInput.current = true;
         setPending(false);
+        setUsageVersion(v => v + 1);
       }
     }
   }
 
+  useEffect(() => {
+    if (error) toast.error(error);
+  }, [error]);
+
+  const empty = turns.length === 0 && !pending && !blockedSelection;
   const activeConversation = conversations.find((c) => c.id === activeChatId);
+  const filteredConversations = conversations.filter(chat => chat.title.toLocaleLowerCase('vi').includes(historyQuery.trim().toLocaleLowerCase('vi')));
   const activeTitle = activeConversation ? activeConversation.title : 'Cuộc trò chuyện mới';
 
   return (
-    <div className="relative flex h-full w-full overflow-hidden bg-background text-foreground font-sans antialiased select-text">
+    <div className="relative flex h-full w-full overflow-hidden bg-card text-foreground font-sans antialiased select-text">
+      {sidebarOpen && (
+        <button type="button" aria-label="Đóng thanh cuộc trò chuyện" onClick={() => setSidebarOpen(false)} className="absolute inset-0 z-20 bg-black/25 md:hidden" />
+      )}
       {/* 1. THANH LỊCH SỬ CHAT (Collapsible & Resizable Sidebar) */}
       <aside
         ref={sidebarRef}
+        aria-label="Cuộc trò chuyện"
+        inert={!sidebarOpen}
         style={{
           width: sidebarOpen ? `${sidebarWidth}px` : 0,
         }}
         className={cn(
-          'relative flex flex-col h-full bg-sidebar shrink-0 select-none z-30 border-r border-border',
+          'relative z-30 flex h-full max-w-[calc(100%-3rem)] shrink-0 flex-col border-r border-border bg-muted',
           !isResizing && 'transition-[width] duration-200 ease-in-out',
           sidebarOpen
             ? 'absolute inset-y-0 left-0 md:relative'
             : 'w-0 -translate-x-full absolute md:relative overflow-hidden border-r-0',
         )}
       >
-        <div className="flex flex-col h-full w-full p-2.5 text-[13px] overflow-hidden">
-          {/* Top Bar trong Chat Sidebar: Nút Trò chuyện mới + Thu gọn */}
-          <div className="flex items-center justify-between pb-2 border-b border-border gap-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={startNewChat}
-              className="flex-1 mr-1 justify-start gap-2 h-8 px-2.5 text-xs font-medium truncate"
-            >
-              <Plus className="h-4 w-4 text-primary shrink-0" />
-              <span className="truncate">Đoạn chat mới</span>
-            </Button>
-
+        <div className="flex min-h-0 flex-1 flex-col px-3 pb-3">
+          {/* 1 hàng 3 nút icon tối giản: Thu gọn (trái) + Tìm kiếm & Trò chuyện mới (phải) */}
+          <div className="flex h-12 shrink-0 items-center justify-between gap-1">
             <Button
               type="button"
               variant="ghost"
               size="icon"
               onClick={() => setSidebarOpen(false)}
-              className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
-              title="Thu gọn thanh lịch sử"
+              className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+              title="Thu gọn"
+              aria-label="Thu gọn thanh cuộc trò chuyện"
             >
-              <PanelLeft className="h-4 w-4" />
+              <PanelLeft className="size-4" aria-hidden="true" />
             </Button>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  setSearchVisible(v => {
+                    if (v) setHistoryQuery('');
+                    return !v;
+                  });
+                }}
+                className={cn('size-8 shrink-0 text-muted-foreground hover:text-foreground', searchVisible && 'bg-muted text-foreground')}
+                title="Tìm cuộc trò chuyện"
+                aria-label="Tìm cuộc trò chuyện"
+                aria-pressed={searchVisible}
+              >
+                <Search className="size-4" aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  setHistoryQuery('');
+                  setSearchVisible(false);
+                  startNewChat();
+                  if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
+                }}
+                className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+                title="Trò chuyện mới"
+                aria-label="Trò chuyện mới"
+              >
+                <SquarePen className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
           </div>
 
-          {/* Lịch sử trò chuyện thực tế của người dùng */}
-          <div className="flex-1 overflow-y-auto pt-3 space-y-1 [scrollbar-width:thin]">
-            <p className="px-2 text-[11px] font-semibold tracking-wider uppercase text-muted-foreground pb-1">
-              Lịch sử hội thoại
-            </p>
+          {searchVisible && (
+            <label className="mt-2.5 flex shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-2.5">
+              <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <input
+                type="search"
+                autoFocus
+                value={historyQuery}
+                onChange={event => setHistoryQuery(event.target.value)}
+                aria-label="Tìm cuộc trò chuyện"
+                placeholder="Tìm cuộc trò chuyện..."
+                className="h-8 min-w-0 flex-1 bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
+            </label>
+          )}
 
-            {conversations.length === 0 ? (
-              <div className="px-3 py-8 text-center text-xs text-muted-foreground space-y-1.5">
-                <Clock className="h-5 w-5 mx-auto opacity-40 mb-1" />
-                <p className="font-medium">Chưa có cuộc trò chuyện nào</p>
-                <p className="text-[11px] text-muted-foreground/80">
-                  Các câu hỏi bạn đặt ra sẽ tự động lưu tại đây.
-                </p>
+          <h2 className="px-1 pb-2 pt-4 font-display text-xl text-muted-foreground uppercase">Gần đây</h2>
+          <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:thin]">
+            {filteredConversations.length === 0 ? (
+              <p className="px-1 py-2 text-xs text-muted-foreground">
+                {conversations.length ? 'Không tìm thấy cuộc trò chuyện.' : 'Chưa có cuộc trò chuyện nào.'}
+              </p>
+            ) : filteredConversations.map(chat => (
+              <div key={chat.id} className={cn('group flex items-center gap-1 rounded-md hover:bg-muted',
+                chat.id === activeChatId && 'bg-muted')}>
+                {renaming?.id === chat.id ? (
+                  <input autoFocus value={renaming.value} maxLength={120} aria-label="Tên cuộc trò chuyện"
+                    onChange={event => setRenaming({ id: chat.id, value: event.target.value })}
+                    onBlur={commitRename}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter') { event.preventDefault(); commitRename(); }
+                      if (event.key === 'Escape') setRenaming(null);
+                    }}
+                    className="my-1 ml-1 h-8 min-w-0 flex-1 rounded border border-primary bg-background px-2 text-sm text-foreground" />
+                ) : (
+                <button type="button" aria-current={chat.id === activeChatId ? 'true' : undefined}
+                  title={chat.title} onClick={() => {
+                    loadConversation(chat);
+                    if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
+                  }}
+                  className="line-clamp-2 min-w-0 flex-1 break-words border-l-2 border-transparent py-2 pl-2 text-left text-sm leading-snug text-foreground aria-current:border-primary aria-current:font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2">
+                  {chat.title}
+                </button>
+                )}
+                <button type="button" onClick={event => { event.stopPropagation(); setRenaming({ id: chat.id, value: chat.title }); }}
+                  aria-label={`Đổi tên cuộc trò chuyện ${chat.title}`} title="Đổi tên"
+                  className="grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-card hover:text-foreground md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100">
+                  <Pencil className="size-3.5" aria-hidden="true" />
+                </button>
+                <button type="button" onClick={event => deleteConversation(chat.id, event)}
+                  aria-label={`Xóa cuộc trò chuyện ${chat.title}`}
+                  className="mr-1 grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-card hover:text-destructive md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100">
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                </button>
               </div>
-            ) : (
-              conversations.map((c) => {
-                const isActive = c.id === activeChatId;
-                return (
-                  <div
-                    key={c.id}
-                    onClick={() => loadConversation(c)}
-                    className={cn(
-                      'group relative flex items-center justify-between rounded-lg px-2.5 py-2 text-[13px] cursor-pointer transition-colors',
-                      isActive
-                        ? 'bg-accent font-semibold text-accent-foreground shadow-xs'
-                        : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-                    )}
-                  >
-                    <span className="truncate pr-4">{c.title}</span>
-                    <button
-                      type="button"
-                      onClick={(e) => deleteConversation(c.id, e)}
-                      className="opacity-0 group-hover:opacity-100 p-0.5 hover:text-destructive text-muted-foreground transition-opacity"
-                      title="Xóa"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                );
-              })
-            )}
+            ))}
           </div>
         </div>
 
@@ -782,7 +757,7 @@ export function Chat({
         {sidebarOpen && (
           <div
             onMouseDown={startResizing}
-            onDoubleClick={() => setSidebarWidth(260)}
+            onDoubleClick={() => setSidebarWidth(300)}
             className="absolute -right-1 top-0 bottom-0 w-2 cursor-col-resize-adaptive z-40 bg-transparent select-none"
             title="Kéo sang ngang để chỉnh độ rộng"
           />
@@ -790,9 +765,9 @@ export function Chat({
       </aside>
 
       {/* 2. KHÔNG GIAN TRÒ CHUYỆN CHÍNH */}
-      <div className="flex flex-1 flex-col h-full overflow-hidden bg-background relative">
+      <div className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-card">
         {/* Top Header thanh điều hướng */}
-        <header className="flex h-12 shrink-0 items-center justify-between px-3 sm:px-4 text-foreground border-b border-border bg-background/80 backdrop-blur-md">
+        <header className="flex h-12 shrink-0 items-center justify-between px-3 sm:px-4 text-foreground bg-card">
           <div className="flex min-w-0 items-center gap-2">
             {!sidebarOpen && (
               <Button
@@ -807,7 +782,7 @@ export function Chat({
               </Button>
             )}
 
-            <h1 className="max-w-[320px] truncate px-2.5 text-sm font-medium">{activeTitle}</h1>
+            <h1 className="min-w-0 max-w-[min(420px,60vw)] truncate px-2.5 font-display text-2xl leading-none text-foreground uppercase">{activeTitle}</h1>
           </div>
 
           <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -818,58 +793,23 @@ export function Chat({
               onClick={startNewChat}
               className="h-8 w-8 hover:text-foreground"
               title="Đoạn chat mới"
+              aria-label="Tạo đoạn chat mới"
             >
               <SquarePen className="h-4 w-4" />
             </Button>
           </div>
         </header>
 
-        {/* Luồng tin nhắn */}
-        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto px-4 py-6 sm:px-8 space-y-6">
+        <div className={cn('flex min-h-0 flex-1 flex-col', empty && 'sm:justify-center')}>
+        <div ref={messagesContainerRef} className={cn('min-h-0 overflow-y-auto px-4 sm:px-8',
+          empty ? 'py-5' : 'flex-1 py-6')}>
           <div className="mx-auto max-w-[760px] space-y-7">
-            {/* Trạng thái chào mừng (Màn hình trống khi chưa có câu hỏi) */}
-            {turns.length === 0 && (
-              <div className="py-12 flex flex-col items-center text-center space-y-6 animate-fadeIn">
-                <div className="h-14 w-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-sm">
-                  <Sparkles className="h-7 w-7" />
-                </div>
-                <div className="space-y-1.5">
-                  <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-                    SmartGym AI Coach
-                  </h2>
-                  <p className="text-sm text-muted-foreground max-w-md">
-                    Trợ lý thể hình thông minh: tra cứu kỹ thuật chuẩn, xây dựng lịch tập và giải đáp thắc mắc dinh dưỡng.
-                  </p>
-                </div>
-
-                {/* Các gợi ý câu hỏi phổ biến bằng Card shadcn */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-[640px] pt-4 text-left">
-                  {PROMPT_SUGGESTIONS.map((item, idx) => {
-                    const Icon = item.icon;
-                    return (
-                      <Card
-                        key={idx}
-                        onClick={() => applySuggestion(item)}
-                        className="flex items-start gap-3 p-3.5 hover:bg-accent/50 hover:border-border transition-all cursor-pointer group"
-                      >
-                        <div className="p-2 rounded-lg bg-primary/10 text-primary group-hover:bg-primary/20 transition-colors shrink-0">
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[13px] font-semibold text-foreground leading-tight">
-                            {item.title}
-                          </p>
-                          <p className="text-[11.5px] text-muted-foreground pt-1 leading-snug line-clamp-2">
-                            {item.desc}
-                          </p>
-                        </div>
-                      </Card>
-                    );
-                  })}
-                </div>
+            {empty && (
+              <div className="py-4 text-center">
+                <h2 className="font-display text-4xl leading-tight font-bold text-foreground uppercase sm:text-5xl">Hỏi SmartGym</h2>
+                <p className="mt-1 text-muted-foreground">Hỏi về kỹ thuật squat, hít đất, jumping jack, gập bụng ngược và kiến thức cơ bản về cơ.</p>
               </div>
             )}
-
             {/* Danh sách tin nhắn qua lại */}
             {turns.map((turn, index) => {
               const isUser = turn.role === 'user';
@@ -881,8 +821,9 @@ export function Chat({
               const model = resolveAnswerModel(turn.answer);
 
               return (
-                <div
+                <article
                   key={index}
+                  aria-label={isUser ? 'Câu hỏi của bạn' : 'Câu trả lời SmartGym'}
                   className={cn(
                     'flex flex-col',
                     isUser ? 'items-end' : 'items-start',
@@ -989,19 +930,19 @@ export function Chat({
                           <p className="font-semibold text-foreground">Chi tiết xử lý mô hình:</p>
                           <p>• Trạng thái: {turn.answer.status}</p>
                           <p>• Chế độ: {taskLabels[turn.answer.task] || turn.answer.task}</p>
-                          <p>• Số đoạn tài liệu trích dẫn: {turn.answer.references?.length ?? 0}</p>
+                          <p>• Số tài liệu khoa học trích dẫn: {turn.answer.references?.length ?? 0}</p>
                         </Card>
                       )}
 
                       {/* Nội dung trả lời chính */}
-                      <FormattedContent content={turn.content} references={turn.answer?.references} onCitationClick={(number) => {
-                        setOpenReferences((prev) => ({ ...prev, [index]: true }));
-                        requestAnimationFrame(() => document.getElementById(`chat-source-${index}-${number}`)?.scrollIntoView({ block: 'nearest' }));
-                      }} />
+                      {turn.answer?.status === 'insufficient_evidence' && <p className="text-sm text-muted-foreground">Chưa đủ căn cứ để kết luận.</p>}
+                      {turn.answer?.task === 'score' && turn.answer.session.scoring_policy === null && <p className="text-sm text-muted-foreground">Chưa có bảng quy tắc điểm được phê duyệt.</p>}
+                      {turn.answer?.user_notices?.map((notice, i) => <p key={i} className="text-sm text-muted-foreground">{notice}</p>)}
+                      <FormattedContent content={turn.content} onCitationClick={hasReferences ? () => setOpenReferences(prev => ({ ...prev, [index]: true })) : undefined} />
 
                       {/* Danh mục tài liệu trích dẫn khoa học (References) nếu có */}
                       {hasReferences && (
-                        <div className="pt-2">
+                        <section aria-label="Nguồn trích dẫn" className="pt-2">
                           <Button
                             type="button"
                             variant="ghost"
@@ -1012,10 +953,10 @@ export function Chat({
                                 ...{ [index]: !prev[index] },
                               }))
                             }
-                            className="flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/90 h-8 px-2"
+                            className="flex items-center gap-1.5 text-xs font-medium text-[#856000] hover:underline dark:text-primary h-8 px-2"
                           >
                             <BookOpen className="h-3.5 w-3.5" />
-                            <span>Nguồn tham khảo ({turn.answer!.references.length})</span>
+                            <span>Nguồn tài liệu khoa học ({turn.answer!.references.length})</span>
                             <ChevronDown
                               className={cn(
                                 'h-3 w-3 transition-transform',
@@ -1027,7 +968,7 @@ export function Chat({
                           {openReferences[index] && (
                             <Card className="mt-2 space-y-2 p-3 text-xs">
                               {turn.answer!.references.map((ref, rIdx) => (
-                                <div key={rIdx} id={`chat-source-${index}-${ref.number}`} className="space-y-1 border-b border-border/50 pb-2 last:border-b-0 last:pb-0">
+                                <div key={rIdx} className="space-y-1 border-b border-border/50 pb-2 last:border-b-0 last:pb-0">
                                   <div className="flex items-center justify-between text-foreground font-medium">
                                     <span>
                                       [{ref.number}] {ref.title}
@@ -1037,25 +978,23 @@ export function Chat({
                                         href={ref.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-primary hover:underline flex items-center gap-1"
+                                        className="text-[#856000] dark:text-primary hover:underline flex items-center gap-1"
                                       >
-                                        Xem <ExternalLink className="h-3 w-3" />
+                                        Mở nguồn gốc <ExternalLink className="h-3 w-3" />
                                       </a>
                                     )}
                                   </div>
                                   <p className="text-[11px] text-muted-foreground">
-                                    NXB: {ref.publisher} {ref.section ? `• ${ref.section}` : ''} {ref.pdf_page ? `• Trang PDF ${ref.pdf_page}` : ''}
+                                    NXB: {ref.publisher} {ref.section ? `• ${ref.section}` : ''} {ref.pdf_page !== null ? `· trang ${ref.pdf_page}` : ''}
                                   </p>
                                   {ref.excerpt && (
-                                    <p className="text-[11.5px] text-muted-foreground italic bg-muted/50 p-2 rounded-md">
-                                      &ldquo;{ref.excerpt}&rdquo;
-                                    </p>
+                                    <details><summary className="cursor-pointer underline">Xem đoạn được trích dẫn</summary><p className="text-[11.5px] text-muted-foreground italic bg-muted/50 p-2 rounded-md">{ref.excerpt}</p></details>
                                   )}
                                 </div>
                               ))}
                             </Card>
                           )}
-                        </div>
+                        </section>
                       )}
 
                       {/* Các thao tác dưới câu trả lời */}
@@ -1113,7 +1052,7 @@ export function Chat({
                       </div>
                     </div>
                   )}
-                </div>
+                </article>
               );
             })}
 
@@ -1131,43 +1070,99 @@ export function Chat({
             )}
 
             {/* Thông báo lỗi nếu có */}
-            {error && (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-xs text-destructive">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{error}</span>
-              </div>
+            {blockedSelection && !selecting && (
+              <button type="button" onClick={discardSelection} className="text-sm underline">Bỏ kết quả và bắt đầu hội thoại mới</button>
             )}
           </div>
         </div>
 
         {/* 3. THANH NHẬP LIỆU NỔI DẠNG VIÊN NANG (COMPOSER PILL) */}
-        <footer className="shrink-0 pb-3 pt-1 px-4 sm:px-6 bg-background/90 backdrop-blur-md z-10">
+        <footer className="shrink-0 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-1 px-3 sm:px-6 bg-card z-10">
           <div className="mx-auto max-w-[760px] space-y-2">
-            {/* Hiển thị tệp đính kèm kết quả tập thật nếu có */}
-            {attached.length > 0 && (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border w-fit text-xs text-foreground">
-                <Activity className="h-3.5 w-3.5 text-primary" />
-                <span>Đang phân tích: <strong>{attached.map((a) => a.name).join(', ')}</strong></span>
+            {/* Banner ngữ cảnh từ Công cụ hoặc nút đính kèm chỉ số cơ thể đã lưu */}
+            {promptBanner && (
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/40 text-xs text-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-primary shrink-0" />
+                  <span>{initialPrompt?.startsWith('Hồ sơ cơ thể') ? 'Đã đính kèm chỉ số cơ thể.' : 'Đã điền sẵn câu hỏi gợi ý.'}</span>
+                </span>
                 <button
                   type="button"
-                  onClick={() => setAttached([])}
-                  className="hover:text-destructive ml-1 cursor-pointer"
-                  title="Gỡ đính kèm"
+                  onClick={() => setPromptBanner(false)}
+                  className="text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   ✕
                 </button>
               </div>
             )}
 
+            {savedBodyGoal && savedBodyGoal.advisory !== 'MINOR' && !promptBanner && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const gLabel = savedBodyGoal.goal === 'cut' ? 'Giảm mỡ' : savedBodyGoal.goal === 'bulk' ? 'Tăng cơ' : 'Duy trì';
+                    const prefix = `Hồ sơ của tôi: ${savedBodyGoal.sex === 'male' ? 'Nam' : 'Nữ'}, ${savedBodyGoal.age}t, ${vi(savedBodyGoal.heightCm)}cm, ${vi(savedBodyGoal.weightKg)}kg (BMI ${vi(savedBodyGoal.bmi)}, TDEE ${savedBodyGoal.tdee} kcal, mục tiêu ${gLabel} ${savedBodyGoal.targetCalories} kcal — P:${savedBodyGoal.macros.proteinGrams}g / C:${savedBodyGoal.macros.carbsGrams}g / F:${savedBodyGoal.macros.fatGrams}g).\n`;
+                    setMessage(prev => (prev.startsWith('Hồ sơ của tôi:') ? prev : prefix + prev));
+                    input.current?.focus();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-foreground hover:border-primary hover:bg-primary/10 cursor-pointer transition-colors"
+                >
+                  <Sparkles className="h-3 w-3 text-primary" />
+                  <span>
+                    Đính kèm chỉ số cơ thể ({vi(savedBodyGoal.weightKg)} kg · {savedBodyGoal.targetCalories} kcal)
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* Hiển thị tệp đính kèm kết quả tập thật nếu có */}
+            {attached.length > 0 && (
+              <section aria-label="Kết quả được gắn" className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border w-fit text-xs text-foreground">
+                <Activity className="h-3.5 w-3.5 text-primary" />
+                <span className="break-all">Đã đính kèm: {attached.map((a) => <a key={a.id} href="/ket-qua-tap" className="font-semibold underline">{a.name}{' '}</a>)}</span>
+                <button
+                  type="button"
+                  onClick={discardSelection}
+                  className="hover:text-destructive ml-1 cursor-pointer"
+                  title="Gỡ đính kèm"
+                >
+                  ✕
+                </button>
+              </section>
+            )}
+
+            {attached.length > 0 && !pending && (
+              <div className="flex flex-wrap gap-2">
+                {['Tôi đã tập sai ở đâu?', 'Tóm tắt kết quả tập luyện', 'Hướng dẫn tôi cải thiện động tác'].map(question => (
+                  <button key={question} type="button"
+                    onClick={() => { setMessage(question); input.current?.focus(); }}
+                    className="cursor-pointer rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/10">
+                    {question}
+                  </button>
+                ))}
+              </div>
+            )}
             <form
               ref={formRef}
               onSubmit={send}
-              className="flex min-w-0 flex-col gap-1 rounded-[24px] border border-border bg-card px-2.5 py-2 shadow-lg transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/20"
+              className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card px-3 py-2 transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/20"
             >
+              {session && attached.length === 0 && (
+                <div className="flex w-fit max-w-full items-start gap-2 rounded-xl border border-border bg-muted px-3 py-2 text-xs text-foreground" aria-label="Buổi tập đính kèm">
+                  <Activity className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <div className="min-w-0">
+                    <p className="m-0 font-semibold">{nameOf(session)} · {sessionWhen(session)}</p>
+                  </div>
+                  <button type="button" title="Gỡ đính kèm" className="cursor-pointer hover:text-destructive" onClick={() => setSession(null)}>✕</button>
+                </div>
+              )}
+
               {/* Textarea tự co giãn */}
               <textarea
                 ref={input}
                 id="chat-message-input"
+                aria-label="Câu hỏi của bạn"
                 rows={1}
                 minLength={2}
                 maxLength={3000}
@@ -1176,73 +1171,65 @@ export function Chat({
                 onChange={(e) => setMessage(e.target.value)}
                 onKeyDown={handleKeyDown}
                 disabled={pending}
-                placeholder="Hỏi SmartGym AI về bài tập, lịch tập, kỹ thuật, dinh dưỡng..."
-                className="min-h-[36px] w-full max-h-[160px] resize-none bg-transparent px-2 py-1.5 text-[14.5px] text-foreground placeholder:text-muted-foreground focus:outline-none"
+                placeholder="Nhập câu hỏi của bạn…"
+                className="min-h-[48px] w-full max-h-[160px] resize-none bg-transparent px-2 py-1.5 text-[14.5px] text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
 
-              <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
-                {cloudProvider ? (
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">
-                    <Cloud aria-hidden="true" className="size-3.5" />
-                    {geminiPrimary
-                      ? 'Câu hỏi kiến thức và hội thoại liên quan được gửi tới Gemini. Vui lòng tránh nhập thông tin cá nhân.'
-                      : 'Đám mây'}
-                  </span>
-                ) : <OllamaRuntime busy={pending} />}
-                {cloudKnowledgeOnly && (
-                  <span id="chat-provider-hint" className="min-w-0 grow basis-40 px-2 text-xs text-muted-foreground">
-                    Chọn Ollama local để hỏi về kết quả tập.
-                  </span>
-                )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <button type="button" aria-label="Đính kèm" title="Đính kèm" aria-expanded={attachMenu}
+                      disabled={pending}
+                      onClick={() => setAttachMenu(open => !open)}
+                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border text-lg leading-none text-foreground transition-colors hover:bg-muted disabled:opacity-40">
+                      +
+                    </button>
+                    {attachMenu && (
+                      <>
+                        <button type="button" aria-label="Đóng menu đính kèm" className="fixed inset-0 z-10 cursor-default" onClick={() => setAttachMenu(false)} />
+                        <div className="absolute bottom-10 left-0 z-20 max-h-80 w-80 max-w-[80vw] overflow-y-auto rounded-xl border border-border bg-card p-1.5 text-xs text-foreground shadow-xl">
+                          <p className="m-0 px-2 py-1 font-semibold">Buổi tập đã lưu</p>
+                          {sessionsError && <p className="m-0 px-2 pb-1 text-destructive">Chưa tải được danh sách buổi tập.</p>}
+                          {!sessionsError && sessions === null && <p className="m-0 px-2 pb-1 text-muted-foreground">Đang tải…</p>}
+                          {sessions?.length === 0 && <p className="m-0 px-2 pb-1 text-muted-foreground">Chưa có buổi tập với AI nào được lưu.</p>}
+                          {sessions?.map(log => (
+                            <button key={log.id} type="button"
+                              onClick={() => { setAttached([]); setBlockedSelection(false); setSession(log); setAttachMenu(false); input.current?.focus(); }}
+                              className="block w-full cursor-pointer rounded-lg px-2 py-1.5 text-left hover:bg-muted">
+                              <span className="block font-medium">{nameOf(log)}</span>
+                              <span className="block text-[11px] text-muted-foreground">{sessionWhen(log)}</span>
+                              <span className="block truncate text-[11px] text-muted-foreground">{sessionDetail(log)}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <GeminiUsageChip usage={geminiUsage} />
+                </div>
                 <div className="ml-auto flex min-w-0 items-center gap-1.5">
-                  <Select
-                    value={provider}
-                    onValueChange={(val) => {
-                      if (val === 'ollama' || val === 'qwen' || val === 'gemini') {
-                        setProvider(val);
-                        try {
-                          localStorage.setItem('smartgym_preferred_provider', val);
-                        } catch {}
-                      }
-                    }}
-                    disabled={pending}
-                  >
-                    <SelectTrigger
-                      id="chat-provider"
-                      aria-label="Mô hình"
-                      aria-describedby={cloudKnowledgeOnly ? 'chat-provider-hint' : undefined}
-                      className="min-h-8 h-8 rounded-lg border-transparent bg-transparent px-2.5 py-1 text-xs font-medium hover:bg-muted/80 shadow-none focus:ring-1"
-                    >
-                      <span className="truncate">{cloudProvider ? providerName : 'Ollama local'}</span>
-                    </SelectTrigger>
-                    <SelectContent align="end" className="w-56">
-                      <SelectItem value="ollama" disabled={geminiPrimary}>Ollama local</SelectItem>
-                      <SelectItem value="qwen" disabled={geminiPrimary || !qwenEnabled}>
-                        {qwenEnabled ? 'Qwen API' : 'Qwen API · Chưa cấu hình'}
-                      </SelectItem>
-                      <SelectItem value="gemini" disabled={!geminiEnabled}>
-                        {geminiEnabled ? 'Gemini API' : 'Gemini API · Chưa cấu hình'}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
                   {/* Nút gửi / dừng hình tròn bằng Button shadcn */}
                   {pending ? (
                     <Button
+                      key="stop"
                       type="button"
                       size="icon"
-                      onClick={cancel}
+                      onClick={event => { event.preventDefault(); cancel(); }}
                       className="h-8 w-8 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90 min-h-0"
                       title="Dừng sinh phản hồi"
+                      aria-label="Dừng chờ"
                     >
                       <Square className="h-3.5 w-3.5 fill-current" />
                     </Button>
                   ) : (
                     <Button
+                      key="send"
                       type="submit"
                       size="icon"
-                      disabled={message.trim().length < 2 || cloudKnowledgeOnly}
+                      disabled={message.trim().length < 2 || selecting || blockedSelection}
                       className="h-8 w-8 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-30 disabled:cursor-not-allowed min-h-0 shadow-xs"
                       title="Gửi câu hỏi"
+                      aria-label="Gửi câu hỏi"
                     >
                       <ArrowUp className="h-4 w-4 stroke-[2.5]" />
                     </Button>
@@ -1250,9 +1237,9 @@ export function Chat({
                 </div>
               </div>
             </form>
-
           </div>
         </footer>
+        </div>
       </div>
     </div>
   );

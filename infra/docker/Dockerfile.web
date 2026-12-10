@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim
+FROM node:24.22.1-bookworm-slim
 RUN corepack enable
 WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
@@ -8,14 +8,18 @@ COPY backend/apps/notification/package.json backend/apps/notification/
 COPY backend/apps/pose/package.json backend/apps/pose/
 COPY backend/apps/workout/package.json backend/apps/workout/
 COPY backend/apps/progress/package.json backend/apps/progress/
+COPY backend/apps/gateway/package.json backend/apps/gateway/
+COPY backend/apps/chat/package.json backend/apps/chat/
 COPY frontend/package.json frontend/
 COPY backend/package.json backend/
+COPY backend/libs/common/package.json backend/libs/common/
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY frontend frontend
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @smartgym/web build
 WORKDIR /app/frontend
 USER node
-ENV HOST=0.0.0.0
-EXPOSE 3000
-CMD ["node", "server.mjs"]
+ENV NODE_ENV=production HOST=0.0.0.0
+EXPOSE 3100
+# `next start` (T67): no custom server; Next.js reads PORT; -H binds every interface.
+CMD ["node", "node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0"]

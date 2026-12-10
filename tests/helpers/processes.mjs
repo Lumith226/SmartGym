@@ -13,6 +13,7 @@ export function startProcess(args, cwd, env) {
   child.once('error', error => { failure = error; });
   return {
     child,
+    output: () => output,
     async waitFor(url) {
       for (let attempt = 0; attempt < 150; attempt++) {
         if (failure) throw failure;

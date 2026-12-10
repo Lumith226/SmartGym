@@ -10,14 +10,14 @@ import addFormats from 'ajv-formats';
 import { startPostgres, freePort } from '../helpers/postgres.mjs';
 import { startProcess } from '../helpers/processes.mjs';
 import { createTestTls } from '../../backend/apps/identity/test/tls.cjs';
-import { createApp as createIdentity } from '../../backend/apps/identity/dist/app.js';
-import { IdentityKeys } from '../../backend/apps/identity/dist/modules/accounts/crypto.js';
+import { createInternalKeys } from '../helpers/internal-keys.mjs';
+import { INTERNAL_ISSUER, signJwt } from '../../backend/libs/common/dist/index.js';
 import { connectDatabase } from '../../backend/apps/catalog/dist/database.js';
 import { migrate } from '../../backend/apps/catalog/dist/migrate.js';
 import { importSnapshot } from '../../backend/apps/catalog/dist/import.js';
 import { fingerprint } from '../../backend/apps/catalog/dist/modules/admin/admin-store.js';
 
-test('Catalog CMS over PostgreSQL and real mTLS/JWKS', { timeout: 120000 }, async t => {
+test('Catalog CMS over PostgreSQL, TLS and internal JWT', { timeout: 120000 }, async t => {
   const cleanup = [];
   t.after(async () => {
     const failures = [];
@@ -46,36 +46,27 @@ test('Catalog CMS over PostgreSQL and real mTLS/JWKS', { timeout: 120000 }, asyn
     return { request, pkg, file: join(importDir, file) };
   }
   const tls = await createTestTls(); cleanup.push(tls.stop);
-  const issuer = 'https://identity.test';
-  const signingKey = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
-  const identityKeys = new IdentityKeys(signingKey.export({ type: 'pkcs8', format: 'pem' }), 'cms-fixture', issuer, randomBytes(32), randomBytes(32));
-  // Only Identity's key endpoint is exercised. No Identity data is stored in the Catalog test database.
-  const unavailableDb = {
-    query: async () => { throw new Error('JWKS should not query a database'); },
-    transaction: async () => { throw new Error('JWKS should not query a database'); },
-    close: async () => {},
-  };
-  const { app: identity } = await createIdentity(unavailableDb, { keys: identityKeys, webOrigin: 'https://web.test', callers: tls.callers, tls: { ...tls.clients.server, ca: tls.ca } });
-  await identity.listen(0, '127.0.0.1');
-  let closed = false;
-  const closeIdentity = async () => { if (!closed) { closed = true; await identity.close(); } };
-  cleanup.push(closeIdentity);
+  // Internal JWT (ADR 0029, T68): the Gateway acts for the admin; Catalog verifies locally with the static JWKS.
+  const internal = await createInternalKeys(); cleanup.push(internal.stop);
+  const signingKey = internal.pemOf('gateway');
   const publicPort = await freePort(), adminPort = await freePort();
   const config = {
     DATABASE_URL: pg.connectionString, HOST: '127.0.0.1', PORT: String(publicPort),
     CATALOG_ADMIN_ENABLED: 'true', CATALOG_ADMIN_PORT: String(adminPort),
-    CATALOG_ADMIN_BFF_FINGERPRINTS: JSON.stringify(tls.callers.bff),
+    ...internal.env(),
     CATALOG_ADMIN_TLS_KEY_FILE: join(tls.directory, 'server.key'), CATALOG_ADMIN_TLS_CERT_FILE: join(tls.directory, 'server.crt'),
-    CATALOG_ADMIN_TLS_CA_FILE: join(tls.directory, 'ca.crt'), CATALOG_IDENTITY_TLS_CA_FILE: join(tls.directory, 'ca.crt'),
-    CATALOG_IDENTITY_TLS_KEY_FILE: join(tls.directory, 'catalog.key'), CATALOG_IDENTITY_TLS_CERT_FILE: join(tls.directory, 'catalog.crt'),
-    CATALOG_IDENTITY_ORIGIN: 'https://127.0.0.1:' + identity.getHttpServer().address().port, CATALOG_IDENTITY_ISSUER: issuer,
+    CATALOG_ADMIN_TLS_CA_FILE: join(tls.directory, 'ca.crt'),
     CATALOG_IMPORT_REGISTRY_FILE: registryFile,
   };
   const process = startProcess(['dist/main.js'], 'backend/apps/catalog', config); cleanup.push(() => process.stop());
   const publicOrigin = 'http://127.0.0.1:' + publicPort;
   await process.waitFor(publicOrigin + '/health/ready');
   const actor = randomUUID(), secondActor = randomUUID(), user = randomUUID();
-  const assertion = (id, role, now = new Date()) => identityKeys.assertion(id, role, now, new Date(now.getTime() + 300000)).accessToken;
+  // A `now` in the past forges an internal JWT that expired before the call.
+  const assertion = (id, role, now) => now
+    ? signJwt({ privateKeyPem: signingKey, kid: 'gateway', issuer: INTERNAL_ISSUER, audience: 'catalog', subject: 'gateway',
+      ttlSeconds: 60, scope: role === 'ADMIN' ? ['user', 'admin'] : ['user'], actor: id, now: () => now.getTime() })
+    : internal.user('catalog', id, role);
   const token = () => assertion(actor, 'ADMIN');
   function call(path, { method = 'GET', body, auth = token(), caller = 'bff', headers = {} } = {}) {
     return new Promise((resolve, reject) => {
@@ -138,9 +129,11 @@ test('Catalog CMS over PostgreSQL and real mTLS/JWKS', { timeout: 120000 }, asyn
     assert.ok(!(await links()).items.some(row => row.poseId === 'fixture_pose'));
   });
 
-  await t.test('Catalog verifies mTLS and JWT claims before accessing admin data', async () => {
+  await t.test('Catalog verifies TLS and internal JWT caller, audience, scope and expiry before accessing admin data', async () => {
     await assert.rejects(call(base, { caller: null }));
-    await apiCall(base, { caller: 'notification' }, 403);
+    await apiCall(base, { auth: internal.signer('intruder').forUser('catalog', actor, ['ADMIN']) }, 403);
+    await apiCall(base, { auth: internal.signer('workout').token('catalog', { scope: ['refs.read'] }) }, 403);
+    await apiCall(base, { auth: internal.user('workout', actor, 'ADMIN') }, 401);
     await apiCall(base, { auth: null, headers: { 'x-user-role': 'ADMIN' } }, 401);
     await apiCall(base, { auth: assertion(user, 'USER') }, 403);
     await apiCall(base, { auth: assertion(actor, 'ADMIN', new Date(Date.now() - 360000)) }, 401);
@@ -729,9 +722,8 @@ test('Catalog CMS over PostgreSQL and real mTLS/JWKS', { timeout: 120000 }, asyn
     assert.deepEqual(await effects(), before);
   });
 
-  await t.test('Identity outage denies admin requests while public Catalog remains readable', async () => {
-    await closeIdentity();
-    await apiCall(base, {}, 503);
+  await t.test('admin requests need no Identity round trip and public Catalog remains readable', async () => {
+    await apiCall(base, {}, 200);
     assert.equal((await pub('squat-khong-ta')).status, 200);
     assert.equal((await fetch(publicOrigin + '/health/ready')).status, 200);
   });

@@ -11,7 +11,7 @@ services:
       POSE_LIVE_ENABLED: "false"
       POSE_UPLOAD_ENABLED: "false"
     depends_on: !override
-      pose-db: {condition: service_healthy}
+      postgres: {condition: service_healthy}
       pose-bucket-init: {condition: service_completed_successfully}
       identity: {condition: service_started}
   web:

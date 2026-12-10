@@ -2,23 +2,44 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, FileText, Globe, PencilLine, RefreshCw, User } from 'lucide-react';
-import { dateLabel, type AuditEntry, type Page } from './cms';
+import { ChevronLeft, ChevronRight, PencilLine, RefreshCw, User } from 'lucide-react';
+import { cms, dateLabel, type AuditEntry, type Page } from './cms';
 import { Card } from '../../components/ui/card';
-import { CmsStat, cmsPanel, cmsTableHead } from './cms-design';
+import { cmsPanel, cmsTableHead } from './cms-design';
 import { LoadError, useCmsPage } from './cms-request';
 
+// Resolve ids to names; whatever is not found (or fails to load) stays an id.
+function useNames() {
+  const [names, setNames] = React.useState<Record<string, string>>({});
+  React.useEffect(() => {
+    const load = (path: string, label: (item: { email?: string; nameVi?: string }) => string | undefined) =>
+      cms<{ items: { id: string; email?: string; nameVi?: string }[] }>(path)
+        .then(({ data }) => setNames(previous => ({ ...previous, ...Object.fromEntries(data.items.map(item => [item.id, label(item) ?? item.id])) })))
+        .catch(() => {});
+    void load('/users?limit=100&includeDeleted=true', item => item.email);
+    void load('/exercises?limit=100', item => item.nameVi);
+  }, []);
+  return (id: string) => names[id] ?? id;
+}
+
 const actions: Record<AuditEntry['action'], string> = {
+  CREATE: 'Tạo mới',
+  UPDATE: 'Cập nhật',
   CREATE_DRAFT: 'Tạo bản nháp',
   UPDATE_DRAFT: 'Lưu bản nháp',
   PUBLISH: 'Công bố',
   UNPUBLISH: 'Gỡ công bố',
   ARCHIVE: 'Lưu trữ',
-  DELETE: 'Xóa bài tập',
+  DELETE: 'Xóa',
   RESTORE: 'Khôi phục bản nháp',
   RESTORE_REVISION: 'Khôi phục phiên bản cũ',
   VALIDATE_IMPORT: 'Kiểm tra gói KB',
   APPLY_IMPORT: 'Áp dụng gói vào bản nháp',
+};
+
+const typeNames: Record<AuditEntry['contentType'], string> = {
+  exercise: 'Bài tập', 'muscle-group': 'Nhóm cơ', equipment: 'Dụng cụ', media: 'Media', 'exercise-variant': 'Biến thể cũ',
+  import: 'Nhập KB', 'program-template': 'Lộ trình mẫu', 'program-category': 'Danh mục chương trình',
 };
 
 export function AuditPanel({
@@ -37,6 +58,7 @@ export function AuditPanel({
   table?: boolean;
 }) {
   const [cursors, setCursors] = React.useState<string[]>([]);
+  const nameOf = useNames();
   const params = new URLSearchParams({ limit: table ? '20' : '5' });
   if (id) params.set('contentId', id);
   if (contentType) params.set('contentType', contentType);
@@ -50,12 +72,6 @@ export function AuditPanel({
 
   return (
     <section aria-label="Nhật ký quản trị" className="space-y-4">
-      {table && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Thống kê nhật ký trên trang hiện tại">
-        <CmsStat label="Bản ghi trên trang" value={data?.items.length ?? '—'} icon={<FileText />} />
-        <CmsStat label="Lượt công bố" value={data?.items.filter(entry => entry.action === 'PUBLISH').length ?? '—'} icon={<Globe />} tone="green" />
-        <CmsStat label="Lượt lưu nháp" value={data?.items.filter(entry => ['CREATE_DRAFT', 'UPDATE_DRAFT'].includes(entry.action)).length ?? '—'} icon={<PencilLine />} tone="amber" />
-        <CmsStat label="Người thực hiện" value={data ? new Set(data.items.map(entry => entry.actorUserId)).size : '—'} icon={<User />} tone="purple" />
-      </div>}
       {!table && <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
           Nhật ký quản trị & kiểm toán
@@ -76,12 +92,12 @@ export function AuditPanel({
             <tbody className="divide-y divide-border">
               {data.items.map(entry => <tr key={entry.id} className="align-top hover:bg-muted/40">
                 <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground"><time dateTime={entry.at}>{dateLabel(entry.at)}</time></td>
-                <td className="max-w-40 break-all px-4 py-3 font-mono text-xs text-muted-foreground">{entry.actorUserId}</td>
+                <td className="max-w-40 break-all px-4 py-3 text-xs text-muted-foreground" title={entry.actorUserId}>{nameOf(entry.actorUserId)}</td>
                 <td className="px-4 py-3"><span className="inline-block rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{actions[entry.action]}</span></td>
                 <td className="max-w-56 break-words px-4 py-3 text-xs">{entry.contentType === 'exercise'
-                  ? <Link href={'/admin/bai-tap/' + entry.contentId} className="font-semibold text-primary hover:underline">{entry.contentId}</Link>
+                  ? <Link href={'/admin/bai-tap/' + entry.contentId} className="font-semibold text-primary hover:underline" title={entry.contentId}>{nameOf(entry.contentId)}</Link>
                   : <span>{entry.contentId}</span>}
-                  <span className="block text-muted-foreground">{entry.contentType}</span>
+                  <span className="block text-muted-foreground">{typeNames[entry.contentType]}</span>
                 </td>
                 <td className="max-w-56 break-words px-4 py-3 text-xs text-muted-foreground">
                   {entry.afterVersion ? 'Phiên bản ' + entry.afterVersion : entry.revision}
@@ -110,11 +126,11 @@ export function AuditPanel({
                       href={'/admin/bai-tap/' + entry.contentId}
                       className="font-mono text-xs font-medium text-foreground hover:text-primary hover:underline"
                     >
-                      {entry.contentId}
+                      {nameOf(entry.contentId)}
                     </Link>
                   ) : (
                     <span className="font-mono text-xs text-muted-foreground">
-                      {entry.contentType} / {entry.contentId}
+                      {typeNames[entry.contentType]} / {nameOf(entry.contentId)}
                     </span>
                   )}
                 </div>
@@ -127,7 +143,7 @@ export function AuditPanel({
                 )}
                 <small className="flex items-center gap-1 text-[11px] text-muted-foreground">
                   <User className="size-3" />
-                  Người thực hiện: <code className="font-mono">{entry.actorUserId}</code>
+                  Người thực hiện: <span title={entry.actorUserId}>{nameOf(entry.actorUserId)}</span>
                 </small>
               </div>
 
@@ -178,6 +194,7 @@ export function AuditPanel({
 }
 
 export function RecentActivityList() {
+  const nameOf = useNames();
   const { data, error, retry } = useCmsPage<Page<AuditEntry>>('/catalog-audit?limit=5');
   if (error) return <LoadError error={error} retry={retry} />;
   if (!data) return <p role="status" className="py-5 text-sm text-muted-foreground">Đang tải hoạt động…</p>;
@@ -187,7 +204,7 @@ export function RecentActivityList() {
       <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><PencilLine className="size-3.5" /></span>
       <div className="min-w-0 text-sm">
         <p className="font-semibold">{actions[entry.action]}</p>
-        <p className="break-words text-xs text-muted-foreground">{entry.contentId} · {dateLabel(entry.at)}</p>
+        <p className="break-words text-xs text-muted-foreground">{nameOf(entry.contentId)} · {dateLabel(entry.at)}</p>
       </div>
     </li>)}
   </ul>;

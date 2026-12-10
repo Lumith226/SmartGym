@@ -25,7 +25,8 @@
           "type": "string",
           "format": "date-time"
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu CatalogHead của SmartGym Web."
     },
     "CatalogSnapshot": {
       "type": "object",
@@ -290,7 +291,8 @@
         "profile": {
           "$ref": "#/$defs/ExerciseProfile"
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ExerciseDetail của SmartGym Web."
     },
     "SnapshotSource": {
       "type": "object",
@@ -340,7 +342,8 @@
         "publicationStatus": {
           "const": "PUBLISHED"
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu SnapshotSource của SmartGym Web."
     },
     "ExercisePublicMedia": {
       "type": "object",
@@ -384,7 +387,8 @@
             "peak"
           ]
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ExercisePublicMedia của SmartGym Web."
     },
     "CmsPublicVariant": {
       "type": "object",
@@ -411,7 +415,8 @@
       "required": [
         "id",
         "nameVi"
-      ]
+      ],
+      "description": "Lược đồ dữ liệu CmsPublicVariant của SmartGym Web."
     },
     "ExerciseProfile": {
       "type": "object",
@@ -642,7 +647,8 @@
             }
           }
         }
-      }
+      },
+      "description": "Lược đồ dữ liệu ExerciseProfile của SmartGym Web."
     }
   },
   "event": {
@@ -949,6 +955,75 @@
               },
               "data": {
                 "$ref": "#/$defs/CatalogChangeData"
+              }
+            }
+          }
+        ]
+      },
+      "WorkoutSessionChanged": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/Envelope"
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "workout.session.changed.v1"
+              },
+              "producer": {
+                "const": "workout"
+              },
+              "aggregateId": {
+                "format": "uuid"
+              },
+              "data": {
+                "type": "object",
+                "required": [
+                  "sessionId",
+                  "userId",
+                  "status"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "sessionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "userId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "occurrenceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "status": {
+                    "enum": [
+                      "STARTED",
+                      "PAUSED",
+                      "COMPLETED",
+                      "PARTIALLY_COMPLETED",
+                      "ABANDONED"
+                    ]
+                  },
+                  "timeZone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "startedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "pausedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "completedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
               }
             }
           }

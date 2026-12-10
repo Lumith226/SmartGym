@@ -1,6 +1,4 @@
 import { execFile } from 'node:child_process';
-import { createReadStream } from 'node:fs';
-import { connect, type Socket, type TcpNetConnectOpts } from 'node:net';
 import { isAbsolute } from 'node:path';
 import { promisify } from 'node:util';
 import { InvalidMedia, type MediaMime } from './media-types.js';
@@ -28,46 +26,6 @@ type Stream = { codec_type: string; codec_name: string; width: number; height: n
 export type Inspection = { width: number; height: number; durationMs: number | null };
 export type MediaInspector = (file: string, mime: MediaMime, prefix: Buffer, signal: AbortSignal) => Promise<Inspection>;
 
-const send = (socket: Socket, data: Buffer | string) => new Promise<void>((resolve, reject) => {
-  socket.write(data, error => error ? reject(error) : resolve());
-});
-
-async function scan(file: string, scanner: TcpNetConnectOpts | { path: string }, signal: AbortSignal) {
-  const socket = 'path' in scanner ? connect(scanner.path) : connect(scanner);
-  const stop = () => socket.destroy(new Error('Media scan deadline exceeded'));
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(30000)]);
-  if (deadline.aborted) stop();
-  deadline.addEventListener('abort', stop, { once: true });
-  const response = new Promise<string>((resolve, reject) => {
-    let reply = '';
-    socket.once('error', reject);
-    socket.once('close', () => reject(new Error('Scanner closed before a result')));
-    socket.on('data', (chunk: Buffer) => {
-      reply += chunk.toString('utf8');
-      if (reply.length > 4096) { socket.destroy(new Error('Scanner response too large')); return; }
-      if (reply.includes('\0')) resolve(reply.slice(0, reply.indexOf('\0')));
-    });
-  });
-  const request = async () => {
-    await send(socket, 'zINSTREAM\0');
-    for await (const chunk of createReadStream(file, { highWaterMark: 64 * 1024, signal: deadline })) {
-      const size = Buffer.alloc(4);
-      size.writeUInt32BE(chunk.length);
-      await send(socket, size);
-      await send(socket, chunk);
-    }
-    await send(socket, Buffer.alloc(4));
-  };
-  try {
-    const [reply] = await Promise.all([response, request()]);
-    if (/^stream: .+ FOUND$/.test(reply)) throw new InvalidMedia('MEDIA_MALWARE_DETECTED');
-    if (reply !== 'stream: OK') throw new Error('Scanner did not verify the media');
-  } finally {
-    deadline.removeEventListener('abort', stop);
-    socket.destroy();
-  }
-}
-
 async function inspectBinary(binary: string, args: string[], signal: AbortSignal, timeout: number) {
   try { return (await exec(binary, args, { signal, timeout, maxBuffer: 128 * 1024, windowsHide: true })).stdout; }
   catch (error) {
@@ -77,10 +35,13 @@ async function inspectBinary(binary: string, args: string[], signal: AbortSignal
   }
 }
 
-export function createMediaInspector(ffprobe: string, ffmpeg: string, scanner: TcpNetConnectOpts | { path: string }): MediaInspector {
+/**
+ * Verifies an uploaded file before it is used: signature, then a bounded ffprobe/ffmpeg decode.
+ * Malware scanning (ClamAV) was removed for the thesis deployment; see ADR 0007.
+ */
+export function createMediaInspector(ffprobe: string, ffmpeg: string): MediaInspector {
   return async (file, mime, prefix, signal) => {
     if (!signatures[mime](prefix)) throw new InvalidMedia('MEDIA_SIGNATURE_MISMATCH');
-    await scan(file, scanner, signal);
     const input = ['-max_alloc', '67108864', '-protocol_whitelist', 'file', '-format_whitelist', formats[mime], '-threads', '1'];
     const probe = JSON.parse(await inspectBinary(ffprobe, ['-v', 'error', ...input, '-show_entries',
       'format=duration:stream=codec_type,codec_name,width,height', '-of', 'json', '-i', file], signal, 15000)) as
@@ -106,9 +67,6 @@ export function createMediaInspector(ffprobe: string, ffmpeg: string, scanner: T
 
 export function loadMediaInspector() {
   const ffprobe = process.env.CATALOG_MEDIA_FFPROBE, ffmpeg = process.env.CATALOG_MEDIA_FFMPEG;
-  const socket = process.env.CATALOG_MEDIA_CLAMD_SOCKET, host = process.env.CATALOG_MEDIA_CLAMD_HOST;
-  const port = Number(process.env.CATALOG_MEDIA_CLAMD_PORT ?? 3310);
-  if (!ffprobe || !ffmpeg || !isAbsolute(ffprobe) || !isAbsolute(ffmpeg) || (socket && !isAbsolute(socket)) ||
-      (!socket && (!host || !Number.isInteger(port) || port < 1 || port > 65535))) throw new Error('Invalid Catalog scanner configuration');
-  return createMediaInspector(ffprobe, ffmpeg, socket ? { path: socket } : { host, port });
+  if (!ffprobe || !ffmpeg || !isAbsolute(ffprobe) || !isAbsolute(ffmpeg)) throw new Error('Invalid Catalog media tool configuration');
+  return createMediaInspector(ffprobe, ffmpeg);
 }

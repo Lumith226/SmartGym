@@ -132,14 +132,15 @@ export class AdminSupport {
   }
 
   async list(type: SupportType, input: Record<string, unknown>) {
-    const { query, limit } = queryInput(input, ['q', 'status', 'sort', 'cursor', 'limit', 'exerciseId']);
+    const { query, limit } = queryInput(input, ['q', 'status', 'sort', 'cursor', 'limit', 'exerciseId', 'kind']);
     const search = query.q?.trim() ?? '', sort = query.sort ?? 'updated_desc';
     if ((query.q !== undefined && !search) || search.length > 120 ||
         (query.status !== undefined && !['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(query.status)) ||
         !['updated_desc', 'name_asc'].includes(sort) ||
         (query.exerciseId !== undefined && !identifier.test(query.exerciseId))) reject(400, 'BAD_REQUEST');
     if (query.exerciseId !== undefined && type !== 'exercise-variant') reject(422, 'FILTER_NOT_APPLICABLE');
-    const filter = fingerprint([type, search, query.status ?? null, sort, limit, query.exerciseId ?? null]);
+    if (query.kind !== undefined && (type !== 'media' || !['IMAGE', 'VIDEO'].includes(query.kind))) reject(422, 'FILTER_NOT_APPLICABLE');
+    const filter = fingerprint([type, search, query.status ?? null, sort, limit, query.exerciseId ?? null, query.kind ?? null]);
     const cursor = decodeCursor(query.cursor, filter);
     const name = type === 'media' ? "r.document->>'altText'" : "r.document->>'nameVi'";
     const nameSort = sort === 'name_asc';
@@ -151,9 +152,10 @@ export class AdminSupport {
       ` WHERE ($2::text IS NULL OR o.lifecycle=$2) AND strpos(catalog_search_key(${name}),catalog_search_key($3))>0
         AND ($4::text IS NULL OR ${sortKey} ${nameSort ? '>' : '<'} ${cursorKey} OR (${sortKey}=${cursorKey} AND o.id COLLATE "C" > $4 COLLATE "C"))
         ${type === 'exercise-variant' ? 'AND ($7::text IS NULL OR o.exercise_id=$7)' : ''}
+        ${type === 'media' ? "AND ($7::text IS NULL OR r.document->>'kind'=$7)" : ''}
         ORDER BY sort_key ${nameSort ? 'ASC' : 'DESC'}, o.id COLLATE "C" LIMIT $6`,
       [type, query.status ?? null, search, cursor?.id ?? null, cursor && !nameSort ? new Date(cursor.key).toISOString() : cursor?.key ?? null,
-        limit + 1, ...(type === 'exercise-variant' ? [query.exerciseId ?? null] : [])]);
+        limit + 1, ...(type === 'exercise-variant' ? [query.exerciseId ?? null] : type === 'media' ? [query.kind ?? null] : [])]);
     const page = rows.slice(0, limit), last = page.at(-1);
     return { items: page.map(row => resultOf(type, row).detail), nextCursor: rows.length > limit && last
       ? cursorFor(filter, last.id, nameSort ? String(last.sort_key) : iso(last.sort_key as Date)) : null };

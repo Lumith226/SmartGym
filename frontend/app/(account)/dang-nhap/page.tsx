@@ -11,6 +11,7 @@ export default async function Login({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const query = await searchParams;
+  const next = safeReturnPath(query.next);
   const googleClientId = process.env.BFF_GOOGLE_CLIENT_ID;
   const googleSecret =
     process.env.BFF_GOOGLE_CLIENT_SECRET || process.env.BFF_GOOGLE_CLIENT_SECRET_FILE;
@@ -27,7 +28,7 @@ export default async function Login({
       : query.google === 'failed' || typeof query.error === 'string'
       ? 'Chưa đăng nhập được bằng Google. Hãy thử lại hoặc dùng mật khẩu.'
       : query.google === 'unavailable'
-      ? 'Dịch vụ Google Login đang bảo trì hoặc chưa bật BFF_AUTH_ENABLED.'
+      ? 'Đăng nhập Google hiện chưa khả dụng. Vui lòng đăng nhập bằng email.'
       : '';
 
   const googleLabel = (
@@ -59,13 +60,14 @@ export default async function Login({
       {/* Switcher Tab Đăng nhập / Tạo tài khoản */}
       <div className="grid grid-cols-2 rounded-xl border border-border bg-muted/60 p-1">
         <Link
-          href="/dang-nhap"
+          href={'/dang-nhap?next=' + encodeURIComponent(next)}
+          aria-current="page"
           className="flex items-center justify-center rounded-lg bg-card py-2 text-xs font-semibold text-foreground shadow-xs no-underline"
         >
           Đăng nhập
         </Link>
         <Link
-          href="/dang-ky"
+          href={'/dang-ky?next=' + encodeURIComponent(next)}
           className="flex items-center justify-center rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground no-underline transition-colors"
         >
           Tạo tài khoản
@@ -73,17 +75,18 @@ export default async function Login({
       </div>
 
       <div className="space-y-1">
-        <h2 className="m-0 text-2xl font-bold tracking-tight text-foreground">
-          Đăng nhập SmartGym
-        </h2>
-        <p className="m-0 text-xs text-muted-foreground">
-          Nhập thông tin tài khoản của bạn để vào phòng tập.
+        <h1 className="m-0 text-3xl font-bold tracking-tight text-foreground">
+          Chào mừng trở lại
+        </h1>
+        <p className="m-0 text-sm leading-relaxed text-muted-foreground">
+          Đăng nhập để tiếp tục hành trình tập luyện của bạn.
         </p>
       </div>
 
       {/* Nút đăng nhập Google */}
       <div>
         <GoogleButton enabled={googleEnabled}>{googleLabel}</GoogleButton>
+        {!googleEnabled && <p className="mt-2 text-center text-xs text-muted-foreground">Đăng nhập Google chưa khả dụng. Bạn có thể dùng email bên dưới.</p>}
 
         {googleMessage && (
           <p
@@ -104,7 +107,7 @@ export default async function Login({
         <div className="flex-grow border-t border-border" />
       </div>
 
-      <AccountForm kind="login" next={safeReturnPath(query.next)} />
+      <AccountForm kind="login" next={next} />
 
       <p className="m-0 text-center text-xs text-muted-foreground pt-2">
         Chưa kích hoạt tài khoản?{' '}

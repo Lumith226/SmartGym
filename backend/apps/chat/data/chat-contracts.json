@@ -1,0 +1,923 @@
+{
+  "schemas": {
+    "ChatRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message",
+        "task"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "ollama",
+            "qwen",
+            "gemini"
+          ],
+          "default": "ollama",
+          "description": "Qwen and Gemini require server configuration and accept standalone knowledge questions without Pose records or conversation history."
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 3000,
+          "minLength": 2
+        },
+        "task": {
+          "type": "string",
+          "enum": [
+            "knowledge",
+            "score",
+            "summary",
+            "practice"
+          ]
+        },
+        "poseResultIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "conversation": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "content"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "user",
+                  "assistant"
+                ]
+              },
+              "content": {
+                "type": "string",
+                "maxLength": 3000,
+                "minLength": 0
+              }
+            }
+          },
+          "maxItems": 8
+        },
+        "videoState": {
+          "enum": [
+            "none",
+            "selected",
+            "analyzing"
+          ]
+        }
+      },
+      "description": "Lược đồ dữ liệu ChatRequest của SmartGym Web."
+    },
+    "ChatAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reply",
+        "task",
+        "status",
+        "generation_used",
+        "generation_mode",
+        "kb_version",
+        "model_version",
+        "references",
+        "user_notices",
+        "session"
+      ],
+      "properties": {
+        "reply": {
+          "type": "string",
+          "maxLength": 32000,
+          "minLength": 1
+        },
+        "task": {
+          "enum": [
+            "knowledge",
+            "score",
+            "summary",
+            "practice"
+          ]
+        },
+        "status": {
+          "enum": [
+            "generated",
+            "grounded_guidance",
+            "evidence_only",
+            "insufficient_evidence",
+            "insufficient_observation",
+            "conversational",
+            "needs_clarification",
+            "out_of_scope",
+            "unavailable"
+          ]
+        },
+        "generation_used": {
+          "type": "boolean"
+        },
+        "generation_mode": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "kb_version": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1
+        },
+        "model_version": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1
+        },
+        "provider": {
+          "type": "string",
+          "enum": [
+            "ollama",
+            "qwen",
+            "gemini"
+          ]
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChatReference"
+          },
+          "maxItems": 50
+        },
+        "user_notices": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 0
+          },
+          "maxItems": 50
+        },
+        "session": {
+          "$ref": "#/$defs/ChatSession"
+        }
+      },
+      "description": "Lược đồ dữ liệu ChatAnswer của SmartGym Web."
+    },
+    "PoseRawResultEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result",
+        "rawModelResult",
+        "sourceId",
+        "modelSha256"
+      ],
+      "properties": {
+        "result": {
+          "$ref": "#/$defs/PoseResult"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "modelSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "rawModelResult": {
+          "type": "object",
+          "required": [
+            "exercise",
+            "schema_version",
+            "scope",
+            "quality",
+            "label_results",
+            "model_provenance",
+            "source"
+          ],
+          "properties": {
+            "exercise": {
+              "type": "string",
+              "enum": [
+                "squat",
+                "push_up",
+                "jump_jack",
+                "situp",
+                "high_knees",
+                "butt_kickers"
+              ]
+            },
+            "schema_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "video",
+                "window",
+                "rep"
+              ]
+            },
+            "quality": {
+              "type": "object",
+              "required": [
+                "usable"
+              ],
+              "properties": {
+                "usable": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "label_results": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 31,
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "kind",
+                  "raw_label",
+                  "probability",
+                  "threshold"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "raw_label": {
+                    "type": "string"
+                  },
+                  "probability": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "threshold": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1.01,
+                    "description": "1.01 marks a label the model never activates (not calibrated)."
+                  }
+                }
+              }
+            },
+            "model_provenance": {
+              "type": "object",
+              "required": [
+                "model_sha256"
+              ],
+              "properties": {
+                "model_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "source": {
+              "type": "object",
+              "oneOf": [
+                {
+                  "required": [
+                    "video_sha256"
+                  ]
+                },
+                {
+                  "required": [
+                    "live_session_sha256"
+                  ]
+                }
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "video_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "live_session_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "video_summary": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rep_count",
+                "assessed"
+              ],
+              "properties": {
+                "rep_count": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 500
+                },
+                "assessed": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "rep_results": {
+              "type": "array",
+              "maxItems": 500,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sequence",
+                  "usable",
+                  "scores"
+                ],
+                "properties": {
+                  "sequence": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "usable": {
+                    "type": "boolean"
+                  },
+                  "scores": {
+                    "type": "object",
+                    "minProperties": 14,
+                    "maxProperties": 31,
+                    "additionalProperties": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "Lược đồ dữ liệu PoseRawResultEnvelope của SmartGym Web."
+    },
+    "ChatReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "namespace",
+        "chunk_id",
+        "source_id",
+        "title",
+        "publisher",
+        "url",
+        "pdf_page",
+        "section",
+        "excerpt"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "namespace": {
+          "const": "kb"
+        },
+        "chunk_id": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1
+        },
+        "source_id": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 1
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 0
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2048
+        },
+        "pdf_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "section": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 800,
+          "minLength": 0
+        }
+      },
+      "description": "Lược đồ dữ liệu ChatReference của SmartGym Web."
+    },
+    "ChatSession": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observations",
+        "units",
+        "errors",
+        "penalty_total",
+        "scoring_policy",
+        "practice_suggestions"
+      ],
+      "properties": {
+        "observations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChatObservation"
+          },
+          "maxItems": 50
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChatUnit"
+          },
+          "maxItems": 50
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChatHabit"
+          },
+          "maxItems": 83
+        },
+        "penalty_total": {
+          "type": "null"
+        },
+        "scoring_policy": {
+          "type": "null"
+        },
+        "practice_suggestions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChatPractice"
+          },
+          "maxItems": 83
+        }
+      },
+      "description": "Lược đồ dữ liệu ChatSession của SmartGym Web."
+    },
+    "PoseResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source",
+        "exerciseId",
+        "modelVersion",
+        "configVersion",
+        "repCount",
+        "reps",
+        "formStatus",
+        "limitations",
+        "completedAt",
+        "expiresAt",
+        "repCountStatus"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "VIDEO",
+            "LIVE"
+          ]
+        },
+        "exerciseId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,79}$",
+          "examples": [
+            "bodyweight_squat"
+          ]
+        },
+        "modelVersion": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,120}$"
+        },
+        "configVersion": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,120}$"
+        },
+        "repCount": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 500,
+          "description": "Null means unavailable, never an inferred zero. Whole-video V4 does not count reps."
+        },
+        "reps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PoseRep"
+          },
+          "maxItems": 500
+        },
+        "formStatus": {
+          "type": "string",
+          "enum": [
+            "ASSESSED",
+            "INSUFFICIENT_EVIDENCE",
+            "UNSUPPORTED"
+          ]
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "maxItems": 20
+        },
+        "formNotes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "maxItems": 30
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "repCountStatus": {
+          "type": "string",
+          "enum": [
+            "AVAILABLE",
+            "UNAVAILABLE"
+          ]
+        }
+      },
+      "x-provider-gap": "Whole-video reports the counted reps when the engine returns them; labels then describe the last completed rep. Live stores observed count and only a validated current window/rep observation when available.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "repCountStatus": {
+                "const": "UNAVAILABLE"
+              }
+            },
+            "required": [
+              "repCountStatus"
+            ]
+          },
+          "then": {
+            "properties": {
+              "repCount": {
+                "type": "null"
+              },
+              "reps": {
+                "maxItems": 0
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "repCount": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "VIDEO"
+              },
+              "repCountStatus": {
+                "const": "AVAILABLE"
+              }
+            },
+            "required": [
+              "source",
+              "repCountStatus"
+            ]
+          },
+          "then": {
+            "properties": {
+              "repCount": {
+                "minimum": 1
+              }
+            }
+          }
+        }
+      ],
+      "description": "Lược đồ dữ liệu PoseResult của SmartGym Web."
+    },
+    "ChatObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observation_id",
+        "exercise_code",
+        "unit",
+        "observation_status",
+        "simulated",
+        "labels"
+      ],
+      "properties": {
+        "observation_id": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "exercise_code": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "unit": {
+          "enum": [
+            "video",
+            "window",
+            "rep"
+          ]
+        },
+        "observation_status": {
+          "enum": [
+            "sufficient",
+            "insufficient",
+            "unknown"
+          ]
+        },
+        "simulated": {
+          "type": "boolean"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "maxItems": 40
+        }
+      },
+      "description": "Lược đồ dữ liệu ChatObservation của SmartGym Web."
+    },
+    "ChatUnit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observation_id",
+        "exercise_code",
+        "scope",
+        "usable",
+        "simulated",
+        "error_labels"
+      ],
+      "properties": {
+        "observation_id": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "exercise_code": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "scope": {
+          "enum": [
+            "video",
+            "window",
+            "rep"
+          ]
+        },
+        "usable": {
+          "type": "boolean"
+        },
+        "simulated": {
+          "type": "boolean"
+        },
+        "error_labels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "maxItems": 40
+        }
+      },
+      "description": "Lược đồ dữ liệu ChatUnit của SmartGym Web."
+    },
+    "ChatHabit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exercise_code",
+        "label_key",
+        "name_vi",
+        "observed_units"
+      ],
+      "properties": {
+        "exercise_code": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "label_key": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "name_vi": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1
+        },
+        "observed_units": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "description": "Lược đồ dữ liệu ChatHabit của SmartGym Web."
+    },
+    "ChatPractice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exercise_code",
+        "activity",
+        "focus_label",
+        "observed_units",
+        "cue",
+        "criterion_id",
+        "citations"
+      ],
+      "properties": {
+        "exercise_code": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "activity": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 0
+        },
+        "focus_label": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 0
+        },
+        "observed_units": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "cue": {
+          "type": "string",
+          "maxLength": 3000,
+          "minLength": 0
+        },
+        "criterion_id": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 0
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1
+          },
+          "maxItems": 50
+        }
+      },
+      "description": "Lược đồ dữ liệu ChatPractice của SmartGym Web."
+    },
+    "PoseRep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "endedAtMs"
+      ],
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "endedAtMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 900000
+        },
+        "feedbackCode": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "description": "Lược đồ dữ liệu PoseRep của SmartGym Web."
+    }
+  },
+  "models": [
+    {
+      "catalogId": "bodyweight_squat",
+      "exercise": "squat",
+      "schemaVersion": "qualcomm-squat-14-clipbatch-v1-rep-no-context-v1",
+      "sha256": "3d614cf1b7a3f6f6fa4d57248d705095b350eacf4228ade762431397b4a6faf3"
+    },
+    {
+      "catalogId": "push_up",
+      "exercise": "push_up",
+      "schemaVersion": "qualcomm-pushup-21-128frames-context32-v1-rep-no-context-v1",
+      "sha256": "4c48197245c4fddd035a7c6a6864c364aa9713fdb7c5e70b1217b16fa8bbb10e"
+    },
+    {
+      "catalogId": "jumping_jacks",
+      "exercise": "jump_jack",
+      "schemaVersion": "qualcomm-jumpjack-29-128frames-context32-v1-rep-no-context-v1",
+      "sha256": "04c10f7d3f82112675dfa1ead50e7ab36c63b1d6751366776e4a66b48425ceac"
+    },
+    {
+      "catalogId": "reverse_crunch",
+      "exercise": "situp",
+      "schemaVersion": "qualcomm-reverse-crunch-19-128frames-context32-v1-rep-no-context-v1",
+      "sha256": "159dd566e3108a015872a98fd4853de73c031e7cd64f8e8d23fc3087312d2b3b"
+    },
+    {
+      "catalogId": "high_knees",
+      "exercise": "high_knees",
+      "schemaVersion": "qualcomm-highknees-31-192frames-context48-v1-rep-no-context-v1",
+      "sha256": "9e9fc4b7b0fae31c2622c59cef7e43859b731c6b5e717f0f4740fb66280d9132"
+    },
+    {
+      "catalogId": "butt_kickers",
+      "exercise": "butt_kickers",
+      "schemaVersion": "qualcomm-buttkickers-14-192frames-context48-v1-rep-no-context-v1",
+      "sha256": "ae1a42f96109a70490d9440a39caaee9f411babf5a33c3f46806d6d86f39bb23"
+    }
+  ]
+}

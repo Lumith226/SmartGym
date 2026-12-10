@@ -1,13 +1,21 @@
-import { Pool, PoolClient } from 'pg';
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { Pool, type PoolClient } from 'pg';
+import { schema } from './schema.js';
+
+/** Drizzle handle over the same pool or transaction client (T70). */
+export type Orm = NodePgDatabase<typeof schema>;
 
 export interface SqlClient {
   query<T extends Record<string, unknown> = Record<string, unknown>>(
     sql: string, values?: unknown[],
   ): Promise<{ rows: T[] }>;
+  /** Typed queries; inside `transaction` it runs on the transaction's connection. */
+  orm?: Orm;
 }
 
 export interface Database extends SqlClient {
-  transaction<T>(action: (client: SqlClient) => Promise<T>): Promise<T>;
+  orm: Orm;
+  transaction<T>(action: (client: SqlClient & { orm: Orm }) => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
 
@@ -19,11 +27,13 @@ export function connectDatabase(connectionString = process.env.DATABASE_URL): Da
   });
   return {
     query: (sql, values) => pool.query(sql, values),
-    async transaction<T>(action: (client: SqlClient) => Promise<T>): Promise<T> {
+    orm: drizzle(pool, { schema }),
+    async transaction<T>(action: (client: SqlClient & { orm: Orm }) => Promise<T>): Promise<T> {
       const client: PoolClient = await pool.connect();
       try {
         await client.query('BEGIN');
-        const result = await action(client);
+        const scoped = { query: client.query.bind(client) as SqlClient['query'], orm: drizzle(client, { schema }) };
+        const result = await action(scoped);
         await client.query('COMMIT');
         return result;
       } catch (error) {

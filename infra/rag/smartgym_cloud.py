@@ -104,11 +104,13 @@ def register(app):
     from typing import Literal
     from .chatbot import ChatbotRequest, answer_chatbot
     from .presentation import present_chatbot_response
+    from .app import reject_legacy_workout_text
 
     @app.post("/internal/v1/chatbot/{provider}", include_in_schema=False)
     def cloud_chat(provider: Literal["qwen", "gemini"], body: ChatbotRequest,
                    authorization: str | None = Header(default=None)):
         require_service_token(authorization)
+        reject_legacy_workout_text(body.message)
         if (body.task != "knowledge" or body.records or body.rules or body.scoring_policy
                 or body.history or body.conversation or (body.video_context and body.video_context.state != "none")):
             raise HTTPException(422, "Cloud providers accept standalone knowledge questions only")

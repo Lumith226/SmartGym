@@ -39,7 +39,7 @@ SELECT id,email,email_normalized,display_name,time_zone,role,status,email_verifi
 INSERT INTO credentials (user_id,password_hash,password_changed_at,credential_version)
 SELECT id,password_hash,password_changed_at,credential_version FROM account_import;
 COMMIT;`;
-const proc = spawn('docker', ['compose', '--env-file', '.env', '-f', 'infra/compose.yaml', 'exec', '-T', 'identity-db',
+const proc = spawn('docker', ['compose', '--env-file', '.env', '-f', 'infra/compose.yaml', 'exec', '-T', 'postgres',
   'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'smartgym_identity', '-d', 'smartgym_identity'],
   { cwd: root, windowsHide: true, stdio: ['pipe', 'ignore', 'ignore'] });
 const outcome = new Promise((resolve, reject) => {

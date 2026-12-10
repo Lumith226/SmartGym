@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, CalendarCheck } from 'lucide-react';
 import { requireProfile, AuthUnavailable } from '../../../../auth/session';
 import { OccurrenceDetail } from '../../../../workout/occurrence';
-import { Card } from '../../../../../components/ui/card';
+import Link from 'next/link';
+import { catalog, type ExerciseCard } from '../../../../catalog';
+import { readExercisePoseLinks } from '../../../../exercise-pose';
 
 export const metadata = { title: 'Chi tiết buổi tập — SmartGym' };
 
@@ -15,36 +15,21 @@ export default async function OccurrencePage({
   const { id } = await params;
   if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) notFound();
   const path = '/app/lich/buoi/' + id;
-  if (!(await requireProfile(path))) return <AuthUnavailable retry={path} />;
+  const profile = await requireProfile(path);
+  if (!profile) return <AuthUnavailable retry={path} />;
+  const [exercises, poseLinks] = await Promise.all([
+    catalog('/api/v1/exercises?limit=100&sort=name')
+      .then(data => (Array.isArray(data.items) ? data.items as ExerciseCard[] : []))
+      .catch(() => []),
+    readExercisePoseLinks().catch(() => ({})),
+  ]);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header className="flex flex-col gap-2">
-        <Link
-          href="/app/lich"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline self-start"
-        >
-          <ArrowLeft className="size-3.5" />
-          Về lịch tập
-        </Link>
-        <div className="flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
-            <CalendarCheck className="size-6" />
-          </span>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Chi tiết buổi tập
-            </h1>
-            <p className="text-xs text-muted-foreground sm:text-sm">
-              Thông tin thời gian, bài tập dự kiến và tùy chọn dời lịch.
-            </p>
-          </div>
-        </div>
-      </header>
-
-      <Card className="workout p-6 sm:p-8">
-        <OccurrenceDetail id={id} />
-      </Card>
+    <div className="workout w-full p-2.5 pb-16">
+      <nav aria-label="Đường dẫn" className="mb-2 text-xs text-muted-foreground">
+        <Link href="/app/lich" className="text-muted-foreground no-underline hover:text-foreground">Lịch tập</Link> <span aria-hidden="true">›</span> Buổi tập
+      </nav>
+        <OccurrenceDetail id={id} catalogExercises={exercises} poseLinks={poseLinks} ownerId={profile.id} />
     </div>
   );
 }

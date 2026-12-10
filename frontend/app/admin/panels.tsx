@@ -413,6 +413,8 @@ export function ExerciseList({
 }
 
 const actions: Record<AuditEntry['action'], string> = {
+  CREATE: 'Tạo mới',
+  UPDATE: 'Cập nhật',
   CREATE_DRAFT: 'Tạo bản nháp',
   UPDATE_DRAFT: 'Lưu bản nháp',
   PUBLISH: 'Công bố',

@@ -5,12 +5,17 @@ import { fileURLToPath } from 'node:url';
 export function forbiddenImport(file, specifier, root = process.cwd()) {
   const location = relative(root, file).replaceAll('\\', '/');
   const service = location.match(/^backend\/apps\/([^/]+)\//);
+  const library = location.match(/^backend\/libs\/([^/]+)\//);
   const owner = location.startsWith('frontend/')
     ? { directory: 'frontend', packageName: '@smartgym/web' }
-    : service && { directory: 'backend/apps/' + service[1], packageName: '@smartgym/' + service[1] };
+    : service ? { directory: 'backend/apps/' + service[1], packageName: '@smartgym/' + service[1] }
+    : library && { directory: 'backend/libs/' + library[1], packageName: '@smartgym/' + library[1] };
   if (!owner) return false;
   if (specifier.startsWith('@smartgym/')) {
-    return specifier !== owner.packageName && !specifier.startsWith(owner.packageName + '/');
+    const ownPackage = specifier === owner.packageName || specifier.startsWith(owner.packageName + '/');
+    // Backend services may use the shared technical library (ADR 0030) through its package entry only.
+    const sharedLibrary = Boolean(service) && specifier === '@smartgym/common';
+    return !ownPackage && !sharedLibrary;
   }
   if (!specifier.startsWith('.')) return false;
   const target = relative(root, resolve(dirname(file), specifier)).replaceAll('\\', '/');
@@ -32,7 +37,7 @@ export async function checkBoundaries(root = process.cwd()) {
       }
     }
   }
-  for (const dir of ['frontend', 'backend/apps']) await visit(resolve(root, dir));
+  for (const dir of ['frontend', 'backend/apps', 'backend/libs']) await visit(resolve(root, dir));
   return violations;
 }
 

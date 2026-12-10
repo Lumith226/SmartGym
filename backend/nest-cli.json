@@ -62,6 +62,30 @@
       "compilerOptions": {
         "tsConfigPath": "apps/workout/tsconfig.json"
       }
+    },
+    "gateway": {
+      "type": "application",
+      "root": "apps/gateway",
+      "entryFile": "main",
+      "sourceRoot": "apps/gateway/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/gateway/tsconfig.json"
+      }
+    },
+    "chat": {
+      "type": "application",
+      "root": "apps/chat",
+      "entryFile": "main",
+      "sourceRoot": "apps/chat/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/chat/tsconfig.json",
+        "assets": [
+          {
+            "include": "*.mjs",
+            "outDir": "apps/chat/dist"
+          }
+        ]
+      }
     }
   }
 }

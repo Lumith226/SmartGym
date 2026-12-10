@@ -60,7 +60,7 @@ DO $guard$ BEGIN
   END IF;
 END $guard$;
 `;
-const restore = spawn('docker', ['compose', '--env-file', '.env', '-f', 'infra/compose.yaml', 'exec', '-T', 'catalog-db',
+const restore = spawn('docker', ['compose', '--env-file', '.env', '-f', 'infra/compose.yaml', 'exec', '-T', 'postgres',
   'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'smartgym_catalog', '-d', 'smartgym_catalog'],
   { cwd: root, windowsHide: true, stdio: ['pipe', 'ignore', 'ignore'] });
 const restoreDone = completion(restore, 'Catalog import failed. Check matching schemas and an empty destination.');

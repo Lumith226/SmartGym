@@ -183,7 +183,8 @@
       "imageRoles": {
         "$ref": "ExerciseImageRoles"
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu ExerciseDraftCreate của SmartGym Web."
   },
   "ExerciseDraftUpdate": {
     "type": "object",
@@ -354,7 +355,8 @@
         "$ref": "ExerciseImageRoles"
       }
     },
-    "minProperties": 1
+    "minProperties": 1,
+    "description": "Lược đồ dữ liệu ExerciseDraftUpdate của SmartGym Web."
   },
   "CmsArchiveReason": {
     "type": "object",
@@ -368,7 +370,8 @@
     },
     "required": [
       "reason"
-    ]
+    ],
+    "description": "Lược đồ dữ liệu CmsArchiveReason của SmartGym Web."
   },
   "Jwks": {
     "type": "object",
@@ -422,7 +425,8 @@
         },
         "minItems": 1
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu Jwks của SmartGym Web."
   },
   "CmsContentCreate": {
     "oneOf": [
@@ -657,7 +661,8 @@
           "data"
         ]
       }
-    ]
+    ],
+    "description": "Lược đồ dữ liệu CmsContentCreate của SmartGym Web."
   },
   "CmsContentUpdate": {
     "oneOf": [
@@ -870,7 +875,8 @@
     "required": [
       "version",
       "reason"
-    ]
+    ],
+    "description": "Lược đồ dữ liệu CmsRestoreRevision của SmartGym Web."
   },
   "CmsMediaUploadRequest": {
     "type": "object",
@@ -926,7 +932,8 @@
           }
         }
       }
-    ]
+    ],
+    "description": "Lược đồ dữ liệu CmsMediaUploadRequest của SmartGym Web."
   },
   "CmsImportRequest": {
     "type": "object",
@@ -950,7 +957,8 @@
       "sourceKey",
       "sourceRevision",
       "manifestSha256"
-    ]
+    ],
+    "description": "Lược đồ dữ liệu CmsImportRequest của SmartGym Web."
   },
   "CmsImportCommit": {
     "type": "object",
@@ -962,7 +970,8 @@
     },
     "required": [
       "mode"
-    ]
+    ],
+    "description": "Lược đồ dữ liệu CmsImportCommit của SmartGym Web."
   },
   "ExerciseRefBatch": {
     "type": "object",
@@ -984,7 +993,8 @@
         "maxItems": 100,
         "uniqueItems": true
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu ExerciseRefBatch của SmartGym Web."
   },
   "ExerciseProfile": {
     "type": "object",
@@ -1215,7 +1225,8 @@
           }
         }
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu ExerciseProfile của SmartGym Web."
   },
   "ExerciseImageRoles": {
     "type": "object",
@@ -1233,7 +1244,8 @@
         "type": "string",
         "pattern": "^[a-z][a-z0-9_]{0,79}$"
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu ExerciseImageRoles của SmartGym Web."
   },
   "PoseExerciseLinkUpdate": {
     "type": "object",
@@ -1260,6 +1272,7 @@
       "enabled": {
         "type": "boolean"
       }
-    }
+    },
+    "description": "Lược đồ dữ liệu PoseExerciseLinkUpdate của SmartGym Web."
   }
 }

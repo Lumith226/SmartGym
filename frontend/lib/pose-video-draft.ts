@@ -1,4 +1,4 @@
-const storageKey = 'smartgym.pose-video-draft';
+const storageKey = (ownerId:string) => 'smartgym.pose-video-draft:' + ownerId;
 const storeName = 'videos';
 
 type DraftPosition = { id: string; time: number; exerciseId: string };
@@ -28,9 +28,9 @@ function openDatabase() {
   return database;
 }
 
-function readPosition(): DraftPosition | null {
+function readPosition(ownerId:string): DraftPosition | null {
   try {
-    return JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+    return JSON.parse(localStorage.getItem(storageKey(ownerId)) ?? 'null');
   } catch {
     return null;
   }
@@ -46,34 +46,34 @@ async function updateFiles(update: (store: IDBObjectStore) => void) {
   });
 }
 
-export async function savePoseVideoDraft(file: File, position: DraftPosition) {
-  const previous = readPosition();
-  localStorage.setItem(storageKey, JSON.stringify(position));
+export async function savePoseVideoDraft(ownerId:string, file: File, position: DraftPosition) {
+  const previous = readPosition(ownerId);
+  localStorage.setItem(storageKey(ownerId), JSON.stringify(position));
   try {
     await updateFiles(store => {
       if (previous) store.delete(previous.id);
       store.put({ id: position.id, file } satisfies DraftFile);
     });
   } catch (error) {
-    if (readPosition()?.id === position.id) {
-      if (previous) localStorage.setItem(storageKey, JSON.stringify(previous));
-      else localStorage.removeItem(storageKey);
+    if (readPosition(ownerId)?.id === position.id) {
+      if (previous) localStorage.setItem(storageKey(ownerId), JSON.stringify(previous));
+      else localStorage.removeItem(storageKey(ownerId));
     }
     throw error;
   }
 }
 
-export function savePoseVideoPosition(position: DraftPosition) {
-  if (readPosition()?.id !== position.id) return;
+export function savePoseVideoPosition(ownerId:string, position: DraftPosition) {
+  if (readPosition(ownerId)?.id !== position.id) return;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(position));
+    localStorage.setItem(storageKey(ownerId), JSON.stringify(position));
   } catch {
     // Playback can continue if browser storage becomes unavailable.
   }
 }
 
-export async function loadPoseVideoDraft() {
-  const position = readPosition();
+export async function loadPoseVideoDraft(ownerId:string) {
+  const position = readPosition(ownerId);
   if (!position) return null;
   const db = await openDatabase();
   const draft = await new Promise<DraftFile | undefined>((resolve, reject) => {
@@ -81,17 +81,17 @@ export async function loadPoseVideoDraft() {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
-  const latest = readPosition();
+  const latest = readPosition(ownerId);
   if (latest?.id !== position.id) return null;
   if (!draft) return null;
   return { ...latest, file: draft.file };
 }
 
-export async function clearPoseVideoDraft() {
-  const position = readPosition();
+export async function clearPoseVideoDraft(ownerId:string) {
+  const position = readPosition(ownerId);
   if (!position) return;
   try {
-    localStorage.removeItem(storageKey);
+    localStorage.removeItem(storageKey(ownerId));
     await updateFiles(store => store.delete(position.id));
   } catch {
     // Removing the pointer prevents restore even if database deletion fails.

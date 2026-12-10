@@ -8,14 +8,22 @@ COPY backend/apps/notification/package.json backend/apps/notification/
 COPY backend/apps/pose/package.json backend/apps/pose/
 COPY backend/apps/workout/package.json backend/apps/workout/
 COPY backend/apps/progress/package.json backend/apps/progress/
+COPY backend/apps/gateway/package.json backend/apps/gateway/
+COPY backend/apps/chat/package.json backend/apps/chat/
 COPY frontend/package.json frontend/
 COPY backend/package.json backend/
+COPY backend/libs/common/package.json backend/libs/common/
 RUN pnpm install --frozen-lockfile --ignore-scripts
-COPY backend/apps/notification backend/apps/notification
+COPY backend/libs/common/tsconfig.json backend/libs/common/tsconfig.build.json backend/libs/common/
+COPY backend/libs/common/src backend/libs/common/src
+COPY backend/apps/notification/tsconfig.json backend/apps/notification/
+COPY backend/apps/notification/src backend/apps/notification/src
+COPY backend/apps/notification/data backend/apps/notification/data
+COPY backend/apps/notification/migrations backend/apps/notification/migrations
 COPY backend/nest-cli.json backend/
 RUN pnpm --filter @smartgym/notification build
 WORKDIR /app/backend/apps/notification
 USER node
-ENV HOST=0.0.0.0
+ENV NODE_ENV=production HOST=0.0.0.0
 EXPOSE 3003
 CMD ["node", "dist/main.js"]

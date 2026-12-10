@@ -23,14 +23,42 @@ manifest = Path(__file__).resolve().parents[1] / "data/models.json"
 data = manifest.read_bytes()
 models = json.loads(data)
 weights = source / "smart_gym_test_rtmpose_v4/weights"
+verified_exercises = set()
 for model in models:
     file = weights / model["modelFile"]
-    assert file.parent == weights and hashlib.sha256(file.read_bytes()).hexdigest() == model["sha256"]
+    if file.parent != weights or hashlib.sha256(file.read_bytes()).hexdigest() != model["sha256"]:
+        raise RuntimeError(f"Unrecognized Pose weights for {model['poseId']}")
+    if "contractFile" not in model:
+        continue
+    contract_file = weights / model["contractFile"]
+    if contract_file.parent != weights:
+        raise RuntimeError("Invalid Pose contract path")
+    contract = json.loads(contract_file.read_text(encoding="utf-8"))
+    if (contract["schema_version"] != model["schemaVersion"] or
+            contract["onnx_sha256"] != model["sha256"] or
+            [{key: label[key] for key in expected} for label, expected in
+             zip(contract["labels"], model["labels"], strict=True)] != model["labels"]):
+        raise RuntimeError(f"Unrecognized Pose contract for {model['poseId']}")
+    verified_exercises.add(model["poseId"])
 for name in ["yolox_m_8xb8-300e_humanart-c2c7a14a.onnx", "rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504.onnx"]:
     assert (weights / name).is_file(), "Local weights required; auto-download is disabled"
 sys.path.insert(0, str(source / "smart_gym_web_v4"))
 from server.app import create_app
+from server import engine as handoff
 import uvicorn
+
+if verified_exercises:
+    # The release does not ship its training-machine verification files.
+    # Only the pinned models checked above may enter the provider's warm-up.
+    provider_readiness = handoff.model_ready
+    if not verified_exercises <= {row["id"] for row in handoff.EXERCISES}:
+        raise RuntimeError("The Pose source does not expose the pinned exercises")
+
+    def model_ready(exercise):
+        return exercise in verified_exercises or provider_readiness(exercise)
+
+    handoff.model_ready = model_ready
+    handoff.ALLOWED_EXERCISES.update(verified_exercises)
 
 if args.device == "dml":
     from directml import create_directml_engine
@@ -68,7 +96,9 @@ else:
 
 @app.get("/internal/v1/engine/manifest")
 def runtime_manifest():
-    return {"ready": getattr(app.state, "engine", None) is not None,
+    engine = getattr(app.state, "engine", None)
+    ready = engine is not None and all(model["poseId"] in engine.analyzer.sessions for model in models)
+    return {"ready": ready,
             "manifestSha256": hashlib.sha256(data).hexdigest()}
 
 config = uvicorn.Config(app, host=args.host, port=args.port, access_log=False, ws="wsproto",

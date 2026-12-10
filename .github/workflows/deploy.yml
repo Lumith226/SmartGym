@@ -1,0 +1,47 @@
+name: Deploy SmartGym Web to VPS
+
+on:
+  push:
+    branches:
+      - SmartGym_Web
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-smartgym-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH to Azure VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 15m
+          script: |
+            set -e
+            cd ~/SmartGym_Web
+            git fetch origin SmartGym_Web
+            git checkout SmartGym_Web
+            git pull --ff-only origin SmartGym_Web
+            docker compose --env-file .env -f infra/compose.yaml up -d postgres catalog-objects
+            sed -i 's/\r$//' infra/seed/restore-vps-catalog.sh
+            bash infra/seed/restore-vps-catalog.sh
+            COMPOSE_ARGS="-f infra/compose.yaml"
+            if [ -d services/kb_rag ]; then
+              COMPOSE_ARGS="$COMPOSE_ARGS -f infra/compose.rag-integrated.yaml"
+            fi
+            if [ -f "$HOME/.smartgym-secrets/active.secret" ]; then
+              COMPOSE_ARGS="$COMPOSE_ARGS -f infra/compose.gemini.yaml --profile rag"
+            fi
+            if [ -d "$HOME/SmartGym" ]; then
+              COMPOSE_ARGS="$COMPOSE_ARGS --profile pose"
+            fi
+            docker compose --env-file .env $COMPOSE_ARGS up -d --build || {
+              docker compose --env-file .env $COMPOSE_ARGS logs --tail=40 catalog rag
+              exit 1
+            }
+            docker restart smartgym-edge-1

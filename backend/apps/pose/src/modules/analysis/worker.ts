@@ -9,7 +9,8 @@ import { join, resolve, sep } from 'node:path';
 import type { Database } from '../../database.js';
 import type { Storage } from './storage.js';
 import type { Engine } from '../../engine.js';
-import { iso, modelOf, validateRaw, valid } from '../../contract.js';
+import { readVideoResult } from './video-result.js';
+import { iso, modelOf, valid } from '../../contract.js';
 type Claim = Record<string, unknown> & { id: string; owner_id: string; upload_id: string; exercise_id: string; model_sha256: string; config_version: string;
   claim_token: string; dispatched_at: Date | null; attempts: number; expires_at: Date;
   object_key: string; object_version: string; size_bytes: number; sha256: string; mime: string; raw_expires_at: Date };
@@ -79,15 +80,16 @@ export class PoseWorker {
       const marked = await this.db.query(`UPDATE pose_jobs SET dispatched_at=now() WHERE id=$1 AND status='RUNNING' AND claim_token=$2 AND lease_until>now() RETURNING id`, [job.id, job.claim_token]);
       if (!marked.rows.length) return true;
       dispatched = true;
-      const raw = await this.engine.analyze(file, model.poseId, job.mime, AbortSignal.any([limit, AbortSignal.timeout(180000)]));
-      validateRaw(model, raw);
+      const raw = await this.engine.analyze(file, model.poseId, job.mime, AbortSignal.any([limit, AbortSignal.timeout(180000)])) as Record<string, any>;
+      const outcome = readVideoResult(model, raw);
       delete raw.comparison;
       raw.source = { video_sha256: job.sha256 };
       raw.model_provenance = { model_sha256: model.sha256 };
       const id = randomUUID(), completedAt = new Date();
       const summary = { id, source: 'VIDEO', exerciseId: model.catalogId, modelVersion: 'ST-GCNpp-V4', configVersion: model.schemaVersion,
-        repCount: null, repCountStatus: 'UNAVAILABLE', reps: [], formStatus: raw.quality.usable ? 'ASSESSED' : 'INSUFFICIENT_EVIDENCE',
-        limitations: ['Phân tích toàn video V4 chưa đếm rep.', 'Nhãn quan sát không xác nhận kỹ thuật đúng hoặc chẩn đoán y tế.'], completedAt: iso(completedAt), expiresAt: iso(job.expires_at) };
+        repCount: outcome.repCount, repCountStatus: outcome.repCount === null ? 'UNAVAILABLE' : 'AVAILABLE', reps: outcome.reps,
+        formStatus: outcome.assessed ? 'ASSESSED' : 'INSUFFICIENT_EVIDENCE',
+        limitations: [outcome.note, 'Nhãn quan sát không xác nhận kỹ thuật đúng hoặc chẩn đoán y tế.'], completedAt: iso(completedAt), expiresAt: iso(job.expires_at) };
       if (!valid('PoseResult', summary)) throw new Error('INVALID_ENGINE_RESULT');
       await this.db.transaction(async db => {
         const active = (await db.query(`SELECT id FROM pose_jobs WHERE id=$1 AND status='RUNNING' AND claim_token=$2 AND lease_until>now() FOR UPDATE`, [job.id, job.claim_token])).rows.length;
@@ -97,6 +99,8 @@ export class PoseWorker {
         await db.query("UPDATE pose_jobs SET status='SUCCEEDED',claim_token=NULL,lease_until=NULL,error_code=NULL,updated_at=now() WHERE id=$1", [job.id]);
       });
     } catch (error) {
+      // Codes only: the job keeps a generic failure code, so the cause is recorded here.
+      console.error('Pose job failed', job.id, dispatched ? 'after dispatch' : 'before dispatch', String((error as Error).message).slice(0, 120));
       const known = ['UPLOAD_EXPIRED', 'MODEL_VERSION_UNAVAILABLE', 'UPLOAD_BYTES_INVALID', 'VIDEO_INVALID'];
       const message = (error as Error).message;
       const terminal = dispatched || known.includes(message) || job.attempts >= 3;
@@ -115,6 +119,9 @@ export class PoseWorker {
     await this.db.query('DELETE FROM pose_results WHERE expires_at<=now()');
     await this.db.query('DELETE FROM pose_idempotency WHERE expires_at<=now()');
     await this.db.query('DELETE FROM pose_dedupe WHERE expires_at<=now()');
+    await this.db.query(`DELETE FROM pose_jobs WHERE expires_at<=now() AND status IN ('SUCCEEDED','FAILED','CANCELED')
+      AND NOT EXISTS(SELECT 1 FROM pose_results r WHERE r.job_id=pose_jobs.id)
+      AND NOT EXISTS(SELECT 1 FROM pose_dedupe d WHERE d.job_id=pose_jobs.id)`);
     // Do not delete the key while a valid conditional PUT URL could recreate it.
     const claim = await this.db.transaction(async db => {
       const row = (await db.query<Claim & { deleted_at: Date | null }>(`SELECT u.* FROM pose_uploads u WHERE u.deleted_at IS NULL

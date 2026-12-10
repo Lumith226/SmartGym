@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { request } from 'node:https';
 import { createHash,generateKeyPairSync,randomBytes,randomUUID } from 'node:crypto';
@@ -9,8 +9,8 @@ import Ajv2020 from 'ajv/dist/2020.js';import addFormats from 'ajv-formats';
 import { startPostgres,freePort } from '../helpers/postgres.mjs';
 import { startProcess } from '../helpers/processes.mjs';
 import { createTestTls } from '../../backend/apps/identity/test/tls.cjs';
-import { createApp as createIdentity } from '../../backend/apps/identity/dist/app.js';
-import { IdentityKeys } from '../../backend/apps/identity/dist/modules/accounts/crypto.js';
+import { createInternalKeys } from '../helpers/internal-keys.mjs';
+import { INTERNAL_ISSUER, signJwt } from '../../backend/libs/common/dist/index.js';
 import { connectDatabase } from '../../backend/apps/progress/dist/database.js';
 import { migrate } from '../../backend/apps/progress/dist/migrate.js';
 import { migrate as workoutMigrate } from '../../backend/apps/workout/dist/migrate.js';
@@ -30,29 +30,29 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
   const db=connectDatabase(urls.progress_test),workoutDb=connectDatabase(urls.workout_progress_test);cleanup.push(()=>db.close());cleanup.push(()=>workoutDb.close());
   await migrate(db);await migrate(db);await workoutMigrate(workoutDb);
   const tls=await createTestTls();cleanup.push(tls.stop);
-  const keys=new IdentityKeys(generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({type:'pkcs8',format:'pem'}),'progress-test','https://identity.test',randomBytes(32),randomBytes(32));
-  const noBusinessDb={query:async()=>{throw Error('JWKS fixture must not read business data');},transaction:async()=>{throw Error();},close:async()=>{}};
-  const {app:identity}=await createIdentity(noBusinessDb,{keys,callers:tls.callers,webOrigin:'https://gym.test',tls:{...tls.clients.server,ca:tls.ca}});await identity.listen(0,'127.0.0.1');cleanup.push(()=>identity.close());
-  const identityOrigin='https://127.0.0.1:'+identity.getHttpServer().address().port;
+  const internal=await createInternalKeys();cleanup.push(internal.stop);
   const port=await freePort(),workoutPort=await freePort(),catalogPort=await freePort(),refsPort=await freePort();
   const certs=(prefix,client)=>Object.fromEntries([['KEY',client+'.key'],['CERT',client+'.crt'],['CA','ca.crt']].map(([key,file])=>[prefix+'_'+key+'_FILE',join(tls.directory,file)]));
   const catalog=startProcess(['dist/main.js'],'backend/apps/catalog',{
     DATABASE_URL:pg.connectionString,PORT:String(catalogPort),HOST:'127.0.0.1',CATALOG_ADMIN_ENABLED:'true',CATALOG_ADMIN_PORT:String(refsPort),CATALOG_ADMIN_HOST:'127.0.0.1',CATALOG_MEDIA_ENABLED:'false',
-    CATALOG_ADMIN_BFF_FINGERPRINTS:JSON.stringify(tls.callers.bff),CATALOG_REF_FINGERPRINTS:JSON.stringify([...tls.callers.notification,...tls.callers.catalog]),
-    ...certs('CATALOG_ADMIN_TLS','server'),...certs('CATALOG_IDENTITY_TLS','catalog'),CATALOG_IDENTITY_ORIGIN:identityOrigin,CATALOG_IDENTITY_ISSUER:'https://identity.test',
+    ...internal.env(),...certs('CATALOG_ADMIN_TLS','server'),
   });cleanup.push(()=>catalog.stop());await catalog.waitFor('http://127.0.0.1:'+catalogPort+'/health/ready');
   const workout=startProcess(['dist/main.js'],'backend/apps/workout',{
-    DATABASE_URL:urls.workout_progress_test,WORKOUT_HOST:'127.0.0.1',WORKOUT_PORT:String(workoutPort),WORKOUT_BFF_FINGERPRINTS:JSON.stringify(tls.callers.bff),WORKOUT_PROGRESS_FINGERPRINTS:JSON.stringify(tls.callers.catalog),
-    ...certs('WORKOUT_TLS','server'),...certs('WORKOUT_IDENTITY_TLS','catalog'),WORKOUT_IDENTITY_ORIGIN:identityOrigin,WORKOUT_IDENTITY_ISSUER:'https://identity.test',
+    DATABASE_URL:urls.workout_progress_test,WORKOUT_HOST:'127.0.0.1',WORKOUT_PORT:String(workoutPort),...internal.env('workout'),
+    ...certs('WORKOUT_TLS','server'),
     WORKOUT_CATALOG_ORIGIN:'https://127.0.0.1:'+refsPort,...certs('WORKOUT_CATALOG_TLS','notification'),
   });cleanup.push(()=>workout.stop());
-  const config={DATABASE_URL:urls.progress_test,PROGRESS_HOST:'127.0.0.1',PROGRESS_PORT:String(port),PROGRESS_BFF_FINGERPRINTS:JSON.stringify(tls.callers.bff),
-    ...certs('PROGRESS_TLS','server'),...certs('PROGRESS_IDENTITY_TLS','catalog'),PROGRESS_IDENTITY_ORIGIN:identityOrigin,PROGRESS_IDENTITY_ISSUER:'https://identity.test',
+  const config={DATABASE_URL:urls.progress_test,PROGRESS_HOST:'127.0.0.1',PROGRESS_PORT:String(port),...internal.env('progress'),
+    ...certs('PROGRESS_TLS','server'),
     PROGRESS_CATALOG_ORIGIN:'https://127.0.0.1:'+refsPort,...certs('PROGRESS_CATALOG_TLS','catalog'),PROGRESS_WORKOUT_ORIGIN:'https://127.0.0.1:'+workoutPort,...certs('PROGRESS_WORKOUT_TLS','catalog')};
   let api=startProcess(['dist/main.js'],'backend/apps/progress',config);cleanup.push(()=>api.stop());
   const owner=randomUUID(),other=randomUUID(),root='/api/v1/progress/logs';
-  const token=(user=owner,role='USER',expired=false)=>keys.assertion(user,role,new Date(Date.now()-10000),new Date(Date.now()+(expired?-1000:290000))).accessToken;
-  function call(path,{method='GET',body,user=owner,role='USER',caller='bff',bearer=token(user,role),match,key,target=port,raw}={}){
+  // Internal JWT as the Gateway mints it (ADR 0029, T68); `expired` forges one issued two minutes ago.
+  const token=(user=owner,role='USER',expired=false,audience='progress')=>expired
+    ?signJwt({privateKeyPem:internal.pemOf('gateway'),kid:'gateway',issuer:INTERNAL_ISSUER,audience,subject:'gateway',ttlSeconds:60,scope:['user'],actor:user,now:()=>Date.now()-120000})
+    :internal.user(audience,user,role);
+  const occurrenceToken=user=>internal.signer('progress').token('workout',{scope:['user','occurrences.read'],actor:user});
+  function call(path,{method='GET',body,user=owner,role='USER',caller='bff',target=port,bearer=token(user,role,false,target===workoutPort?'workout':'progress'),match,key,raw}={}){
     return new Promise((resolve,reject)=>{const req=request({hostname:'127.0.0.1',port:target,path,method,ca:tls.ca,...(caller?tls.clients[caller]:{}),agent:false,signal:AbortSignal.timeout(8000),headers:{'content-type':'application/json',...(bearer?{authorization:'Bearer '+bearer}:{}),...(match?{'if-match':match}:{}),...(key?{'idempotency-key':key}:{})}},res=>{
       let text='';res.on('data',c=>text+=c);res.on('error',reject);res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,body:text?JSON.parse(text):null}));
     });req.on('error',reject);req.end(raw??(body===undefined?undefined:JSON.stringify(body)));});
@@ -69,13 +69,15 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
   }
   let manual,manualKey,scheduled,occurrenceId;
   await t.test('migration replay/checksum and cross-service database access are enforced',async()=>{
-    const row=(await db.query('SELECT checksum FROM progress_migrations')).rows[0];const sql=await readFile('backend/apps/progress/migrations/001_workout_logs.sql','utf8');assert.equal(row.checksum,createHash('sha256').update(sql).digest('hex'));
-    await db.query("UPDATE progress_migrations SET checksum='changed'");await assert.rejects(migrate(db),/history mismatch/);await db.query('UPDATE progress_migrations SET checksum=$1',[row.checksum]);await migrate(db);
+    const files=(await readdir('backend/apps/progress/migrations')).filter(name=>/^\d{3}_[a-z_]+\.sql$/.test(name)).sort();
+    const rows=(await db.query('SELECT version,checksum FROM progress_migrations ORDER BY version')).rows;assert.equal(rows.length,files.length);
+    for(const [i,row] of rows.entries()){assert.equal(row.version,i+1);const sql=await readFile('backend/apps/progress/migrations/'+files[i],'utf8');assert.equal(row.checksum,createHash('sha256').update(sql).digest('hex'));}
+    await db.query("UPDATE progress_migrations SET checksum='changed' WHERE version=2");await assert.rejects(migrate(db),/history mismatch/);await db.query('UPDATE progress_migrations SET checksum=$1 WHERE version=2',[rows[1].checksum]);await migrate(db);
     await assert.rejects(db.query('SELECT * FROM workout_schedules'),e=>e.code==='42P01');
     for(const database of ['postgres','workout_progress_test']){const url=new URL(urls.progress_test);url.pathname='/'+database;const forbidden=connectDatabase(url.href);try{await assert.rejects(forbidden.query('SELECT 1'),e=>e.code==='42501');}finally{await forbidden.close();}}
   });
   await t.test('mutual TLS, caller allowlist, owner assertions and expiry are mandatory',async()=>{
-    await assert.rejects(call(root,{caller:null}));await checked(root,{caller:'unknown'},403);await checked(root,{caller:'catalog'},403);await checked(root,{bearer:''},401);await checked(root,{bearer:token(owner,'USER',true)},401);
+    await assert.rejects(call(root,{caller:null}));await checked(root,{bearer:internal.signer('intruder').forUser('progress',owner,['USER'])},403);await checked(root,{bearer:internal.signer('workout').forUser('progress',owner,['USER'])},403);await checked(root,{bearer:internal.user('workout',owner)},401);await checked(root,{bearer:''},401);await checked(root,{bearer:token(owner,'USER',true)},401);
     await checked('/health/ready');await checked('/health/live');
   });
   await t.test('set, source, finite value and performed-time validation rejects before writes',async()=>{
@@ -100,10 +102,10 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
     const results=await Promise.all(['A','B'].map(notes=>call(path,{method:'PUT',body:{...input,notes},match:'"v1"'})));assert.deepEqual(results.map(x=>x.status).sort(),[200,412]);
     manual=results.find(x=>x.status===200).body;assert.equal(manual.version,2);assert.deepEqual((await checked(root,post(input,manualKey),201)).body.version,1);
   });
-  await t.test('only Progress certificate may read occurrence snapshots for the asserted owner',async()=>{
+  await t.test('only Progress tokens may read occurrence snapshots for the asserted owner',async()=>{
     occurrenceId=await occurrence();const path='/internal/v1/workout/occurrences/'+occurrenceId;
-    await checked(path,{target:workoutPort},403);await checked(path,{target:workoutPort,caller:'unknown'},403);await checked(path,{target:workoutPort,caller:'catalog',user:other,role:'ADMIN'},404);
-    await checked(path,{target:workoutPort,caller:'catalog'},200,'WorkoutOccurrence');await checked('/api/v1/workout-plans',{target:workoutPort,caller:'catalog'},403);
+    await checked(path,{target:workoutPort},403);await checked(path,{target:workoutPort,bearer:internal.signer('intruder').token('workout',{scope:['user','occurrences.read'],actor:owner})},403);await checked(path,{target:workoutPort,bearer:occurrenceToken(other)},404);
+    await checked(path,{target:workoutPort,bearer:occurrenceToken(owner)},200,'WorkoutOccurrence');await checked('/api/v1/workout-plans',{target:workoutPort,bearer:occurrenceToken(owner)},403);
     await checked(root,{...post({...input,occurrenceId}),user:other,role:'ADMIN'},404);
   });
   await t.test('different keys racing for one occurrence commit exactly one log and preserve provenance',async()=>{
@@ -133,16 +135,90 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
     await checked(base+'&cursor='+firstCursor,{user:other},400);await checked(root+'?limit=1&cursor='+firstCursor,{user:subject},400);
     await checked(root+'?from=bad',{},400);await checked(root+'?from=2020-01-02T00:00:00Z&to=2020-01-01T00:00:00Z',{},400);await checked(root+'?exerciseId=bad%27',{},400);await checked(root+'?unknown=1',{},400);
   });
-  await t.test('soft delete erases payloads, hides reads and preserves occurrence reservation across receipt expiry',async()=>{
+  await t.test('T84 AI studio logs keep their summary, are listable by source and their summary cannot be changed',async()=>{
+    const subject=randomUUID(),ai={source:'LIVE',poseExerciseId:'squat',repCount:14,formStatus:'ASSESSED',modelVersion:'mediapipe-0.10',activeSeconds:95};
+    const body={performedAt:'2020-02-01T08:00:00Z',durationSeconds:95,notes:'Tập với AI',sets:[{exerciseId:'bodyweight_squat',ordinal:1,repetitions:14}],aiSummary:ai};
+    const key=randomUUID(),log=(await checked(root,{...post(body,key),user:subject},201,'WorkoutLog')).body;
+    assert.equal(log.source,'AI');assert.deepEqual(log.aiSummary,ai);assert.equal(log.sets[0].repetitions,14);
+    assert.deepEqual((await checked(root,{...post(body,key),user:subject},201)).body.id,log.id);
+    await checked(root,{...post({...body,aiSummary:{...ai,repCount:0}}),user:subject},422);await checked(root,{...post({...body,occurrenceId:randomUUID()}),user:subject},422);
+    await checked(root,{...post({...body,aiSummary:undefined,notes:'Tay'}),user:subject},201);
+    const only=(await checked(root+'?source=AI',{user:subject},200,'WorkoutLogPage')).body.items;assert.deepEqual(only.map(x=>x.id),[log.id]);
+    await checked(root+'?source=BAD',{user:subject},400);
+    const path=root+'/'+log.id;await checked(path,{method:'PUT',match:'"v1"',user:subject,body:{...body,aiSummary:{...ai,repCount:20}}},409);
+    const edited=(await checked(path,{method:'PUT',match:'"v1"',user:subject,body:{...body,aiSummary:undefined,notes:'Sửa ghi chú'}},200,'WorkoutLog')).body;
+    assert.equal(edited.source,'AI');assert.deepEqual(edited.aiSummary,ai);
+    await assert.rejects(db.query(`INSERT INTO workout_logs(id,owner_user_id,performed_at,source_type,source_snapshot) VALUES($1,$2,now(),'AI','{}')`,[randomUUID(),subject]),e=>e.constraint==='workout_logs_check');
+  });
+  await t.test('soft delete preserves snapshot/exercises, hides reads, supports restore and preserves occurrence reservation across receipt expiry',async()=>{
     const subject=randomUUID(),occ=await occurrence(subject),key=randomUUID(),body={...input,occurrenceId:occ,sets:[input.sets[0]]};
     const log=(await checked(root,{...post(body,key),user:subject},201)).body;
     await checked(root+'/'+log.id,{method:'DELETE',user:other,role:'ADMIN',match:'"v1"'},404);await checked(root+'/'+log.id,{method:'DELETE',user:subject},428);
     await checked(root+'/'+log.id,{method:'DELETE',user:subject,match:'"v1"'},204);await checked(root+'/'+log.id,{user:subject},404);await checked(root+'/'+log.id,{method:'DELETE',user:subject,match:'"v1"'},412);
     await checked(root,{...post(body,key),user:subject},410);await checked(root,{...post(body),user:subject},409);
-    const row=(await db.query('SELECT notes,duration_seconds,source_snapshot FROM workout_logs WHERE id=$1',[log.id])).rows[0];assert.deepEqual(row,{notes:null,duration_seconds:null,source_snapshot:{}});assert.equal((await db.query('SELECT count(*)::int AS n FROM log_exercises WHERE log_id=$1',[log.id])).rows[0].n,0);
-    assert.equal((await db.query('SELECT response FROM progress_idempotency WHERE log_id=$1',[log.id])).rows[0].response,null);
+    const row=(await db.query('SELECT notes,source_snapshot,deleted_at FROM workout_logs WHERE id=$1',[log.id])).rows[0];assert.equal(row.notes,'Buổi tập thật');assert.equal(row.source_snapshot.id,occ);assert.ok(row.deleted_at);assert.equal((await db.query('SELECT count(*)::int AS n FROM log_exercises WHERE log_id=$1',[log.id])).rows[0].n,1);
     await db.query("UPDATE progress_idempotency SET expires_at=now()-interval '1 day' WHERE log_id=$1",[log.id]);await checked(root,{...post(body,key),user:subject},409);
     assert.equal((await checked(root,{user:subject})).body.items.length,0);
+    // Restore soft-deleted log preserves exercises and snapshot, then re-delete for clean state
+    const restored=(await checked(root+'/'+log.id+'/restore',{method:'POST',user:subject,match:'"v2"'},200,'WorkoutLog')).body;
+    assert.equal(restored.version,3);assert.equal(restored.notes,'Buổi tập thật');assert.equal(restored.sets.length,1);
+    await checked(root+'/'+log.id,{method:'DELETE',user:subject,match:'"v3"'},204);
+    assert.equal((await checked(root,{user:subject})).body.items.length,0);
+  });
+  await t.test('fitness metrics calculator (BMI/BMR/TDEE/Macro) and admin stats enforce auth/role',async()=>{
+    await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age:25,heightCm:175,weightKg:70,activityFactor:1.55,goal:'maintain'}},200);
+    for (const age of [0, 11, 25.5, 101]) await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age,heightCm:175,weightKg:70,activityFactor:1.375,goal:'maintain'}},422);
+    const precise=(await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age:25,heightCm:170,weightKg:65,activityFactor:1.375,goal:'maintain'}},200)).body;
+    assert.equal(precise.tdee,Math.round(precise.bmr*1.375));
+    const calc=(await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age:25,heightCm:175,weightKg:70,activityFactor:1.55,goal:'cut'}},200)).body;
+    assert.equal(calc.bmi,22.9);assert.equal(calc.bmiCategory,'NORMAL');assert.ok(calc.bmr>1500);assert.ok(calc.tdee>calc.bmr);assert.ok(calc.macros.proteinGrams>0);
+    await checked('/api/v1/progress/metrics/calculate',{method:'POST',body:{sex:'male',age:5,heightCm:175,weightKg:70,activityFactor:1.55,goal:'cut'}},422);
+    await checked('/api/v1/admin/progress/stats',{user:owner,role:'USER'},403);
+    const stats=(await checked('/api/v1/admin/progress/stats',{user:owner,role:'ADMIN'},200)).body;
+    assert.ok(stats.totalLogs>=1);assert.ok(stats.activeUsers>=1);
+  });
+  await t.test('T88 weigh-ins: goal save is one transaction, weigh-ins are added, listed, owner-scoped and deleted',async()=>{
+    const subject=randomUUID(),m='/api/v1/progress/metrics/measurements',goal={sex:'female',age:30,heightCm:160,weightKg:60,activityFactor:1.375,goal:'maintain'};
+    await checked(m,{method:'POST',body:{weightKg:61},user:subject},422);
+    assert.equal((await checked(m,{method:'POST',body:{weightKg:61},user:subject},422)).body.code,'HEIGHT_REQUIRED');
+    const first=(await checked(m,{method:'POST',body:{weightKg:61.04,heightCm:160,measuredAt:new Date(Date.now()-86400000).toISOString()},user:subject},201,'BodyMeasurement')).body;
+    assert.equal(first.weightKg,61);assert.equal(first.bmi,23.8);
+    assert.equal((await checked(m,{method:'POST',body:{weightKg:64},user:subject},201,'BodyMeasurement')).body.bmi,25,'without a goal the height of the last weigh-in is reused');
+    for(const body of [{weightKg:24},{weightKg:'70',heightCm:160},{weightKg:70,heightCm:160,extra:1},{weightKg:70,heightCm:160,measuredAt:'yesterday'}])await checked(m,{method:'POST',body,user:subject},422);
+    assert.equal((await checked(m,{method:'POST',body:{weightKg:70,heightCm:160,measuredAt:new Date(Date.now()+3600000).toISOString()},user:subject},422)).body.code,'MEASURED_AT_IN_FUTURE');
+    let saved=(await checked('/api/v1/progress/metrics/goal',{method:'PUT',body:goal,user:subject},200,'BodyGoal')).body;
+    assert.equal(saved.history.length,3,'goal save records a weigh-in');
+    saved=(await checked('/api/v1/progress/metrics/goal',{method:'PUT',body:goal,user:subject},200,'BodyGoal')).body;
+    assert.equal(saved.history.length,3,'same weight again within 12 hours is not recorded twice');
+    const next=(await checked(m,{method:'POST',body:{weightKg:59.5,notes:'  sáng  '},user:subject},201,'BodyMeasurement')).body;
+    assert.equal(next.bmi,23.2,'BMI uses the saved goal height');assert.equal(next.notes,'sáng');
+    const list=(await checked(m+'?limit=2',{user:subject},200,'BodyMeasurementList')).body.items;
+    assert.deepEqual(list.map(x=>x.id)[0],next.id);assert.equal(list.length,2);
+    await checked(m+'?limit=0',{user:subject},422);await checked(m+'?limit=366',{user:subject},422);
+    await checked(m+'/'+next.id,{method:'DELETE',user:randomUUID()},404);
+    await checked(m+'/not-a-uuid',{method:'DELETE',user:subject},404);
+    await checked(m+'/'+next.id,{method:'DELETE',user:subject},204);
+    await checked(m+'/'+next.id,{method:'DELETE',user:subject},404);
+    assert.equal((await checked(m,{user:subject},200)).body.items.length,3);
+    assert.equal((await checked(m,{user:randomUUID()},200)).body.items.length,0);
+  });
+  await t.test('T89 food diary per local day: add, list a day or range with totals, owner-scoped delete, validation',async()=>{
+    const subject=randomUUID(),e='/api/v1/progress/nutrition/entries';
+    const a=(await checked(e,{method:'POST',body:{date:'2026-12-04',name:' Cơm trắng ',calories:170,proteinG:3.54,carbsG:37,fatG:0.4},user:subject},201,'NutritionEntry')).body;
+    assert.equal(a.name,'Cơm trắng');assert.equal(a.proteinG,3.5);assert.equal(a.date,'2026-12-04');
+    await checked(e,{method:'POST',body:{date:'2026-12-04',name:'Ức gà',calories:248,proteinG:46},user:subject},201,'NutritionEntry');
+    await checked(e,{method:'POST',body:{date:'2026-12-03',name:'Chuối',calories:105},user:subject},201,'NutritionEntry');
+    for(const body of [{date:'2026-02-30',name:'x',calories:1},{date:'2026-12-04',name:'',calories:1},{date:'2026-12-04',name:'x',calories:-1},{date:'2026-12-04',name:'x',calories:5001},{date:'2026-12-04',name:'x',calories:1,sugar:2},{date:'2026-12-04',name:'x'.repeat(121),calories:1}])
+      await checked(e,{method:'POST',body,user:subject},422);
+    const day=(await checked(e+'?date=2026-12-04',{user:subject},200,'NutritionEntryPage')).body;
+    assert.equal(day.items.length,2);assert.deepEqual(day.days,[{date:'2026-12-04',calories:418,proteinG:49.5,carbsG:37,fatG:0.4,count:2}]);
+    const range=(await checked(e+'?from=2026-12-01&to=2026-12-07',{user:subject},200,'NutritionEntryPage')).body;
+    assert.deepEqual(range.days.map(d=>d.date),['2026-12-03','2026-12-04']);
+    await checked(e+'?from=2026-12-01&to=2027-01-05',{user:subject},422);await checked(e+'?from=2026-12-07&to=2026-12-01',{user:subject},422);await checked(e,{user:subject},422);
+    assert.equal((await checked(e+'?date=2026-12-04',{user:randomUUID()},200)).body.items.length,0);
+    await checked(e+'/'+a.id,{method:'DELETE',user:randomUUID()},404);
+    await checked(e+'/'+a.id,{method:'DELETE',user:subject},204);
+    assert.equal((await checked(e+'?date=2026-12-04',{user:subject},200)).body.items.length,1);
   });
   await t.test('database constraints reject non-finite weights and duplicate occurrence reservations directly',async()=>{
     const set=(await db.query('SELECT * FROM log_sets LIMIT 1')).rows[0];for(const value of ['NaN','Infinity','-Infinity'])await assert.rejects(db.query('UPDATE log_sets SET weight_kg=$2 WHERE id=$1',[set.id,value]),e=>e.code==='23514');

@@ -11,7 +11,7 @@ export default async function AdminTrainingRoom() {
 
   return (
     <section className="w-full space-y-6 pb-8">
-      <CmsHeading title="Phòng tập" description="Liên kết các động tác Pose Engine hỗ trợ với bài tập đang công bố trong thư viện." />
+      <CmsHeading title="Phòng tập AI" description="Liên kết các động tác Pose Engine hỗ trợ với bài tập đang công bố trong thư viện." />
       <PoseLinks movements={movements} />
     </section>
   );

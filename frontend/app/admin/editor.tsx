@@ -241,7 +241,7 @@ function TextField({
   );
 }
 
-export function ExerciseEditor({ id, taxonomy }: { id?: string; taxonomy: Taxonomy }) {
+export function ExerciseEditor({ id, copyFrom, taxonomy }: { id?: string; copyFrom?: string; taxonomy: Taxonomy }) {
   const [loaded, setLoaded] = React.useState<Loaded>();
   const [loadError, setLoadError] = React.useState<unknown>();
   const [attempt, setAttempt] = React.useState(0);
@@ -261,6 +261,19 @@ export function ExerciseEditor({ id, taxonomy }: { id?: string; taxonomy: Taxono
     return () => controller.abort();
   }, [id, attempt]);
 
+  // "Nhân bản": a new draft prefilled from another exercise, with its own code and slug left blank.
+  const [copy, setCopy] = React.useState<Exercise>();
+  React.useEffect(() => {
+    if (!copyFrom) return;
+    cms<Exercise>(exercisePath(copyFrom))
+      .then(({ data }) => setCopy({ ...data, id: '', slug: slugOf(data.nameVi + ' bản sao'), nameVi: data.nameVi + ' (bản sao)' }))
+      .catch(setLoadError);
+  }, [copyFrom, attempt]);
+  if (copyFrom && !copy) {
+    return loadError ? <LoadError error={loadError} retry={() => { setLoadError(undefined); setAttempt(value => value + 1); }} />
+      : <p role="status" className="py-12 text-sm text-muted-foreground">Đang tải bài gốc…</p>;
+  }
+
   if (id && !loaded) {
     return loadError ? (
       <LoadError error={loadError} retry={() => setAttempt(value => value + 1)} />
@@ -272,10 +285,10 @@ export function ExerciseEditor({ id, taxonomy }: { id?: string; taxonomy: Taxono
     );
   }
 
-  return <EditorForm taxonomy={taxonomy} initial={loaded} />;
+  return <EditorForm taxonomy={taxonomy} initial={loaded} copy={copy} />;
 }
 
-function EditorForm({ taxonomy, initial }: { taxonomy: Taxonomy; initial?: Loaded }) {
+function EditorForm({ taxonomy, initial, copy }: { taxonomy: Taxonomy; initial?: Loaded; copy?: Exercise }) {
   const [loaded, setLoaded] = React.useState(initial);
   const [ready, setReady] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
@@ -295,7 +308,7 @@ function EditorForm({ taxonomy, initial }: { taxonomy: Taxonomy; initial?: Loade
   const retry = React.useRef<{ fingerprint: string; key: string } | null>(null);
   const confirmation = React.useRef<HTMLButtonElement>(null);
   const exercise = loaded?.exercise;
-  const draft = exercise ?? emptyDraft;
+  const draft = exercise ?? copy ?? emptyDraft;
   const archived = exercise?.status === 'ARCHIVED';
   const published = exercise?.status === 'PUBLISHED';
   const changesPending = published && exercise.draftVersion > (exercise.publishedVersion ?? 0);
@@ -444,16 +457,7 @@ function EditorForm({ taxonomy, initial }: { taxonomy: Taxonomy; initial?: Loade
               >
                 {statusNames[exercise.status]}
               </span>
-              <span>·</span>
-              <span>Bản nháp v{exercise.draftVersion}</span>
-              {exercise.publishedVersion ? (
-                <>
-                  <span>·</span>
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                    Công khai v{exercise.publishedVersion}
-                  </span>
-                </>
-              ) : null}
+              {published && <span>{changesPending ? 'Có thay đổi chưa công bố' : 'Thư viện đang hiện bản mới nhất'}</span>}
             </div>
           )}
         </div>
@@ -692,7 +696,8 @@ function EditorForm({ taxonomy, initial }: { taxonomy: Taxonomy; initial?: Loade
 
           {/* Form Save Button */}
           {!archived && (
-            <div className="sticky bottom-0 z-10 flex justify-end gap-3 border-t border-border bg-background/95 py-3">
+            <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-background/95 py-3">
+              {exercise && dirty && <span className="mr-auto text-xs text-amber-700 dark:text-amber-400">Chưa lưu. Lưu bản nháp trước khi công bố.</span>}
               <button
                 type="submit"
                 disabled={conflict || pending}
@@ -710,18 +715,23 @@ function EditorForm({ taxonomy, initial }: { taxonomy: Taxonomy; initial?: Loade
                   </>
                 )}
               </button>
+              {exercise && (
+                <button
+                  type="button"
+                  disabled={dirty || pending || conflict || !!confirm || (published && !changesPending)}
+                  onClick={requestPublication}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors disabled:opacity-50"
+                >
+                  <Globe className="size-3.5" />
+                  Công bố bài tập
+                </button>
+              )}
             </div>
           )}
         </fieldset>
       </form>
 
       {/* Notifications / Alerts */}
-      {dirty && exercise && (
-        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-medium text-amber-700 dark:text-amber-400">
-          Hãy lưu bản nháp trước khi công bố hoặc gỡ công bố.
-        </p>
-      )}
-
       {hasMedia && (
         <p className="cms-note rounded-xl border border-border bg-muted/40 p-3 text-xs text-muted-foreground" role="status">
           Media cần được duyệt. Catalog kiểm tra tệp và quyền công bố khi xác nhận.
@@ -782,15 +792,6 @@ function EditorForm({ taxonomy, initial }: { taxonomy: Taxonomy; initial?: Loade
           </div>
 
           <div className="cms-actions flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              disabled={dirty || pending || conflict || !!confirm || (published && !changesPending)}
-              onClick={requestPublication}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors disabled:opacity-50"
-            >
-              <Globe className="size-3.5" />
-              Công bố bài tập
-            </button>
             {published && (
               <button
                 type="button"

@@ -1,5 +1,24 @@
 # Hạ tầng, triển khai và vận hành
 
+## Gateway trung chuyển (T64)
+
+Trong bước đầu của ADR 0028, trình duyệt gọi Gateway HTTPS tại cổng 3100; Gateway truyền nguyên body, cookie, SSE và WebSocket đến custom server Web qua mTLS. Web chỉ mở cổng trong mạng Compose. Nginx, chuyển route BFF và bỏ custom server thuộc T65–T69.
+
+Với cấu hình local đã chuẩn bị, chạy từ root:
+
+```powershell
+docker compose --env-file .env -f infra/compose.yaml build gateway web
+docker compose --env-file .env -f infra/compose.yaml up -d --no-deps --wait web gateway
+docker compose --env-file .env -f infra/compose.yaml ps web gateway
+pnpm run test:gateway
+```
+
+Các phụ thuộc của Web cần đang healthy trước lệnh `up --no-deps`. Khi tạo môi trường lần đầu hoặc bổ sung Gateway vào cấu hình local cũ, chạy quy trình chuẩn bị local hiện có (`scripts/prepare-compose-local.mjs`) trước. Script thêm certificate Gateway, `gateway.env` và `web.gateway.env` khi chưa có; không ghi đè secret cũ. Mẫu cấu hình service ở `backend/apps/gateway/.env.example`.
+
+Gateway cần CA và certificate client hợp lệ để gọi `GATEWAY_UPSTREAM_ORIGIN`; không tắt xác minh TLS. Web chỉ dùng `x-smartgym-client-ip` khi kết nối TLS đã được xác minh và fingerprint client thuộc `BFF_TRUSTED_PROXY_FINGERPRINTS`. Header do trình duyệt tự gửi không thay đổi IP dùng cho rate limit. Mã `x-request-id` được kiểm định, thống nhất với log pino/runtime và gửi nội bộ qua `x-smartgym-request-id`.
+
+`GET /health/live` chỉ kiểm Gateway; `/health/ready` kiểm thêm Web qua mTLS. HTTP/SSE dùng idle timeout mặc định 120 giây, cấu hình bằng `GATEWAY_UPSTREAM_IDLE_TIMEOUT_MS`; kết nối WebSocket đã upgrade giữ vòng đời của Pose. Lỗi kết nối upstream trả 502 `UPSTREAM_UNAVAILABLE`; readiness trả 503. Kiểm `docker compose ... logs gateway web`, certificate/CA, tên host trong SAN và allowlist khi có lỗi TLS hoặc mọi lượt đăng nhập cùng dùng IP Gateway. Không ghi cookie, token hay body vào log.
+
 ## Liên kết bài tập với Phòng tập
 
 Trong CMS, mở **Phòng tập**, chọn một động tác lấy từ Pose Engine và tìm bài tập đang công bố để liên kết. Mỗi động tác có một bài liên kết và mỗi bài liên kết với một động tác. Nút trên thư viện và trang chi tiết mở phòng tập với mã động tác đã chọn. Khi gỡ liên kết, gỡ công bố bài hoặc Pose Engine ngừng hỗ trợ động tác, nút được ẩn khi tải lại trang. CMS vẫn cho gỡ liên kết đã lưu khi Pose Engine gián đoạn.
@@ -91,7 +110,7 @@ Runtime Node.js 24.22.1, package @smartgym/identity 0.1.0. Cấu hình độc l�
 
 Tạo database riêng cho Workout và nạp [mẫu cấu hình](../../backend/apps/workout/.env.example). Build `pnpm --filter @smartgym/workout build`, chạy `pnpm --filter @smartgym/workout migrate` bằng role migration, rồi khởi động `pnpm --filter @smartgym/workout start` bằng role runtime. Listener mặc định `127.0.0.1:3444` dùng mTLS. Đăng ký certificate BFF trong `WORKOUT_BFF_FINGERPRINTS`. Readiness/liveness cần certificate BFF được phép làm probe, `/health/ready` kiểm schema Workout và DB.
 
-Đăng ký certificate outbound Workout tại Identity trong `IDENTITY_CALLER_FINGERPRINTS.workout` để đọc JWKS, và trong `CATALOG_REF_FINGERPRINTS` để gọi Catalog refs trên listener mTLS riêng. Cấu hình `WORKOUT_CATALOG_ORIGIN` bằng origin listener đó. Quyền tra refs độc lập quyền CMS. Các operation plan kiểm assertion owner, email đã xác minh và TTL tối đa 5 phút. Cổng BFF và giao diện planner được nối ở T16. [ADR 0013](../adr/0013-workout-plan-implementation.md)
+Đăng ký certificate outbound Workout tại Identity trong `IDENTITY_CALLER_FINGERPRINTS.workout` để đọc JWKS, và trong `CATALOG_REF_FINGERPRINTS` để gọi Catalog refs trên listener mTLS riêng. Cấu hình `WORKOUT_CATALOG_ORIGIN` bằng origin listener đó. Quyền tra refs độc lập quyền CMS. Các operation plan kiểm assertion owner, email đã xác minh và TTL tối đa 5 phút. Cổng BFF và giao diện planner được nối ở T16. [ADR 0013](../adr/0013-workout-plan-implementation.md) **Từ T68:** các biến fingerprint caller và việc tải JWKS Identity đã bỏ; quyền gọi giữa service dùng Internal JWT theo [ADR 0029](../adr/0029-auth-tokens-and-rate-limit.md) (`SMARTGYM_INTERNAL_JWKS_FILE`, `SMARTGYM_INTERNAL_KEY_FILE`).
 
 Chạy `pnpm test:workout` trên Windows x64 có binary PostgreSQL kiểm thử. Test tạo role/database Workout riêng và từ chối kết nối tới Catalog. Khi Catalog gián đoạn, vẫn đọc plan và replay create đã thành công. Request tạo mới hoặc sửa cần kiểm Catalog trả 503. T14 đã bổ sung chặn archive khi còn schedule ACTIVE, cùng khóa owner trước khóa plan với thao tác tạo/sửa schedule. Dọn receipt hết 24 giờ định kỳ bằng role của Workout. Container, role runtime giới hạn chi tiết, backup và ingress đích nghiệm thu T28/T29.
 
@@ -101,7 +120,7 @@ T14 bổ sung migration 002. Artifact hiện tại yêu cầu thêm migration 00
 
 T14 thêm API tạo/list/get lịch và list/get occurrence. Tạo lịch ONCE/WEEKLY bằng IANA zone, ngày địa phương, giờ HH:mm và thời lượng 5–240 phút. Khởi tạo tối đa 35 ngày địa phương, bỏ buổi bắt đầu trong quá khứ. Lịch ONCE ngoài cửa sổ có thể chưa có occurrence. T15 đã bổ sung worker tiếp tục mở rộng horizon, chỉnh/hủy và phục hồi theo mục dưới. Khi hai khoảng giờ chồng nhau, API trả 409 với chi tiết buổi đang chiếm giờ, toàn bộ rule/occurrence/outbox mới được rollback. Snapshot bài giữ theo thời điểm tạo lịch. [ADR 0014](../adr/0014-workout-schedule-time.md)
 
-Khởi động relay độc lập bằng `pnpm --filter @smartgym/workout relay`. Đặt `WORKOUT_AMQP_URL` và `AMQP_CA_FILE` theo [mẫu](../../backend/apps/workout/.env.example). Operator tạo durable topic exchange `smartgym.events.v1` và queue/binding cho consumer theo hợp đồng. Cấp publisher Workout quyền write exchange đó và routing key `workout.occurrence.changed.v1`, không cấp quyền configure hoặc đọc queue. Consumer reminders thuộc T19. Nếu chưa có binding, mandatory publish bị trả lại, outbox giữ PENDING và retry với cùng event ID. Relay dùng lease 30 giây, token fencing, confirm timeout 5 giây và backoff 5 giây đến 5 phút. Cờ plaintext chỉ dùng cho loopback thử nghiệm ngoài production. Broker lỗi giữ API lịch hoạt động và không làm mất outbox.
+Khởi động relay độc lập bằng `pnpm --filter @smartgym/workout relay`. Đặt `WORKOUT_AMQP_URL` và `AMQP_CA_FILE` theo [mẫu](../../backend/apps/workout/.env.example). Operator tạo durable topic exchange `smartgym.events.v1` và queue/binding cho consumer theo hợp đồng. Cấp publisher Workout quyền write exchange đó và routing key `workout.occurrence.changed.v1`, `workout.session.changed.v1` (T87), không cấp quyền configure hoặc đọc queue. Consumer reminders thuộc T19. Nếu chưa có binding, mandatory publish bị trả lại, outbox giữ PENDING và retry với cùng event ID. Relay dùng lease 30 giây, token fencing, confirm timeout 5 giây và backoff 5 giây đến 5 phút. Cờ plaintext chỉ dùng cho loopback thử nghiệm ngoài production. Broker lỗi giữ API lịch hoạt động và không làm mất outbox.
 
 ### Chỉnh lịch và materializer T15
 
@@ -137,7 +156,7 @@ Web dùng BFF Progress hiện có cho POST `/api/v1/progress/pose-imports`; read
 
 Khi mất phản hồi POST, giữ key/body và thử lại chủ động: cùng receipt còn hạn trả log đầu tiên, không tự tạo key mới để né lỗi. Khác key cùng source trả 409 và link log nếu còn; sau xóa source vẫn reserved, cùng key còn hạn 410 LOG_DELETED. Xóa hoặc expiry Pose không xóa log đã nhập; duplicate/replay được kiểm trước call Pose nên vẫn mở log khi Pose ngắt. Phải kiểm quyền hiện tại trước replay. Không xóa receipt/unique reservation thủ công để tạo nhật ký thứ hai.
 
-Chạy `pnpm test:pose-import` để build workspace và kiểm Web/BFF/Progress/Pose/Catalog/Workout/Identity bằng database riêng, RabbitMQ/SMTP loopback. `pnpm test:pose-import-ui` build + BFF + Chromium. Test helper `pose-summary.mjs` lưu fixture result cuối có nhãn rõ, không chạy ONNX hoặc đọc video; không coi các test này là nghiệm thu chất lượng AI mới. Các ca T21–T24 giữ bằng chứng engine thật, staging/provider/TLS đích, tải/restore và quyền dữ liệu vẫn thuộc cổng sau.
+Chạy `pnpm test:pose-import` để build workspace và kiểm Web/BFF/Progress/Pose/Catalog/Workout/Identity bằng database riêng, RabbitMQ/SMTP loopback. UI nhập kết quả Pose và `test:pose-import-ui` đã gỡ ở T84 (ADR 0034). Test helper `pose-summary.mjs` lưu fixture result cuối có nhãn rõ, không chạy ONNX hoặc đọc video; không coi các test này là nghiệm thu chất lượng AI mới. Các ca T21–T24 giữ bằng chứng engine thật, staging/provider/TLS đích, tải/restore và quyền dữ liệu vẫn thuộc cổng sau.
 
 ### Nhật ký Progress T17
 
@@ -145,7 +164,7 @@ T25 bổ sung nhập kết quả AI, giữ schema 001 và các quy tắc log cũ
 
 `@smartgym/progress` 0.1.0 có cấu hình tại [mẫu riêng](../../backend/apps/progress/.env.example). Cấp database/role chỉ cho Progress, từ chối kết nối database Catalog/Workout/Identity. Dùng credential migration riêng khi vận hành. Cấu hình DATABASE_URL trỏ đúng kho Progress và TLS key/cert/CA của API. Mặc định bind 127.0.0.1:3445, chỉ mở qua mạng service riêng trong môi trường đích.
 
-Cấp certificate client của Progress vào caller `progress` trong IDENTITY_CALLER_FINGERPRINTS để đọc JWKS. Thêm fingerprint phù hợp vào CATALOG_REF_FINGERPRINTS và WORKOUT_PROGRESS_FINGERPRINTS. Workout vẫn giữ WORKOUT_BFF_FINGERPRINTS tách riêng. Certificate Progress chỉ đọc `/internal/v1/workout/occurrences/{id}` kèm JWT principal, không sửa kế hoạch/lịch. BFF certificate không được gọi endpoint nội bộ đó. Cấu hình PROGRESS_BFF_FINGERPRINTS cho API Progress. Không cấp khóa ký Identity hoặc credential DB service khác cho Progress.
+Cấp certificate client của Progress vào caller `progress` trong IDENTITY_CALLER_FINGERPRINTS để đọc JWKS. Thêm fingerprint phù hợp vào CATALOG_REF_FINGERPRINTS và WORKOUT_PROGRESS_FINGERPRINTS. Workout vẫn giữ WORKOUT_BFF_FINGERPRINTS tách riêng. Certificate Progress chỉ đọc `/internal/v1/workout/occurrences/{id}` kèm JWT principal, không sửa kế hoạch/lịch. BFF certificate không được gọi endpoint nội bộ đó. Cấu hình PROGRESS_BFF_FINGERPRINTS cho API Progress. Không cấp khóa ký Identity hoặc credential DB service khác cho Progress. **Từ T68:** các biến fingerprint caller và việc tải JWKS Identity đã bỏ; quyền gọi giữa service dùng Internal JWT theo [ADR 0029](../adr/0029-auth-tokens-and-rate-limit.md) (`SMARTGYM_INTERNAL_JWKS_FILE`, `SMARTGYM_INTERNAL_KEY_FILE`).
 
 Thứ tự chạy: `pnpm --filter @smartgym/progress build`, `pnpm --filter @smartgym/progress migrate`, sau đó `pnpm --filter @smartgym/progress start`. Startup/readiness yêu cầu migration 1 và DB, không gọi Catalog/Workout để báo ready. Liveness chỉ kiểm process. Certificate probe lấy từ allowlist BFF. Catalog/Workout cần sẵn sàng cho thao tác mới phụ thuộc nguồn, đọc log cũ/replay và sửa set đã có có thể tiếp tục khi nguồn lỗi. Mỗi request vẫn cần xác thực Identity.
 
@@ -190,7 +209,7 @@ Trình tự hiện hành: cấp DB/credentials/TLS và SMTP sandbox → pnpm --f
 Đọc [ADR 0019](../adr/0019-notification-reminders.md). Build Notification độc lập bằng `pnpm --filter @smartgym/notification build`, chạy migration đến **002**, giữ nguyên migration/checksum 001. Dừng/drain worker T09 trước khi nâng schema và worker cùng đợt; binary T09 dùng ON CONFLICT cũ không tương thích partial index mới. Không rollback binary cũ khi chưa có phương án schema tương thích được kiểm. Backup/restore và container rollout thực thuộc T28/T29.
 
 1. Giữ topology email T09. Với credential quản trị broker và `AMQP_ADMIN_URL`/`AMQP_CA_FILE`, chạy `node scripts/provision-reminder-topology.mjs`. Không đưa admin credential vào process runtime.
-2. Cấp Notification read đúng `smartgym.notification.email.v1` và `smartgym.notification.workout.v1`; configure/write là `^$`, không đọc DLQ. Giữ Workout publisher chỉ write `smartgym.events.v1` với topic `workout.occurrence.changed.v1`. Queue/DLQ đều quorum, DLX `smartgym.workout.dlx.v1`, routing key dead-letter `rejected`. Cổng T28 xác minh delivery-limit, DLQ durability khi broker lỗi, HA và TLS thực.
+2. Cấp Notification read đúng `smartgym.notification.email.v1` và `smartgym.notification.workout.v1`; configure/write là `^$`, không đọc DLQ. Giữ Workout publisher chỉ write `smartgym.events.v1` với topic `workout.(occurrence|session).changed.v1`; queue `smartgym.notification.workout.v1` bind cả hai routing key trên `smartgym.events.v1` và `smartgym.workout.requeue.v1` (T87). Môi trường Compose tạo trước T73/T87 cần bổ sung `.local/compose/broker/definitions.json` (script chỉ ghi khi file chưa có) rồi `rabbitmqctl import_definitions`. Queue/DLQ đều quorum, DLX `smartgym.workout.dlx.v1`, routing key dead-letter `rejected`. Cổng T28 xác minh delivery-limit, DLQ durability khi broker lỗi, HA và TLS thực.
 3. Khởi chạy Identity API, Notification (`pnpm --filter @smartgym/notification start`) và Workout relay theo runbook T14. Notification không cần quyền DB/khóa ký Identity hoặc DB Workout. Dùng cấu hình hiện có, thêm quyền consume queue mới; không thêm secret/config công nghệ mới. HTTPS health probe cần certificate allowlist. Ready cần schema 002, DB và hai consumer; live chỉ cần process.
 4. Mặc định nhắc in-app trước 60 phút, email nhắc tắt. T19 đã có bảng và thao tác nội bộ; thay preference của người dùng qua API/UI phải chờ T20, không hướng dẫn sửa trực tiếp DB để bỏ qua version/điều phối. Thông báo đã tạo giữ lịch sử khi đổi lịch; nội dung có giờ/zone lúc gửi và link occurrence hiện hành. Không có endpoint inbox public ở T19.
 
@@ -202,7 +221,7 @@ Chạy `pnpm test:reminders` với portable PostgreSQL/RabbitMQ đã chuẩn b�
 
 ### Hộp thông báo và preferences T20
 
-Không có migration mới: Notification vẫn cần schema 002 và hai topology T19. Bật owner API bằng `NOTIFICATION_API_ENABLED=true`, cấp `NOTIFICATION_BFF_FINGERPRINTS` là JSON array fingerprint SHA-256 của BFF và `NOTIFICATION_IDENTITY_ISSUER` khớp chính xác issuer đang ký JWT. Dùng `NOTIFICATION_IDENTITY_ORIGIN` và certificate Notification hiện có để đọc JWKS qua mTLS. Thiếu/sai cấu hình khi bật API làm startup thất bại; khi API tắt chỉ có health/worker T19, route inbox/preferences không tồn tại. Không thay allowlist bằng header client tự khai.
+Không có migration mới: Notification vẫn cần schema 002 và hai topology T19. Bật owner API bằng `NOTIFICATION_API_ENABLED=true`, cấp `NOTIFICATION_BFF_FINGERPRINTS` là JSON array fingerprint SHA-256 của BFF và `NOTIFICATION_IDENTITY_ISSUER` khớp chính xác issuer đang ký JWT. Dùng `NOTIFICATION_IDENTITY_ORIGIN` và certificate Notification hiện có để đọc JWKS qua mTLS. Thiếu/sai cấu hình khi bật API làm startup thất bại; khi API tắt chỉ có health/worker T19, route inbox/preferences không tồn tại. Không thay allowlist bằng header client tự khai. **Từ T68:** các biến fingerprint caller và việc tải JWKS Identity đã bỏ; quyền gọi giữa service dùng Internal JWT theo [ADR 0029](../adr/0029-auth-tokens-and-rate-limit.md) (`SMARTGYM_INTERNAL_JWKS_FILE`, `SMARTGYM_INTERNAL_KEY_FILE`).
 
 Web cần `BFF_NOTIFICATION_ORIGIN` là HTTPS origin không path/query và `BFF_NOTIFICATION_KEY_FILE`, `BFF_NOTIFICATION_CERT_FILE`, `BFF_NOTIFICATION_CA_FILE`. BFF cert phải nằm trong allowlist Notification. Không cấp khóa ký hoặc database credential Notification cho Web. Build riêng bằng script build của hai package, chạy Notification theo T19 và Web theo T10; image/container/TLS ingress môi trường đích vẫn thuộc T28/T29. API bật không yêu cầu mở port backend ra Internet.
 
@@ -433,6 +452,20 @@ GC operator chỉ xóa catalog_exports có expires_at≤now() trong database Cat
 - Import validate trước, apply nháp khi base versions khớp. Nếu thất bại, giữ public revision, đọc báo cáo theo provenance và revalidate snapshot đã sửa. Khi đã publish nhầm, restore dữ liệu revision đúng thành nháp và publish revision mới. Không reset sequence hoặc sửa outbox đã phát. Archive/thu hồi quyền media thực hiện deny và purge theo runbook, giữ audit.
 - Khi broker lỗi, publication vẫn commit cùng outbox. Replay giữ event ID và version. Provider RAG dùng head/snapshot để reconcile; Catalog không truy cập index provider. Khi invalidation lỗi, retry purge và để TTL bù. Backup Catalog DB cùng manifest object version, khôi phục trong staging và đối chiếu checksum/ref trước mở traffic.
 
+## PostgreSQL dùng chung (T62)
+
+Compose chạy **một** container `postgres` (PostgreSQL 18) chứa sáu database `smartgym_<service>`, mỗi database có role đăng nhập riêng và chỉ role đó được `CONNECT` ([ADR 0030](../adr/0030-backend-platform-libraries.md)). Script [01-service-databases.sh](../../infra/postgres/init/01-service-databases.sh) tạo role và database khi volume `postgres-data` còn trống. Tên cũ `catalog-db`, `identity-db`… là network alias của container này nên `*_DATABASE_URL` không đổi. Mật khẩu quản trị `POSTGRES_ADMIN_PASSWORD` nằm trong `.env`; `prepare-compose-local.mjs` tự thêm nếu thiếu.
+
+Chuyển dữ liệu từ sáu container cũ (một lần cho mỗi máy):
+
+```powershell
+node scripts/consolidate-postgres.mjs
+```
+
+Script dừng các service ghi dữ liệu, `pg_dump` từng database cũ vào `.local/backups/postgres-<thời điểm>/`, khởi động `postgres`, rồi `pg_restore` với `--role=smartgym_<service>` vào database còn trống. Database đã có bảng sẽ được bỏ qua. Sau đó dừng các container `*-db-1` cũ trước khi khởi động stack, vì chúng trùng tên DNS với alias mới. Volume cũ (`smartgym_<service>-data`) không bị xóa; muốn quay lại thì checkout `infra/compose.yaml` trước T62 rồi khởi động lại.
+
+Kiểm chứng 2026-12-03: số dòng của từng bảng khớp giữa DB cũ và mới cho Catalog (26 bảng), Identity (8), Notification (8), Workout (8), Progress (7). Pose được dump từ volume qua container tạm. Bảng thuộc role của service. Role Workout bị từ chối khi kết nối `smartgym_catalog`. Toàn bộ API, relay, worker và Web healthy; Catalog trả dữ liệu bài tập.
+
 ## Vận hành và giám sát cục bộ
 
 Docker Compose đặt trần CPU, RAM và PID cho từng container. Dùng `docker stats` lúc rảnh và khi chạy video hoặc sinh câu trả lời để chỉnh `SMARTGYM_<SERVICE>_MEMORY` và `SMARTGYM_<SERVICE>_CPUS`. Các mức mặc định là điểm khởi đầu. Kiểm tra `docker compose ps -a` để phân biệt container đang chờ sẵn sàng, đang lỗi probe và bootstrap đã hoàn tất. Healthcheck của các API mTLS dùng certificate của chính container và quyền đọc probe giới hạn ở loopback. Worker và relay cập nhật heartbeat sau vòng xử lý.
@@ -446,6 +479,16 @@ docker compose --env-file .env -f infra/compose.yaml --profile observability up 
 
 Mở Grafana tại `http://127.0.0.1:3030`. Dashboard **SmartGym Operations** hiển thị tốc độ request, p95, RSS và tuổi outbox. Dùng Explore để truy vấn log Loki theo service hoặc trace trong Tempo. Prometheus đánh giá rule mất tín hiệu Web, tăng lỗi, độ trễ và outbox tồn lâu. Alertmanager gom cảnh báo tại `http://127.0.0.1:9093`. Cấu hình email hoặc webhook riêng khi cần gửi ra ngoài.
 
+**Telegram (T76).** Tạo bot, lưu token vào một file ngoài repo, rồi chạy:
+
+```powershell
+$env:SMARTGYM_TELEGRAM_CHAT_ID = '<chat id>'; $env:SMARTGYM_TELEGRAM_BOT_TOKEN_FILE = '<đường dẫn file token>'; node scripts/render-alertmanager.mjs
+```
+
+Script ghi `.local/compose/alertmanager/`. Khởi động stack với `SMARTGYM_ALERTMANAGER_CONFIG_FILE=/run/alertmanager/alertmanager.yml` để Alertmanager gửi cảnh báo và thông báo hết cảnh báo về Telegram.
+
+**Sentry (T76).** `infra/ops/runtime.cjs` (nạp vào mọi service Node qua `NODE_OPTIONS`) gửi lỗi runtime lên Sentry khi có `SENTRY_DSN`: dòng `console.error`, phản hồi 5xx (trừ 503), exception và promise rejection chưa bắt. Thêm `SENTRY_DSN`, tùy chọn `SENTRY_ENVIRONMENT` và `SENTRY_RELEASE`, vào file env của service trong `.local/compose/`. Event chỉ có tên service, thông điệp, mã lỗi, request id và trace id, không có body, header hay dữ liệu người dùng; tối đa 30 event mỗi phút mỗi process. Không có DSN thì không gửi gì.
+
 Redis chạy trong mạng riêng của Web, Catalog và Identity. Web dùng bộ đếm chat và lease theo người dùng hoặc IP. Catalog cache revision public bất biến sau khi truy vấn con trỏ công bố trong PostgreSQL. Identity dùng Redis làm chỉ mục từ hash phiên đến owner, còn PostgreSQL xác minh phiên, quyền, thời hạn và trạng thái thu hồi mỗi lần. Catalog và Identity fallback về PostgreSQL khi Redis gián đoạn. Chat dùng Redis khi được cấu hình và trả lỗi tạm thời khi Redis gián đoạn.
 
 Circuit breaker tách kiểm tra readiness khỏi request sinh câu trả lời của RAG. Sau ba lần lỗi liên tiếp, breaker ngắt trong 15 giây và sau đó chỉ cho một lần thăm dò. Giới hạn này theo từng tiến trình Web. Dùng `pnpm check:contracts` và `node --test tests/integration/resilience.test.mjs` để kiểm hợp đồng và luồng mở, thăm dò, phục hồi.
@@ -455,3 +498,4 @@ Circuit breaker tách kiểm tra readiness khỏi request sinh câu trả lời 
 Trên máy Windows có Ollama và các model đã cài trong thư mục mặc định của người dùng, chạy `powershell -NoProfile -File scripts/install-ollama-autostart.ps1` từ gốc repo. Tác vụ **SmartGym Ollama GPU** bật Vulkan và khởi động Ollama ngầm khi đăng nhập Windows. API lắng nghe trên `127.0.0.1:11434`. Nếu Ollama đang chạy sẵn, thoát tiến trình hiện có trước khi chạy tác vụ để nạp cấu hình Vulkan.
 
 Đặt `SMARTGYM_OLLAMA_ORIGIN=http://host.docker.internal:11434` trong `.env`, rồi chạy `docker compose --env-file .env -f infra/compose.yaml up -d --no-deps rag`. Hỏi một câu qua **Ollama local** rồi chạy `ollama ps` để xem cột `PROCESSOR`. Windows và container cần có các model phù hợp với cấu hình trước khi chuyển. Để dùng lại Ollama trong Docker, bỏ biến origin và tạo lại container `rag`.
+

@@ -47,9 +47,11 @@ services:
     cpus: 0.5
     pids_limit: 64
     ports: ["127.0.0.1:9093:9093"]
-    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager", "--cluster.listen-address="]
+    # T76: scripts/render-alertmanager.mjs writes a Telegram config; select it with SMARTGYM_ALERTMANAGER_CONFIG_FILE.
+    command: ["--config.file=${SMARTGYM_ALERTMANAGER_CONFIG_FILE:-/etc/alertmanager/alertmanager.yml}", "--storage.path=/alertmanager", "--cluster.listen-address="]
     volumes:
       - ./ops/alertmanager.yaml:/etc/alertmanager/alertmanager.yml:ro
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/alertmanager:/run/alertmanager:ro"
       - alertmanager-data:/alertmanager
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:9093/-/ready"]
@@ -63,7 +65,7 @@ services:
     cpus: ${SMARTGYM_CATALOG_OBJECTS_CPUS:-2.0}
     pids_limit: 384
     logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: rustfs/rustfs:latest
+    image: rustfs/rustfs:1.0.5
     env_file: ${SMARTGYM_CONFIG_DIR:-../.local/compose}/catalog-objects.env
     environment:
       RUSTFS_TLS_PATH: /run/secrets
@@ -94,11 +96,12 @@ services:
         condition: service_started
 
   pose-objects:
+    profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_OBJECTS_MEMORY:-768m}
     cpus: ${SMARTGYM_POSE_OBJECTS_CPUS:-2.0}
     pids_limit: 384
     logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: rustfs/rustfs:latest
+    image: rustfs/rustfs:1.0.5
     env_file: ${SMARTGYM_CONFIG_DIR:-../.local/compose}/pose-objects.env
     environment:
       RUSTFS_TLS_PATH: /run/secrets
@@ -113,6 +116,7 @@ services:
       retries: 5
 
   pose-bucket-init:
+    profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_BUCKET_INIT_MEMORY:-512m}
     cpus: ${SMARTGYM_POSE_BUCKET_INIT_CPUS:-2.0}
     pids_limit: 384
@@ -128,22 +132,9 @@ services:
       pose-objects:
         condition: service_started
 
-  clamav:
-    mem_limit: ${SMARTGYM_CLAMAV_MEMORY:-2g}
-    cpus: ${SMARTGYM_CLAMAV_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: clamav/clamav:stable
-    volumes:
-      - clamav-data:/var/lib/clamav
-    healthcheck:
-      test: ["CMD","clamdscan","--ping","1"]
-      interval: 20s
-      timeout: 7s
-      start_period: 90s
-      retries: 5
-
   broker:
+    # Restart with Docker like the services that depend on it; otherwise reminders and outbox stall.
+    restart: unless-stopped
     mem_limit: ${SMARTGYM_BROKER_MEMORY:-768m}
     cpus: ${SMARTGYM_BROKER_CPUS:-2.0}
     pids_limit: 384
@@ -182,6 +173,7 @@ services:
       retries: 5
 
   pose-engine:
+    profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_ENGINE_MEMORY:-4g}
     cpus: ${SMARTGYM_POSE_ENGINE_CPUS:-4.0}
     pids_limit: 384
@@ -216,6 +208,7 @@ services:
       retries: 5
 
   ollama:
+    profiles: [ollama]
     mem_limit: ${SMARTGYM_OLLAMA_MEMORY:-8g}
     cpus: ${SMARTGYM_OLLAMA_CPUS:-4.0}
     pids_limit: 384
@@ -235,6 +228,7 @@ services:
       retries: 5
 
   rag:
+    profiles: [rag]
     mem_limit: ${SMARTGYM_RAG_MEMORY:-2g}
     cpus: ${SMARTGYM_RAG_CPUS:-4.0}
     pids_limit: 384
@@ -244,7 +238,7 @@ services:
       context: ..
       dockerfile: infra/docker/Dockerfile.rag
       additional_contexts:
-        rag-source: ${SMARTGYM_RAG_SOURCE:-../../smart-gym-ai/services/kb_rag}
+        rag-source: ${SMARTGYM_RAG_SOURCE:-../services/kb_rag}
     command: ["--host", "0.0.0.0", "--port", "8010", "--ssl-keyfile", "/run/secrets/server.key",
       "--ssl-certfile", "/run/secrets/server.crt", "--ssl-ca-certs", "/run/secrets/ca.crt", "--ssl-cert-reqs", "2"]
     env_file: ${SMARTGYM_CONFIG_DIR:-../.local/compose}/rag.provider.env
@@ -261,7 +255,7 @@ services:
       SMARTGYM_QWEN_BASE_URL: ${SMARTGYM_QWEN_BASE_URL:-https://dashscope-intl.aliyuncs.com/compatible-mode/v1}
       SMARTGYM_QWEN_MODEL: ${SMARTGYM_QWEN_MODEL:-qwen3.8-flash}
       SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
-      SMARTGYM_GEMINI_MODEL: ${SMARTGYM_GEMINI_MODEL:-}
+      SMARTGYM_GEMINI_MODEL: ${SMARTGYM_GEMINI_MODEL:-gemini-3.5-flash-lite}
       OLLAMA_BASE_URL: ${SMARTGYM_OLLAMA_ORIGIN:-http://ollama:11434}
       OLLAMA_CHAT_MODEL: ${SMARTGYM_CHAT_MODEL:-qwen2.5:3b}
       OLLAMA_EMBED_MODEL: ${SMARTGYM_EMBED_MODEL:-nomic-embed-text:latest}
@@ -272,6 +266,7 @@ services:
     depends_on:
       ollama:
         condition: service_started
+        required: false
     healthcheck:
       test: ["CMD","python","/app/infra/ops/python-probe.py","https://rag:8010/health","kb_ready"]
       interval: 20s
@@ -279,115 +274,40 @@ services:
       start_period: 90s
       retries: 5
 
-  catalog-db:
-    mem_limit: ${SMARTGYM_CATALOG_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_CATALOG_DB_CPUS:-2.0}
-    pids_limit: 384
+  postgres:
+    restart: unless-stopped
+    mem_limit: ${SMARTGYM_POSTGRES_MEMORY:-1g}
+    cpus: ${SMARTGYM_POSTGRES_CPUS:-2.0}
+    pids_limit: 512
     logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
     image: postgres:18
+    # One server, one database and one role per service (ADR 0030). The old host
+    # names stay as aliases so service DATABASE_URL values do not change.
+    networks:
+      default:
+        aliases: [catalog-db, identity-db, notification-db, workout-db, progress-db, pose-db, chat-db]
     environment:
-      POSTGRES_USER: smartgym_catalog
-      POSTGRES_DB: smartgym_catalog
-      POSTGRES_PASSWORD: ${CATALOG_DB_PASSWORD:?Set CATALOG_DB_PASSWORD}
+      POSTGRES_USER: smartgym_admin
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:?Set CATALOG_DB_PASSWORD}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Set NOTIFICATION_DB_PASSWORD}
+      WORKOUT_DB_PASSWORD: ${WORKOUT_DB_PASSWORD:?Set WORKOUT_DB_PASSWORD}
+      PROGRESS_DB_PASSWORD: ${PROGRESS_DB_PASSWORD:?Set PROGRESS_DB_PASSWORD}
+      POSE_DB_PASSWORD: ${POSE_DB_PASSWORD:?Set POSE_DB_PASSWORD}
+      CHAT_DB_PASSWORD: ${CHAT_DB_PASSWORD:?Set CHAT_DB_PASSWORD}
     volumes:
-      - catalog-data:/var/lib/postgresql
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_catalog -d smartgym_catalog"]
+      test: ["CMD-SHELL", "pg_isready -U smartgym_admin -d postgres && psql -U smartgym_admin -d postgres -tAc \"SELECT count(*) FROM pg_database WHERE datname LIKE 'smartgym_%'\" | grep -qx 7"]
       interval: 3s
-      timeout: 3s
-      retries: 20
-
-  identity-db:
-    mem_limit: ${SMARTGYM_IDENTITY_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_IDENTITY_DB_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: postgres:18
-    environment:
-      POSTGRES_USER: smartgym_identity
-      POSTGRES_DB: smartgym_identity
-      POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD}
-    volumes:
-      - identity-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_identity -d smartgym_identity"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-
-  notification-db:
-    mem_limit: ${SMARTGYM_NOTIFICATION_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_NOTIFICATION_DB_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: postgres:18
-    environment:
-      POSTGRES_USER: smartgym_notification
-      POSTGRES_DB: smartgym_notification
-      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Set NOTIFICATION_DB_PASSWORD}
-    volumes:
-      - notification-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_notification -d smartgym_notification"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-
-  workout-db:
-    mem_limit: ${SMARTGYM_WORKOUT_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_WORKOUT_DB_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: postgres:18
-    environment:
-      POSTGRES_USER: smartgym_workout
-      POSTGRES_DB: smartgym_workout
-      POSTGRES_PASSWORD: ${WORKOUT_DB_PASSWORD:?Set WORKOUT_DB_PASSWORD}
-    volumes:
-      - workout-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_workout -d smartgym_workout"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-
-  progress-db:
-    mem_limit: ${SMARTGYM_PROGRESS_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_PROGRESS_DB_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: postgres:18
-    environment:
-      POSTGRES_USER: smartgym_progress
-      POSTGRES_DB: smartgym_progress
-      POSTGRES_PASSWORD: ${PROGRESS_DB_PASSWORD:?Set PROGRESS_DB_PASSWORD}
-    volumes:
-      - progress-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_progress -d smartgym_progress"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-
-  pose-db:
-    mem_limit: ${SMARTGYM_POSE_DB_MEMORY:-768m}
-    cpus: ${SMARTGYM_POSE_DB_CPUS:-2.0}
-    pids_limit: 384
-    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
-    image: postgres:18
-    environment:
-      POSTGRES_USER: smartgym_pose
-      POSTGRES_DB: smartgym_pose
-      POSTGRES_PASSWORD: ${POSE_DB_PASSWORD:?Set POSE_DB_PASSWORD}
-    volumes:
-      - pose-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U smartgym_pose -d smartgym_pose"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
+      timeout: 5s
+      retries: 30
 
   catalog:
+    restart: unless-stopped
     networks: [default, redis-private]
     mem_limit: ${SMARTGYM_CATALOG_MEMORY:-768m}
     cpus: ${SMARTGYM_CATALOG_CPUS:-2.0}
@@ -404,6 +324,8 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/catalog:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: catalog
       OTEL_SDK_DISABLED: "${SMARTGYM_OTEL_DISABLED:-true}"
@@ -425,7 +347,7 @@ services:
     depends_on:
       redis:
         condition: service_started
-      catalog-db:
+      postgres:
         condition: service_healthy
       catalog-bucket-init:
         condition: service_completed_successfully
@@ -441,6 +363,7 @@ services:
       retries: 3
 
   identity:
+    restart: unless-stopped
     networks: [default, redis-private]
     mem_limit: ${SMARTGYM_IDENTITY_MEMORY:-512m}
     cpus: ${SMARTGYM_IDENTITY_CPUS:-2.0}
@@ -455,6 +378,8 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/identity:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: identity
       SMARTGYM_SELF_PROBE: "true"
@@ -471,7 +396,7 @@ services:
     depends_on:
       redis:
         condition: service_started
-      identity-db:
+      postgres:
         condition: service_healthy
     command: ["sh", "-c", "node dist/migrate.js && exec node dist/main.js"]
 
@@ -483,6 +408,7 @@ services:
       retries: 3
 
   notification:
+    restart: unless-stopped
     mem_limit: ${SMARTGYM_NOTIFICATION_MEMORY:-512m}
     cpus: ${SMARTGYM_NOTIFICATION_CPUS:-2.0}
     pids_limit: 384
@@ -498,6 +424,9 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/notification:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys and this service's signing key.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/secrets/internal.key
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: notification
       SMARTGYM_SELF_PROBE: "true"
@@ -512,7 +441,7 @@ services:
       PORT: "3003"
       NOTIFICATION_API_ENABLED: "true"
     depends_on:
-      notification-db:
+      postgres:
         condition: service_healthy
       broker:
         condition: service_healthy
@@ -530,6 +459,7 @@ services:
       retries: 3
 
   workout:
+    restart: unless-stopped
     mem_limit: ${SMARTGYM_WORKOUT_MEMORY:-512m}
     cpus: ${SMARTGYM_WORKOUT_CPUS:-2.0}
     pids_limit: 384
@@ -543,6 +473,9 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/workout:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys and this service's signing key.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/secrets/internal.key
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: workout
       SMARTGYM_SELF_PROBE: "true"
@@ -556,7 +489,7 @@ services:
       WORKOUT_HOST: 0.0.0.0
       WORKOUT_PORT: "3444"
     depends_on:
-      workout-db:
+      postgres:
         condition: service_healthy
       identity:
         condition: service_started
@@ -572,6 +505,7 @@ services:
       retries: 3
 
   progress:
+    restart: unless-stopped
     mem_limit: ${SMARTGYM_PROGRESS_MEMORY:-512m}
     cpus: ${SMARTGYM_PROGRESS_CPUS:-2.0}
     pids_limit: 384
@@ -585,6 +519,9 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/progress:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys and this service's signing key.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/secrets/internal.key
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: progress
       SMARTGYM_SELF_PROBE: "true"
@@ -598,7 +535,7 @@ services:
       PROGRESS_HOST: 0.0.0.0
       PROGRESS_PORT: "3445"
     depends_on:
-      progress-db:
+      postgres:
         condition: service_healthy
       identity:
         condition: service_healthy
@@ -608,6 +545,7 @@ services:
         condition: service_healthy
       pose:
         condition: service_healthy
+        required: false
     command: ["sh", "-c", "node dist/migrate.js && exec node dist/main.js"]
 
     healthcheck:
@@ -618,6 +556,8 @@ services:
       retries: 3
 
   pose:
+    restart: unless-stopped
+    profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_MEMORY:-768m}
     cpus: ${SMARTGYM_POSE_CPUS:-2.0}
     pids_limit: 384
@@ -634,6 +574,8 @@ services:
       - ./ops:/app/infra/ops:ro
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/pose:/run/secrets:ro"
     environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
       NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
       OTEL_SERVICE_NAME: pose
       SMARTGYM_SELF_PROBE: "true"
@@ -651,7 +593,7 @@ services:
       POSE_UPLOAD_ENABLED: "true"
       POSE_S3_SIGNING_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
     depends_on:
-      pose-db:
+      postgres:
         condition: service_healthy
       pose-bucket-init:
         condition: service_completed_successfully
@@ -699,6 +641,59 @@ services:
         condition: service_healthy
     restart: on-failure
     command: ["node", "dist/relay-main.js"]
+
+    healthcheck:
+      test: ["CMD","node","/app/infra/ops/healthcheck.cjs","worker","30"]
+      interval: 15s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+
+  identity-deletion:
+    mem_limit: ${SMARTGYM_IDENTITY_DELETION_MEMORY:-384m}
+    cpus: ${SMARTGYM_IDENTITY_DELETION_CPUS:-1.0}
+    pids_limit: 384
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+    image: smartgym/identity:local
+    pull_policy: never
+    env_file:
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/identity.infrastructure.env
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/identity.env
+    volumes:
+      - ./ops:/app/infra/ops:ro
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/identity:/run/secrets:ro"
+    environment:
+      NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
+      OTEL_SERVICE_NAME: identity-deletion
+      OTEL_SDK_DISABLED: "${SMARTGYM_OTEL_DISABLED:-true}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://observability:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_LOGS_EXPORTER: none
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
+      OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,express,nestjs-core,undici,pg,amqplib
+      SMARTGYM_WORKER_HEARTBEAT: "true"
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/secrets/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/secrets/internal.key
+      IDENTITY_CLIENT_TLS_KEY_FILE: /run/secrets/client.key
+      IDENTITY_CLIENT_TLS_CERT_FILE: /run/secrets/client.crt
+      IDENTITY_PURGE_WORKOUT_ORIGIN: https://workout:3444
+      IDENTITY_PURGE_PROGRESS_ORIGIN: https://progress:3445
+      IDENTITY_PURGE_NOTIFICATION_ORIGIN: https://notification:3003
+      IDENTITY_PURGE_POSE_ORIGIN: https://pose:3443
+      IDENTITY_PURGE_CHAT_ORIGIN: https://chat:3446
+      IDENTITY_DATABASE_URL: ${IDENTITY_DATABASE_URL:?Set IDENTITY_DATABASE_URL}
+    depends_on:
+      identity:
+        condition: service_healthy
+      workout:
+        condition: service_healthy
+      progress:
+        condition: service_healthy
+      notification:
+        condition: service_healthy
+    restart: on-failure
+    # T72: Pose and Chat are called when they are up; the saga retries any participant that is down.
+    command: ["node", "dist/deletion-main.js"]
 
     healthcheck:
       test: ["CMD","node","/app/infra/ops/healthcheck.cjs","worker","30"]
@@ -821,6 +816,7 @@ services:
       retries: 3
 
   catalog-media-worker:
+    profiles: [media-scan]
     mem_limit: ${SMARTGYM_CATALOG_MEDIA_WORKER_MEMORY:-768m}
     cpus: ${SMARTGYM_CATALOG_MEDIA_WORKER_CPUS:-2.0}
     pids_limit: 384
@@ -849,8 +845,6 @@ services:
     depends_on:
       catalog:
         condition: service_healthy
-      clamav:
-        condition: service_started
     restart: on-failure
     command: ["node", "dist/media-worker.js"]
 
@@ -862,6 +856,7 @@ services:
       retries: 3
 
   pose-worker:
+    profiles: [pose]
     mem_limit: ${SMARTGYM_POSE_WORKER_MEMORY:-768m}
     cpus: ${SMARTGYM_POSE_WORKER_CPUS:-2.0}
     pids_limit: 384
@@ -901,7 +896,8 @@ services:
       retries: 3
 
   web:
-    networks: [default, redis-private]
+    restart: unless-stopped
+    networks: [default]
     mem_limit: ${SMARTGYM_WEB_MEMORY:-1g}
     cpus: ${SMARTGYM_WEB_CPUS:-2.0}
     pids_limit: 384
@@ -911,7 +907,6 @@ services:
       context: ..
       dockerfile: infra/docker/Dockerfile.web
     env_file:
-      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.rag.env
       - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.env
     volumes:
       - ./ops:/app/infra/ops:ro
@@ -925,9 +920,138 @@ services:
       OTEL_LOGS_EXPORTER: none
       OTEL_METRIC_EXPORT_INTERVAL: "10000"
       OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,express,nestjs-core,undici,pg,amqplib
-      SMARTGYM_REDIS_URL: redis://redis:6379
       HOST: 0.0.0.0
       PORT: "3100"
+      CATALOG_URL: http://catalog:3001
+      BFF_AUTH_ENABLED: "true"
+      # `next start` (T67): Server Components read the profile through the Gateway (ADR 0031).
+      WEB_GATEWAY_ORIGIN: https://gateway:3100
+      BFF_WEB_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
+      WEB_GATEWAY_CA_FILE: /run/secrets/ca.crt
+      WEB_CATALOG_MEDIA_ORIGIN: ${SMARTGYM_WEB_ORIGIN:-https://127.0.0.1:3100}
+      BFF_POSE_STUDIO_ENGINE_ORIGIN: ${SMARTGYM_POSE_ENGINE_ORIGIN:-https://pose-engine:8001}
+      BFF_POSE_STUDIO_TLS_KEY_FILE: /run/secrets/pose-studio-client.key
+      BFF_POSE_STUDIO_TLS_CERT_FILE: /run/secrets/pose-studio-client.crt
+      BFF_POSE_STUDIO_TLS_CA_FILE: /run/secrets/pose-studio-ca.crt
+      SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
+      SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
+    # Not published: browsers reach Web only through the Gateway (ADR 0028), over plain HTTP on
+    # the private network because Next.js does not serve TLS (T67).
+    expose: ["3100"]
+    depends_on:
+      catalog:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD","node","/app/infra/ops/healthcheck.cjs","http","http://localhost:3100/health/ready"]
+      interval: 15s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+
+  chat:
+    restart: unless-stopped
+    mem_limit: ${SMARTGYM_CHAT_MEMORY:-256m}
+    cpus: ${SMARTGYM_CHAT_CPUS:-1.0}
+    pids_limit: 256
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+    image: smartgym/chat:local
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.chat
+    networks: [default, redis-private]
+    # Chat moved out of the Gateway (ADR 0031, T82). It reuses the RAG and Pose client
+    # certificates of the former Web BFF (/run/secrets) and has its own server certificate
+    # and Internal JWT key in /run/chat.
+    env_file:
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.rag.env
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.env
+    volumes:
+      - ./ops:/app/infra/ops:ro
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/web:/run/secrets:ro"
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/chat:/run/chat:ro"
+    environment:
+      NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
+      OTEL_SERVICE_NAME: chat
+      OTEL_SDK_DISABLED: "${SMARTGYM_OTEL_DISABLED:-true}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://observability:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_LOGS_EXPORTER: none
+      OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,undici
+      HOST: 0.0.0.0
+      PORT: "3446"
+      CHAT_TLS_KEY_FILE: /run/chat/server.key
+      CHAT_TLS_CERT_FILE: /run/chat/server.crt
+      CHAT_TLS_CA_FILE: /run/chat/ca.crt
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/chat/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/chat/internal.key
+      SMARTGYM_REDIS_URL: redis://redis:6379
+      BFF_RAG_ENABLED: ${SMARTGYM_WEB_RAG_ENABLED:-true}
+      SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
+      SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
+      # Must match the rag provider (KB_LLM_PROVIDER), or every question fails with RAG_PROVIDER_MISMATCH.
+      SMARTGYM_CHAT_PROVIDER: ${SMARTGYM_CHAT_PROVIDER:-ollama}
+      # Chat history per account (ADR 0032); migrated at start-up.
+      DATABASE_URL: ${CHAT_DATABASE_URL:?Set CHAT_DATABASE_URL}
+    expose: ["3446"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      pose:
+        condition: service_started
+        required: false
+      rag:
+        condition: service_started
+        required: false
+    healthcheck:
+      test: ["CMD","node","/app/infra/ops/healthcheck.cjs","http","https://127.0.0.1:3446/health/ready","self"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  gateway:
+    restart: unless-stopped
+    mem_limit: ${SMARTGYM_GATEWAY_MEMORY:-256m}
+    cpus: ${SMARTGYM_GATEWAY_CPUS:-1.0}
+    pids_limit: 256
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+    image: smartgym/gateway:local
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.gateway
+    networks: [default, redis-private]
+    # BFF routes run here since T65; they reuse the Web BFF client certificates
+    # (mounted at /run/secrets) for TLS and sign Internal JWTs with /run/gateway/internal.key (T68).
+    env_file:
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.rag.env
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/web.env
+      - ${SMARTGYM_CONFIG_DIR:-../.local/compose}/gateway.env
+    volumes:
+      - ./ops:/app/infra/ops:ro
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/web:/run/secrets:ro"
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/gateway:/run/gateway:ro"
+    environment:
+      # Internal JWT (ADR 0029, T68): trusted public keys and this service's signing key.
+      SMARTGYM_INTERNAL_JWKS_FILE: /run/gateway/internal-jwks.json
+      SMARTGYM_INTERNAL_KEY_FILE: /run/gateway/internal.key
+      BFF_CHAT_ORIGIN: https://chat:3446
+      BFF_CHAT_KEY_FILE: /run/secrets/client.key
+      BFF_CHAT_CERT_FILE: /run/secrets/client.crt
+      BFF_CHAT_CA_FILE: /run/secrets/ca.crt
+      NODE_OPTIONS: "--require=/app/infra/ops/runtime.cjs"
+      OTEL_SERVICE_NAME: gateway
+      OTEL_SDK_DISABLED: "${SMARTGYM_OTEL_DISABLED:-true}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://observability:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_LOGS_EXPORTER: none
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
+      OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,express,nestjs-core,undici
+      GATEWAY_HOST: 0.0.0.0
+      GATEWAY_PORT: "3100"
+      SMARTGYM_REDIS_URL: redis://redis:6379
       CATALOG_URL: http://catalog:3001
       BFF_AUTH_ENABLED: "true"
       BFF_AUTHJS_SECRET_FILE: /run/secrets/authjs-secret
@@ -947,31 +1071,43 @@ services:
       BFF_RAG_ENABLED: ${SMARTGYM_WEB_RAG_ENABLED:-true}
       SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
       SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
-    ports:
-      - "127.0.0.1:3100:3100"
+    # Not published: browsers reach it through the Nginx edge (T69).
+    expose: ["3100"]
     depends_on:
       redis:
         condition: service_started
-      catalog:
+      web:
         condition: service_healthy
-      identity:
-        condition: service_started
-      notification:
-        condition: service_started
-      workout:
-        condition: service_started
-      progress:
-        condition: service_started
-      pose:
-        condition: service_started
-      rag:
-        condition: service_started
-
     healthcheck:
       test: ["CMD","node","/app/infra/ops/healthcheck.cjs","http","https://localhost:3100/health/ready","webserver"]
       interval: 15s
       timeout: 5s
-      start_period: 45s
+      start_period: 30s
+      retries: 3
+
+  edge:
+    restart: unless-stopped
+    image: nginx:1.28.0-alpine
+    mem_limit: ${SMARTGYM_EDGE_MEMORY:-128m}
+    cpus: ${SMARTGYM_EDGE_CPUS:-1.0}
+    pids_limit: 128
+    read_only: true
+    tmpfs: [/tmp]
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+    # Public port (T69): first rate-limit layer, then mutual TLS to the Gateway.
+    volumes:
+      - ./edge/nginx.conf:/etc/nginx/nginx.conf:ro
+      - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/edge:/run/edge:ro"
+    ports:
+      - "127.0.0.1:3100:8443"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","wget","-q","--no-check-certificate","-O","/dev/null","https://127.0.0.1:8443/edge/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
       retries: 3
 
 networks:
@@ -986,12 +1122,6 @@ volumes:
   observability-data:
   catalog-objects-data:
   pose-objects-data:
-  clamav-data:
   broker-data:
   mail-data:
-  catalog-data:
-  identity-data:
-  notification-data:
-  workout-data:
-  progress-data:
-  pose-data:
+  postgres-data:

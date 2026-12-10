@@ -7,7 +7,7 @@
     "node": "24.22.1"
   },
   "scripts": {
-    "build": "pnpm --filter @smartgym/backend exec nest build progress",
+    "build": "pnpm --filter @smartgym/common build && pnpm --filter @smartgym/backend exec nest build progress",
     "test": "pnpm --dir ../../.. test:progress",
     "start": "node dist/main.js",
     "migrate": "node dist/migrate.js"
@@ -17,6 +17,7 @@
     "@nestjs/common": "12.4.0",
     "@nestjs/core": "12.4.0",
     "@nestjs/platform-express": "12.4.0",
+    "@smartgym/common": "workspace:*",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "pg": "8.23.1",

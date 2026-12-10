@@ -2,7 +2,7 @@
   "name": "@smartgym/backend",
   "private": true,
   "scripts": {
-    "build": "nest build --all"
+    "build": "pnpm --filter @smartgym/common build && nest build --all"
   },
   "devDependencies": {
     "@nestjs/cli": "12.0.13",

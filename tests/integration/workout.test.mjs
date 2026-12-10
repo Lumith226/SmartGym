@@ -10,14 +10,19 @@ import addFormats from 'ajv-formats';
 import { startPostgres, freePort } from '../helpers/postgres.mjs';
 import { startProcess } from '../helpers/processes.mjs';
 import { createTestTls } from '../../backend/apps/identity/test/tls.cjs';
-import { createApp as createIdentity } from '../../backend/apps/identity/dist/app.js';
-import { IdentityKeys } from '../../backend/apps/identity/dist/modules/accounts/crypto.js';
+import { createInternalKeys } from '../helpers/internal-keys.mjs';
+import { INTERNAL_ISSUER, signJwt } from '../../backend/libs/common/dist/index.js';
 import { connectDatabase } from '../../backend/apps/catalog/dist/database.js';
+import { connectDatabase as connectWorkout } from '../../backend/apps/workout/dist/database.js';
 import { migrate as migrateCatalog } from '../../backend/apps/catalog/dist/migrate.js';
 import { importSnapshot } from '../../backend/apps/catalog/dist/import.js';
 import { migrate } from '../../backend/apps/workout/dist/migrate.js';
 import { fingerprint } from '../../backend/apps/workout/dist/modules/plans/plans.service.js';
 import { Schedules } from '../../backend/apps/workout/dist/modules/scheduling/schedules.service.js';
+import { Sessions, sessionTransition } from '../../backend/apps/workout/dist/modules/sessions/sessions.service.js';
+import { ScheduleChanges } from '../../backend/apps/workout/dist/modules/scheduling/schedule-changes.service.js';
+
+function sessionErrorCode(error) { return error?.getResponse?.()?.code; }
 import { OutboxRelay } from '../../backend/apps/workout/dist/outbox.js';
 import { ConfirmPublisher } from '../../backend/apps/workout/dist/broker.js';
 import { startRabbit } from '../helpers/rabbitmq.mjs';
@@ -43,7 +48,7 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
   await catalogDb.query('REVOKE CONNECT ON DATABASE postgres FROM PUBLIC');
   await catalogDb.query('REVOKE CONNECT ON DATABASE workout_private FROM PUBLIC');
   const url = new URL(pg.connectionString); url.username = 'workout_runtime'; url.password = password; url.pathname = '/workout_private';
-  const db = connectDatabase(url.href); cleanup.push(() => db.close());
+  const db = connectWorkout(url.href); cleanup.push(() => db.close());
   const legacyOwner = randomUUID(), legacyId = randomUUID(), legacyKey = randomUUID();
   const legacyBody = { name: 'Kế hoạch trước migration lịch', exercises: [{ exerciseId: 'bodyweight_squat', sets: 1, targetReps: 10 }] };
   const legacyReceipt = { ...legacyBody, id: legacyId, status: 'ACTIVE', version: 1, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
@@ -58,35 +63,28 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
     [legacyOwner, legacyKey, fingerprint(legacyBody), JSON.stringify(legacyReceipt)]);
   await migrate(db); await migrate(db);
   const tls = await createTestTls(); cleanup.push(tls.stop);
-  const issuer = 'https://identity.test';
-  const keys = new IdentityKeys(generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
-    'workout-test', issuer, randomBytes(32), randomBytes(32));
-  const noIdentityQueries = { query: async () => { throw Error('JWKS must not read business data'); }, transaction: async () => { throw Error(); }, close: async () => {} };
-  const { app: identity } = await createIdentity(noIdentityQueries, { keys, callers: tls.callers, webOrigin: 'https://gym.test', tls: { ...tls.clients.server, ca: tls.ca } });
-  await identity.listen(0, '127.0.0.1'); cleanup.push(() => identity.close());
-  const identityOrigin = 'https://127.0.0.1:' + identity.getHttpServer().address().port;
+  const internal = await createInternalKeys(); cleanup.push(internal.stop);
   const catalogPort = await freePort(), refsPort = await freePort();
   const catalog = startProcess(['dist/main.js'], 'backend/apps/catalog', {
     DATABASE_URL: pg.connectionString, PORT: String(catalogPort), HOST: '127.0.0.1', CATALOG_ADMIN_ENABLED: 'true',
     CATALOG_ADMIN_PORT: String(refsPort), CATALOG_ADMIN_HOST: '127.0.0.1', CATALOG_MEDIA_ENABLED: 'false',
-    CATALOG_ADMIN_BFF_FINGERPRINTS: JSON.stringify(tls.callers.bff),
-    // Fixture alias only. The notification certificate acts as Workout for Catalog refs.
-    CATALOG_REF_FINGERPRINTS: JSON.stringify(tls.callers.notification),
+    ...internal.env(),
     CATALOG_ADMIN_TLS_KEY_FILE: join(tls.directory, 'server.key'), CATALOG_ADMIN_TLS_CERT_FILE: join(tls.directory, 'server.crt'), CATALOG_ADMIN_TLS_CA_FILE: join(tls.directory, 'ca.crt'),
-    CATALOG_IDENTITY_ORIGIN: identityOrigin, CATALOG_IDENTITY_ISSUER: issuer,
-    CATALOG_IDENTITY_TLS_KEY_FILE: join(tls.directory, 'catalog.key'), CATALOG_IDENTITY_TLS_CERT_FILE: join(tls.directory, 'catalog.crt'), CATALOG_IDENTITY_TLS_CA_FILE: join(tls.directory, 'ca.crt'),
   });
   cleanup.push(() => catalog.stop()); await catalog.waitFor('http://127.0.0.1:' + catalogPort + '/health/ready');
   const port = await freePort();
-  const config = { DATABASE_URL: url.href, WORKOUT_PORT: String(port), WORKOUT_HOST: '127.0.0.1', WORKOUT_BFF_FINGERPRINTS: JSON.stringify(tls.callers.bff),
+  const config = { DATABASE_URL: url.href, WORKOUT_PORT: String(port), WORKOUT_HOST: '127.0.0.1', ...internal.env('workout'),
     WORKOUT_TLS_KEY_FILE: join(tls.directory, 'server.key'), WORKOUT_TLS_CERT_FILE: join(tls.directory, 'server.crt'), WORKOUT_TLS_CA_FILE: join(tls.directory, 'ca.crt'),
-    WORKOUT_IDENTITY_ORIGIN: identityOrigin, WORKOUT_IDENTITY_ISSUER: issuer,
-    WORKOUT_IDENTITY_TLS_KEY_FILE: join(tls.directory, 'catalog.key'), WORKOUT_IDENTITY_TLS_CERT_FILE: join(tls.directory, 'catalog.crt'), WORKOUT_IDENTITY_TLS_CA_FILE: join(tls.directory, 'ca.crt'),
     WORKOUT_CATALOG_ORIGIN: 'https://127.0.0.1:' + refsPort,
     WORKOUT_CATALOG_TLS_KEY_FILE: join(tls.directory, 'notification.key'), WORKOUT_CATALOG_TLS_CERT_FILE: join(tls.directory, 'notification.crt'), WORKOUT_CATALOG_TLS_CA_FILE: join(tls.directory, 'ca.crt') };
   let api = startProcess(['dist/main.js'], 'backend/apps/workout', config); cleanup.push(() => api.stop());
   const owner = randomUUID(), other = randomUUID();
-  const token = (user = owner, role = 'USER', expired = false) => keys.assertion(user, role, new Date(Date.now() - 10000), new Date(Date.now() + (expired ? -1000 : 290000))).accessToken;
+  const refsToken = internal.signer('workout').token('catalog', { scope: ['refs.read'] });
+  // Internal JWT as the Gateway mints it (ADR 0029, T68); `expired` forges one issued two minutes ago.
+  const token = (user = owner, role = 'USER', expired = false) => expired
+    ? signJwt({ privateKeyPem: internal.pemOf('gateway'), kid: 'gateway', issuer: INTERNAL_ISSUER, audience: 'workout', subject: 'gateway',
+      ttlSeconds: 60, scope: ['user'], actor: user, now: () => Date.now() - 120000 })
+    : internal.user('workout', user, role);
   const schema = JSON.parse(await readFile('docs/api/openapi.yaml', 'utf8'));
   const ajv = new Ajv2020({ strict: false }); addFormats(ajv); ajv.addSchema({ $id: 'api', components: schema.components });
   function call(path, { method = 'GET', body, match, key, user = owner, role = 'USER', caller = 'bff', bearer = token(user, role), target = port } = {}) {
@@ -134,14 +132,16 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
 
   await t.test('mutual TLS, service permissions, assertions and database ownership are enforced', async () => {
     await assert.rejects(call(root, { caller: null }));
-    await checked(root, { caller: 'unknown' }, 403);
+    await checked(root, { bearer: internal.signer('intruder').forUser('workout', owner, ['USER']) }, 403);
+    await checked(root, { bearer: internal.user('catalog', owner) }, 401);
+    await checked(root, { bearer: internal.signer('progress').forUser('workout', owner, ['USER']) }, 403);
     await checked(root, { bearer: '' }, 401);
     await checked(root, { bearer: token(owner, 'USER', true) }, 401);
-    await checked('/internal/v1/catalog/exercise-refs', { target: refsPort, ...post({ exerciseIds: ['bodyweight_squat'] }) }, 403);
+    await checked('/internal/v1/catalog/exercise-refs', { target: refsPort, bearer: internal.user('catalog', owner), ...post({ exerciseIds: ['bodyweight_squat'] }) }, 403);
     assert.equal((await fetch('http://127.0.0.1:' + catalogPort + '/internal/v1/catalog/exercise-refs', { method: 'POST',
       headers: { 'content-type': 'application/json' }, body: JSON.stringify({ exerciseIds: ['bodyweight_squat'] }) })).status, 404);
-    await checked('/api/v1/admin/exercises', { target: refsPort, caller: 'notification', role: 'ADMIN' }, 403);
-    const refs = await checked('/internal/v1/catalog/exercise-refs', { target: refsPort, caller: 'notification', ...post({ exerciseIds: ['bodyweight_squat', 'unknown'] }) }, 200, 'ExerciseRefList');
+    await checked('/api/v1/admin/exercises', { target: refsPort, bearer: refsToken }, 403);
+    const refs = await checked('/internal/v1/catalog/exercise-refs', { target: refsPort, bearer: refsToken, ...post({ exerciseIds: ['bodyweight_squat', 'unknown'] }) }, 200, 'ExerciseRefList');
     assert.equal(refs.body.items[0].available, true); assert.deepEqual(refs.body.items[1], { exerciseId: 'unknown', available: false });
     await assert.rejects(db.query('SELECT * FROM exercises'), error => error.code === '42P01');
     const forbidden = new URL(url); forbidden.pathname = '/postgres';
@@ -341,6 +341,39 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
     assert.equal(outbox.length, (await db.query('SELECT count(*)::int AS n FROM workout_occurrences')).rows[0].n);
   });
 
+  await t.test('session lifecycle is owner-scoped, idempotent and emits validated outbox events', async () => {
+    const subject = randomUUID();
+    const currentPlan = (await checked(root, { ...post(), user: subject }, 201)).body;
+    const schedule = await new Schedules(db, () => new Date('2027-12-01T00:00:00Z')).create(subject, randomUUID(), { planId: currentPlan.id, timeZone: 'UTC', startDate: '2027-12-02', startLocalTime: '09:00', durationMinutes: 60, recurrence: 'ONCE' });
+    const occurrence = (await db.query('SELECT id FROM workout_occurrences WHERE schedule_id=$1', [schedule.id])).rows[0].id;
+    const sessions = new Sessions(db, () => new Date('2027-12-01T01:00:00Z'));
+    const first = await sessions.start(subject, randomUUID(), occurrence);
+    const replay = await sessions.start(subject, randomUUID(), occurrence);
+    assert.equal(replay.id, first.id);
+    await assert.rejects(() => sessions.get(randomUUID(), first.id), error => sessionErrorCode(error) === 'NOT_FOUND');
+    const paused = await sessions.update(subject, first.id, first.version, 'PAUSED', { source: 'manual' });
+    const resumed = await sessions.update(subject, first.id, paused.version, 'STARTED');
+    const completed = await sessions.update(subject, first.id, resumed.version, 'COMPLETED', { confirmed: false });
+    assert.equal(completed.status, 'COMPLETED');
+    const calendar = new Schedules(db);
+    assert.deepEqual((await calendar.occurrence(subject, occurrence)).session, {id:first.id,status:'COMPLETED'});
+    const visible = await calendar.occurrences(subject,{from:'2027-12-02T00:00:00Z',to:'2027-12-03T00:00:00Z'});
+    assert.equal(visible.items.find(item=>item.id===occurrence).session.status,'COMPLETED');
+    await assert.rejects(()=>calendar.occurrence(randomUUID(),occurrence),error=>sessionErrorCode(error)==='NOT_FOUND');
+    await assert.rejects(() => sessions.update(subject, first.id, completed.version, 'STARTED'), error => sessionErrorCode(error) === 'SESSION_INVALID_TRANSITION');
+    const rows = (await db.query("SELECT payload FROM outbox_events WHERE aggregate_id=$1 ORDER BY aggregate_version", [first.id])).rows;
+    assert.deepEqual(rows.map(row => row.payload.data.status), ['STARTED', 'PAUSED', 'STARTED', 'COMPLETED']);
+    assert.ok(rows.every(row => row.payload.type === 'workout.session.changed.v1'));
+    const changes=new ScheduleChanges(db,()=>new Date('2027-12-01T02:00:00Z'));
+    const pinned=await calendar.occurrence(subject,occurrence);
+    await assert.rejects(()=>changes.changeOccurrence(subject,occurrence,pinned.version),error=>sessionErrorCode(error)==='OCCURRENCE_STARTED');
+    const changed=await changes.update(subject,schedule.id,schedule.version,{planId:currentPlan.id,timeZone:'UTC',startDate:'2027-12-02',startLocalTime:'11:00',durationMinutes:60,recurrence:'ONCE'});
+    assert.equal((await calendar.occurrence(subject,occurrence)).startAt,pinned.startAt);
+    await changes.cancel(subject,schedule.id,changed.version);
+    assert.equal((await calendar.occurrence(subject,occurrence)).status,'SCHEDULED');
+    assert.equal((await sessions.get(subject,first.id)).status,'COMPLETED');
+  });
+
   await t.test('outbox failure rolls back the schedule, occurrences and idempotency receipt', async () => {
     const subject = randomUUID();
     const ownPlan = (await checked(root, { ...post(), user: subject }, 201)).body;
@@ -372,7 +405,7 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
     assert.equal((await db.query('SELECT status FROM outbox_events WHERE event_id=$1', [event.event_id])).rows[0].status, 'PENDING');
     const queue = 'smartgym.workout-test.v1';
     await channel.assertQueue(queue, { durable: true, arguments: { 'x-queue-type': 'quorum' } });
-    await channel.bindQueue(queue, 'smartgym.events.v1', 'workout.occurrence.changed.v1');
+    await channel.bindQueue(queue, 'smartgym.events.v1', '#');
     const lost = new OutboxRelay(db, { publish: async value => { await publisher.publish(value); throw new Error('Confirm fixture lost'); } });
     await db.query("UPDATE outbox_events SET available_at=now()-interval '1 second' WHERE event_id=$1", [event.event_id]);
     await assert.rejects(lost.tick(), /unconfirmed/);
@@ -399,6 +432,7 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
       if (!pending) break;
       await delay(100);
     }
+    if (pending) t.diagnostic(JSON.stringify((await db.query("SELECT event_id,type,status,error_code,attempts,available_at,lease_until FROM outbox_events WHERE status='PENDING' ORDER BY event_id")).rows));
     assert.equal(pending, 0);
     const delivered = [];
     for (;;) {

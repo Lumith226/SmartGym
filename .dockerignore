@@ -14,3 +14,9 @@
 **/*.secret
 **/gemini-usage*.sqlite*
 **/.local/
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+infra/seed/catalog-db.sql
+infra/seed/catalog-objects.tar.gz

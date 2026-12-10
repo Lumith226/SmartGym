@@ -14,6 +14,12 @@ export async function provisionEmailTopology(url,caFile){
     await channel.bindQueue('smartgym.notification.email.dlq.v1','smartgym.email.dlx.v1','rejected');
     await channel.assertQueue('smartgym.notification.email.v1',{durable:true,arguments:{'x-queue-type':'quorum','x-dead-letter-exchange':'smartgym.email.dlx.v1','x-dead-letter-routing-key':'rejected'}});
     await channel.bindQueue('smartgym.notification.email.v1','smartgym.events.v1','identity.email-action.requested.v1');
+    // T73: delay queue and the exchange that sends delayed messages back to the work queue.
+    await channel.assertExchange('smartgym.email.retry.v1','topic',{durable:true});
+    await channel.assertExchange('smartgym.email.requeue.v1','topic',{durable:true});
+    await channel.assertQueue('smartgym.notification.email.retry.v1',{durable:true,arguments:{'x-queue-type':'quorum','x-message-ttl':Number(process.env.SMARTGYM_RETRY_DELAY_MS??30000),'x-dead-letter-exchange':'smartgym.email.requeue.v1'}});
+    await channel.bindQueue('smartgym.notification.email.retry.v1','smartgym.email.retry.v1','#');
+    await channel.bindQueue('smartgym.notification.email.v1','smartgym.email.requeue.v1','identity.email-action.requested.v1');
   }finally{await connection.close();}
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

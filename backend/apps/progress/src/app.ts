@@ -3,17 +3,21 @@ import { readFileSync } from 'node:fs';
 import 'reflect-metadata';
 import { CanActivate, Catch, ExceptionFilter, ExecutionContext, HttpException, type ArgumentsHost } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { Logger, purgeRows, userPurgeMiddleware, withServiceLogging } from '@smartgym/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
-import { authenticate, type AuthConfig, type ProgressRequest } from './auth.js';
+import { authenticatePrincipal, verifyCaller, type AuthConfig, type ProgressRequest } from './auth.js';
 import type { Database } from './database.js';
 import type { CatalogClient } from './modules/logs/catalog-client.js';
 import type { WorkoutClient } from './modules/logs/workout-client.js';
 import { reject } from './contract.js';
 import { Logs } from './modules/logs/logs.service.js';
-import { unavailablePose, type PoseClient } from './modules/logs/pose-client.js';
 import { Summaries } from './modules/summary/summary.service.js';
 import { ProgressModule } from './app.module.js';
+
+// Account-deletion saga (T72); log_exercises and log_sets cascade from workout_logs.
+const PURGE = ['workout_logs', 'progress_idempotency', 'body_goals', 'body_measurements', 'nutrition_entries']
+  .map(table => ({ label: table, sql: `DELETE FROM ${table} WHERE owner_user_id = $1` }));
 
 const selfProbeFingerprint = process.env.SMARTGYM_SELF_PROBE === 'true'
   ? new X509Certificate(readFileSync('/run/secrets/client.crt')).fingerprint256 : undefined;
@@ -31,17 +35,20 @@ class Problems implements ExceptionFilter{
   }
 }
 
-export async function createProgressApp(db:Database,auth:AuthConfig,catalog:CatalogClient,workout:WorkoutClient,now=()=>new Date(),pose:PoseClient=unavailablePose){
-  const logs=new Logs(db,catalog,workout,now,pose);
+export async function createProgressApp(db:Database,auth:AuthConfig,catalog:CatalogClient,workout:WorkoutClient,now=()=>new Date()){
+  const logs=new Logs(db,catalog,workout,now);
   const summaries=new Summaries(db);
-  class OwnerGuard implements CanActivate{async canActivate(c:ExecutionContext){const req=c.switchToHttp().getRequest<ProgressRequest>();req.actor=await authenticate(req,auth);return true;}}
-  class ProbeGuard implements CanActivate{canActivate(c:ExecutionContext){const req=c.switchToHttp().getRequest<ProgressRequest>();if (process.env.SMARTGYM_SELF_PROBE === 'true' && req.socket.authorized && req.socket.remoteAddress === '127.0.0.1' && req.socket.getPeerCertificate().fingerprint256 === selfProbeFingerprint) return true;
-      if(!req.socket.authorized||!auth.bffFingerprints.includes(req.socket.getPeerCertificate().fingerprint256))reject(403,'SERVICE_FORBIDDEN');return true;}}
+  class OwnerGuard implements CanActivate{async canActivate(c:ExecutionContext){const req=c.switchToHttp().getRequest<ProgressRequest>();const p=await authenticatePrincipal(req,auth);req.actor=p.sub;req.roles=p.roles;return true;}}
+  class AdminGuard implements CanActivate{async canActivate(c:ExecutionContext){const req=c.switchToHttp().getRequest<ProgressRequest>();const p=await authenticatePrincipal(req,auth);if(!p.roles.includes('ADMIN'))reject(403,'ADMIN_REQUIRED');req.actor=p.sub;req.roles=p.roles;return true;}}
+  class ProbeGuard implements CanActivate{async canActivate(c:ExecutionContext){const req=c.switchToHttp().getRequest<ProgressRequest>();if (process.env.SMARTGYM_SELF_PROBE === 'true' && req.socket.authorized && req.socket.remoteAddress === '127.0.0.1' && req.socket.getPeerCertificate().fingerprint256 === selfProbeFingerprint) return true;
+      await verifyCaller(req,auth);return true;}}
 
-  const appModule = ProgressModule.register(db, logs, summaries, OwnerGuard, ProbeGuard);
+  const appModule = ProgressModule.register(db, logs, summaries, OwnerGuard, ProbeGuard, AdminGuard);
 
   const httpsOptions={...auth.tls,requestCert:true,rejectUnauthorized:true,minVersion:'TLSv1.2' as const};
-  const app=await NestFactory.create<NestExpressApplication>(appModule,{logger:false,bodyParser:false,httpsOptions});
+  const app = await NestFactory.create<NestExpressApplication>(withServiceLogging(appModule, 'progress'), { bufferLogs: true, bodyParser:false,httpsOptions});
+  app.useLogger(app.get(Logger));
   app.use((_req:unknown,res:Response,next:()=>void)=>{res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');next();});
+  app.use(userPurgeMiddleware('progress',auth.verifier,userId=>purgeRows(action=>db.transaction(action),PURGE,userId)));
   app.useBodyParser('json',{limit:'64kb'});app.useGlobalFilters(new Problems());return app;
 }

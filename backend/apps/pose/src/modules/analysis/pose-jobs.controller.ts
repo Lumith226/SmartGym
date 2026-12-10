@@ -32,9 +32,11 @@ export function createPoseJobsControllers(jobs: PoseJobs, enabled: boolean, Guar
 
     @Get('internal/v1/pose/results/:id') @SetMetadata('pose-caller', 'progress') summary(@Req() req: Request, @Param('id') value: string) { return jobs.result(req.actor, id(value), false); }
 
-    @Get('internal/v1/pose/results/:id/raw') raw(@Req() req: Request, @Param('id') value: string) { return jobs.result(req.actor, id(value), true); }
+    @Get('internal/v1/pose/results/:id/raw') @SetMetadata('pose-caller', 'chat') raw(@Req() req: Request, @Param('id') value: string) { return jobs.result(req.actor, id(value), true); }
 
     @Get('api/v1/pose/results/:id') getResult(@Req() req: Request, @Param('id') value: string) { return jobs.result(req.actor, id(value), false); }
+
+    @Get('api/v1/pose/results/:id/video') getVideo(@Req() req: Request, @Param('id') value: string) { return jobs.result(req.actor, id(value), 'video'); }
   }
 
   return { PoseJobsController };

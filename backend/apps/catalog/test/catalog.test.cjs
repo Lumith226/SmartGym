@@ -4,6 +4,7 @@ const { readFile } = require('node:fs/promises');
 const { join } = require('node:path');
 const { createHash } = require('node:crypto');
 const { PGlite } = require('@electric-sql/pglite');
+const { pg_trgm } = require('@electric-sql/pglite/contrib/pg_trgm');
 const Ajv2020 = require('ajv/dist/2020').default;
 const addFormats = require('ajv-formats');
 
@@ -14,7 +15,7 @@ test('Catalog migration, atomic import and HTTP contract over PostgreSQL', async
   const networkDatabase = process.env.CATALOG_TEST_DATABASE_URL
     ? (await import('../dist/database.js')).connectDatabase(process.env.CATALOG_TEST_DATABASE_URL)
     : null;
-  const pg = networkDatabase ?? new PGlite();
+  const pg = networkDatabase ?? new PGlite({ extensions: { pg_trgm } });
   const wrap = client => ({
     query: async (sql, values) => {
       if (!values) {
@@ -152,6 +153,18 @@ test('Catalog migration, atomic import and HTTP contract over PostgreSQL', async
   await t.test('upgrades version-one data without rewriting migration history', async () => {
     // Reconstruct the committed v1 schema in this test-only database, retaining its source rows.
     await database.transaction(async client => {
+      // Undo 019 (full-text search) first: its generated column depends on catalog_search_key.
+      await client.query(`DROP INDEX IF EXISTS exercise_revisions_search_document, exercise_revisions_search_trgm;
+        ALTER TABLE exercise_revisions DROP COLUMN IF EXISTS search_document;
+        DELETE FROM catalog_migrations WHERE version IN (19,20)`);
+      await client.query(`DROP TABLE IF EXISTS program_template_categories;
+        DROP TABLE IF EXISTS program_templates;
+        DROP INDEX IF EXISTS exercises_lifecycle, exercise_revisions_title, catalog_audit_created_at;
+        DROP TABLE IF EXISTS catalog_pose_exercise_links;
+        ALTER TABLE outbox_events DROP COLUMN IF EXISTS traceparent;
+        ALTER TABLE exercises DROP CONSTRAINT IF EXISTS deleted_exercise_is_archived;
+        ALTER TABLE exercises DROP COLUMN IF EXISTS deleted_at;
+        DELETE FROM catalog_migrations WHERE version IN (9,10,11,12,13,14,15,16,17,18)`);
       await client.query('DROP TABLE catalog_feed_snapshots; ALTER TABLE publication_revisions DROP COLUMN reason; ALTER TABLE outbox_events DROP COLUMN lease_token, DROP COLUMN lease_until, DROP COLUMN error_code; DELETE FROM catalog_migrations WHERE version=8');
       await client.query('DROP TABLE catalog_exports,catalog_import_jobs; DELETE FROM catalog_migrations WHERE version=7');
       await client.query(`DROP TRIGGER exercise_revisions_append_only ON exercise_revisions;
@@ -209,6 +222,18 @@ test('Catalog migration, atomic import and HTTP contract over PostgreSQL', async
   });
   await t.test('metadata-only legacy READY uploads are queued for byte verification during migration', async () => {
     await database.transaction(async client => {
+      // Undo 019 (full-text search) first: its generated column depends on catalog_search_key.
+      await client.query(`DROP INDEX IF EXISTS exercise_revisions_search_document, exercise_revisions_search_trgm;
+        ALTER TABLE exercise_revisions DROP COLUMN IF EXISTS search_document;
+        DELETE FROM catalog_migrations WHERE version IN (19,20)`);
+      await client.query(`DROP TABLE IF EXISTS program_template_categories;
+        DROP TABLE IF EXISTS program_templates;
+        DROP INDEX IF EXISTS exercises_lifecycle, exercise_revisions_title, catalog_audit_created_at;
+        DROP TABLE IF EXISTS catalog_pose_exercise_links;
+        ALTER TABLE outbox_events DROP COLUMN IF EXISTS traceparent;
+        ALTER TABLE exercises DROP CONSTRAINT IF EXISTS deleted_exercise_is_archived;
+        ALTER TABLE exercises DROP COLUMN IF EXISTS deleted_at;
+        DELETE FROM catalog_migrations WHERE version IN (9,10,11,12,13,14,15,16,17,18)`);
       await client.query('DROP TABLE catalog_feed_snapshots; ALTER TABLE publication_revisions DROP COLUMN reason; ALTER TABLE outbox_events DROP COLUMN lease_token, DROP COLUMN lease_until, DROP COLUMN error_code; DELETE FROM catalog_migrations WHERE version=8');
       await client.query('DROP TABLE catalog_exports,catalog_import_jobs; DELETE FROM catalog_migrations WHERE version=7');
       await client.query(`DROP INDEX media_uploads_verify,media_uploads_cleanup,support_revisions_upload;
@@ -229,6 +254,7 @@ test('Catalog migration, atomic import and HTTP contract over PostgreSQL', async
     await pg.query("DELETE FROM media_uploads WHERE id='legacy_upload'");
   });
   await t.test('rejects malformed snapshots before database writes', async () => {
+    const countBefore = (await pg.query('SELECT count(*)::int AS count FROM exercises')).rows[0].count;
     for (const change of [
       data => { data.exercises[0].instructions = 'not an array'; },
       data => { data.exercises[0].nameVi = '   '; },
@@ -241,7 +267,7 @@ test('Catalog migration, atomic import and HTTP contract over PostgreSQL', async
       change(invalid);
       await assert.rejects(importSnapshot(database, invalid, true));
     }
-    assert.equal((await pg.query('SELECT count(*)::int AS count FROM exercises')).rows[0].count, 1);
+    assert.equal((await pg.query('SELECT count(*)::int AS count FROM exercises')).rows[0].count, countBefore);
   });
   await t.test('imports the 35-exercise KB snapshot concurrently and keeps old public content', async () => {
     const full = JSON.parse(await readFile(join(__dirname, '../data/smartgym-m2.json'), 'utf8'));

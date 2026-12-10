@@ -42,3 +42,5 @@ services/kb_rag/artifacts/
 **/*.secret
 **/gemini-usage*.sqlite*
 **/.local/
+/infra/seed/catalog-db.sql
+/infra/seed/catalog-objects.tar.gz

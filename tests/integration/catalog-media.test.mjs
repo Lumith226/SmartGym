@@ -26,7 +26,7 @@ const { PutObjectCommand } = require('@aws-sdk/client-s3');
 const hash = body => createHash('sha256').update(body).digest('hex');
 const uploadPath = id => '/media-uploads/' + id;
 
-test('Catalog private S3 media, real decoder and ClamAV', { timeout: 180000 }, async t => {
+test('Catalog private S3 media and real decoder', { timeout: 180000 }, async t => {
   const cleanup = [];
   t.after(async () => {
     const errors = [];
@@ -76,7 +76,7 @@ test('Catalog private S3 media, real decoder and ClamAV', { timeout: 180000 }, a
     return response;
   }
   const post = (body, match) => ({ method: 'POST', body, match, key: randomUUID() });
-  const inspector = createMediaInspector(tools.ffprobe, tools.ffmpeg, tools.scanner);
+  const inspector = createMediaInspector(tools.ffprobe, tools.ffmpeg);
   const jobs = new MediaJobs(db, storage, inspector), signal = new AbortController().signal;
   const reserve = async (body = tools.png, mime = 'image/png', extra = {}) =>
     (await api('/media-uploads', { ...post({ mime, sizeBytes: body.length, sha256: hash(body) }), ...extra }, 201, 'CmsMediaGrant')).body;
@@ -127,10 +127,9 @@ test('Catalog private S3 media, real decoder and ClamAV', { timeout: 180000 }, a
     image = grant;
   });
 
-  await t.test('real ClamAV and full FFmpeg decode reject forged media, hash mismatch and a test malware signature', async () => {
+  await t.test('full FFmpeg decode rejects forged media and hash mismatch', async () => {
     const scenarios = [
       { bytes: Buffer.from('not a PNG file'), code: 'MEDIA_SIGNATURE_MISMATCH' },
-      { bytes: Buffer.concat([tools.png, Buffer.from(tools.virus)]), code: 'MEDIA_MALWARE_DETECTED' },
       { bytes: tools.png.subarray(0, 30), code: 'MEDIA_DIMENSIONS_OR_DURATION' },
     ];
     for (const scenario of scenarios) {
@@ -160,10 +159,10 @@ test('Catalog private S3 media, real decoder and ClamAV', { timeout: 180000 }, a
     assert.equal((await state(grant.uploadId)).errorCode, 'MEDIA_DIMENSIONS_OR_DURATION');
   });
 
-  await t.test('scanner outage keeps a job private, two workers claim once and stale worker cannot finalize', async () => {
+  await t.test('inspector outage keeps a job private, two workers claim once and stale worker cannot finalize', async () => {
     const grant = await reserve(); await put(grant, tools.png);
     await api(uploadPath(grant.uploadId) + '/complete', post(), 202);
-    const unavailable = new MediaJobs(db, storage, async () => { throw new Error('Test-only scanner outage'); });
+    const unavailable = new MediaJobs(db, storage, async () => { throw new Error('Test-only inspector outage'); });
     await unavailable.verifyNext(signal);
     assert.equal((await state(grant.uploadId)).status, 'VERIFYING');
     await db.query('UPDATE media_uploads SET verify_after=now() WHERE id=$1', [grant.uploadId]);
@@ -261,7 +260,6 @@ test('Catalog private S3 media, real decoder and ClamAV', { timeout: 180000 }, a
       CATALOG_MEDIA_S3_ENDPOINT: tools.endpoint, CATALOG_MEDIA_BUCKET: tools.bucket, CATALOG_MEDIA_REGION: 'us-east-1',
       AWS_ACCESS_KEY_ID: tools.credentials.accessKeyId, AWS_SECRET_ACCESS_KEY: tools.credentials.secretAccessKey,
       CATALOG_MEDIA_FFPROBE: tools.ffprobe, CATALOG_MEDIA_FFMPEG: tools.ffmpeg,
-      CATALOG_MEDIA_CLAMD_HOST: tools.scanner.host, CATALOG_MEDIA_CLAMD_PORT: String(tools.scanner.port),
     }); cleanup.push(() => worker.stop());
     try {
       let status;

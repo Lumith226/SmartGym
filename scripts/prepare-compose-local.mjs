@@ -1,15 +1,20 @@
 import { execFile } from 'node:child_process';
-import { createHash, randomBytes, X509Certificate } from 'node:crypto';
+import { X509Certificate, createHash, createPublicKey, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { access, mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { parseEnv, promisify } from 'node:util';
 import { prepareComposeRagIndex } from './prepare-compose-rag-index.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = resolve(root, '.local/compose');
+// Read the KB release and other paths from the repo .env (the shell may not have them), so a rerun
+// copies the same KB the rag image was built for. Values already set in the shell win.
+try {
+  for (const [key, value] of Object.entries(parseEnv(await readFile(join(root, '.env'), 'utf8')))) process.env[key] ??= value;
+} catch (error) { if (error.code !== 'ENOENT') throw error; }
 const services = ['catalog', 'identity', 'notification', 'workout', 'progress', 'pose'];
-const roles = [...services, 'web', 'broker', 'mail', 'rag', 'catalog-objects', 'pose-objects'];
+const roles = [...services, 'web', 'gateway', 'edge', 'chat', 'broker', 'mail', 'rag', 'catalog-objects', 'pose-objects'];
 const openssl = process.env.OPENSSL_BINARY || 'openssl';
 const exec = promisify(execFile);
 const caDir = join(directory, 'ca');
@@ -20,7 +25,10 @@ const exists = path => access(path).then(() => true, error => {
   throw error;
 });
 const secret = () => randomBytes(32).toString('base64url');
-const run = args => exec(openssl, args, { cwd: directory, windowsHide: true, timeout: 30000 });
+// A machine-wide OPENSSL_CONF pointing to a missing file (seen with some Windows installers) breaks every openssl call.
+const opensslEnv = { ...process.env };
+if (opensslEnv.OPENSSL_CONF && !await access(opensslEnv.OPENSSL_CONF).then(() => true, () => false)) delete opensslEnv.OPENSSL_CONF;
+const run = args => exec(openssl, args, { cwd: directory, env: opensslEnv, windowsHide: true, timeout: 30000 });
 const writeNew = (path, value) => writeFile(path, value, { flag: 'wx', mode: 0o600 });
 const saveIfMissing = async (path, value) => {
   if (!await exists(path)) await writeNew(path, value);
@@ -41,7 +49,6 @@ async function createCertificate(role, kind, authority = { key: caKey, cert: caC
     '-out', cert, '-days', '365', '-extfile', ext]);
 }
 
-const fingerprints = {};
 await mkdir(caDir, { recursive: true });
 if (!await exists(caKey) && !await exists(caCert)) {
   await run(['req', '-x509', '-newkey', 'rsa:3072', '-nodes', '-keyout', caKey, '-out', caCert,
@@ -56,7 +63,22 @@ for (const role of roles) {
   await createCertificate(role, 'server');
   await createCertificate(role, 'client');
   await saveIfMissing(join(folder, 'ca.crt'), ca);
-  fingerprints[role] = [new X509Certificate(await readFile(join(folder, 'client.crt'))).fingerprint256];
+}
+// Internal JWT (ADR 0029, T68): each calling service signs with its own RSA key (kid = service name)
+// and every service trusts the public keys in internal-jwks.json. TLS stays for the channel only.
+// identity signs for the account-deletion saga (T72).
+const internalSigners = ['gateway', 'workout', 'progress', 'notification', 'chat', 'identity'];
+const internalKeys = [];
+for (const role of internalSigners) {
+  const file = join(directory, role, 'internal.key');
+  if (!await exists(file)) {
+    await writeNew(file, generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }));
+  }
+  internalKeys.push({ ...createPublicKey(await readFile(file, 'utf8')).export({ format: 'jwk' }), kid: role, alg: 'RS256', use: 'sig' });
+}
+// Public keys only, so the file is rewritten to follow key changes.
+for (const role of [...services, 'gateway', 'chat']) {
+  await writeFile(join(directory, role, 'internal-jwks.json'), JSON.stringify({ keys: internalKeys }) + '\n', { mode: 0o644 });
 }
 const identityDir = join(directory, 'identity');
 const signing = join(identityDir, 'signing.key');
@@ -72,45 +94,32 @@ const certs = (prefix, kind) => Object.fromEntries([
   [prefix + '_CERT_FILE', '/run/secrets/' + kind + '.crt'],
   [prefix + '_CA_FILE', '/run/secrets/ca.crt'],
 ]);
-const allow = role => JSON.stringify(fingerprints[role]);
-const identityClient = prefix => ({
-  [prefix + '_ORIGIN']: issuer, [prefix + '_ISSUER']: issuer, ...certs(prefix + '_TLS', 'client'),
-});
 const environments = {
   identity: {
     IDENTITY_WEB_ORIGIN: webOrigin, IDENTITY_ISSUER: issuer, IDENTITY_SIGNING_KID: 'smartgym-local',
     IDENTITY_SIGNING_KEY_FILE: '/run/secrets/signing.key', IDENTITY_DELIVERY_KEY_FILE: '/run/secrets/delivery.key',
     IDENTITY_LIMITER_KEY_FILE: '/run/secrets/limiter.key', ...certs('IDENTITY_TLS', 'server'),
-    IDENTITY_CALLER_FINGERPRINTS: JSON.stringify({
-      bff: fingerprints.web, catalog: fingerprints.catalog, notification: fingerprints.notification,
-      workout: fingerprints.workout, progress: fingerprints.progress, pose: fingerprints.pose,
-    }),
   },
   catalog: {
-    ...certs('CATALOG_ADMIN_TLS', 'server'), ...identityClient('CATALOG_IDENTITY'),
-    CATALOG_ADMIN_BFF_FINGERPRINTS: allow('web'),
-    CATALOG_REF_FINGERPRINTS: JSON.stringify([...fingerprints.workout, ...fingerprints.progress]),
+    ...certs('CATALOG_ADMIN_TLS', 'server'),
     CATALOG_MEDIA_FFMPEG: '/usr/bin/ffmpeg', CATALOG_MEDIA_FFPROBE: '/usr/bin/ffprobe',
   },
   workout: {
-    ...certs('WORKOUT_TLS', 'server'), ...identityClient('WORKOUT_IDENTITY'), ...certs('WORKOUT_CATALOG_TLS', 'client'),
-    WORKOUT_BFF_FINGERPRINTS: allow('web'), WORKOUT_PROGRESS_FINGERPRINTS: allow('progress'), WORKOUT_CATALOG_ORIGIN: 'https://catalog:3101',
+    ...certs('WORKOUT_TLS', 'server'), ...certs('WORKOUT_CATALOG_TLS', 'client'), WORKOUT_CATALOG_ORIGIN: 'https://catalog:3101',
   },
   progress: {
-    ...certs('PROGRESS_TLS', 'server'), ...identityClient('PROGRESS_IDENTITY'),
-    ...certs('PROGRESS_CATALOG_TLS', 'client'), ...certs('PROGRESS_WORKOUT_TLS', 'client'), ...certs('PROGRESS_POSE_TLS', 'client'),
-    PROGRESS_BFF_FINGERPRINTS: allow('web'), PROGRESS_CATALOG_ORIGIN: 'https://catalog:3101',
-    PROGRESS_WORKOUT_ORIGIN: 'https://workout:3444', PROGRESS_POSE_ORIGIN: 'https://pose:3443',
+    ...certs('PROGRESS_TLS', 'server'),
+    ...certs('PROGRESS_CATALOG_TLS', 'client'), ...certs('PROGRESS_WORKOUT_TLS', 'client'),
+    PROGRESS_CATALOG_ORIGIN: 'https://catalog:3101',
+    PROGRESS_WORKOUT_ORIGIN: 'https://workout:3444',
   },
   pose: {
-    ...certs('POSE_TLS', 'server'), ...identityClient('POSE_IDENTITY'),
-    POSE_BFF_FINGERPRINTS: allow('web'), POSE_PROGRESS_FINGERPRINTS: allow('progress'), POSE_CONSENT_VERSION: 'pose-v1',
+    ...certs('POSE_TLS', 'server'), POSE_CONSENT_VERSION: 'pose-v1',
     POSE_FFMPEG: '/usr/bin/ffmpeg', POSE_FFPROBE: '/usr/bin/ffprobe', POSE_TEMP_DIR: '/tmp',
   },
   notification: {
     ...certs('NOTIFICATION_TLS', 'server'), ...certs('NOTIFICATION_IDENTITY', 'client'),
-    NOTIFICATION_IDENTITY_ORIGIN: issuer, NOTIFICATION_IDENTITY_ISSUER: issuer, NOTIFICATION_WEB_ORIGIN: webOrigin,
-    NOTIFICATION_BFF_FINGERPRINTS: allow('web'), NOTIFICATION_PROBE_FINGERPRINTS: allow('web'),
+    NOTIFICATION_IDENTITY_ORIGIN: issuer, NOTIFICATION_WEB_ORIGIN: webOrigin,
   },
   web: {
     BFF_WEB_KEY_FILE: '/run/secrets/server.key', BFF_WEB_CERT_FILE: '/run/secrets/server.crt',
@@ -124,6 +133,16 @@ const environments = {
 };
 const envText = values => Object.entries(values).map(([name, value]) => name + '=' + value).join('\n') + '\n';
 for (const [role, values] of Object.entries(environments)) await saveIfMissing(join(directory, role + '.env'), envText(values));
+// ADR 0028: the Gateway owns the public port. Web runs `next start` (T67) and is reached over plain
+// HTTP on the private network; the Gateway mounts the service client secrets at /run/secrets and
+// its own at /run/gateway. Paths only (no secrets), so the file is rewritten to follow layout changes.
+await writeFile(join(directory, 'gateway.env'), envText({
+  GATEWAY_TLS_KEY_FILE: '/run/gateway/server.key', GATEWAY_TLS_CERT_FILE: '/run/gateway/server.crt',
+  GATEWAY_UPSTREAM_ORIGIN: 'http://web:3100',
+  // T69: the Nginx edge presents edge/client.crt; only that certificate may set the client address.
+  GATEWAY_TLS_CLIENT_CA_FILE: '/run/gateway/ca.crt',
+  BFF_TRUSTED_PROXY_FINGERPRINTS: JSON.stringify([new X509Certificate(await readFile(join(directory, 'edge', 'client.crt'))).fingerprint256]),
+}), { mode: 0o600 });
 const engineAuthority = { key: join(caDir, 'pose-engine.key'), cert: join(caDir, 'pose-engine.crt') };
 if (!await exists(engineAuthority.key) && !await exists(engineAuthority.cert)) {
   await run(['req', '-x509', '-newkey', 'rsa:3072', '-nodes', '-keyout', engineAuthority.key, '-out', engineAuthority.cert,
@@ -182,7 +201,7 @@ for (const role of ['catalog', 'pose']) {
     NODE_EXTRA_CA_CERTS: '/run/secrets/ca.crt', S3_BOOTSTRAP_ENDPOINT: endpoint, S3_BOOTSTRAP_BUCKET: 'smartgym-' + role + '-private' };
   await saveIfMissing(join(directory, role + '.storage.env'), envText(role === 'catalog' ? {
     ...shared, CATALOG_MEDIA_S3_ENDPOINT: endpoint, CATALOG_MEDIA_BUCKET: shared.S3_BOOTSTRAP_BUCKET,
-    CATALOG_MEDIA_REGION: 'us-east-1', CATALOG_MEDIA_CLAMD_HOST: 'clamav', CATALOG_MEDIA_CLAMD_PORT: '3310',
+    CATALOG_MEDIA_REGION: 'us-east-1',
   } : {
     ...shared, POSE_S3_ENDPOINT: endpoint, POSE_S3_BUCKET: shared.S3_BOOTSTRAP_BUCKET, POSE_S3_REGION: 'us-east-1',
   }));
@@ -191,7 +210,7 @@ const brokerDir = join(directory, 'broker');
 const authFile = join(directory, 'broker-credentials.json');
 const publishers = {
   identity: 'identity\\.email-action\\.requested\\.v1',
-  workout: 'workout\\.occurrence\\.changed\\.v1',
+  workout: 'workout\\.(occurrence|session)\\.changed\\.v1',
   catalog: 'catalog\\.exercise\\.(published|updated|unpublished)\\.v1',
 };
 const names = [...Object.keys(publishers), 'notification'];
@@ -209,11 +228,13 @@ for (const name of names) {
     hashing_algorithm: 'rabbit_password_hashing_sha256', tags: [] });
   topology.permissions.push({ user: name, vhost, configure: '^$', write: publishers[name] ? '^smartgym\\.events\\.v1$' : '^$',
     read: name === 'notification' ? '^smartgym\\.notification\\.(email|workout)\\.v1$' : '^$' });
+  // T73: Notification republishes failed messages to its retry exchanges.
+  if (name === 'notification') topology.permissions.at(-1).write = '^smartgym\\.(email|workout)\\.retry\\.v1$';
   if (publishers[name]) topology.topic_permissions.push({ user: name, vhost, exchange: events, write: '^' + publishers[name] + '$', read: '^$' });
 }
 for (const [kind, queueBase, routingKeys] of [
   ['email', 'smartgym.notification.email', ['identity.email-action.requested.v1']],
-  ['workout', 'smartgym.notification.workout', ['workout.occurrence.changed.v1']],
+  ['workout', 'smartgym.notification.workout', ['workout.occurrence.changed.v1', 'workout.session.changed.v1']],
   ['catalog', 'smartgym.rag.catalog', ['catalog.exercise.published.v1', 'catalog.exercise.updated.v1', 'catalog.exercise.unpublished.v1']],
 ]) {
   const dlx = 'smartgym.' + kind + '.dlx.v1';
@@ -228,6 +249,14 @@ for (const [kind, queueBase, routingKeys] of [
   for (const [source, destination, routing_key] of [[dlx, dead, 'rejected'], ...routingKeys.map(key => [events, queue, key])]) {
     topology.bindings.push({ source, vhost, destination, destination_type: 'queue', routing_key, arguments: {} });
   }
+  if (kind === 'catalog') continue;
+  // T73: retry with delay; after the TTL the message returns to the work queue with its routing key.
+  const retry = 'smartgym.' + kind + '.retry.v1', requeue = 'smartgym.' + kind + '.requeue.v1', delay = queueBase + '.retry.v1';
+  for (const name of [retry, requeue]) topology.exchanges.push({ name, vhost, type: 'topic', durable: true, auto_delete: false, internal: false, arguments: {} });
+  topology.queues.push({ name: delay, vhost, durable: true, auto_delete: false,
+    arguments: { 'x-queue-type': 'quorum', 'x-message-ttl': 30000, 'x-dead-letter-exchange': requeue } });
+  topology.bindings.push({ source: retry, vhost, destination: delay, destination_type: 'queue', routing_key: '#', arguments: {} });
+  for (const routing_key of routingKeys) topology.bindings.push({ source: requeue, vhost, destination: queue, destination_type: 'queue', routing_key, arguments: {} });
 }
 await saveIfMissing(join(brokerDir, 'definitions.json'), JSON.stringify(topology));
 for (const name of names) {
@@ -238,12 +267,20 @@ for (const name of names) {
   });
   await saveIfMissing(join(directory, name + '.infrastructure.env'), envText(values));
 }
-const database = { SMARTGYM_WEB_ORIGIN: webOrigin };
-for (const name of services) {
+const database = { SMARTGYM_WEB_ORIGIN: webOrigin, POSTGRES_ADMIN_PASSWORD: secret() };
+for (const name of [...services, 'chat']) {
   const password = secret();
   database[name.toUpperCase() + '_DB_PASSWORD'] = password;
   database[name.toUpperCase() + '_DATABASE_URL'] = 'postgresql://smartgym_' + name + ':' + password + '@' + name + '-db:5432/smartgym_' + name;
 }
 await saveIfMissing(join(root, '.env'), envText(database));
+// Existing .env files predate the shared PostgreSQL server (ADR 0030): add its admin password once.
+{
+  const envFile = join(root, '.env'), current = await readFile(envFile, 'utf8');
+  if (!/^POSTGRES_ADMIN_PASSWORD=/m.test(current)) {
+    const separator = current.endsWith('\n') || current === '' ? '' : '\n';
+    await writeFile(envFile, current + separator + 'POSTGRES_ADMIN_PASSWORD=' + secret() + '\n', { mode: 0o600 });
+  }
+}
 console.log('Created missing local Compose credentials and internal service configuration.');
 console.log('Review the RAG source registry before enabling citation responses.');
