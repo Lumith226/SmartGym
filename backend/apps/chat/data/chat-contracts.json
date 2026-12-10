@@ -12,11 +12,10 @@
           "type": "string",
           "enum": [
             "ollama",
-            "qwen",
             "gemini"
           ],
           "default": "ollama",
-          "description": "Qwen and Gemini require server configuration and accept standalone knowledge questions without Pose records or conversation history."
+          "description": "Gemini requires server configuration and accepts standalone knowledge questions without Pose records or conversation history."
         },
         "message": {
           "type": "string",
@@ -140,7 +139,6 @@
           "type": "string",
           "enum": [
             "ollama",
-            "qwen",
             "gemini"
           ]
         },

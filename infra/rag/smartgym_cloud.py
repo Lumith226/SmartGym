@@ -13,22 +13,13 @@ from fastapi import Header, HTTPException
 
 
 def settings(provider):
-    if provider not in ("qwen", "gemini"):
+    if provider != "gemini":
         raise ValueError("Unknown cloud provider")
     prefix = "SMARTGYM_" + provider.upper()
     if os.getenv(prefix + "_ENABLED") != "true":
         raise ValueError("Cloud provider is disabled")
-    if provider == "qwen":
-        base = os.getenv("SMARTGYM_QWEN_BASE_URL", "").rstrip("/")
-        if not re.fullmatch(
-            r"https://(?:dashscope-intl\.aliyuncs\.com|[a-z0-9-]+\.ap-southeast-1\.maas\.aliyuncs\.com)/compatible-mode/v1",
-            base,
-        ):
-            raise ValueError("Qwen endpoint must be an Alibaba Cloud Singapore endpoint")
-        default_model = "qwen3.8-flash"
-    else:
-        base = "https://generativelanguage.googleapis.com/v1beta/openai"
-        default_model = "gemini-3.5-flash-lite"
+    base = "https://generativelanguage.googleapis.com/v1beta/openai"
+    default_model = "gemini-3.5-flash-lite"
     key = Path("/run/secrets", provider + "-api-key").read_text(encoding="utf-8-sig").strip()
     if not key or not key.isascii() or any(char.isspace() for char in key):
         raise ValueError("Invalid API key")
@@ -37,9 +28,7 @@ def settings(provider):
 
 def structured(provider, system, payload, schema, max_tokens, timeout):
     base, key, model = settings(provider)
-    options = {"enable_thinking": False} if provider == "qwen" else {}
-    if provider == "gemini":
-        schema = gemini_schema(schema)
+    schema = gemini_schema(schema)
     with httpx.Client(timeout=timeout) as client:
         response = client.post(
             base + "/chat/completions",
@@ -50,7 +39,6 @@ def structured(provider, system, payload, schema, max_tokens, timeout):
                     {"role": "system", "content": system},
                     {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
                 ],
-                **options,
                 "stream": False,
                 "temperature": 0,
                 "max_tokens": max_tokens,
@@ -106,7 +94,7 @@ def register(app):
     from .presentation import present_chatbot_response
 
     @app.post("/internal/v1/chatbot/{provider}", include_in_schema=False)
-    def cloud_chat(provider: Literal["qwen", "gemini"], body: ChatbotRequest,
+    def cloud_chat(provider: Literal["gemini"], body: ChatbotRequest,
                    authorization: str | None = Header(default=None)):
         require_service_token(authorization)
         if (body.task != "knowledge" or body.records or body.rules or body.scoring_policy

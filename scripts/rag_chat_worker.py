@@ -18,7 +18,6 @@ if kb_rag_dir not in sys.path:
     sys.path.insert(0, kb_rag_dir)
 
 os.environ["PYTHONUTF8"] = "1"
-os.environ.setdefault("OLLAMA_CHAT_MODEL", "qwen2.5:3b")
 os.environ.setdefault("OLLAMA_EMBED_MODEL", "nomic-embed-text:latest")
 
 from kb_service.config import Settings

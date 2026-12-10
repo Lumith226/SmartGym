@@ -31,7 +31,7 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
     if(req.url==='/internal/v1/ollama/runtime'){
       res.end(JSON.stringify({state:mode==='unknown-runtime'?'unknown':req.method==='POST'?'gpu':'idle',private:'hide me'}));return;
     }
-    assert.ok(['/v1/chatbot','/internal/v1/chatbot/qwen','/internal/v1/chatbot/gemini'].includes(req.url));calls++;let text='';for await(const c of req)text+=c;last={path:req.url,headers:req.headers,body:JSON.parse(text)};
+    assert.ok(['/v1/chatbot','/internal/v1/chatbot/gemini'].includes(req.url));calls++;let text='';for await(const c of req)text+=c;last={path:req.url,headers:req.headers,body:JSON.parse(text)};
     if(delay)await pause(delay);if(res.destroyed)return;let out=output(last.body.task);
     if(mode==='unavailable'){out.status='unavailable';out.reply='Chưa kết nối được model.';out.user_notices=[];}
     if(mode.startsWith('status:')){out.status=mode.slice(7);out.generation_used=out.status==='generated';}
@@ -89,7 +89,7 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
     mode='unknown-runtime';
     assert.equal((await call({path,method:'GET',rawBody:''})).status,503);
   });
-  for (const provider of ['qwen', 'gemini']) {
+  for (const provider of ['gemini']) {
     await t.test(provider + ' is opt-in and cannot send session records or conversation history', async () => {
       const code = provider.toUpperCase();
       const flag = 'SMARTGYM_' + code + '_ENABLED';

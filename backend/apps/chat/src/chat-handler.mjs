@@ -10,7 +10,7 @@ import contracts from '../data/chat-contracts.json' with { type: 'json' };
 import { AuthError, claimSharedChat, createCircuitBreaker, getRagTombstones, loadPoseConfig, problem, readJson } from './support.mjs';
 
 /** @typedef {'knowledge' | 'score' | 'summary' | 'practice'} ChatTask */
-/** @typedef {{message: string, task: ChatTask, provider?: 'ollama' | 'qwen' | 'gemini', poseResultIds?: string[], videoState?: 'none' | 'selected' | 'analyzing', conversation?: {role: 'user' | 'assistant', content: string}[]}} ChatRequest */
+/** @typedef {{message: string, task: ChatTask, provider?: 'ollama' | 'gemini', poseResultIds?: string[], videoState?: 'none' | 'selected' | 'analyzing', conversation?: {role: 'user' | 'assistant', content: string}[]}} ChatRequest */
 /** @typedef {{origin: string, tls: import('node:https').RequestOptions, token?: string}} UpstreamConfig */
 /** @typedef {UpstreamConfig & {token: string, revision: string, sources: Map<string, {origins: Set<string>}>}} ChatConfig */
 /** @typedef {{method?: string, body?: object, authorization?: string, signal?: AbortSignal, limit?: number, timeout?: number | null, privateResponse?: boolean}} UpstreamOptions */
@@ -348,8 +348,6 @@ function project(output, task, config, provider = 'ollama') {
     model:
       provider === 'gemini'
         ? (process.env.SMARTGYM_GEMINI_MODEL || 'Gemini API')
-        : provider === 'qwen'
-          ? 'Qwen 2.5'
           : text(output.model_version, 300) && text(output.model_version, 300) !== 'none'
             ? text(output.model_version, 300)
             : 'Phản hồi hệ thống',
@@ -524,7 +522,6 @@ export function createChatHandler({
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         res.end(
           JSON.stringify({
-            qwenEnabled: process.env.SMARTGYM_QWEN_ENABLED === 'true',
             geminiEnabled: process.env.SMARTGYM_GEMINI_ENABLED === 'true',
           }),
         );

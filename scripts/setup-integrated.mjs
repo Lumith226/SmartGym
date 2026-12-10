@@ -66,7 +66,7 @@ set('SMARTGYM_WEB_ORIGIN', 'https://127.0.0.1:3100', false);
 for (const [key, value] of Object.entries({
   SMARTGYM_RAG_SOURCE: rag.replaceAll('\\', '/'), SMARTGYM_RAG_INDEX_DIR: index.replaceAll('\\', '/'),
   SMARTGYM_RAG_SOURCES_FILE: registryFile.replaceAll('\\', '/'), SMARTGYM_RAG_PRESERVE_RELEASE: 'true',
-  SMARTGYM_WEB_RAG_ENABLED: 'true', SMARTGYM_QWEN_ENABLED: 'false',
+  SMARTGYM_WEB_RAG_ENABLED: 'true',
   SMARTGYM_CHAT_MODEL: 'qwen3.5:9b', SMARTGYM_EMBED_MODEL: 'qwen3-embedding:0.6b',
 })) set(key, value);
 if (get('SMARTGYM_CHAT_PROVIDER') === 'gemini') set('SMARTGYM_GEMINI_ENABLED', 'true');

@@ -67,9 +67,7 @@ const ERROR_TEXT: Record<string, string> = {
   UNAUTHENTICATED: 'Cần đăng nhập để hỏi về kết quả buổi tập của bạn.',
   VALIDATION_ERROR: 'Kiểm tra lại nội dung câu hỏi.',
   GEMINI_KNOWLEDGE_ONLY: 'Gemini API hiện chỉ nhận câu hỏi độc lập về kiến thức thể hình.',
-  QWEN_KNOWLEDGE_ONLY: 'Qwen API hiện chỉ nhận câu hỏi độc lập về kiến thức thể hình.',
   GEMINI_DISABLED: 'Gemini API hiện chưa được bật trên máy chủ.',
-  QWEN_DISABLED: 'Qwen API hiện chưa được bật trên máy chủ.',
 };
 
 export function RagDock({

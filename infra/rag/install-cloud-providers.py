@@ -7,7 +7,7 @@ source = providers.read_text(encoding="utf-8")
 anchor = '        """Structured inference for semantic planning, synthesis and review."""\n'
 if source.count(anchor) != 1:
     raise SystemExit("RAG handoff changed: review the structured generation integration")
-source = source.replace(anchor, anchor + '''        if self.settings.llm_provider in ("qwen", "gemini"):
+source = source.replace(anchor, anchor + '''        if self.settings.llm_provider == "gemini":
             from .smartgym_cloud import structured
             try:
                 return structured(self.settings.llm_provider, system, payload, schema, max_tokens, self.settings.llm_timeout)

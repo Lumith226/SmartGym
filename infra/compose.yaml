@@ -251,13 +251,10 @@ services:
       OTEL_LOGS_EXPORTER: otlp
       KB_INDEX_DIR: /index
       KB_GRAPH_BACKEND: local
-      SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
-      SMARTGYM_QWEN_BASE_URL: ${SMARTGYM_QWEN_BASE_URL:-https://dashscope-intl.aliyuncs.com/compatible-mode/v1}
-      SMARTGYM_QWEN_MODEL: ${SMARTGYM_QWEN_MODEL:-qwen3.8-flash}
       SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
       SMARTGYM_GEMINI_MODEL: ${SMARTGYM_GEMINI_MODEL:-gemini-3.5-flash-lite}
       OLLAMA_BASE_URL: ${SMARTGYM_OLLAMA_ORIGIN:-http://ollama:11434}
-      OLLAMA_CHAT_MODEL: ${SMARTGYM_CHAT_MODEL:-qwen2.5:3b}
+      OLLAMA_CHAT_MODEL: ${SMARTGYM_CHAT_MODEL:-}
       OLLAMA_EMBED_MODEL: ${SMARTGYM_EMBED_MODEL:-nomic-embed-text:latest}
     volumes:
       - ./ops:/app/infra/ops:ro
@@ -933,7 +930,6 @@ services:
       BFF_POSE_STUDIO_TLS_KEY_FILE: /run/secrets/pose-studio-client.key
       BFF_POSE_STUDIO_TLS_CERT_FILE: /run/secrets/pose-studio-client.crt
       BFF_POSE_STUDIO_TLS_CA_FILE: /run/secrets/pose-studio-ca.crt
-      SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
       SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
     # Not published: browsers reach Web only through the Gateway (ADR 0028), over plain HTTP on
     # the private network because Next.js does not serve TLS (T67).
@@ -987,7 +983,6 @@ services:
       SMARTGYM_INTERNAL_KEY_FILE: /run/chat/internal.key
       SMARTGYM_REDIS_URL: redis://redis:6379
       BFF_RAG_ENABLED: ${SMARTGYM_WEB_RAG_ENABLED:-true}
-      SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
       SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
       # Must match the rag provider (KB_LLM_PROVIDER), or every question fails with RAG_PROVIDER_MISMATCH.
       SMARTGYM_CHAT_PROVIDER: ${SMARTGYM_CHAT_PROVIDER:-ollama}
@@ -1069,7 +1064,6 @@ services:
       BFF_POSE_STUDIO_TLS_CA_FILE: /run/secrets/pose-studio-ca.crt
       BFF_POSE_STUDIO_STARTUP_FILE: /run/secrets/pose-startup.json
       BFF_RAG_ENABLED: ${SMARTGYM_WEB_RAG_ENABLED:-true}
-      SMARTGYM_QWEN_ENABLED: ${SMARTGYM_QWEN_ENABLED:-false}
       SMARTGYM_GEMINI_ENABLED: ${SMARTGYM_GEMINI_ENABLED:-false}
     # Not published: browsers reach it through the Nginx edge (T69).
     expose: ["3100"]
