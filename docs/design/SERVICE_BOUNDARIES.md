@@ -1,5 +1,7 @@
 # Ranh giới nghiệp vụ và triển khai từng service
 
+> Một số đoạn dùng từ "BFF" theo thiết kế trước [ADR 0031](../adr/0031-thin-gateway-without-bff.md). Hiện vai trò đó do Gateway đảm nhận.
+
 T27: Web/BFF sở hữu xác thực trình duyệt, rate/concurrency local, request/result selection và safe projection; transcript chỉ ở memory tab. Pose giữ raw/model/hash/expiry, chỉ cấp API owner; RAG giữ corpus/index/generation/scoring semantics và không nhận account/profile/Progress DB. Không đưa domain repository hoặc Python pipeline vào Web. Production RAG phải đi qua ingress/sidecar mTLS với token riêng; bản FastAPI bàn giao chưa tự hỗ trợ mTLS. [ADR 0023](../adr/0023-rag-web-adapter.md)
 
 T36: Catalog sở hữu publication reason/tombstone, immutable feed cache và relay lease/outbox. Runtime/API/relay build trong @smartgym/catalog; relay chỉ cần DB/broker Catalog, không gọi Identity hoặc provider. RAG certificate chỉ đọc head/snapshot; BFF ADMIN và refs certificate không được gọi feed. RAG vẫn sở hữu corpus ngoài, embeddings/index/generation, consumer inbox và activation; các phần này chưa có trong bản bàn giao và không được dựng thay trong Catalog. [ADR 0022](../adr/0022-catalog-rag-producer.md) · [Runbook](../guides/OPERATIONS.md#catalog--rag-producer-t36)
@@ -12,7 +14,7 @@ T17 bổ sung @smartgym/progress trong backend/apps/progress, database/role/migr
 
 T21 chỉ nhận engine/runtime CPU và raw contract của hai provider, [bằng chứng](../api/ai-runtime-verification.yaml). Pose T22/T23 sở hữu API upload/job/live có auth và result store. BFF giao tiếp qua HTTPS/WSS mTLS. RAG corpus/generation chưa sẵn sàng dù validator đã chạy. Phân cổng theo ADR 0010 không thay ranh giới hoặc data ownership.
 
-Đây là bảng trách nhiệm dùng chung cho [PRD](PRD.md), [kiến trúc](ARCHITECTURE.md), [dữ liệu](DATABASE.md), [API](../api/API_CONTRACTS.md), [ma trận truy vết](../planning/TRACEABILITY.md) và [test](../planning/TEST_PLAN.md). Mỗi service kiểm quyền với dữ liệu sở hữu, dù request đã qua BFF. Tất cả ID ngoại miền được xử lý qua hợp đồng, không tạo khóa ngoại vật lý sang database khác.
+Đây là bảng trách nhiệm dùng chung cho [PRD](PRD.md), [kiến trúc](ARCHITECTURE.md), [dữ liệu](DATABASE.md), [API](../api/API_CONTRACTS.md), [ma trận truy vết](../testing/TRACEABILITY.md) và [test](../testing/TEST_PLAN.md). Mỗi service kiểm quyền với dữ liệu sở hữu, dù request đã qua BFF. Tất cả ID ngoại miền được xử lý qua hợp đồng, không tạo khóa ngoại vật lý sang database khác.
 
 T13/T14 hiện thực plan và tạo schedule/occurrence 35 ngày trong `backend/apps/workout/`, có manifest, build, migration, API mTLS và relay riêng. Workout chỉ lưu ID Catalog và snapshot tên, gọi API refs theo certificate allowlist trên listener nội bộ Catalog. GiST chặn chồng lịch và outbox ghi cùng transaction. T15 đã hiện thực chỉnh/hủy, giữ override và worker phục hồi horizon trong database Workout. Worker không gọi Identity, Catalog hoặc broker. Giao diện thuộc T16. [ADR 0015](../adr/0015-workout-schedule-reconciliation.md) [ADR 0013](../adr/0013-workout-plan-implementation.md) · [ADR 0014](../adr/0014-workout-schedule-time.md)
 
@@ -51,4 +53,4 @@ Phép thử M6 kiểm truy cập DB chéo bị từ chối, service token sai sc
 
 Identity cung cấp danh tính/role, Catalog sở hữu và thực thi policy API. CMS giữ tối thiểu actor ID. Pose/RAG do đội ngoài sở hữu, bảng trên mô tả biên và giả định tích hợp. Catalog xuất head/snapshot/event. Công việc nội bộ provider do đội sở hữu quyết định.
 
-T33 chạy media worker trong artifact Catalog với process và cấu hình riêng. Worker chỉ truy cập DB Catalog và prefix object của Catalog. ClamAV là phụ thuộc quét file, FFmpeg là công cụ decode nội bộ. Browser tải bytes trực tiếp qua URL S3 ký ngắn hạn. Public gateway Catalog kiểm các revision public rồi stream đúng object version. Thao tác sourceUri chỉ ghi provenance. [ADR 0007](../adr/0007-catalog-media-storage.md) · [Vận hành](../guides/OPERATIONS.md#media-catalog-t33)
+T33 chạy media worker trong artifact Catalog với process và cấu hình riêng. Worker chỉ truy cập DB Catalog và prefix object của Catalog. FFmpeg là công cụ decode nội bộ; bản đồ án không có bước quét mã độc. Browser tải bytes trực tiếp qua URL S3 ký ngắn hạn. Public gateway Catalog kiểm các revision public rồi stream đúng object version. Thao tác sourceUri chỉ ghi provenance. [ADR 0007](../adr/0007-catalog-media-storage.md) · [Vận hành](../guides/OPERATIONS.md#media-catalog-t33)

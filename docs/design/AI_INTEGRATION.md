@@ -1,23 +1,25 @@
 # Đánh giá và thiết kế tích hợp AI hiện hành
 
+> Một số đoạn dùng từ "BFF" theo thiết kế trước [ADR 0031](../adr/0031-thin-gateway-without-bff.md). Hiện vai trò đó do Gateway đảm nhận.
+
 Ngày 2026-11-15, T59 ghim Pose từ [commit 4de4d6d của nhánh Tùng](https://github.com/Lumith226/SmartGym/commit/4de4d6d0becc8db7dfc5c119782cbd316466c1b7). `high_knees` có 31 nhãn và `butt_kickers` có 14 nhãn. Hai mã là mã định danh cho Pose API. CMS vẫn cho phép quản trị viên gắn chúng với bất kỳ bản ghi Catalog công bố tương ứng. Phòng tập lấy tên và nhãn từ danh sách mô hình engine đã nạp. Các lượt chân trực tiếp là ước lượng của bộ đếm Pose và một số nhãn chỉ áp dụng cho toàn video.
 
 GitHub chưa có tệp xác minh ONNX riêng của máy huấn luyện cho hai mô hình mới. Adapter SmartGym kiểm SHA-256 của trọng số và đối chiếu schema, nhãn, ngưỡng với dữ liệu đã ghim trong `backend/apps/pose/data/models.json` trước khi warm-up. Hỏi đáp giữ danh sách tương thích của bản RAG bàn giao bốn bài. Gắn kết quả Pose của bài ngoài danh sách đó trả `RAG_EXERCISE_UNSUPPORTED`.
 
-T27 đã căn chỉnh DTO và adapter `/v1/chatbot` qua BFF cùng-origin, đủ bốn task/chín status, owner raw/provenance từ Pose, video context, references/notices/session allowlist và thiếu scoring policy giữ null. Có `/hoi-dap` và CTA từ kết quả AI, registry quyền nguồn riêng. Deadline45s là budget beta được chọn, chưa là số đo generation thật; không retry POST, HTTP200 unavailable khác trả lời được. Không thêm backend FastAPI/Nest proxy dư hoặc tạo corpus. Các đoạn “T27 cần chốt DTO” bên dưới là gap của baseline trước ADR0023; schema/code hiện hành ở OpenAPI/Web. Full-text source endpoint, corpus/index, LLM E2E, accepted ingress và provider feed còn cổng chưa có bàn giao. [ADR 0023](../adr/0023-rag-web-adapter.md) · [TST-27](../planning/TEST_PLAN.md)
+T27 đã căn chỉnh DTO và adapter `/v1/chatbot` qua BFF cùng-origin, đủ bốn task/chín status, owner raw/provenance từ Pose, video context, references/notices/session allowlist và thiếu scoring policy giữ null. Có `/hoi-dap` và CTA từ kết quả AI, registry quyền nguồn riêng. Deadline45s là budget beta được chọn, chưa là số đo generation thật; không retry POST, HTTP200 unavailable khác trả lời được. Không thêm backend FastAPI/Nest proxy dư hoặc tạo corpus. Các đoạn “T27 cần chốt DTO” bên dưới là gap của baseline trước ADR0023; schema/code hiện hành ở OpenAPI/Web. Full-text source endpoint, corpus/index, LLM E2E, accepted ingress và provider feed còn cổng chưa có bàn giao. [ADR 0023](../adr/0023-rag-web-adapter.md) · [TST-27](../testing/TEST_PLAN.md)
 
 Kiểm read-only lại ngày 2026-11-08: RAG app/ingest chưa có Catalog head/event consumer/tombstone; raw/curated/index chỉ .gitkeep, canonical Chapter4 rules vẫn thiếu. User xác nhận không có corpus/index/endpoint hoặc bản bàn giao mới. Không thực thi script provider. Catalog producer T36 đã có head/snapshot mTLS + outbox relay và [handoff YAML](../api/catalog-rag-handoff.yaml), song provider agreement UNCONFIRMED, generation/staging NOT RUN. Test broker chỉ là probe hợp đồng, không phải consumer/index RAG. T26 chờ phía provider; có thể tiếp T27 phần DTO/BFF/readiness độc lập nhưng không bật chatbot sẵn sàng hoặc DONE trước E2E corpus/model thật. [ADR 0022](../adr/0022-catalog-rag-producer.md)
 
 T25 hiện thực import chỉ số từ Pose summary cuối qua Progress, không tái xây AI hoặc đọc raw/video. VIDEO V4 vẫn UNAVAILABLE, live 0 không log được tự động; chỉ count AVAILABLE dương tạo một set gộp. Snapshot modelVersion/configVersion/resultId là provenance tham chiếu; hash/raw giữ trong Pose. Test nhập dùng summary lưu bền làm fixture có tên rõ qua Pose API thật, không khẳng định chạy inference hoặc đánh giá chất lượng model mới trong T25. Cổng inference T21–24 và corpus/index/generation RAG vẫn độc lập. [ADR 0021](../adr/0021-pose-progress-import.md)
 
 
-Ngày 2026-11-07. Nguồn được người dùng xác nhận là `E:\do an\smart-gym-ai\services\kb_rag` cho RAG và `E:\do an\SmartGym` cho Pose. Backend nghiệp vụ giữ NestJS. [ADR 0008](../adr/0008-ai-provider-handoff.md) · [Ma trận tương thích](../api/ai-provider-compatibility.yaml).
+Ngày 2026-11-07. Nguồn được người dùng xác nhận là `D:\du-an\smart-gym-ai\services\kb_rag` cho RAG và `D:\du-an\SmartGym` cho Pose. Backend nghiệp vụ giữ NestJS. [ADR 0008](../adr/0008-ai-provider-handoff.md) · [Ma trận tương thích](../api/ai-provider-compatibility.yaml).
 
 ## Kết luận và bằng chứng
 
 NestJS cùng các dịch vụ AI Python phù hợp với nguồn bàn giao. Identity, Catalog và Notification đã có mã. Adapter browser/BFF AI thuộc các task tiếp theo. API và worker Pose T22 đã có. T21 đã kiểm hash và chạy inference CPU cho bốn bài, có đủ raw scope video/window/rep; validator RAG nhận 14 fixtures thật. Provider regressions 16/16 đạt bằng dữ liệu tổng hợp. [Bằng chứng runtime](../api/ai-runtime-verification.yaml) · [Profile CPU](../adr/0010-local-ai-cpu-runtime.md). Ollama, Neo4j và generation corpus thật chưa chạy. raw/index RAG chỉ có .gitkeep; services.rar cũng không kèm corpus/index.
 
-File quy tắc `E:\do an\CHUONG_4_KG_RAG_RULES_PLAN.md` được AGENTS bên bàn giao tham chiếu đang thiếu. Lượt này chỉ đọc nguồn provider và sửa tài liệu Web. Cần khôi phục file đó trước khi sửa pipeline của provider.
+File quy tắc `D:\du-an\CHUONG_4_KG_RAG_RULES_PLAN.md` được AGENTS bên bàn giao tham chiếu đang thiếu. Lượt này chỉ đọc nguồn provider và sửa tài liệu Web. Cần khôi phục file đó trước khi sửa pipeline của provider.
 
 ## Phân ranh giới
 
@@ -58,7 +60,7 @@ Bốn ONNX thực tế khớp SHA-256 trong RAG label catalog. Bốn *_v4_contra
 
 Contract JSON trên Windows có CRLF. Hash contract đăng ký khớp bản UTF-8 chuẩn hóa LF, còn hash bytes gốc khác. YAML lưu cả hai digest và chính sách so sánh. Hash ONNX được so trực tiếp bytes, không chuẩn hóa.
 
-Bằng chứng gồm [engine Pose](../../../SmartGym/smart_gym_web_v4/server/engine.py), [validator RAG](../../../smart-gym-ai/services/kb_rag/kb_service/v4.py) và [label catalog](../../../smart-gym-ai/services/kb_rag/label_catalog_v4.json).
+Bằng chứng gồm engine Pose, validator RAG và label catalog.
 
 ## Các lệch phải xử lý
 
@@ -75,9 +77,9 @@ Bằng chứng gồm [engine Pose](../../../SmartGym/smart_gym_web_v4/server/eng
 
 ## Contract ứng dụng cần chốt trước khi code AI
 
-T22 đã chạy luồng S3 → worker → FastAPI mTLS → PostgreSQL Pose với video thật. BFF có thể đọc raw V4 qua `getPoseRawResultForRagAdapter` bằng mTLS và owner assertion. Progress có route summary riêng. T23 bổ sung live qua BFF và giữ scope raw của observation gần nhất. T24 nối giao diện và proxy upload, T25 nhập Progress và T27 tích hợp chat. [ADR 0011](../adr/0011-pose-coordination.md) · [TST-22](../planning/TEST_PLAN.md)
+T22 đã chạy luồng S3 → worker → FastAPI mTLS → PostgreSQL Pose với video thật. BFF có thể đọc raw V4 qua `getPoseRawResultForRagAdapter` bằng mTLS và owner assertion. Progress có route summary riêng. T23 bổ sung live qua BFF và giữ scope raw của observation gần nhất. T24 nối giao diện và proxy upload, T25 nhập Progress và T27 tích hợp chat. [ADR 0011](../adr/0011-pose-coordination.md) · [TST-22](../testing/TEST_PLAN.md)
 
-Upstream là [ChatbotRequest](../../../smart-gym-ai/services/kb_rag/kb_service/chatbot.py). Có message 2–3000 ký tự, task knowledge/score/summary/practice, tối đa 50 records và tám lượt conversation. Mỗi model_result cần exercise, schema_version, scope, quality.usable và đầy đủ label_results có key/kind/raw_label/probability/threshold.
+Upstream là ChatbotRequest. Có message 2–3000 ký tự, task knowledge/score/summary/practice, tối đa 50 records và tám lượt conversation. Mỗi model_result cần exercise, schema_version, scope, quality.usable và đầy đủ label_results có key/kind/raw_label/probability/threshold.
 
 Browser gửi message/task và Pose result ID đã lưu. BFF kiểm phiên và owner rồi lấy raw qua API Pose. observation_id và source_id được tạo từ dữ liệu server, dùng video hash ổn định để dedup. Model digest gắn từ manifest deployment đã xác minh. Không tin raw result, simulated hoặc model hash do browser tự cung cấp.
 
@@ -106,4 +108,4 @@ Corpus RAG dùng sách/HTML/notes với manifest quyền riêng. Catalog sở h�
 5. T34/T36/T26 hoàn thiện feed Catalog đã được hai bên xác nhận và kiểm tombstone. Giữ namespace KB ngoài.
 6. T28–T30 nghiệm thu deploy, cô lập lỗi, bảo mật, retention, chất lượng và tải.
 
-[Tasks](../planning/TASKS.md) và [Test Plan](../planning/TEST_PLAN.md) ghi công việc còn lại. Lượt đánh giá này không xác lập AI đã tích hợp runtime.
+Tasks và [Test Plan](../testing/TEST_PLAN.md) ghi công việc còn lại. Lượt đánh giá này không xác lập AI đã tích hợp runtime.

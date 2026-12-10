@@ -37,4 +37,4 @@ sequenceDiagram
   end
 ```
 
-Đối chiếu hành vi bằng installed pg/amqplib/Nodemailer đã pin và các ca TST-19. [PostgreSQL 18 locks](https://www.postgresql.org/docs/18/explicit-locking.html), [RabbitMQ consumer acknowledgements](https://www.rabbitmq.com/docs/confirms) và [Nodemailer SMTP](https://nodemailer.com/smtp) là nguồn kỹ thuật; không thay thế nghiệm thu thực tế. [Database](../design/DATABASE.md) · [Test plan](../planning/TEST_PLAN.md) · [Operations](../guides/OPERATIONS.md).
+Đối chiếu hành vi bằng installed pg/amqplib/Nodemailer đã pin và các ca TST-19. [PostgreSQL 18 locks](https://www.postgresql.org/docs/18/explicit-locking.html), [RabbitMQ consumer acknowledgements](https://www.rabbitmq.com/docs/confirms) và [Nodemailer SMTP](https://nodemailer.com/smtp) là nguồn kỹ thuật; không thay thế nghiệm thu thực tế. [Database](../design/DATABASE.md) · [Test plan](../testing/TEST_PLAN.md) · [Operations](../guides/OPERATIONS.md).

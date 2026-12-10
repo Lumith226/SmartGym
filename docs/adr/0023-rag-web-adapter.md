@@ -39,4 +39,4 @@ sequenceDiagram
   end
 ```
 
-[AI integration](../design/AI_INTEGRATION.md) · [API](../api/API_CONTRACTS.md) · [Security](../design/SECURITY.md) · [Test plan](../planning/TEST_PLAN.md).
+[AI integration](../design/AI_INTEGRATION.md) · [API](../api/API_CONTRACTS.md) · [Security](../design/SECURITY.md) · [Test plan](../testing/TEST_PLAN.md).

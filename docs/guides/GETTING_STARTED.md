@@ -1,6 +1,6 @@
 # Chạy SmartGym bằng Docker
 
-Nếu lấy mã AI từ GitHub, xem [hướng dẫn checkout và kết nối ba nhánh](AI_HANDOFF.md).
+Nếu lấy mã AI từ GitHub, xem hướng dẫn checkout và kết nối ba nhánh.
 
 ## Chuẩn bị
 

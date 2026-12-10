@@ -1,6 +1,6 @@
 # ADR 0008 — Tích hợp Pose V4 và KB/RAG bàn giao
 
-Cập nhật sau T21. Smoke CPU và kiểm raw contract có [bằng chứng riêng](../api/ai-runtime-verification.yaml). Adapter Pose và Web có quyết định triển khai ở [ADR 0011](0011-pose-coordination.md), [ADR 0012](0012-pose-live-session.md) và [ADR 0023](0023-rag-web-adapter.md). Đối chiếu từng cổng nghiệm thu thực tế trong [Test Plan](../planning/TEST_PLAN.md).
+Cập nhật sau T21. Smoke CPU và kiểm raw contract có [bằng chứng riêng](../api/ai-runtime-verification.yaml). Adapter Pose và Web có quyết định triển khai ở [ADR 0011](0011-pose-coordination.md), [ADR 0012](0012-pose-live-session.md) và [ADR 0023](0023-rag-web-adapter.md). Đối chiếu từng cổng nghiệm thu thực tế trong [Test Plan](../testing/TEST_PLAN.md).
 
 ACCEPTED ngày 2026-11-07. Căn cứ là người dùng xác nhận KB/RAG từ `E:\do an\smart-gym-ai` và Pose từ `E:\do an\SmartGym`. Giữ NestJS cho backend nghiệp vụ và Next.js/BFF hiện tại. Các dịch vụ AI Python giao tiếp qua HTTP/JSON và WebSocket.
 
@@ -18,4 +18,4 @@ Corpus sách/HTML của RAG độc lập với dữ liệu Catalog. RAG-002 gi�
 
 OpenAPI AI M0 được đánh dấu NEEDS_PROVIDER_ALIGNMENT. T21/T22 sửa repCount bắt buộc cho video không có số rep, bổ sung đường đọc raw result nội bộ. T27 mở rộng contract câu hỏi đơn sang hội thoại/bốn task, giữ nghĩa status/references. Operation AI chưa triển khai không xác lập tính năng đang có ở provider.
 
-Chi tiết ở [AI integration](../design/AI_INTEGRATION.md), [ma trận tương thích](../api/ai-provider-compatibility.yaml) và [review](../reviews/DESIGN_REVIEW.md).
+Chi tiết ở [AI integration](../design/AI_INTEGRATION.md), [ma trận tương thích](../api/ai-provider-compatibility.yaml) và review.

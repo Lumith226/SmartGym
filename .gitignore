@@ -10,3 +10,25 @@ next-env.d.ts
 /repDB/exercise-dataset/
 __pycache__/
 *.py[cod]
+
+# Tài liệu nội bộ và file nháp, chỉ giữ trên máy
+/AGENTS.md
+/MASTER_PROMPT_SMARTGYM.md
+/CHAPTER2_*
+/CHAT_HANDOFF*
+/full_chat.md
+/*.docx
+/screenshot/
+/FE_ref/
+/design-audit/
+/bachelor-thesis-skill/
+/.claude/
+/docs/chuong-2/
+/docs/reviews/
+/docs/planning/
+/docs/references/
+/docs/gate-record.md
+/docs/design/DAREBEE_REFACTOR_PLAN.md
+/docs/design/UI_*_PLAN.md
+/docs/guides/AI_HANDOFF.md
+/docs/guides/HUONG_DAN_KET_NOI_VISUAL_PARADIGM.md

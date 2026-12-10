@@ -1,5 +1,7 @@
 # Thiết kế dữ liệu toàn hệ thống SmartGym Web
 
+> Một số đoạn dùng từ "BFF" theo thiết kế trước [ADR 0031](../adr/0031-thin-gateway-without-bff.md). Hiện vai trò đó do Gateway đảm nhận.
+
 T27 không thêm migration/bảng. BFF không lưu transcript, raw hoặc provider trace; chỉ giữ limiter map TTL60s/process, tối đa10.000 keys và hai request đang chạy. Session/context trình duyệt memory, tối đa20 turns hiển thị/8 turns gửi (mỗi content cắt tối đa3000 ký tự). Runtime/source rights registry là cấu hình operator, không phải nguồn corpus mới. Pose raw/result/expiry vẫn thuộc kho Pose, RAG KB version độc lập Catalog head. [ADR 0023](../adr/0023-rag-web-adapter.md)
 
 T36 áp dụng [migration 008](../../backend/apps/catalog/migrations/008_catalog_feed.sql), Catalog sở hữu toàn bộ bảng mới. publication_revisions.reason lưu ARCHIVED/WITHDRAWN và backfill từ event cũ (fallback ARCHIVED khi không còn payload); tombstone lấy hành động mới nhất mỗi exercise nên còn sau restore-as-draft và độc lập purge outbox. catalog_feed_snapshots(revision PK/FK, publication JSONB, sha256, created_at, expires_at) bất biến UPDATE, tách catalog_exports của CMS. Capture hiện hành lazy với REPEATABLE READ + lock 73002, rollback cả cache nếu schema/hash/visibility lỗi; retry conflict tối đa ba lần. Obsolete giữ tối đa 7 ngày từ capture, có thể 410 sớm; current dùng quá TTL. Chưa có job purge tự động, operator chỉ xóa obsolete expired sau xác nhận head. Outbox thêm lease_token/lease_until theo cặp, error_code và pending lease index; claim SKIP LOCKED/30 giây, token fence update, confirm trước PUBLISHED, retry cùng event ID. Sequence có thể khuyết, chỉ yêu cầu tăng toàn cục. Không tạo bảng hoặc credential RAG trong kho Catalog. [ADR 0022](../adr/0022-catalog-rag-producer.md)
@@ -10,7 +12,7 @@ T25 dùng schema Progress 001 hiện có, không sửa migration/checksum. sourc
 T20 không thêm migration, dùng schema Notification 002. List áp dụng owner trong SQL, keyset DESC(created_at,id) và count chưa đọc cùng snapshot trong một statement; cursor giữ 6 số microsecond, không làm mất mục cùng millisecond. PUT read dùng UPDATE owner + COALESCE(read_at,now), hai lần đọc không thay timestamp. GET preference tạo default nguyên tử, PUT qua ReminderPreferences với owner lock/version rồi replan jobs cùng transaction, không SQL riêng bỏ qua fencing. [ADR 0020](../adr/0020-notification-inbox-web.md)
 
 
-Đây là đặc tả schema và giao dịch. Development triển khai migration theo [kế hoạch](../planning/IMPLEMENTATION_PLAN.md). Xem [ranh giới](SERVICE_BOUNDARIES.md), [kiến trúc](ARCHITECTURE.md), [hợp đồng API](../api/openapi.yaml) và [bảo mật](SECURITY.md).
+Đây là đặc tả schema và giao dịch. Development triển khai migration theo kế hoạch. Xem [ranh giới](SERVICE_BOUNDARIES.md), [kiến trúc](ARCHITECTURE.md), [hợp đồng API](../api/openapi.yaml) và [bảo mật](SECURITY.md).
 
 ## Quy ước, cách ly và lifecycle
 

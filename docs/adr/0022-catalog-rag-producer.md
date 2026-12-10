@@ -37,4 +37,4 @@ Migration 008 lưu reason trong publication_revisions, backfill từ outbox còn
 
 Đối chiếu ngày 2026-11-08: [PostgreSQL 18 isolation](https://www.postgresql.org/docs/18/transaction-iso.html) mô tả snapshot và yêu cầu retry; [RabbitMQ confirms](https://www.rabbitmq.com/docs/confirms) hiển thị version 4.4, tách publisher confirms khỏi consumer ACK. Hai cơ chế không chứng minh consumer RAG đã ingest thành công; bằng chứng producer nằm ở test PG18.6/RabbitMQ4.4.0 cục bộ.
 
-[API](../api/API_CONTRACTS.md) · [Database](../design/DATABASE.md) · [Test plan](../planning/TEST_PLAN.md) · [Operations](../guides/OPERATIONS.md#catalog--rag-producer-t36) · [Handoff](../api/catalog-rag-handoff.yaml).
+[API](../api/API_CONTRACTS.md) · [Database](../design/DATABASE.md) · [Test plan](../testing/TEST_PLAN.md) · [Operations](../guides/OPERATIONS.md#catalog--rag-producer-t36) · [Handoff](../api/catalog-rag-handoff.yaml).

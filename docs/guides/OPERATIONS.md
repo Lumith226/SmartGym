@@ -1,5 +1,7 @@
 # Hạ tầng, triển khai và vận hành
 
+> Một số đoạn dùng từ "BFF" theo thiết kế trước [ADR 0031](../adr/0031-thin-gateway-without-bff.md). Hiện vai trò đó do Gateway đảm nhận.
+
 ## Gateway trung chuyển (T64)
 
 Trong bước đầu của ADR 0028, trình duyệt gọi Gateway HTTPS tại cổng 3100; Gateway truyền nguyên body, cookie, SSE và WebSocket đến custom server Web qua mTLS. Web chỉ mở cổng trong mạng Compose. Nginx, chuyển route BFF và bỏ custom server thuộc T65–T69.
@@ -25,7 +27,7 @@ Trong CMS, mở **Phòng tập**, chọn một động tác lấy từ Pose Engi
 
 Catalog sở hữu liên kết trong migration 011. Migration chuyển các ánh xạ mã cũ nếu bài tương ứng đang công bố. Web hỏi danh sách Pose Engine khi mở CMS hoặc bấm **Cập nhật danh sách**, rồi kiểm lại động tác trước khi ghi qua API quản trị Catalog.
 
-Tài liệu thiết kế cho `OPS-001` và `SYS-001`. [Kiến trúc](../design/ARCHITECTURE.md), [database](../design/DATABASE.md), [bảo mật](../design/SECURITY.md) và [test plan](../planning/TEST_PLAN.md) là nguồn chi tiết. Mọi lệnh, artifact và cấu hình thực thi thuộc Development.
+Tài liệu thiết kế cho `OPS-001` và `SYS-001`. [Kiến trúc](../design/ARCHITECTURE.md), [database](../design/DATABASE.md), [bảo mật](../design/SECURITY.md) và [test plan](../testing/TEST_PLAN.md) là nguồn chi tiết. Mọi lệnh, artifact và cấu hình thực thi thuộc Development.
 
 ## Chatbot Web T27
 
@@ -82,7 +84,7 @@ Docker Compose cục bộ chạy Web, sáu ứng dụng NestJS, Pose Engine Pyth
 
 Từ root, chạy `docker compose --env-file .env -f infra/compose.yaml build workout pose` để dựng riêng hai image. Compose dùng secret mounts, chạy migration rồi khởi động API. Worker và relay dùng lại image của ứng dụng với entrypoint riêng như `dist/materializer-main.js`, `dist/relay-main.js` hoặc `dist/worker-main.js`. Workout và Pose giữ cổng 3444 và 3443 trên mạng nội bộ.
 
-T50 đã xác minh build image Web, sáu API NestJS và Pose Engine. Sáu API, Pose Engine, worker, relay và materializer đã qua healthcheck cục bộ. Phòng tập và Thư viện trả HTTP 200 ở cổng 3100. Xem [trạng thái kiểm thử T50](../planning/TASKS.md) và [cách khởi động toàn bộ hệ thống](GETTING_STARTED.md).
+T50 đã xác minh build image Web, sáu API NestJS và Pose Engine. Sáu API, Pose Engine, worker, relay và materializer đã qua healthcheck cục bộ. Phòng tập và Thư viện trả HTTP 200 ở cổng 3100. Xem trạng thái kiểm thử T50 và [cách khởi động toàn bộ hệ thống](GETTING_STARTED.md).
 
 Để tái lập diễn tập restore Catalog, build package rồi chạy `node --test tests/integration/catalog-restore.test.mjs` với portable PostgreSQL Windows. Runner tạo cluster và role tạm, nạp snapshot local, dừng cluster, sao chép toàn bộ data directory sang backup rồi khởi động bản phục hồi từ bản sao riêng. Phép thử so sánh 35 bài, publication revisions, checksum của 8 migration, kiểm từ chối đăng nhập database khác và gọi API thực sau readiness. Log `.local/finish-catalog-restore.log` ghi 34,539 giây từ lúc bắt đầu dừng cluster đến khi API phục vụ. T29 vẫn cần diễn tập kho đích, chính sách lưu backup, RPO/RTO, kiểm phục hồi object store và đối soát broker. Phạm vi cold copy toàn cluster theo [tài liệu PostgreSQL 18](https://www.postgresql.org/docs/18/backup-file.html).
 
@@ -145,6 +147,8 @@ Chạy `pnpm test:workout-bff` cho boundary/format thời gian và `pnpm test:wo
 Khi gặp 409, đổi ngày/giờ theo chi tiết xung đột. Với 412, giữ draft và chỉ tải phiên bản mới sau xác nhận. Với 401, đăng nhập lại ở tab mới và chủ động thử lưu, không tự retry command. Không xóa database hoặc migration để xử lý xung đột. Materializer có thể cập nhật conflict, dùng Cập nhật lịch để đọc lại. BFF không giữ shared cache cho dữ liệu riêng và không lưu token/draft vào browser storage. Khi Workout lỗi, thư viện vẫn phục vụ qua Catalog. Nhật ký/summary T17/T18 và nhắc lịch T19/T20 còn tiêu chí riêng. [ADR 0016](../adr/0016-workout-planner-bff.md)
 
 ### Nhập Pose vào Progress T25
+
+> **Đã gỡ 2026-12-06:** endpoint `POST /api/v1/progress/pose-imports`, client Pose của Progress và biến `PROGRESS_POSE_ORIGIN` không còn; log nguồn `POSE` đã có vẫn đọc được. Phòng tập AI tự lưu log nguồn `AI` (ADR 0034). Đoạn dưới đây chỉ còn là lịch sử.
 
 Đọc [ADR 0021](../adr/0021-pose-progress-import.md). Không có migration mới; Progress vẫn schema 001. Bật client bằng `PROGRESS_POSE_ORIGIN` HTTPS origin và ba file `PROGRESS_POSE_TLS_KEY_FILE`, `PROGRESS_POSE_TLS_CERT_FILE`, `PROGRESS_POSE_TLS_CA_FILE`. Certificate này phải nằm trong `POSE_PROGRESS_FINGERPRINTS` tại Pose; certificate BFF chỉ có quyền public result của owner, không thay certificate Progress. Pose xác minh assertion Identity cùng issuer/audience đang dùng ở các service. Không cấp DB/object/engine credential Pose cho Progress.
 
@@ -289,13 +293,13 @@ Dừng writer Catalog bản cũ và bootstrap CLI trước migration 004 để m
 
 Áp dụng migration 006. Upload READY từ bản metadata cũ được chuyển VERIFYING để kiểm bytes trước khi dùng. Bật `CATALOG_MEDIA_ENABLED` tại API và worker, cấu hình bucket private có versioning, prefix riêng, region và origin HTTPS công khai cho gateway Catalog. Origin không chứa path. Biến S3_ENDPOINT chỉ cần với provider S3 tương thích. Cấp credentials Catalog qua AWS credential chain/IAM. Worker dùng cùng kho và database của Catalog. [Mẫu cấu hình](../../backend/apps/catalog/.env.example)
 
-Chạy `pnpm --filter @smartgym/catalog build`, migrate rồi start API. Worker chạy bằng `pnpm --filter @smartgym/catalog media-worker`. Khai báo đường dẫn tuyệt đối FFPROBE/FFMPEG và clamd trên Unix socket hoặc mạng riêng. Giới hạn worker theo process/container, bộ nhớ, CPU và dung lượng thư mục tạm. ClamAV cần signature hiện hành và StreamMaxLength ít nhất 100 MiB. Tắt phân tích mạng/remote của decoder và chặn egress worker tới nguồn chưa được phép. Sự cố scanner/store giữ job VERIFYING với retry, không làm mất thư viện văn bản.
+Chạy `pnpm --filter @smartgym/catalog build`, migrate rồi start API. Worker chạy bằng `pnpm --filter @smartgym/catalog media-worker`. Khai báo đường dẫn tuyệt đối FFPROBE/FFMPEG. Giới hạn worker theo process/container, bộ nhớ, CPU và dung lượng thư mục tạm. Tắt phân tích mạng/remote của decoder và chặn egress worker tới nguồn chưa được phép. Sự cố decoder/store giữ job VERIFYING với retry, không làm mất thư viện văn bản.
 
 Bucket từ chối public read, không tự xóa version đang được lịch sử Media giữ. CORS chỉ cho origin Web, PUT/GET, Content-Type, If-None-Match và x-amz-checksum-sha256. Blob được gửi nguyên bytes, browser tự đặt Content-Length. Ingress phục vụ gateway media theo đúng path, tắt cache và log query của signed URL. T33 hỗ trợ một byte range. Quyền REJECTED chặn lần đọc public kế tiếp. Preview đã ký có thể dùng tới khi hết hạn trong 60 giây.
 
 GC dọn reservation/rejected sau hết hạn ít nhất một giờ, READY không được lịch sử tham chiếu sau 30 ngày. Nó đánh EXPIRED trước khi xóa đúng object version và retry sau lỗi. Media có support revision được giữ để phục hồi lịch sử. Theo dõi số VERIFYING, attempts, REJECTED theo code và thời điểm xác minh cuối. Rollout production cần nghiệm thu IAM/CORS, decoder sandbox, signature update, tải và backup/restore theo T28/T29.
 
-Trên Windows x64, chạy `node scripts/prepare-media-tools.mjs` rồi `pnpm test:catalog-media`. Script tải binary pin SHA-256 vào .local. Test dùng PostgreSQL, SeaweedFS, ClamAV với database chữ ký thử riêng và FFmpeg. Không suy ra chất lượng phát hiện malware sản xuất từ bộ chữ ký fixture. [ADR 0007](../adr/0007-catalog-media-storage.md)
+Trên Windows x64, chạy `node scripts/prepare-media-tools.mjs` rồi `pnpm test:catalog-media`. Script tải binary pin SHA-256 vào .local. Test dùng PostgreSQL, SeaweedFS và FFmpeg. [ADR 0007](../adr/0007-catalog-media-storage.md)
 
 ### Quy trình release chung
 
@@ -325,7 +329,7 @@ Baseline tải kiểm thử đề xuất gồm 20 request/s public Catalog trong
 Trên bucket upload private, đặt CORS `AllowedOrigins` bằng Web origin cụ thể, `AllowedMethods` gồm `PUT` và `AllowedHeaders` gồm `content-type`, `if-none-match`, `x-amz-checksum-sha256`. Giữ bucket private và versioning. Nếu PUT bị trình duyệt chặn, kiểm origin, preflight, hạn chữ ký và ba header trước khi thử lại. Video dùng chính sách consent/retention của Pose. Kết quả theo owner mở tại `/app/tap-ai/ket-qua/[id]`. [AWS S3 CORS](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ManageCorsUsing.html)
 
 ```powershell
-$env:POSE_TEST_SOURCE_ROOT='E:\do an\SmartGym'
+$env:POSE_TEST_SOURCE_ROOT='D:\du-an\SmartGym'
 $env:POSE_TEST_BROWSER='true'
 $env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '.local/browsers').Path
 pnpm test:pose
@@ -369,7 +373,7 @@ Pose API, worker và engine chạy thành ba process trong cùng boundary. Cấu
 pnpm --filter @smartgym/pose build
 pnpm --filter @smartgym/pose migrate
 # Process 1, dùng đường dẫn cert/key thực từ secret mount
-node scripts/run-pose-engine.mjs --source 'E:\do an\SmartGym' --port 8001 --key '<server-key>' --cert '<server-cert>' --ca '<worker-ca>'
+node scripts/run-pose-engine.mjs --source 'D:\du-an\SmartGym' --port 8001 --key '<server-key>' --cert '<server-cert>' --ca '<worker-ca>'
 # Process 2
 pnpm --filter @smartgym/pose start
 # Process 3
@@ -380,7 +384,7 @@ Engine local bind 127.0.0.1 và xác minh SHA-256 bốn model trước startup. 
 
 Đặt cảnh báo cho upload đã hết hạn còn bytes, tuổi hàng đợi, số lease hết hạn sau dispatch và lỗi dependency. Worker xóa object theo version sau khi grant hết hạn và job terminal, hoặc khi raw TTL 24 giờ đến hạn. Theo dõi và chạy lại cleanup khi object store khôi phục. Rollout production cần diễn tập retention khi worker/storage gián đoạn và cấu hình lifecycle phù hợp cho cả object versions trong prefix Pose. API hết hạn job/result sau 30 ngày. Raw result đã dọn trả 404. File tạm của worker được dọn khi hoàn tất tác vụ, thư mục còn sót sau process chết cần kiểm và dọn bằng runbook, chỉ trong temp root dành riêng cho worker đã dừng.
 
-Để chạy luồng kiểm thử TCP thật, chuẩn bị runtime T21 và media tools, đặt `$env:POSE_TEST_SOURCE_ROOT='E:\do an\SmartGym'`, rồi chạy `pnpm test:pose`. Test tạo PostgreSQL, S3 và hai CA dùng riêng, kiểm API và worker dưới process độc lập. Trình duyệt/BFF, WebSocket, corpus RAG và môi trường production có cổng nghiệm thu riêng. [ADR 0011](../adr/0011-pose-coordination.md)
+Để chạy luồng kiểm thử TCP thật, chuẩn bị runtime T21 và media tools, đặt `$env:POSE_TEST_SOURCE_ROOT='D:\du-an\SmartGym'`, rồi chạy `pnpm test:pose`. Test tạo PostgreSQL, S3 và hai CA dùng riêng, kiểm API và worker dưới process độc lập. Trình duyệt/BFF, WebSocket, corpus RAG và môi trường production có cổng nghiệm thu riêng. [ADR 0011](../adr/0011-pose-coordination.md)
 
 ### Runtime cục bộ T21
 
@@ -395,16 +399,16 @@ node scripts/ai-dependencies.mjs check pose
 node scripts/ai-dependencies.mjs check rag
 ```
 
-Install dùng lock có hashes tại infra/ai, chỉ dùng wheels. Resolve là thao tác bảo trì riêng, cần root provider tương ứng: `node scripts/ai-dependencies.mjs resolve pose 'E:\do an\SmartGym'` hoặc `resolve rag 'E:\do an\smart-gym-ai\services\kb_rag'`. Candidate khác lock hiện có sẽ dừng để review, không ghi đè lock. Pose profile thay dòng GPU ở input cục bộ, không sửa requirements nguồn; ghim contrib bằng core vì rtmlib yêu cầu cả hai. Namespace OpenCV dùng chung là vấn đề đóng gói cần xử lý trước production, pip check đơn lẻ không chứng minh an toàn. Reinstall profile CPU để loại overlay từ bản GPU hoặc contrib khác phiên bản.
+Install dùng lock có hashes tại infra/ai, chỉ dùng wheels. Resolve là thao tác bảo trì riêng, cần root provider tương ứng: `node scripts/ai-dependencies.mjs resolve pose 'D:\du-an\SmartGym'` hoặc `resolve rag 'D:\du-an\smart-gym-ai\services\kb_rag'`. Candidate khác lock hiện có sẽ dừng để review, không ghi đè lock. Pose profile thay dòng GPU ở input cục bộ, không sửa requirements nguồn; ghim contrib bằng core vì rtmlib yêu cầu cả hai. Namespace OpenCV dùng chung là vấn đề đóng gói cần xử lý trước production, pip check đơn lẻ không chứng minh an toàn. Reinstall profile CPU để loại overlay từ bản GPU hoặc contrib khác phiên bản.
 
 Mỗi lần Pose smoke dùng output directory mới. Ví dụ:
 
 ```powershell
-node scripts/test-ai-providers.mjs pose --pose-root 'E:\do an\SmartGym' --output '.local/ai/smoke-example-1'
-node scripts/test-ai-providers.mjs rag --rag-root 'E:\do an\smart-gym-ai\services\kb_rag' --output '.local/ai/smoke-example-1'
-node scripts/test-ai-providers.mjs pose --pose-root 'E:\do an\SmartGym' --output '.local/ai/smoke-example-floor-2' --exercises push_up situp --prefer-reference
-node scripts/test-ai-providers.mjs rag --rag-root 'E:\do an\smart-gym-ai\services\kb_rag' --output '.local/ai/smoke-example-floor-2'
-node scripts/test-ai-providers.mjs rag-regressions --rag-root 'E:\do an\smart-gym-ai\services\kb_rag' --output '.local/ai/regressions-example'
+node scripts/test-ai-providers.mjs pose --pose-root 'D:\du-an\SmartGym' --output '.local/ai/smoke-example-1'
+node scripts/test-ai-providers.mjs rag --rag-root 'D:\du-an\smart-gym-ai\services\kb_rag' --output '.local/ai/smoke-example-1'
+node scripts/test-ai-providers.mjs pose --pose-root 'D:\du-an\SmartGym' --output '.local/ai/smoke-example-floor-2' --exercises push_up situp --prefer-reference
+node scripts/test-ai-providers.mjs rag --rag-root 'D:\du-an\smart-gym-ai\services\kb_rag' --output '.local/ai/smoke-example-floor-2'
+node scripts/test-ai-providers.mjs rag-regressions --rag-root 'D:\du-an\smart-gym-ai\services\kb_rag' --output '.local/ai/regressions-example'
 ```
 
 Harness dùng FastAPI TestClient để kiểm upload/WebSocket in-process và validator RAG bằng raw output thật; không mở listener public. Video benchmark đọc tại nguồn, không sao chép/publish. comparison ground truth bị loại khỏi fixture, source filename được thay bằng hash; model digest gắn từ manifest đã kiểm. Raw fixtures ở .local bị ignore Git. Không tự phát minh số rep cho toàn video. Khi clip không đủ quan sát, giữ nguyên insufficient; prefer-reference chỉ chọn functional baseline, không xác nhận tính đúng kỹ thuật từ tên file. Hai clip đầu bị insufficient và hai clip baseline sau hợp lệ đã được giữ trong báo cáo.
@@ -414,7 +418,7 @@ Harness dùng FastAPI TestClient để kiểm upload/WebSocket in-process và va
 T21 có công cụ đọc nguồn, không chạy script provider và không tạo cache trong nguồn:
 
 ```powershell
-node scripts/check-ai-handoff.mjs --pose-root 'E:\do an\SmartGym' --rag-root 'E:\do an\smart-gym-ai\services\kb_rag'
+node scripts/check-ai-handoff.mjs --pose-root 'D:\du-an\SmartGym' --rag-root 'D:\du-an\smart-gym-ai\services\kb_rag'
 node --test tests/contracts/ai-handoff.test.mjs
 ```
 

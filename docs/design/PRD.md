@@ -4,7 +4,7 @@
 
 **Trạng thái M0.** Phạm vi toàn hệ thống đã được yêu cầu. Các chính sách nghiệp vụ chi tiết ghi dưới dạng quyết định thiết kế hoặc giả định cần kiểm chứng. Các khả năng của bản web đều là thiết kế đến khi có bằng chứng triển khai.
 
-[Mục lục](../../README.md) · [Luồng nghiệp vụ](USER_FLOWS.md) · [UI/UX](UI_UX.md) · [Frontend](FRONTEND_ARCHITECTURE.md) · [Kiến trúc](ARCHITECTURE.md) · [API](../api/API_CONTRACTS.md) · [Dữ liệu](DATABASE.md) · [Roadmap](../planning/IMPLEMENTATION_PLAN.md) · [Test](../planning/TEST_PLAN.md) · [Truy vết](../planning/TRACEABILITY.md)
+[Mục lục](../../README.md) · [Luồng nghiệp vụ](USER_FLOWS.md) · [UI/UX](UI_UX.md) · [Frontend](FRONTEND_ARCHITECTURE.md) · [Kiến trúc](ARCHITECTURE.md) · [API](../api/API_CONTRACTS.md) · [Dữ liệu](DATABASE.md) · Roadmap · [Test](../testing/TEST_PLAN.md) · [Truy vết](../testing/TRACEABILITY.md)
 
 ## 1. Mục tiêu, người dùng và phạm vi
 
@@ -17,13 +17,13 @@ SmartGym giúp người tập tra cứu cách thực hiện bài bằng tiếng 
 | ADMIN | Soạn, kiểm tra và xuất bản nội dung, quản lý nguồn và media, xem audit nội dung. Vai trò quản trị nội dung không mặc nhiên mở quyền đọc video hay nhật ký riêng. |
 | Vận hành | Xác minh sức khỏe của từng service, theo dõi hàng đợi và tài nguyên, phục hồi và chứng minh các điều kiện bảo mật. |
 
-Toàn bộ bảng yêu cầu ở mục 2 thuộc phạm vi Full System Planning. M1–M3 chỉ là các mốc xây dựng thư viện. M4 bao phủ tài khoản, quản trị, workout, tiến độ và thông báo. M5 bao phủ Pose, lưu kết quả và RAG. M6 nghiệm thu tích hợp. [Thứ tự và cổng nghiệm thu](../planning/IMPLEMENTATION_PLAN.md).
+Toàn bộ bảng yêu cầu ở mục 2 thuộc phạm vi Full System Planning. M1–M3 chỉ là các mốc xây dựng thư viện. M4 bao phủ tài khoản, quản trị, workout, tiến độ và thông báo. M5 bao phủ Pose, lưu kết quả và RAG. M6 nghiệm thu tích hợp. Thứ tự và cổng nghiệm thu.
 
 **Biên nghiệp vụ.** Chương trình và lịch là riêng theo tài khoản. Log có thể đến từ buổi theo lịch, dữ liệu nhập tay hoặc lần lưu AI có xác nhận. Trợ lý AI cung cấp góp ý kỹ thuật và câu trả lời có căn cứ. Các tích hợp y tế, chẩn đoán, thanh toán, mạng xã hội và quản trị phòng gym nằm ngoài phạm vi đã nêu. Media trình diễn và model chỉ được phân phối sau khi quyền sử dụng được xác minh. Mốc tích hợp vẫn thiết kế phương án thay thế khi tài sản cụ thể bị chặn.
 
 ## 2. Yêu cầu và tiêu chí chấp nhận
 
-Mỗi hàng mô tả hành vi đích. [Ma trận truy vết](../planning/TRACEABILITY.md) nối các mã này với hợp đồng, task và ca kiểm thử.
+Mỗi hàng mô tả hành vi đích. [Ma trận truy vết](../testing/TRACEABILITY.md) nối các mã này với hợp đồng, task và ca kiểm thử.
 
 | ID | Yêu cầu | Tiêu chí chấp nhận quan sát được | Luồng |
 |---|---|---|---|
@@ -76,7 +76,7 @@ Mỗi hàng mô tả hành vi đích. [Ma trận truy vết](../planning/TRACEAB
 ## 4. Chất lượng và giới hạn bằng chứng
 
 - **Khả năng tiếp cận.** Mục tiêu WCAG 2.2 AA cho các luồng chính, có bàn phím và đọc màn hình. Dùng cả kiểm tra tự động và thủ công, bao gồm dialog, form, bản đồ, biểu đồ và điều hướng. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
-- **Hiệu năng.** Mục tiêu beta đề xuất cho luồng công khai là p75 LCP ≤ 2,5 giây, INP ≤ 200 ms và CLS ≤ 0,10 trên dữ liệu/thông số thiết bị đã ghi. Phép đo backend, webcam, video và RAG phải có ngưỡng, fixture, thời gian quan sát và môi trường đã chốt trong [kế hoạch kiểm thử](../planning/TEST_PLAN.md). Đây là mục tiêu thiết kế, chưa phải kết quả.
+- **Hiệu năng.** Mục tiêu beta đề xuất cho luồng công khai là p75 LCP ≤ 2,5 giây, INP ≤ 200 ms và CLS ≤ 0,10 trên dữ liệu/thông số thiết bị đã ghi. Phép đo backend, webcam, video và RAG phải có ngưỡng, fixture, thời gian quan sát và môi trường đã chốt trong [kế hoạch kiểm thử](../testing/TEST_PLAN.md). Đây là mục tiêu thiết kế, chưa phải kết quả.
 - **Chất lượng AI.** Công bố độ phủ theo bài/biến thể và metric từ môi trường được ghi. Đo đếm rep trên video có nhãn rep. Góp ý kỹ thuật chỉ công bố độ chính xác khi bộ dữ liệu có nhãn lỗi phù hợp. Trả trạng thái không đủ căn cứ khi camera, dữ liệu hoặc truy xuất không đủ.
 - **Bảo mật và vận hành.** Chặn truy cập chéo tài khoản, kiểm tra giới hạn, duy trì bản dữ liệu hợp lệ và lối đọc Catalog khi AI lỗi. Điều kiện giữ/xóa dữ liệu, backup, phục hồi, cảnh báo và quyền triển khai nằm ở [Security](SECURITY.md) và [Operations](../guides/OPERATIONS.md).
 

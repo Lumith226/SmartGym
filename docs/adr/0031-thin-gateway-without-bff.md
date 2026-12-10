@@ -66,6 +66,6 @@ Server Component lấy hồ sơ người dùng bằng `GET /api/v1/me` qua Gatew
 - Thư mục `backend/apps/gateway/src/bff/`, `backend/apps/gateway/data/*-contracts.json`, các script `sync-web-*-contract` và test `*-bff` bị xóa dần theo từng nhóm route; test chuyển sang service.
 - Internal JWT ([ADR 0029](0029-auth-tokens-and-rate-limit.md), T68) phải xong trước khi bỏ handler chuyển tiếp, vì service phải nhận được danh tính người dùng mà không qua BFF.
 - Thêm một service (Chat) và một database nếu Chat cần lưu trạng thái; quyết định lưu trữ ghi trong task tách Chat.
-- Thứ tự task R4–R5 thay đổi: T68 làm trước các task chuyển route (xem [TASKS](../planning/TASKS.md)).
+- Thứ tự task R4–R5 thay đổi: T68 làm trước các task chuyển route (xem TASKS).
 - Sơ đồ kiến trúc trong báo cáo: Nginx → Gateway (auth, định tuyến, refresh, SSE/WS) → service.
 - Xem lại nếu cần nhiều client khác nhau (mobile) với nhu cầu gom dữ liệu riêng; khi đó có thể thêm BFF theo client.

@@ -44,4 +44,4 @@ sequenceDiagram
 
 ## Nghiệm thu và giới hạn
 
-[TST-15](../planning/TEST_PLAN.md) kiểm stale writer, owner, race dời chồng, override, hủy lặp, rollback outbox, mở rộng horizon, hai replica, conflict/retry và worker process độc lập. T16 triển khai Planner/BFF, T19 đồng bộ reminder. T28/T29 kiểm tải, giám sát lag, role runtime tối thiểu và rollout/restore môi trường đích. Không coi thành công local là hoàn tất các cổng đó.
+[TST-15](../testing/TEST_PLAN.md) kiểm stale writer, owner, race dời chồng, override, hủy lặp, rollback outbox, mở rộng horizon, hai replica, conflict/retry và worker process độc lập. T16 triển khai Planner/BFF, T19 đồng bộ reminder. T28/T29 kiểm tải, giám sát lag, role runtime tối thiểu và rollout/restore môi trường đích. Không coi thành công local là hoàn tất các cổng đó.

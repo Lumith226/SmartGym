@@ -6,14 +6,14 @@ Tài liệu tổng hợp toàn bộ công nghệ, framework, thư viện và h�
 
 ---
 
-## 1. Frontend & Web BFF (`frontend/`)
+## 1. Frontend (`frontend/`)
 
 | Nhóm | Công nghệ / Thư viện | Phiên bản | Vai trò |
 |---|---|---|---|
-| **Framework & Runtime** | **Next.js** (App Router) | `16.4.5` | Framework Web SSR/CSR và tầng BFF (`frontend/server/*.mjs`) |
+| **Framework & Runtime** | **Next.js** (App Router) | `16.4.5` | Framework Web SSR/CSR |
 | | **React / React DOM** | `19.3.1` | Thư viện xây dựng giao diện người dùng |
 | | **TypeScript** | `5.9.3` | Ngôn ngữ lập trình chính |
-| | **Node.js** | `24.22.1` | Runtime cho Next.js và custom BFF server (`server.mjs`) |
+| | **Node.js** | `24.22.1` | Runtime cho Next.js và các service NestJS |
 | **UI & Styling** | **Tailwind CSS** (`@tailwindcss/postcss`) | `4.3.5` | Framework CSS tiện ích |
 | | **Radix UI** (`react-dialog`, `react-dropdown-menu`, `react-slot`) | `1.3.1` / `2.2.1` / `1.5.0` | Component headless chuẩn accessibility |
 | | **Lucide React** | `1.70.0` | Bộ icon vector |
@@ -23,7 +23,7 @@ Tài liệu tổng hợp toàn bộ công nghệ, framework, thư viện và h�
 | | **React Hook Form** + `@hookform/resolvers` | `7.91.0` / `7.0.3` | Quản lý biểu mẫu |
 | | **Zod** | `4.6.7` | Validate dữ liệu form phía client |
 | **Auth, API & Thời gian** | **NextAuth (`next-auth`)** + `@auth/core` | `5.0.0-beta.32` / `0.41.3` | Hỗ trợ luồng OAuth (Google) |
-| | **jose** | `6.2.17` | Xử lý JWT / JWKS phía BFF |
+| | **jose** | `6.2.17` | Xử lý JWT / JWKS ở Gateway |
 | | **ws** | `8.22.0` | Proxy WebSocket (WSS) cho phòng tập AI Live |
 | | **AJV** + `ajv-formats` | `8.20.0` / `3.0.1` | Validate hợp đồng API OpenAPI tại runtime |
 | | `@js-temporal/polyfill` | `0.5.1` | Xử lý ngày giờ và múi giờ IANA |
@@ -44,7 +44,7 @@ Gồm 6 service độc lập theo kiến trúc Nest CLI Monorepo: `identity`, `c
 | | **PGlite** (`@electric-sql/pglite`) | `0.5.15` | PostgreSQL nhúng phục vụ kiểm thử cục bộ (dev) |
 | **Giao tiếp & Hàng đợi** | **amqplib** | `2.2.1` | Giao tiếp RabbitMQ (Outbox/Inbox relay tại `identity`, `catalog`, `workout`, `notification`) |
 | | **ws** | `8.22.0` | WebSocket server cho `pose` live session |
-| | **Node HTTPS + mTLS** | Built-in | Xác thực chứng chỉ hai chiều giữa BFF và các service nội bộ |
+| | **Node HTTPS + mTLS** | Built-in | Xác thực chứng chỉ hai chiều giữa Gateway và các service nội bộ |
 | **Lưu trữ & Tiện ích** | **AWS SDK S3** (`@aws-sdk/client-s3`, `s3-request-presigner`) | `3.1161.0` | Upload và cấp Presigned URL cho media/video (`catalog`, `pose`) |
 | | **Nodemailer** | `10.3.1` | Gửi email xác minh, đặt lại mật khẩu và nhắc lịch (`notification`) |
 | | **AJV** + `ajv-formats` | `8.20.0` / `3.0.1` | Validate payload theo hợp đồng OpenAPI |
@@ -70,8 +70,8 @@ Gồm 6 service độc lập theo kiến trúc Nest CLI Monorepo: `identity`, `c
 
 | Lớp giao tiếp | Giao thức / Cơ chế | Bảo mật & Hợp đồng |
 |---|---|---|
-| **Browser ↔ Web BFF** | HTTPS REST/JSON + WebSocket (WSS cho Pose Live) | Cookie `__Host-sg_session` (`HttpOnly`, `Secure`, `SameSite=Lax`), kiểm tra Origin/CSRF |
-| **Web BFF ↔ Services** | HTTPS REST/JSON + WSS (chuyển tiếp Pose Live) | **mTLS** hai chiều + đổi session thành **JWT ngắn hạn** (TTL tối đa 5 phút) qua Identity |
+| **Trình duyệt ↔ Gateway** | HTTPS REST/JSON + WebSocket (WSS cho Pose Live) | Cookie `__Host-sg_at` và refresh token (`HttpOnly`, `Secure`), kiểm tra Origin/CSRF |
+| **Gateway ↔ Services** | HTTPS REST/JSON + WSS (chuyển tiếp Pose Live) | **mTLS** hai chiều + **token nội bộ** ngắn hạn do Gateway ký |
 | **Service ↔ Service (Đồng bộ)** | HTTPS REST/JSON | **mTLS** + kiểm tra quyền caller và ownership (`sub`) |
 | **Service ↔ Service (Bất đồng bộ)** | **RabbitMQ** (AMQP topic exchange) | **Outbox Pattern** (`identity`, `catalog`, `workout`) + **Inbox Pattern** (`notification`) |
 | **Đặc tả & Kiểm soát hợp đồng** | **OpenAPI** ([openapi.yaml](../api/openapi.yaml)) | Validate runtime bằng **AJV** và kiểm tra tự động qua `check:contracts`, `check:boundaries` |
@@ -85,8 +85,8 @@ Gồm 6 service độc lập theo kiến trúc Nest CLI Monorepo: `identity`, `c
 | **Cơ sở dữ liệu** | **PostgreSQL** (`btree_gist`) | `postgres:18` (`18.6`) | 6 DB tách biệt theo service; `btree_gist` chặn chồng lịch tập nguyên tử |
 | | **Redis** | `redis:8.2-alpine` (client `6.3.1`) | Hạ tầng cache |
 | **Message Broker** | **RabbitMQ** | `rabbitmq:4.4` (`4.4.0`) | Điều phối sự kiện bất đồng bộ giữa các service |
-| **Object Storage & Media** | **RustFS** (S3-compatible) | `rustfs/rustfs:latest` | Lưu trữ media bài tập (`catalog-objects`) và video (`pose-objects`) |
-| | **ClamAV** & **FFmpeg** | `clamav/clamav:stable` | Quét mã độc và kiểm tra metadata media upload |
+| **Object Storage & Media** | **RustFS** (S3-compatible) | `rustfs/rustfs:1.0.5` | Lưu trữ media bài tập (`catalog-objects`) và video (`pose-objects`) |
+| | **FFmpeg** | ffprobe/ffmpeg trong image Catalog | Kiểm tra định dạng, metadata và decode media upload (ClamAV đã bỏ, ADR 0007) |
 | **Email (Local/Dev)** | **Mailpit** | `axllent/mailpit:v1` | Hộp thư cục bộ kiểm tra email xác minh và nhắc lịch |
 | **Giám sát (Observability)** | **OpenTelemetry** (`@opentelemetry/api`, `auto-instrumentations-node`) | `1.10.0` / `0.83.1` | Thu thập trace, metric và log |
 | | **Grafana OTEL-LGTM** (Loki, Grafana, Tempo, Mimir) | `grafana/otel-lgtm:0.34.0` | Dashboard giám sát tập trung |

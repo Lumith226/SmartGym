@@ -1,6 +1,6 @@
 # ADR 0030 — Thư viện nền tảng backend và hạ tầng gọn
 
-**ACCEPTED, 2026-12-03** cho lựa chọn công nghệ. Căn cứ: người dùng chốt stack theo [kế hoạch refactor](../planning/THESIS_REFACTOR_PLAN.md). Mỗi thư viện chỉ chuyển sang `PINNED` sau khi kiểm peerDependencies với NestJS 12.4.0 và build thử, ghi ở [bảng phiên bản](../guides/TECHNOLOGY_VERSIONS.md). Bổ sung [ADR 0026](0026-compose-observability-and-redis.md) và [ADR 0027](0027-nest-cli-monorepo.md).
+**ACCEPTED, 2026-12-03** cho lựa chọn công nghệ. Căn cứ: người dùng chốt stack theo kế hoạch refactor. Mỗi thư viện chỉ chuyển sang `PINNED` sau khi kiểm peerDependencies với NestJS 12.4.0 và build thử, ghi ở [bảng phiên bản](../guides/TECHNOLOGY_VERSIONS.md). Bổ sung [ADR 0026](0026-compose-observability-and-redis.md) và [ADR 0027](0027-nest-cli-monorepo.md).
 
 ## Quyết định
 

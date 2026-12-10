@@ -1,8 +1,10 @@
 # Luồng nghiệp vụ SmartGym Web
 
+> Một số đoạn dùng từ "BFF" theo thiết kế trước [ADR 0031](../adr/0031-thin-gateway-without-bff.md). Hiện vai trò đó do Gateway đảm nhận.
+
 FLOW-08/T27 hiện thực public knowledge và bốn task /v1/chatbot qua Web BFF theo [sequence ADR0023](../adr/0023-rag-web-adapter.md). Kết quả được chọn từ Pose → kiểm owner/expiry/provenance → gửi nhãn vào private RAG → giữ status/references/session. Thiếu session cần đăng nhập, selection lỗi phải bỏ/chọn lại, chưa ingest báo chưa sẵn sàng, timeout giữ câu hỏi và không tự retry; cancel/clear bỏ response cũ. Transcript không ghi DB, không tạo lịch/nhật ký. Nguồn full-text và generation corpus thật chưa được nghiệm thu, giữ gate T26/T27.
 
-Luồng và trạng thái dưới đây áp dụng cho toàn bộ hệ thống. Xem [PRD](PRD.md) để biết yêu cầu, [UI/UX](UI_UX.md) để biết hành vi màn hình, [kiến trúc frontend](FRONTEND_ARCHITECTURE.md) để biết route và ranh giới kỹ thuật, [hợp đồng](../api/API_CONTRACTS.md) để biết thao tác và lỗi chính xác, [ma trận](../planning/TRACEABILITY.md) để đối chiếu task và test.
+Luồng và trạng thái dưới đây áp dụng cho toàn bộ hệ thống. Xem [PRD](PRD.md) để biết yêu cầu, [UI/UX](UI_UX.md) để biết hành vi màn hình, [kiến trúc frontend](FRONTEND_ARCHITECTURE.md) để biết route và ranh giới kỹ thuật, [hợp đồng](../api/API_CONTRACTS.md) để biết thao tác và lỗi chính xác, [ma trận](../testing/TRACEABILITY.md) để đối chiếu task và test.
 
 ## Chỉ mục
 

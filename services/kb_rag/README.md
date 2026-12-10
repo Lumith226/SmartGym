@@ -1,6 +1,6 @@
 # Dịch vụ KB và RAG SmartGym
 
-Package Python độc lập cho hỏi đáp có nguồn, giải thích theo quan sát, tóm tắt buổi tập và gợi ý luyện lại. Không cần model nhận diện ảnh để hỏi kiến thức. Xem [hướng dẫn chạy toàn hệ thống](../../docs/guides/BAN_GIAO_CHAY_MAY_KHAC.md).
+Package Python độc lập cho hỏi đáp có nguồn, giải thích theo quan sát, tóm tắt buổi tập và gợi ý luyện lại. Không cần model nhận diện ảnh để hỏi kiến thức. Xem hướng dẫn chạy toàn hệ thống.
 
 - `kb_service/`: ingest, schema/adapter, lexical/dense/Neo4j retrieval, tổng hợp và kiểm bằng chứng, HTTP API.
 - `data/releases/six_exercises_20261202_r4/`: snapshot và vector của bản đang đóng gói.

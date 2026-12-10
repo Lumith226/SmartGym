@@ -28,6 +28,10 @@ sequenceDiagram
   B-->>U: Validated DTO hoặc lỗi an toàn
 ```
 
-[API](../api/API_CONTRACTS.md) · [Database](../design/DATABASE.md) · [UI/UX](../design/UI_UX.md) · [Test plan](../planning/TEST_PLAN.md) · [Operations](../guides/OPERATIONS.md).
+[API](../api/API_CONTRACTS.md) · [Database](../design/DATABASE.md) · [UI/UX](../design/UI_UX.md) · [Test plan](../testing/TEST_PLAN.md) · [Operations](../guides/OPERATIONS.md).
 
 Nguồn chính thức đối chiếu ngày 2026-11-08: [PostgreSQL 18 ordering](https://www.postgresql.org/docs/18/queries-order.html), [RFC 9110 If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#name-if-match), [W3C status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). Runtime theo versions đã pin và TST-20, không suy từ framework rolling documentation.
+
+## Cập nhật 2026-12-07
+
+Theo yêu cầu người dùng, bỏ route `/app/thong-bao`. Hộp thông báo chỉ còn là dropdown mở từ chuông ở thanh đầu trang; `/app/cai-dat/thong-bao` giữ nguyên.

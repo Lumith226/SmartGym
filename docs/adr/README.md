@@ -1,6 +1,6 @@
 # Quyết định kiến trúc SmartGym
 
-ADR ghi lại quyết định, lý do và hệ quả. Tra cách chạy ở [Operations](../guides/OPERATIONS.md), cấu hình và phiên bản ở [Technology Versions](../guides/TECHNOLOGY_VERSIONS.md), mức nghiệm thu ở [Tasks](../planning/TASKS.md) và [Test Plan](../planning/TEST_PLAN.md).
+ADR ghi lại quyết định, lý do và hệ quả. Tra cách chạy ở [Operations](../guides/OPERATIONS.md), cấu hình và phiên bản ở [Technology Versions](../guides/TECHNOLOGY_VERSIONS.md), mức nghiệm thu ở Tasks và [Test Plan](../testing/TEST_PLAN.md).
 
 ## Nền tảng, xác thực và Web
 
@@ -57,4 +57,4 @@ ADR ghi lại quyết định, lý do và hệ quả. Tra cách chạy ở [Oper
 
 - Giữ mã và đường dẫn của ADR đã được tham chiếu. Làm rõ phạm vi hoặc bằng chứng ngay trong ADR hiện có. Khi thay quyết định, tạo ADR mới và liên kết hai chiều. Chỉ đánh dấu `SUPERSEDED` khi toàn bộ quyết định đã được thay thế.
 - ADR mới ghi trạng thái `PROPOSED`, `ACCEPTED` hoặc `SUPERSEDED`, phạm vi, căn cứ chấp thuận, phương án, hệ quả và thời điểm xem xét lại.
-- `ACCEPTED` xác nhận lựa chọn thiết kế trong phạm vi ghi trên ADR. Đọc [Test Plan](../planning/TEST_PLAN.md) để biết môi trường và mức độ kiểm chứng.
+- `ACCEPTED` xác nhận lựa chọn thiết kế trong phạm vi ghi trên ADR. Đọc [Test Plan](../testing/TEST_PLAN.md) để biết môi trường và mức độ kiểm chứng.
