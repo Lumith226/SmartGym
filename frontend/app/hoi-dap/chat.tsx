@@ -31,6 +31,10 @@ import {
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
+import { workout, type Page } from '../workout/api';
+import type { Log } from '../progress/types';
+import { dayTimeLabel } from '../progress/log-format';
+import { nameOf, repsOf } from '../ket-qua-tap/result-format';
 import { GeminiUsageChip, quotaExhaustedMessage, useGeminiUsage } from './gemini-usage';
 import { cn } from '../../lib/utils';
 import {
@@ -89,6 +93,14 @@ export type Turn = {
 
 export type Selection = { id: string; name: string };
 
+const sessionWhen = (log: Log) => dayTimeLabel(log.performedAt, Intl.DateTimeFormat().resolvedOptions().timeZone);
+const sessionErrors = (log: Log) => log.aiSummary?.labels?.filter(label => label.kind === 'error').map(label => label.nameVi) ?? [];
+const sessionDetail = (log: Log) => `${repsOf(log)} rep · ${sessionErrors(log).length ? `Lỗi: ${sessionErrors(log).join(', ')}` : 'Không ghi nhận lỗi'}`;
+// What goes with the question: only what the card shows, no personal fields or notes.
+const sessionContext = (log: Log) =>
+  `\n\n[Buổi tập đính kèm] Bài ${nameOf(log)}, ${sessionWhen(log)}, ${repsOf(log)} rep. ` +
+  (sessionErrors(log).length ? `AI ghi nhận lỗi: ${sessionErrors(log).join(', ')}.` : 'AI không ghi nhận lỗi.');
+
 export function Chat({
   resultIds,
   invalidSelection = false,
@@ -118,6 +130,31 @@ export function Chat({
   const [pending, setPending] = useState(false);
   const [attached, setAttached] = useState<Selection[]>([]);
   const [usageVersion, setUsageVersion] = useState(0);
+  const [attachMenu, setAttachMenu] = useState(false);
+  const [session, setSession] = useState<Log | null>(null);
+  const [sessions, setSessions] = useState<Log[] | null>(null);
+  const [sessionsError, setSessionsError] = useState(false);
+  // A quick question on a result page arrives with ?log=<id>: attach that session.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('log');
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    let live = true;
+    workout<Log>('progress/logs/' + id).then(
+      ({ data }) => { if (live) { setSession(data); setPromptBanner(false); } },
+      () => { if (live) setError('Không đính kèm được buổi tập này. Hãy chọn lại bằng nút +.'); },
+    );
+    return () => { live = false; };
+  }, []);
+  useEffect(() => {
+    if (!attachMenu) return;
+    let live = true;
+    setSessionsError(false);
+    workout<Page<Log>>('progress/logs?limit=50').then(
+      ({ data }) => { if (live) setSessions(data.items.filter(log => log.aiSummary).slice(0, 15)); },
+      () => { if (live) setSessionsError(true); },
+    );
+    return () => { live = false; };
+  }, [attachMenu]);
   const geminiUsage = useGeminiUsage(true, usageVersion);
   const [searchVisible, setSearchVisible] = useState(false);
   const [selecting, setSelecting] = useState(resultIds.length > 0);
@@ -362,6 +399,7 @@ export function Chat({
 
   function startNewChat() {
     cancel();
+    setSession(null);
     setTurns([]);
     setActiveChatId('new');
     setError('');
@@ -462,7 +500,7 @@ export function Chat({
     event?.preventDefault();
     if (active.current || selecting || blockedSelection || message.trim().length < 2) return;
     const question = message;
-    const chosenTask = inferTask(question, attached.length > 0);
+    const chosenTask = session && !attached.length ? 'knowledge' : inferTask(question, attached.length > 0);
     const current = ++generation.current;
     const c = new AbortController();
     inFlight.current = c;
@@ -481,7 +519,9 @@ export function Chat({
         timestamp: Date.now(),
         attachment: attached.length
           ? { name: `Dữ liệu ${attached[0].name}`, type: 'Buổi tập ở Phòng tập AI' }
-          : undefined,
+          : session
+            ? { name: `${nameOf(session)} · ${sessionWhen(session)}`, type: sessionDetail(session) }
+            : undefined,
       },
     ];
     setTurns(nextTurns);
@@ -489,7 +529,9 @@ export function Chat({
     setPromptBanner(false);
 
     try {
+      // Earlier turns let follow-up questions work. Turns about an attached result stay out of it.
       const conversation = turns
+        .filter((t, i) => !t.attachment && !turns[i - 1]?.attachment)
         .slice(-8)
         .map((t) => ({ role: t.role, content: t.content.slice(0, 3000) }));
       const r = await fetch('/api/v1/chat', {
@@ -499,11 +541,11 @@ export function Chat({
         signal: c.signal,
         headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1' },
         body: JSON.stringify({
-          message: question,
+          message: session && !attached.length ? (question + sessionContext(session)).slice(0, 3000) : question,
           task: chosenTask,
           poseResultIds: attached.map((x) => x.id),
           provider: 'gemini',
-          conversation: [],
+          conversation,
         }),
       });
       const data = await r.json();
@@ -536,6 +578,8 @@ export function Chat({
           setError('SmartGym chưa xử lý xong trong thời gian chờ. Hãy thử một câu hỏi ngắn hơn.');
         } else if (code === 'RAG_EXERCISE_UNSUPPORTED') {
           setError('Hỏi đáp chưa hỗ trợ đọc kết quả Pose của bài này. Bạn có thể xem các nhãn trong Kết quả tập.');
+        } else if (code === 'NO_RAW_OBSERVATION') {
+          setError('Video này chưa có lượt tập hoàn chỉnh nên không có nhãn để giải thích.');
         } else if (code === 'UNAUTHENTICATED') {
           setError('Phiên đã hết hạn. Hãy đăng nhập lại để hỏi về kết quả tập.');
           setConversations([]);
@@ -1068,7 +1112,7 @@ export function Chat({
             {attached.length > 0 && (
               <section aria-label="Kết quả được gắn" className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border w-fit text-xs text-foreground">
                 <Activity className="h-3.5 w-3.5 text-primary" />
-                <span>Kết quả đính kèm: {attached.map((a) => <a key={a.id} href="/ket-qua-tap" className="font-semibold underline">{a.name}{' '}</a>)}</span>
+                <span className="break-all">Đã đính kèm: {attached.map((a) => <a key={a.id} href="/ket-qua-tap" className="font-semibold underline">{a.name}{' '}</a>)}</span>
                 <button
                   type="button"
                   onClick={discardSelection}
@@ -1080,11 +1124,32 @@ export function Chat({
               </section>
             )}
 
+            {attached.length > 0 && !pending && (
+              <div className="flex flex-wrap gap-2">
+                {['Tôi đã tập sai ở đâu?', 'Tóm tắt kết quả tập luyện', 'Hướng dẫn tôi cải thiện động tác'].map(question => (
+                  <button key={question} type="button"
+                    onClick={() => { setMessage(question); input.current?.focus(); }}
+                    className="cursor-pointer rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/10">
+                    {question}
+                  </button>
+                ))}
+              </div>
+            )}
             <form
               ref={formRef}
               onSubmit={send}
               className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card px-3 py-2 transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/20"
             >
+              {session && attached.length === 0 && (
+                <div className="flex w-fit max-w-full items-start gap-2 rounded-xl border border-border bg-muted px-3 py-2 text-xs text-foreground" aria-label="Buổi tập đính kèm">
+                  <Activity className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <div className="min-w-0">
+                    <p className="m-0 font-semibold">{nameOf(session)} · {sessionWhen(session)}</p>
+                  </div>
+                  <button type="button" title="Gỡ đính kèm" className="cursor-pointer hover:text-destructive" onClick={() => setSession(null)}>✕</button>
+                </div>
+              )}
+
               {/* Textarea tự co giãn */}
               <textarea
                 ref={input}
@@ -1103,7 +1168,37 @@ export function Chat({
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <GeminiUsageChip usage={geminiUsage} />
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <button type="button" aria-label="Đính kèm" title="Đính kèm" aria-expanded={attachMenu}
+                      disabled={pending}
+                      onClick={() => setAttachMenu(open => !open)}
+                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border text-lg leading-none text-foreground transition-colors hover:bg-muted disabled:opacity-40">
+                      +
+                    </button>
+                    {attachMenu && (
+                      <>
+                        <button type="button" aria-label="Đóng menu đính kèm" className="fixed inset-0 z-10 cursor-default" onClick={() => setAttachMenu(false)} />
+                        <div className="absolute bottom-10 left-0 z-20 max-h-80 w-80 max-w-[80vw] overflow-y-auto rounded-xl border border-border bg-card p-1.5 text-xs text-foreground shadow-xl">
+                          <p className="m-0 px-2 py-1 font-semibold">Buổi tập đã lưu</p>
+                          {sessionsError && <p className="m-0 px-2 pb-1 text-destructive">Chưa tải được danh sách buổi tập.</p>}
+                          {!sessionsError && sessions === null && <p className="m-0 px-2 pb-1 text-muted-foreground">Đang tải…</p>}
+                          {sessions?.length === 0 && <p className="m-0 px-2 pb-1 text-muted-foreground">Chưa có buổi tập với AI nào được lưu.</p>}
+                          {sessions?.map(log => (
+                            <button key={log.id} type="button"
+                              onClick={() => { setAttached([]); setBlockedSelection(false); setSession(log); setAttachMenu(false); input.current?.focus(); }}
+                              className="block w-full cursor-pointer rounded-lg px-2 py-1.5 text-left hover:bg-muted">
+                              <span className="block font-medium">{nameOf(log)}</span>
+                              <span className="block text-[11px] text-muted-foreground">{sessionWhen(log)}</span>
+                              <span className="block truncate text-[11px] text-muted-foreground">{sessionDetail(log)}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <GeminiUsageChip usage={geminiUsage} />
+                </div>
                 <div className="ml-auto flex min-w-0 items-center gap-1.5">
                   {/* Nút gửi / dừng hình tròn bằng Button shadcn */}
                   {pending ? (

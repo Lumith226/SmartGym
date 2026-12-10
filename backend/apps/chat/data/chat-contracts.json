@@ -210,7 +210,9 @@
                 "squat",
                 "push_up",
                 "jump_jack",
-                "situp"
+                "situp",
+                "high_knees",
+                "butt_kickers"
               ]
             },
             "schema_version": {
@@ -239,7 +241,7 @@
             "label_results": {
               "type": "array",
               "minItems": 14,
-              "maxItems": 29,
+              "maxItems": 31,
               "items": {
                 "type": "object",
                 "required": [
@@ -273,7 +275,8 @@
                       "null"
                     ],
                     "minimum": 0,
-                    "maximum": 1
+                    "maximum": 1.01,
+                    "description": "1.01 marks a label the model never activates (not calibrated)."
                   }
                 }
               }
@@ -545,7 +548,7 @@
           ]
         }
       },
-      "x-provider-gap": "Whole-video has unavailable rep count. Live stores observed count and only a validated current window/rep observation when available.",
+      "x-provider-gap": "Whole-video reports the counted reps when the engine returns them; labels then describe the last completed rep. Live stores observed count and only a validated current window/rep observation when available.",
       "allOf": [
         {
           "if": {
@@ -581,16 +584,20 @@
             "properties": {
               "source": {
                 "const": "VIDEO"
+              },
+              "repCountStatus": {
+                "const": "AVAILABLE"
               }
             },
             "required": [
-              "source"
+              "source",
+              "repCountStatus"
             ]
           },
           "then": {
             "properties": {
-              "repCountStatus": {
-                "const": "UNAVAILABLE"
+              "repCount": {
+                "minimum": 1
               }
             }
           }
@@ -819,26 +826,38 @@
     {
       "catalogId": "bodyweight_squat",
       "exercise": "squat",
-      "schemaVersion": "qualcomm-squat-14-clipbatch-v1",
-      "sha256": "eb6f2cefefbdcba392c0f2eda3bbcf0f9df6f0c6d1877ee3fcd5ad801668eb04"
+      "schemaVersion": "qualcomm-squat-14-clipbatch-v1-rep-no-context-v1",
+      "sha256": "3d614cf1b7a3f6f6fa4d57248d705095b350eacf4228ade762431397b4a6faf3"
     },
     {
       "catalogId": "push_up",
       "exercise": "push_up",
-      "schemaVersion": "qualcomm-pushup-21-128frames-context32-v1",
-      "sha256": "a61e117cd9563881cf0b1654f2f2c0c7c3733dfe802496bc59405556dd29226c"
+      "schemaVersion": "qualcomm-pushup-21-128frames-context32-v1-rep-no-context-v1",
+      "sha256": "4c48197245c4fddd035a7c6a6864c364aa9713fdb7c5e70b1217b16fa8bbb10e"
     },
     {
       "catalogId": "jumping_jacks",
       "exercise": "jump_jack",
-      "schemaVersion": "qualcomm-jumpjack-29-128frames-context32-v1",
-      "sha256": "2af00a3ae132e3e684d44a04d49ed471e8e54f0d7ef71536aad0861535d7633f"
+      "schemaVersion": "qualcomm-jumpjack-29-128frames-context32-v1-rep-no-context-v1",
+      "sha256": "04c10f7d3f82112675dfa1ead50e7ab36c63b1d6751366776e4a66b48425ceac"
     },
     {
       "catalogId": "reverse_crunch",
       "exercise": "situp",
-      "schemaVersion": "qualcomm-reverse-crunch-19-128frames-context32-v1",
-      "sha256": "b6150a5b98884df6e0e73e9dd0a85e78d160ff5c6f8eeb055fa98b39850520c7"
+      "schemaVersion": "qualcomm-reverse-crunch-19-128frames-context32-v1-rep-no-context-v1",
+      "sha256": "159dd566e3108a015872a98fd4853de73c031e7cd64f8e8d23fc3087312d2b3b"
+    },
+    {
+      "catalogId": "high_knees",
+      "exercise": "high_knees",
+      "schemaVersion": "qualcomm-highknees-31-192frames-context48-v1-rep-no-context-v1",
+      "sha256": "9e9fc4b7b0fae31c2622c59cef7e43859b731c6b5e717f0f4740fb66280d9132"
+    },
+    {
+      "catalogId": "butt_kickers",
+      "exercise": "butt_kickers",
+      "schemaVersion": "qualcomm-buttkickers-14-192frames-context48-v1-rep-no-context-v1",
+      "sha256": "ae1a42f96109a70490d9440a39caaee9f411babf5a33c3f46806d6d86f39bb23"
     }
   ]
 }

@@ -1,0 +1,13 @@
+{
+  "kb_version": "kb_0a7d5e565036a19b",
+  "nodes": 470,
+  "edges": 569,
+  "sources": 13,
+  "chunks": 285,
+  "criteria": 38,
+  "model_labels": 128,
+  "cypher_sha256": "f53767cc7637299aa813609e622e48653ef6a4450b12e45a3fcb9c8524c47b0a",
+  "snapshot_sha256": "6a30c4f997eda0adedc726c8543c11cd651a8ee8b2f6aa7b18da6d36dc73eb37",
+  "contains_dialogue_trace": false,
+  "import_verified": true
+}

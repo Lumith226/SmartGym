@@ -730,6 +730,8 @@ export function createChatHandler({
       });
       res.end(JSON.stringify(result));
     } catch (error) {
+      // The reply carries only a code; keep the cause (a code or short message, never content) for operators.
+      process.stderr.write('chat request failed: ' + String(/** @type {{code?: unknown}} */ (error)?.code ?? /** @type {Error} */ (error)?.message).slice(0, 160) + '\n');
       if (!res.destroyed && !res.headersSent) {
         const safe = controller.signal.aborted
           ? fail(503, 'RAG_DEGRADED')

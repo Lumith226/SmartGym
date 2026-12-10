@@ -7,6 +7,7 @@ import {
   Camera,
   CheckCircle2,
   ChevronLeft,
+  ClipboardList,
   Clock,
   FileVideo,
   MessageCircle,
@@ -14,6 +15,7 @@ import {
   Repeat,
   RotateCcw,
   Sparkles,
+  Target,
 } from 'lucide-react';
 import { Badge, ButtonLink, Loading, Notice } from '../../components/ui/page-kit';
 import { message } from '../workout/api';
@@ -86,10 +88,16 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
   const exerciseName = nameOf(log);
   const reps = repsOf(log);
 
-  const askPrompt =
-    `Tôi vừa tập ${exerciseName} với AI được ${reps} rep` +
-    (errors.length ? `, AI báo lỗi: ${errors.map(e => e.nameVi).join(', ')}` : '') +
-    '. Tôi nên cải thiện gì?';
+  // Each one opens Hỏi đáp with this session attached and the question filled in, ready to send.
+  const quickQuestions = [
+    { label: 'Cách tập đúng kỹ thuật', Icon: Target,
+      prompt: `Cách thực hiện ${exerciseName} đúng kỹ thuật như thế nào?` },
+    // The knowledge base answers the muscle question only for these exercises.
+    ...(['squat', 'push_up', 'situp'].includes(ai?.poseExerciseId ?? '')
+      ? [{ label: 'Bài này tác động nhóm cơ nào?', Icon: ClipboardList, prompt: `${exerciseName} tác động vào những nhóm cơ nào?` }]
+      : []),
+    { label: 'Hỏi về buổi tập này', Icon: MessageCircle, prompt: '' },
+  ];
 
   return (
     <div className="w-full space-y-5 pb-6">
@@ -197,15 +205,19 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
       )}
 
       {/* Helpful AI Coach CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/30 p-4">
-        <div className="text-sm text-muted-foreground">
-          Muốn biết cách khắc phục lỗi hoặc tăng độ khó cho bài <strong className="text-foreground">{exerciseName}</strong>?
+      <section className="space-y-3 rounded-2xl border border-border bg-muted/30 p-4" aria-labelledby="ask-assistant">
+        <h2 id="ask-assistant" className="text-sm text-muted-foreground">
+          Hỏi trợ lý SmartGym về bài <strong className="text-foreground">{exerciseName}</strong>
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {quickQuestions.map(({ label, prompt, Icon }) => (
+            <ButtonLink key={label} href={'/hoi-dap?log=' + log.id + (prompt ? '&prompt=' + encodeURIComponent(prompt) : '')}>
+              <Icon size={15} aria-hidden="true" />
+              {label}
+            </ButtonLink>
+          ))}
         </div>
-        <ButtonLink href={'/hoi-dap?prompt=' + encodeURIComponent(askPrompt)}>
-          <MessageCircle size={15} aria-hidden="true" />
-          Hỏi trợ lý SmartGym
-        </ButtonLink>
-      </div>
+      </section>
     </div>
   );
 }

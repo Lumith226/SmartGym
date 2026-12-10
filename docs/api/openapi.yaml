@@ -15861,7 +15861,7 @@
             ]
           }
         },
-        "x-provider-gap": "Whole-video has unavailable rep count. Live stores observed count and only a validated current window/rep observation when available.",
+        "x-provider-gap": "Whole-video reports the counted reps when the engine returns them; labels then describe the last completed rep. Live stores observed count and only a validated current window/rep observation when available.",
         "allOf": [
           {
             "if": {
@@ -15894,22 +15894,10 @@
           },
           {
             "if": {
-              "properties": {
-                "source": {
-                  "const": "VIDEO"
-                }
-              },
-              "required": [
-                "source"
-              ]
+              "properties": { "source": { "const": "VIDEO" }, "repCountStatus": { "const": "AVAILABLE" } },
+              "required": ["source", "repCountStatus"]
             },
-            "then": {
-              "properties": {
-                "repCountStatus": {
-                  "const": "UNAVAILABLE"
-                }
-              }
-            }
+            "then": { "properties": { "repCount": { "minimum": 1 } } }
           }
         ],
         "description": "Lược đồ dữ liệu PoseResult của SmartGym Web."
@@ -17955,7 +17943,9 @@
                   "squat",
                   "push_up",
                   "jump_jack",
-                  "situp"
+                  "situp",
+                  "high_knees",
+                  "butt_kickers"
                 ]
               },
               "schema_version": {
@@ -17984,7 +17974,7 @@
               "label_results": {
                 "type": "array",
                 "minItems": 14,
-                "maxItems": 29,
+                "maxItems": 31,
                 "items": {
                   "type": "object",
                   "required": [
@@ -18018,7 +18008,8 @@
                         "null"
                       ],
                       "minimum": 0,
-                      "maximum": 1
+                      "maximum": 1.01,
+                      "description": "1.01 marks a label the model never activates (not calibrated)."
                     }
                   }
                 }

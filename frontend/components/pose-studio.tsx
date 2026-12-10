@@ -1134,6 +1134,8 @@ export function PoseStudio({
   }
 
   /** Sends one AI session to the Progress log. The key makes retries and a second flush of the same session harmless. */
+  // What was last written to the training log, so the assistant talks about the same numbers.
+  const loggedRef = React.useRef<{ poseExerciseId: string; reps: number; errors: string[] } | null>(null);
   const saveAiLog = React.useCallback((key: string, poseExerciseId: string, aiSource: 'LIVE' | 'VIDEO', reps: number, startedAt: number, extra: { usable: boolean; labels: { key: string; nameVi: string; kind: 'error' | 'attribute' }[]; feedback?: string | null }, keepalive = false) => {
     const exercise = exercisesRef.current.find(item => item.id === poseExerciseId);
     const catalogId = catalogIds[poseExerciseId] ?? libraryExercises.find(item => item.slug && item.slug === exercise?.catalogSlug)?.id;
@@ -1157,6 +1159,8 @@ export function PoseStudio({
         labels: extra.labels.slice(0, 40),
       },
     };
+    loggedRef.current = { poseExerciseId, reps: body.aiSummary.repCount,
+      errors: extra.labels.filter(label => label.kind === 'error').map(label => label.nameVi) };
     if (onResult) { onResult({ reps: body.aiSummary.repCount, aiSummary: body.aiSummary }); return; }
     // Opened from a workout session: the result goes into that session's log, not into a log of its own.
     const handoff = (() => { try { const k = new URLSearchParams(window.location.search).get('handoff'); return k && /^[A-Za-z0-9:_-]{1,160}$/.test(k) ? k : null; } catch { return null; } })();
@@ -1230,13 +1234,6 @@ export function PoseStudio({
   const detectedErrors = detected.filter(l => (lookup.get(l.key)?.kind || l.kind) === 'error');
   const detectedAttributes = detected.length - detectedErrors.length;
   hasErrorRef.current = detectedErrors.length > 0;
-
-  const ragContext = activeResult
-    ? `Bài tập: ${activeExercise.name}. Số lượt: ${repCount}. ` +
-      (detectedErrors.length
-        ? `Lỗi quan sát được: ${detectedErrors.map(l => l.name_vi).join(', ')}.`
-        : 'Chưa ghi nhận lỗi vượt ngưỡng.')
-    : undefined;
 
   const workoutState = React.useMemo(() => {
     if (!running) {
@@ -2015,7 +2012,15 @@ export function PoseStudio({
       {!dockMinimized && (
         <div className="pointer-events-auto absolute right-3 bottom-[6.5rem] z-30 w-[min(440px,calc(100%-1.5rem))] sm:right-4 transition-all duration-300">
           <RagDock
-            context={ragContext}
+            session={activeResult && activeExercise ? (() => {
+              // The running or just-saved set (all reps), else what is on screen.
+              const open = aiSessionRef.current;
+              const set = open && open.reps >= 1
+                ? { reps: open.reps, errors: [...open.labels.values()].filter(label => label.kind === 'error').map(label => label.nameVi) }
+                : loggedRef.current?.poseExerciseId === activeExercise.id ? loggedRef.current
+                : { reps: repCount, errors: detectedErrors.map(label => label.name_vi) };
+              return { exercise: activeExercise.name, reps: set.reps, errors: set.errors };
+            })() : undefined}
             minimized={false}
             onToggleMinimize={() => setDockMinimized(true)}
           />

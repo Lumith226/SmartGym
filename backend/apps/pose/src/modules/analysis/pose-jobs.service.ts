@@ -66,6 +66,8 @@ export class PoseJobs {
       if (!object) reject(409, 'UPLOAD_INCOMPLETE');
       if (object.mime !== upload.mime || object.size !== upload.size_bytes) reject(422, 'UPLOAD_METADATA_MISMATCH');
       await db.query('DELETE FROM pose_dedupe WHERE owner_id=$1 AND expires_at<=now()', [owner]);
+      // A failed or canceled job holds no result, so the same video may be analysed again.
+      await db.query(`DELETE FROM pose_dedupe d USING pose_jobs j WHERE d.job_id=j.id AND d.owner_id=$1 AND j.status IN('FAILED','CANCELED')`, [owner]);
       const old = (await db.query<{ job_id: string }>(`SELECT job_id FROM pose_dedupe WHERE owner_id=$1 AND source_sha256=$2 AND exercise_id=$3 AND model_sha256=$4 AND consent_version=$5`,
         [owner, upload.sha256, model.catalogId, model.sha256, input.consentVersion])).rows[0];
       if (old) return old.job_id;
@@ -97,6 +99,10 @@ export class PoseJobs {
     if (!r) reject(404, 'NOT_FOUND');
     if (new Date(r.expires_at).getTime() <= Date.now()) reject(410, 'RESULT_EXPIRED');
     if (raw && !r.raw_model_result) reject(422, 'NO_RAW_OBSERVATION');
-    return raw ? { result: r.summary, rawModelResult: r.raw_model_result, sourceId: 'sha256:' + r.source_sha256, modelSha256: r.model_sha256 } : r.summary;
+    // A video without a completed rep has no label table to explain. Per-rep rows stay stored here: the
+    // knowledge service counts one unit per video, and the rows would push the reply past the chat limit.
+    const { rep_results: _reps, ...observation } = (r.raw_model_result ?? {}) as Record<string, unknown>;
+    if (raw && Array.isArray(observation.label_results) && !observation.label_results.length) reject(422, 'NO_RAW_OBSERVATION');
+    return raw ? { result: r.summary, rawModelResult: observation, sourceId: 'sha256:' + r.source_sha256, modelSha256: r.model_sha256 } : r.summary;
   }
 }

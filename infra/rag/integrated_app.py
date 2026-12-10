@@ -7,6 +7,28 @@ from kb_service.app import app
 
 settings = Settings.from_env()
 
+def install_deployed_models():
+    """After the engine loads the published KB, register the model versions Pose runs today."""
+    import json
+    from contextlib import asynccontextmanager
+    from pathlib import Path
+    from model_registry import register_models
+    models = json.loads((Path(__file__).parent / 'deployed_models.json').read_text(encoding='utf-8'))
+    original = app.router.lifespan_context
+
+    @asynccontextmanager
+    async def lifespan(application):
+        async with original(application) as state:
+            engine = getattr(application.state, 'engine', None)
+            catalog = engine.retriever.snapshot.get('label_catalog') if engine else None
+            if catalog:
+                print('Registered deployed model versions for', ', '.join(register_models(catalog, models)), flush=True)
+            yield state
+
+    app.router.lifespan_context = lifespan
+
+install_deployed_models()
+
 def keep_embedding_warm(interval=60):
     """Keep the query-embedding model loaded in Ollama.
 
@@ -272,6 +294,116 @@ def install_openai_compat():
 
 
 install_openai_compat()
+
+def install_observation_rewrite():
+    """Let Gemini word the answers about workout results; the server's grounded draft stays the only source.
+
+    Only with SMARTGYM_GEMINI_PRIVATE_CONTEXT=true (workout labels leave this server). The rewrite is dropped,
+    and the draft kept, when it adds a number or a source the draft does not have, or loses every source."""
+    import re
+    from kb_service import gemini, app as kb_app
+    if _os.getenv('SMARTGYM_GEMINI_PRIVATE_CONTEXT') != 'true' or settings.llm_provider != 'gemini':
+        return
+    inner = kb_app.answer_chatbot
+    cite = re.compile(r'\[([a-z0-9_]+_[0-9a-f]{8,})\]')
+    numbers = lambda text: set(re.findall(r'\d+', cite.sub('', text)))
+    goals = {
+        'knowledge': 'Trả lời người tập đã sai ở đâu: chỉ nêu lỗi quan sát được (nếu không có thì nói không thấy lỗi rõ ràng).',
+        'summary': 'Tóm tắt kết quả buổi tập trong 2-3 câu.',
+        'practice': 'Đưa ra tối đa 3 gợi ý cải thiện cụ thể, dạng gạch đầu dòng.',
+    }
+    system = ('Bạn là trợ lý tập luyện SmartGym, viết lại BẢN NHÁP thành tiếng Việt tự nhiên, thân thiện, ngắn (tối đa 90 từ), '
+              'xưng "mình", gọi "bạn". Chỉ dùng thông tin trong bản nháp, không thêm lời khuyên, con số hay nguyên nhân. '
+              'Giữ nguyên mã nguồn dạng [..] ngay sau ý lấy từ nguồn đó. Giữ ý thận trọng quan trọng (ví dụ không tự hạ sâu thêm), '
+              'nói bằng lời đời thường, không dùng các từ: nhãn, mô hình, KB, đơn vị quan sát. '
+              'Không suy diễn rằng không thấy lỗi nghĩa là tập đúng hoàn toàn. Nếu bản nháp không có lỗi nào, '
+              'nói thẳng: lượt này mình không thấy lỗi nào rõ ràng, nhưng chưa đủ để khẳng định bạn tập đúng hoàn toàn. '
+              'Không nói về "đủ dữ liệu để giải thích" hay số phần quan sát.')
+    schema = {'type': 'object', 'properties': {'answer': {'type': 'string'}}, 'required': ['answer']}
+
+    def rewritten(engine, body):
+        # "Where did I go wrong?" is not understood by the knowledge branch when nothing was flagged;
+        # the summary branch always describes the observations, so draft from that.
+        asks_mistakes = body.task == 'knowledge' and bool(body.records) and re.search(r'(?i)sai|lỗi', body.message)
+        output = inner(engine, body.model_copy(update={'task': 'summary', 'message': 'Tóm tắt kết quả tập luyện'}) if asks_mistakes else body)
+        draft = output.get('reply') or ''
+        if not (body.generate and body.records and body.task in goals and draft):
+            return output
+        try:
+            text = gemini.structured(settings.chat_model, system,
+                                     {'muc_tieu': goals[body.task], 'cau_hoi': body.message, 'ban_nhap': draft},
+                                     schema, 900, 20)['answer'].strip()
+        except Exception as exc:
+            print('Observation rewrite unavailable:', type(exc).__name__, flush=True)
+            return output
+        # Square brackets are for source ids only; the model sometimes wraps ordinary words in them.
+        text = re.sub(r' *\[[^\]]*\]', lambda m: m.group(0) if cite.fullmatch(m.group(0).strip()) else '', text)
+        sources, used = set(cite.findall(draft)), set(cite.findall(text))
+        if not text or not used <= sources or (sources and not used) or not numbers(text) <= numbers(draft):
+            print('Observation rewrite rejected', flush=True)
+            return output
+        return {**output, 'reply': text, 'generation_used': True,
+                'citations': [c for c in output.get('citations', []) if c in used]}
+
+    kb_app.answer_chatbot = rewritten
+
+
+install_observation_rewrite()
+
+
+def install_session_answers():
+    """Answer questions about a saved session the Web attached as text (no structured records exist for it).
+
+    The knowledge base supplies sourced technique for that exercise; Gemini answers from that and the session line."""
+    import re
+    from kb_service import gemini, app as kb_app
+    if settings.llm_provider != 'gemini':
+        return
+    inner = kb_app.answer_chatbot
+    marker = '[Buổi tập đính kèm]'
+    cite = re.compile(r'\[([a-z0-9_]+_[0-9a-f]{8,})\]')
+    numbers = lambda text: set(re.findall(r'\d+', cite.sub('', text)))
+    system = ('Bạn là trợ lý tập luyện SmartGym. Trả lời câu hỏi bằng tiếng Việt thân thiện, ngắn (tối đa 120 từ), xưng "mình", gọi "bạn". '
+              'Nêu lỗi AI ghi nhận trong BUỔI TẬP rồi đưa tối đa 3 gợi ý liên quan lấy từ HƯỚNG DẪN, dạng gạch đầu dòng. '
+              'Nếu AI không ghi nhận lỗi, nói là chưa thấy lỗi rõ ràng (không khẳng định tập đúng hoàn toàn). '
+              'Trả lời đúng điều được hỏi: hỏi tóm tắt thì tóm tắt, không cần gợi ý; hỏi cách cải thiện hoặc hướng dẫn thì luôn đưa 2-3 gợi ý kỹ thuật từ HƯỚNG DẪN, kể cả khi không có lỗi. '
+              'Chỉ dùng thông tin trong hai phần đó, không thêm con số, nguyên nhân hay lời khuyên khác. '
+              'Giữ mã nguồn dạng [..] sau ý lấy từ hướng dẫn. Không khuyên làm điều khiến lỗi đã ghi nhận nặng thêm '
+              '(ví dụ lỗi xuống quá sâu thì không bảo hạ thấp thêm). Ngoặc vuông chỉ dùng cho mã nguồn.')
+    schema = {'type': 'object', 'properties': {'answer': {'type': 'string'}}, 'required': ['answer']}
+
+    def answered(engine, body):
+        question, _, session = body.message.partition(marker)
+        name = re.match(r'\s*Bài ([^,]{2,60}),', session)
+        if body.records or not body.generate or not name:
+            return inner(engine, body)
+        draft = inner(engine, body.model_copy(update={
+            'message': f'Cách thực hiện {name[1]} đúng kỹ thuật như thế nào?', 'task': 'knowledge',
+            'conversation': [], 'history': []}))
+        guide = draft.get('reply') or ''
+        try:
+            text = gemini.structured(settings.chat_model, system,
+                                     {'cau_hoi': question.strip(), 'buoi_tap': session.strip(), 'huong_dan': guide},
+                                     schema, 900, 20)['answer'].strip()
+        except Exception as exc:
+            print('Session answer unavailable:', type(exc).__name__, flush=True)
+            return draft
+        text = re.sub(r' *\[[^\]]*\]', lambda m: m.group(0) if cite.fullmatch(m.group(0).strip()) else '', text)
+        # One suggestion per line, as a real list, whichever screen shows it.
+        intro, *items = re.split(r'(?<=[.:!?\]])\s+- +', text)
+        if items:
+            text = intro.strip() + '\n\n' + '\n'.join('- ' + item.strip() for item in items)
+        used = set(cite.findall(text))
+        if not text or not used <= set(cite.findall(guide)) or not numbers(text) <= numbers(guide + session + question):
+            print('Session answer rejected', flush=True)
+            return draft
+        return {**draft, 'reply': text, 'status': 'generated', 'generation_used': True,
+                'citations': [c for c in draft.get('citations', []) if c in used]}
+
+    kb_app.answer_chatbot = answered
+
+
+install_session_answers()
 
 def runtime_state(authorization):
     if not settings.internal_token or not hmac.compare_digest(authorization or '', 'Bearer ' + settings.internal_token):
