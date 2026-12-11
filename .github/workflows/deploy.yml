@@ -37,8 +37,13 @@ jobs:
             if [ -f "$HOME/.smartgym-secrets/active.secret" ]; then
               COMPOSE_ARGS="$COMPOSE_ARGS -f infra/compose.gemini.yaml --profile rag"
             fi
-            if [ -d "$HOME/SmartGym" ]; then
+            if bash scripts/fetch-pose-weights.sh; then
               COMPOSE_ARGS="$COMPOSE_ARGS --profile pose"
+            fi
+            # The chat service only talks to the RAG code it was configured for.
+            if [ -f .local/compose/web.rag.env ] && [ -d services/kb_rag/kb_service ]; then
+              REVISION=$(LC_ALL=C; cat services/kb_rag/kb_service/*.py | sha256sum | cut -c1-16)
+              sed -i "s/^BFF_RAG_RUNTIME_REVISION=[0-9a-f]*/BFF_RAG_RUNTIME_REVISION=$REVISION/" .local/compose/web.rag.env
             fi
             docker compose --env-file .env $COMPOSE_ARGS up -d --build || {
               docker compose --env-file .env $COMPOSE_ARGS logs --tail=40 catalog rag

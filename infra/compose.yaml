@@ -186,8 +186,8 @@ services:
       "--key", "/run/secrets/server.key", "--cert", "/run/secrets/server.crt", "--ca", "/run/secrets/ca.crt"]
     volumes:
       - ./ops:/app/infra/ops:ro
-      - "${SMARTGYM_POSE_SOURCE:-../../SmartGym}/smart_gym_web_v4:/source/smart_gym_web_v4:ro"
-      - "${SMARTGYM_POSE_SOURCE:-../../SmartGym}/smart_gym_test_rtmpose_v4:/source/smart_gym_test_rtmpose_v4:ro"
+      - "${SMARTGYM_POSE_SOURCE:-../backend/apps/pose/engine/source}/smart_gym_web_v4:/source/smart_gym_web_v4:ro"
+      - "${SMARTGYM_POSE_SOURCE:-../backend/apps/pose/engine/source}/smart_gym_test_rtmpose_v4:/source/smart_gym_test_rtmpose_v4:ro"
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/pose-engine:/run/secrets:ro"
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/pose/engine-client.crt:/run/probe/client.crt:ro"
       - "${SMARTGYM_CONFIG_DIR:-../.local/compose}/pose/engine-client.key:/run/probe/client.key:ro"

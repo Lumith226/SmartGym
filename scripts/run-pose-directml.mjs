@@ -13,7 +13,7 @@ if (process.platform !== 'win32' || process.arch !== 'x64') {
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const config = resolve(root, process.env.SMARTGYM_CONFIG_DIR || '.local/compose');
-const source = resolve(root, process.env.SMARTGYM_POSE_SOURCE || '../SmartGym');
+const source = resolve(root, process.env.SMARTGYM_POSE_SOURCE || 'backend/apps/pose/engine/source');
 const python = join(aiDirectory, 'pose-env/Scripts/python.exe');
 const provider = join(aiDirectory, 'pose-directml-1.24.4');
 const engineSecrets = join(config, 'pose-engine');

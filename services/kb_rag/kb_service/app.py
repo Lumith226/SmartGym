@@ -54,11 +54,13 @@ def create_app(settings: Settings | None=None):
             )
             if local_records:
                 from .knowledge import observation_label_question
+                video = any('video_summary' in record.model_result for record in body.records)
                 label_question = observation_label_question(body.message)
                 local = body.model_copy(update={
                     'generate': False,
-                    'task': 'summary' if body.task == 'knowledge' and not label_question else body.task,
-                    'conversation': [], 'history': [],
+                    'task': 'summary' if not video and body.task == 'knowledge' and not label_question else body.task,
+                    'conversation': [t for t in body.conversation if t['role'] == 'user'] if video else [],
+                    'history': [],
                 })
                 answer = answer_chatbot(engine, local)
                 answer['task'] = body.task

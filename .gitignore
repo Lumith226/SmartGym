@@ -32,3 +32,5 @@ __pycache__/
 /docs/design/UI_*_PLAN.md
 /docs/guides/AI_HANDOFF.md
 /docs/guides/HUONG_DAN_KET_NOI_VISUAL_PARADIGM.md
+# Pose weights are downloaded by scripts/fetch-pose-weights.sh
+backend/apps/pose/engine/source/**/*.onnx*
