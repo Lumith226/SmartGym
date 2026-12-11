@@ -43,10 +43,10 @@
     "test:catalog-feed": "pnpm --filter @smartgym/catalog build && pnpm --filter @smartgym/identity build && node --test tests/integration/catalog-feed.test.mjs",
     "check:catalog-handoff": "node scripts/validate-catalog-handoff.mjs",
     "test:chat-bff": "node --test tests/integration/chat-bff.test.mjs",
-    "lint:chat-bff": "eslint backend/apps/gateway/src/bff/chat.mjs",
+    "lint:chat-bff": "eslint backend/apps/chat/src/chat-handler.mjs",
     "typecheck:chat-bff": "pnpm --filter @smartgym/gateway exec tsc -p tsconfig.chat-bff.json",
-    "format:chat-bff": "prettier --single-quote --write backend/apps/gateway/src/bff/chat.mjs",
-    "format:check:chat-bff": "prettier --single-quote --check backend/apps/gateway/src/bff/chat.mjs",
+    "format:chat-bff": "prettier --single-quote --write backend/apps/chat/src/chat-handler.mjs",
+    "format:check:chat-bff": "prettier --single-quote --check backend/apps/chat/src/chat-handler.mjs",
     "test:containers": "vitest run"
   },
   "devDependencies": {
