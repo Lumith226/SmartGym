@@ -610,7 +610,7 @@ services:
       test: ["CMD","node","/app/infra/ops/healthcheck.cjs","http","https://127.0.0.1:3443/health/ready","self"]
       interval: 15s
       timeout: 5s
-      start_period: 45s
+      start_period: 600s
       retries: 3
 
   identity-relay:
