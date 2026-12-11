@@ -25,12 +25,12 @@ function WeightChart({ items, zone }: { items: Measurement[]; zone: string }) {
     <figure className="m-0">
       <svg viewBox="0 0 600 170" role="img" aria-label={`Biểu đồ cân nặng từ ${kg(points[0].weightKg)} kg đến ${kg(points[points.length - 1].weightKg)} kg`} className="h-44 w-full">
         <line x1="20" y1="140" x2="580" y2="140" className="stroke-border" />
-        <text x="4" y="24" className="fill-muted-foreground text-[11px]">{kg(max)}</text>
-        <text x="4" y="140" className="fill-muted-foreground text-[11px]">{kg(min)}</text>
-        <polyline fill="none" stroke="#e62d2d" strokeWidth="3" strokeLinejoin="round" points={xy.map(p => p.join(',')).join(' ')} />
+        <text x="4" y="24" className="fill-muted-foreground text-[12px]">{kg(max)}</text>
+        <text x="4" y="140" className="fill-muted-foreground text-[12px]">{kg(min)}</text>
+        <polyline fill="none" stroke="#db2626" strokeWidth="3" strokeLinejoin="round" points={xy.map(p => p.join(',')).join(' ')} />
         {xy.map(([x, y], i) => <circle key={points[i].id} cx={x} cy={y} r="4" fill="#e0183a"><title>{`${day(points[i].measuredAt, zone)}: ${kg(points[i].weightKg)} kg`}</title></circle>)}
-        <text x="20" y="162" className="fill-muted-foreground text-[11px]">{short(points[0].measuredAt)}</text>
-        <text x="580" y="162" textAnchor="end" className="fill-muted-foreground text-[11px]">{short(points[points.length - 1].measuredAt)}</text>
+        <text x="20" y="162" className="fill-muted-foreground text-[12px]">{short(points[0].measuredAt)}</text>
+        <text x="580" y="162" textAnchor="end" className="fill-muted-foreground text-[12px]">{short(points[points.length - 1].measuredAt)}</text>
       </svg>
     </figure>
   );

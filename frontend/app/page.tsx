@@ -63,7 +63,7 @@ export default async function Home({ searchParams }: { searchParams?: Promise<Re
   const links = [
     ['/app/lich', 'Lịch tập', 'Xem và sắp xếp các buổi tập trong tuần.'],
     ['/app/tien-do', 'Tiến độ', 'Số buổi, rep, khối lượng và cân nặng theo thời gian.'],
-    ['/ket-qua-tap', 'Kết quả từng buổi', 'Xem lại từng buổi đã tập và đánh giá kỹ thuật.'],
+    ['/ket-qua-tap', 'Kết quả tập', 'Xem lại từng buổi đã tập và đánh giá kỹ thuật.'],
   ] as const;
   const h2 = 'font-display text-3xl leading-tight font-bold text-foreground uppercase';
   const more = 'font-display text-xl text-primary-ink uppercase no-underline hover:underline';

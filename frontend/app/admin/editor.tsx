@@ -447,7 +447,7 @@ function EditorForm({ taxonomy, initial, copy }: { taxonomy: Taxonomy; initial?:
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
               <span
                 className={cn(
-                  'cms-badge rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                  'cms-badge rounded-full border px-2.5 py-0.5 text-[12px] font-semibold',
                   exercise.status === 'PUBLISHED'
                     ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                     : exercise.status === 'DRAFT'

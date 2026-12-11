@@ -37,19 +37,19 @@ export function DraftPreview({ id }: { id: string }) {
       {/* Thông số kỹ thuật bài tập */}
       <div className="grid grid-cols-2 gap-3 rounded-xl border border-border/80 bg-muted/40 p-4 sm:grid-cols-4">
         <div>
-          <span className="block text-[11px] font-semibold uppercase text-muted-foreground">Loại hình</span>
+          <span className="block text-[12px] font-semibold uppercase text-muted-foreground">Loại hình</span>
           <span className="mt-0.5 block text-sm font-bold text-foreground">{data.workoutType ? WORKOUT_TYPE_LABELS[data.workoutType] : 'Chưa đặt'}</span>
         </div>
         <div>
-          <span className="block text-[11px] font-semibold uppercase text-muted-foreground">Trọng tâm</span>
+          <span className="block text-[12px] font-semibold uppercase text-muted-foreground">Trọng tâm</span>
           <span className="mt-0.5 block text-sm font-bold text-foreground">{data.focusArea ? FOCUS_AREA_LABELS[data.focusArea] : 'Chưa đặt'}</span>
         </div>
         <div>
-          <span className="block text-[11px] font-semibold uppercase text-muted-foreground">Độ khó</span>
+          <span className="block text-[12px] font-semibold uppercase text-muted-foreground">Độ khó</span>
           <span className="mt-0.5 block text-sm font-bold text-foreground">{data.difficulty ?? 'Chưa đặt'}</span>
         </div>
         <div>
-          <span className="block text-[11px] font-semibold uppercase text-muted-foreground">Nghỉ giữa hiệp</span>
+          <span className="block text-[12px] font-semibold uppercase text-muted-foreground">Nghỉ giữa hiệp</span>
           <span className="mt-0.5 block text-sm font-bold text-foreground">{data.restSeconds === undefined ? 'Chưa đặt' : `${data.restSeconds} giây`}</span>
         </div>
       </div>

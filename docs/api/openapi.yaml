@@ -1326,6 +1326,30 @@
               ]
             },
             "description": "Tham số sort (query)."
+          },
+          {
+            "name": "place",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "HOME_BODYWEIGHT",
+                "HOME_EQUIPMENT",
+                "GYM"
+              ]
+            },
+            "description": "Nơi tập, suy ra từ toàn bộ dụng cụ bài cần."
+          },
+          {
+            "name": "exerciseIds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,79}(,[a-z][a-z0-9_]{0,79}){0,99}$"
+            },
+            "description": "Chỉ lấy các bài trong danh sách."
           }
         ],
         "responses": {
@@ -1652,9 +1676,30 @@
           }
         ],
         "parameters": [
-          {"name": "muscle", "in": "query", "required": false, "schema": {"type": "string"}},
-          {"name": "equipment", "in": "query", "required": false, "schema": {"type": "string"}},
-          {"name": "difficulty", "in": "query", "required": false, "schema": {"type": "string"}},
+          {
+            "name": "muscle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "equipment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "difficulty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "q",
             "in": "query",
@@ -10262,6 +10307,226 @@
         }
       }
     },
+    "/api/v1/progress/logs/{logId}/rep-images": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "listRepImages",
+        "summary": "Đọc ảnh các lượt sai",
+        "x-requirements": [
+          "PRG-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "logId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tham số logId (path)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepImageList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "description": "Đọc ảnh các lượt sai (GET /api/v1/progress/logs/{logId}/rep-images)."
+      },
+      "delete": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "deleteRepImages",
+        "summary": "Xóa ảnh các lượt sai",
+        "x-requirements": [
+          "PRG-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "logId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tham số logId (path)."
+          },
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin chính xác tại BFF cho request trình duyệt làm thay đổi trạng thái."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xóa."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "description": "Xóa ảnh các lượt sai (DELETE /api/v1/progress/logs/{logId}/rep-images)."
+      }
+    },
+    "/api/v1/progress/logs/{logId}/rep-images/{rep}": {
+      "put": {
+        "tags": [
+          "Progress"
+        ],
+        "operationId": "saveRepImage",
+        "summary": "Lưu ảnh một lượt sai",
+        "x-requirements": [
+          "PRG-001"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "logId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tham số logId (path)."
+          },
+          {
+            "name": "rep",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Số thứ tự lượt."
+          },
+          {
+            "name": "X-SmartGym-CSRF",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            },
+            "description": "Header cố định cùng kiểm tra Origin chính xác tại BFF cho request trình duyệt làm thay đổi trạng thái."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã lưu."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "description": "Lưu ảnh một lượt sai (PUT /api/v1/progress/logs/{logId}/rep-images/{rep}).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepImageInput"
+              }
+            }
+          }
+        },
+        "x-error-codes": {
+          "409": [
+            "NOT_AN_AI_LOG",
+            "IMAGE_LIMIT"
+          ]
+        }
+      }
+    },
     "/api/v1/admin/progress/stats": {
       "get": {
         "tags": [
@@ -15894,10 +16159,26 @@
           },
           {
             "if": {
-              "properties": { "source": { "const": "VIDEO" }, "repCountStatus": { "const": "AVAILABLE" } },
-              "required": ["source", "repCountStatus"]
+              "properties": {
+                "source": {
+                  "const": "VIDEO"
+                },
+                "repCountStatus": {
+                  "const": "AVAILABLE"
+                }
+              },
+              "required": [
+                "source",
+                "repCountStatus"
+              ]
             },
-            "then": { "properties": { "repCount": { "minimum": 1 } } }
+            "then": {
+              "properties": {
+                "repCount": {
+                  "minimum": 1
+                }
+              }
+            }
           }
         ],
         "description": "Lược đồ dữ liệu PoseResult của SmartGym Web."
@@ -19576,6 +19857,38 @@
               }
             },
             "description": "Các nhãn tư thế AI đã nhận ra trong lượt tập."
+          },
+          "reps": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "atSeconds",
+                "usable",
+                "errors"
+              ],
+              "properties": {
+                "atSeconds": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 14400
+                },
+                "usable": {
+                  "type": "boolean"
+                },
+                "errors": {
+                  "type": "array",
+                  "maxItems": 10,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,80}$"
+                  }
+                }
+              }
+            },
+            "description": "Kết quả từng lượt: thời điểm trong video hoặc từ lúc bắt đầu camera, và khóa các nhãn lỗi."
           }
         },
         "description": "Tóm tắt một lượt tập trong phòng tập AI, lưu kèm nhật ký nguồn AI (ADR 0034)."
@@ -19803,6 +20116,57 @@
           }
         },
         "description": "Kết quả AI của một hiệp trong buổi tập."
+      },
+      "RepImageInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "jpegBase64"
+        ],
+        "properties": {
+          "jpegBase64": {
+            "type": "string",
+            "minLength": 136,
+            "maxLength": 60000,
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+          }
+        },
+        "description": "Ảnh JPEG tối đa 45 000 byte của một lượt sai (ADR 0036)."
+      },
+      "RepImageList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rep",
+                "jpegBase64"
+              ],
+              "properties": {
+                "rep": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "jpegBase64": {
+                  "type": "string",
+                  "minLength": 136,
+                  "maxLength": 60000,
+                  "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+                }
+              }
+            }
+          }
+        },
+        "description": "Ảnh các lượt sai của một buổi tập."
       }
     }
   },

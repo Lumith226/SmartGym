@@ -454,11 +454,11 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
   const metaFields = editable && (
     <section aria-label="Thông tin kế hoạch" className="grid gap-3 bg-muted p-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
       <label className="space-y-1">
-        <span className="block text-[11px] font-semibold text-muted-foreground">Tên kế hoạch</span>
+        <span className="block text-[12px] font-semibold text-muted-foreground">Tên kế hoạch</span>
         <input type="text" maxLength={60} value={state.name} readOnly={Boolean(source)} title={source ? 'Kế hoạch mẫu không đổi tên được' : undefined} onChange={e => editor.setMeta({ name: e.target.value })} placeholder="Ví dụ: Giảm mỡ buổi tối" className={cn(FIELD, 'font-semibold', source && 'cursor-not-allowed opacity-60')} />
       </label>
       <label className="space-y-1">
-        <span className="block text-[11px] font-semibold text-muted-foreground">Thời lượng</span>
+        <span className="block text-[12px] font-semibold text-muted-foreground">Thời lượng</span>
 <span className="flex items-center gap-2">
           <input type="number" inputMode="numeric" min={1} max={52} value={state.durationWeeks} data-no-spin
             onChange={e => editor.setMeta({ durationWeeks: Math.max(1, Math.min(52, Math.round(Number(e.target.value)) || 1)) })} className={FIELD} />

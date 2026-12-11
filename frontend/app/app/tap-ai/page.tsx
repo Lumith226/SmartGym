@@ -66,6 +66,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
   return (
     <PoseStudio
       ownerId={profile.id}
+      isAdmin={profile.roles.includes('ADMIN')}
       key={profile.id+':'+exercise.id}
       initialExercise={exercise.id}
       initialExercises={exercises}

@@ -66,7 +66,7 @@ export class ExerciseLibraryService {
    * Ngực next really yields 5 results.
    */
   async facets(query: Record<string, unknown> = {}) {
-    const active = ['q', 'muscleGroupId', 'equipmentId', 'workoutType', 'focusArea', 'difficulty', 'workoutTypes', 'equipmentIds', 'difficulties']
+    const active = ['q', 'muscleGroupId', 'equipmentId', 'workoutType', 'focusArea', 'difficulty', 'workoutTypes', 'equipmentIds', 'difficulties', 'place', 'exerciseIds']
       .filter(key => query[key] !== undefined && query[key] !== '');
     if (active.length) return this.filteredFacets(Object.fromEntries(active.map(key => [key, query[key]])));
     return this.globalFacets();
@@ -151,7 +151,7 @@ export class ExerciseLibraryService {
 
   async list(query: Record<string, unknown>) {
     for (const key of Object.keys(query)) {
-      if (!['q', 'muscleGroupId', 'equipmentId', 'workoutType', 'focusArea', 'difficulty', 'limit', 'cursor', 'page', 'workoutTypes', 'equipmentIds', 'difficulties', 'sort'].includes(key) || typeof query[key] !== 'string') {
+      if (!['q', 'muscleGroupId', 'equipmentId', 'workoutType', 'focusArea', 'difficulty', 'limit', 'cursor', 'page', 'workoutTypes', 'equipmentIds', 'difficulties', 'sort', 'place', 'exerciseIds'].includes(key) || typeof query[key] !== 'string') {
         invalid('Tham số truy vấn không hợp lệ');
       }
     }
@@ -188,6 +188,11 @@ export class ExerciseLibraryService {
     const types = selected('workoutTypes', /^(STRENGTH|CARDIO|HIIT|CORE|STRETCHING)$/);
     const equipment = selected('equipmentIds', /^[a-z][a-z0-9_]{0,79}$/);
     const difficulties = selected('difficulties', /^[1-5]$/)?.map(Number) ?? null;
+    // Where the exercise can be done, decided by everything it needs rather than by any one item.
+    const place = query.place === undefined ? null : String(query.place);
+    if (place !== null && !['HOME_BODYWEIGHT', 'HOME_EQUIPMENT', 'GYM'].includes(place)) invalid('Nơi tập không hợp lệ');
+    const only = query.exerciseIds === undefined ? null : String(query.exerciseIds).split(',');
+    if (only && (only.length > 100 || !only.every(value => /^[a-z][a-z0-9_]{0,79}$/.test(value)))) invalid('Bộ lọc không hợp lệ');
     const orders: Record<string, string> = {
       default: 'id COLLATE "C"',
       name: 'catalog_search_key(document->>\'nameVi\') COLLATE "C", id COLLATE "C"',
@@ -209,7 +214,8 @@ export class ExerciseLibraryService {
       limit,
     ];
     const fingerprint = createHash('sha256').update(JSON.stringify(
-      types || equipment || difficulties ? [...filters, types, equipment, difficulties] : filters,
+      place || only ? [...filters, types, equipment, difficulties, place, only]
+        : types || equipment || difficulties ? [...filters, types, equipment, difficulties] : filters,
     )).digest('hex');
     let after = '';
     let expectedRevision: string | undefined;
@@ -240,6 +246,12 @@ export class ExerciseLibraryService {
             AND ($11::text[] IS NULL OR EXISTS(SELECT 1 FROM revision_equipment g
               WHERE g.exercise_id=e.id AND g.version=r.version AND g.equipment_id = ANY($11)))
             AND ($12::int[] IS NULL OR (r.document->>'difficulty')::int = ANY($12))
+            AND ($14::text IS NULL OR $14 = (SELECT CASE
+                WHEN coalesce(bool_or(g.equipment_id = ANY(ARRAY['barbell','rack','cable','machine'])), false) THEN 'GYM'
+                WHEN coalesce(bool_or(g.equipment_id <> 'bodyweight'), false) THEN 'HOME_EQUIPMENT'
+                ELSE 'HOME_BODYWEIGHT' END
+              FROM revision_equipment g WHERE g.exercise_id=e.id AND g.version=r.version))
+            AND ($15::text[] IS NULL OR e.id = ANY($15))
         ), strict AS (
           SELECT id, document,
             CASE WHEN strpos(catalog_search_key(coalesce(document->>'nameVi','') || ' ' || coalesce(document->>'nameEn','')), catalog_search_key($3)) > 0 THEN 0
@@ -284,6 +296,8 @@ export class ExerciseLibraryService {
         equipment,
         difficulties,
         prefixQuery,
+        place,
+        only,
       ],
     );
     const { revision, total: totalText, documents: rows } = result.rows[0];

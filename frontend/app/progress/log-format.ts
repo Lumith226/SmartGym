@@ -49,6 +49,9 @@ export function sessionTitle(notes?: string) {
   return match[1] === day ? day : `${match[1]} · ${day}`;
 }
 
+/** The system note that marks a result graded from a whole uploaded video (written by the pose studio). */
+export const isWholeVideo = (notes?: string) => /^Chấm cả video với AI$/m.test(notes ?? '');
+
 /** The user's own notes, without auto-generated system lines. */
 export function userNotes(notes?: string) {
   return (notes ?? '')
@@ -57,7 +60,7 @@ export function userNotes(notes?: string) {
       line =>
         !/^Phiên tập từ "/.test(line) &&
         !/^PR mới: /.test(line) &&
-        !/^(Tập với AI|Tập theo video|Tập với camera)$/i.test(line.trim()),
+        !/^(Tập với AI|Tập theo video|Tập với camera|Chấm cả video với AI)$/i.test(line.trim()),
     )
     .join('\n')
     .trim();

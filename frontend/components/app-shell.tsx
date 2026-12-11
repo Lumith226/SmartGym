@@ -39,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
       <div className="fixed inset-0 flex h-dvh max-h-dvh w-full flex-col overflow-hidden bg-background pt-[70px]">
         <Sidebar />
-        <main id="noi-dung-chinh" tabIndex={-1} className={cn('relative flex min-h-0 min-w-0 flex-1 overflow-hidden', isChat && 'mx-auto w-full max-w-[1320px]', isPoseRoom && 'w-full')}>
+        <main id="noi-dung-chinh" tabIndex={-1} className={cn('relative flex min-h-0 min-w-0 flex-1 overflow-hidden', isChat && 'mx-auto w-full max-w-(--content-max)', isPoseRoom && 'w-full')}>
           {children}
         </main>
       </div>
@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sidebar />
       <main id="noi-dung-chinh" tabIndex={-1} className="flex w-full min-w-0 flex-1 flex-col pt-[70px]">
         {/* One white sheet on the grey page, shared by every screen. */}
-        <div className={cn('mx-auto flex w-full max-w-[1320px] min-w-0 flex-1 flex-col', pathname !== '/' && 'bg-card', !hasPageLayout && 'px-3 py-3 sm:px-6 sm:py-6')}>
+        <div className={cn('mx-auto flex w-full max-w-(--content-max) min-w-0 flex-1 flex-col', pathname !== '/' && 'bg-card', !hasPageLayout && 'px-3 py-3 sm:px-6 sm:py-6')}>
           {children}
         </div>
       </main>

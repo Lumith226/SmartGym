@@ -92,7 +92,7 @@ function StatusBadge({ status }: { status: Exercise['status'] }) {
   return (
     <span
       className={cn(
-        'cms-badge inline-flex items-center px-2.5 py-0.5 text-[11px] font-semibold rounded-md border',
+        'cms-badge inline-flex items-center px-2.5 py-0.5 text-[12px] font-semibold rounded-md border',
         s,
       )}
     >
@@ -178,7 +178,7 @@ export function ExerciseList({
                     <strong>{exercise.nameVi}</strong>
                   </Link>
                   {exercise.draftVersion > 0 && (
-                    <span className="text-[11px] font-medium text-muted-foreground">
+                    <span className="text-[12px] font-medium text-muted-foreground">
                       (v{exercise.draftVersion})
                     </span>
                   )}
@@ -267,7 +267,7 @@ export function ExerciseList({
       <div className="overflow-x-auto">
         <table className="cms-list w-full text-left border-collapse text-xs" aria-label="Danh sách bài tập">
           <thead>
-            <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-400">
+            <tr className="border-b border-slate-100 dark:border-slate-800 text-[12px] font-semibold text-slate-400">
               <th scope="col" className="py-2.5 pl-1 pr-3 w-8">
                 <input type="checkbox" className="rounded border-slate-300 text-[#635BFF] focus:ring-[#635BFF]" />
               </th>
@@ -301,7 +301,7 @@ export function ExerciseList({
                       >
                         <strong>{exercise.nameVi}</strong>
                       </Link>
-                      <span className="text-[11px] text-slate-400 block truncate max-w-[220px]">
+                      <span className="text-[12px] text-slate-400 block truncate max-w-[220px]">
                         {exercise.nameEn || exercise.slug || 'Tiêu chuẩn kỹ thuật'}
                         {exercise.draftVersion > 0 && ` · v${exercise.draftVersion}`}
                       </span>
@@ -500,7 +500,7 @@ export function AuditPanel({
                 {entry.sourceVersion && (
                   <p className="text-xs text-muted-foreground">Từ phiên bản {entry.sourceVersion}</p>
                 )}
-                <small className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <small className="flex items-center gap-1 text-[12px] text-muted-foreground">
                   <User className="size-3" />
                   Người thực hiện: <code className="font-mono">{entry.actorUserId}</code>
                 </small>
@@ -510,7 +510,7 @@ export function AuditPanel({
                 <time dateTime={entry.at} className="text-xs font-medium text-foreground">
                   {dateLabel(entry.at)}
                 </time>
-                <small className="rounded-sm bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                <small className="rounded-sm bg-muted px-1.5 py-0.5 text-[12px] text-muted-foreground">
                   {entry.afterVersion ? 'Phiên bản ' + entry.afterVersion : entry.revision}
                 </small>
               </div>
@@ -577,7 +577,7 @@ export function RecentActivityTable() {
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs border-collapse">
         <thead>
-          <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-400">
+          <tr className="border-b border-slate-100 dark:border-slate-800 text-[12px] font-semibold text-slate-400">
             <th className="py-2.5 pl-1 pr-3 w-8">
               <input type="checkbox" className="rounded border-slate-300 text-[#635BFF] focus:ring-[#635BFF]" />
             </th>
@@ -604,7 +604,7 @@ export function RecentActivityTable() {
                       <p className="font-semibold text-slate-800 dark:text-slate-100 font-mono text-xs">
                         {entry.actorUserId.length > 12 ? entry.actorUserId.slice(0, 8) + '...' : entry.actorUserId}
                       </p>
-                      <p className="text-[10px] text-slate-400">Quản trị viên</p>
+                      <p className="text-[12px] text-slate-400">Quản trị viên</p>
                     </div>
                   </div>
                 </td>
@@ -613,7 +613,7 @@ export function RecentActivityTable() {
                     {actions[entry.action] ?? entry.action}
                   </span>
                   {entry.reason && (
-                    <span className="text-[11px] text-slate-400 block truncate max-w-[200px]">
+                    <span className="text-[12px] text-slate-400 block truncate max-w-[200px]">
                       {entry.reason}
                     </span>
                   )}
@@ -674,19 +674,19 @@ export function DraftPreview({ id }: { id: string }) {
       {/* Thông số kỹ thuật bài tập */}
       <div className="grid grid-cols-2 gap-3 rounded-xl border border-border/80 bg-muted/40 p-4 sm:grid-cols-4">
         <div>
-          <span className="block text-[11px] font-semibold uppercase text-muted-foreground">Loại hình</span>
+          <span className="block text-[12px] font-semibold uppercase text-muted-foreground">Loại hình</span>
           <span className="mt-0.5 block text-sm font-bold text-foreground">{data.workoutType ?? 'STRENGTH'}</span>
         </div>
         <div>
-          <span className="block text-[11px] font-semibold uppercase text-muted-foreground">Trọng tâm</span>
+          <span className="block text-[12px] font-semibold uppercase text-muted-foreground">Trọng tâm</span>
           <span className="mt-0.5 block text-sm font-bold text-foreground">{data.focusArea ?? 'FULL_BODY'}</span>
         </div>
         <div>
-          <span className="block text-[11px] font-semibold uppercase text-muted-foreground">Độ khó</span>
+          <span className="block text-[12px] font-semibold uppercase text-muted-foreground">Độ khó</span>
           <span className="mt-0.5 block text-sm font-bold text-foreground">Level {data.difficulty ?? 2}</span>
         </div>
         <div>
-          <span className="block text-[11px] font-semibold uppercase text-muted-foreground">Nghỉ giữa hiệp</span>
+          <span className="block text-[12px] font-semibold uppercase text-muted-foreground">Nghỉ giữa hiệp</span>
           <span className="mt-0.5 block text-sm font-bold text-foreground">{data.restSeconds ?? 90} giây</span>
         </div>
       </div>
@@ -757,7 +757,7 @@ export function AdminStatsCards() {
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Tổng số bài tập
             </span>
-            <span className="rounded-md bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-[#635BFF] dark:bg-purple-950/40">
+            <span className="rounded-md bg-purple-50 px-2 py-0.5 text-[12px] font-semibold text-[#635BFF] dark:bg-purple-950/40">
               Kho bài tập
             </span>
           </div>
@@ -765,7 +765,7 @@ export function AdminStatsCards() {
             <h3 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               {total}
             </h3>
-            <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1 mt-0.5">
+            <span className="text-[12px] font-medium text-slate-400 flex items-center gap-1 mt-0.5">
               {total === 0 ? 'Chưa có bài tập nào' : `${archived} bài đã gỡ khỏi thư viện`}
             </span>
           </div>
@@ -785,7 +785,7 @@ export function AdminStatsCards() {
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Đang công bố (Live)
             </span>
-            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:bg-emerald-950/40">
+            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[12px] font-semibold text-emerald-600 dark:bg-emerald-950/40">
               Trực tuyến
             </span>
           </div>
@@ -793,7 +793,7 @@ export function AdminStatsCards() {
             <h3 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               {published}
             </h3>
-            <span className="text-[11px] font-medium text-emerald-600 flex items-center gap-1 mt-0.5">
+            <span className="text-[12px] font-medium text-emerald-600 flex items-center gap-1 mt-0.5">
               <CheckCircle2 className="size-3" /> {unpublishedChanges} bài có chỉnh sửa chưa công bố
             </span>
           </div>
@@ -813,7 +813,7 @@ export function AdminStatsCards() {
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Bản nháp đang biên tập
             </span>
-            <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-600 dark:bg-amber-950/40">
+            <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[12px] font-semibold text-amber-600 dark:bg-amber-950/40">
               Chưa xuất bản
             </span>
           </div>
@@ -821,7 +821,7 @@ export function AdminStatsCards() {
             <h3 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               {drafts}
             </h3>
-            <span className="text-[11px] font-medium text-amber-600 flex items-center gap-1 mt-0.5">
+            <span className="text-[12px] font-medium text-amber-600 flex items-center gap-1 mt-0.5">
               <FileEdit className="size-3" /> Bản nháp chưa công khai
             </span>
           </div>

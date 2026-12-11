@@ -551,6 +551,57 @@
         },
         "description": "Lược đồ dữ liệu ExerciseRefList của SmartGym Web."
       },
+      "RepImageInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "jpegBase64"
+        ],
+        "properties": {
+          "jpegBase64": {
+            "type": "string",
+            "minLength": 136,
+            "maxLength": 60000,
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+          }
+        },
+        "description": "Ảnh JPEG tối đa 45 000 byte của một lượt sai (ADR 0036)."
+      },
+      "RepImageList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rep",
+                "jpegBase64"
+              ],
+              "properties": {
+                "rep": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "jpegBase64": {
+                  "type": "string",
+                  "minLength": 136,
+                  "maxLength": 60000,
+                  "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+                }
+              }
+            }
+          }
+        },
+        "description": "Ảnh các lượt sai của một buổi tập."
+      },
       "WorkoutLoggedSet": {
         "type": "object",
         "additionalProperties": false,
@@ -682,6 +733,38 @@
               }
             },
             "description": "Các nhãn tư thế AI đã nhận ra trong lượt tập."
+          },
+          "reps": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "atSeconds",
+                "usable",
+                "errors"
+              ],
+              "properties": {
+                "atSeconds": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 14400
+                },
+                "usable": {
+                  "type": "boolean"
+                },
+                "errors": {
+                  "type": "array",
+                  "maxItems": 10,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,80}$"
+                  }
+                }
+              }
+            },
+            "description": "Kết quả từng lượt: thời điểm trong video hoặc từ lúc bắt đầu camera, và khóa các nhãn lỗi."
           }
         },
         "description": "Tóm tắt một lượt tập trong phòng tập AI, lưu kèm nhật ký nguồn AI (ADR 0034)."

@@ -72,7 +72,7 @@ export function HabitPanel({ zone }: { zone: string }) {
               {data.week.map((d, i) => (
                 <div key={d} className="flex flex-1 flex-col items-center gap-1">
                   <span className={`h-8 w-full rounded-md ${data.days.has(d) ? 'bg-primary' : 'bg-muted'} ${d === data.today ? 'ring-2 ring-foreground/40' : ''}`} />
-                  <span className="text-[10px] text-muted-foreground">{LABELS[i]}</span>
+                  <span className="text-[12px] text-muted-foreground">{LABELS[i]}</span>
                 </div>
               ))}
             </div>

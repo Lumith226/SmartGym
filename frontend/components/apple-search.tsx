@@ -319,7 +319,7 @@ export function AppleHeaderSearch({
                 type="button"
                 onClick={() => onOpenChange(false)}
                 aria-label="Đóng tìm kiếm"
-                className="hidden shrink-0 cursor-pointer rounded-md border border-border bg-muted/60 px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+                className="hidden shrink-0 cursor-pointer rounded-md border border-border bg-muted/60 px-2 py-0.5 font-mono text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
               >
                 ESC
               </button>
@@ -329,7 +329,7 @@ export function AppleHeaderSearch({
             <div className="mt-3.5 max-h-[60dvh] overflow-y-auto pr-1">
               {!normalizedQuery ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="mr-1 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Nhanh
                   </span>
                   {QUICK_LINKS.map((item) => {
@@ -362,7 +362,7 @@ export function AppleHeaderSearch({
                 <div className="space-y-5">
                   {matchedExercises.length > 0 && (
                     <div>
-                      <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="mb-2.5 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
                         Bài tập gợi ý
                       </p>
                       <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -420,7 +420,7 @@ export function AppleHeaderSearch({
 
                   {matchedPrograms.length > 0 && (
                     <div>
-                      <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="mb-2.5 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
                         Kế hoạch tập mẫu
                       </p>
                       <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -468,7 +468,7 @@ export function AppleHeaderSearch({
 
                   {matchedLinks.length > 0 && (
                     <div>
-                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
                         Tính năng &amp; Trang
                       </p>
                       <ul className="space-y-0.5">

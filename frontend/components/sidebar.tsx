@@ -57,7 +57,7 @@ export function Sidebar() {
   return (
     <header className="fixed top-0 right-0 left-0 z-50 text-foreground">
       <div className="border-b border-border bg-background">
-        <div className="mx-auto flex h-[70px] w-full max-w-[1320px] items-center gap-3 px-3 min-[1344px]:px-0">
+        <div className="mx-auto flex h-[70px] w-full max-w-(--content-max) items-center gap-3 px-3 min-[1344px]:px-0">
           <Link href="/" aria-label="SmartGym Trang chủ" className="shrink-0 flex h-[50px] w-[140px] items-center justify-center bg-primary font-display text-[34px] font-extrabold text-primary-foreground uppercase no-underline">
             SmartGym
           </Link>

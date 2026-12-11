@@ -17,6 +17,7 @@ interface Props {
   facets?: CatalogFacets;
   totalCount: number;
   poseLinks: Record<string, string>;
+  placeCounts: Record<string, number>;
 }
 
 export function ExerciseLibraryClient({
@@ -26,6 +27,7 @@ export function ExerciseLibraryClient({
   facets,
   totalCount,
   poseLinks,
+  placeCounts,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -71,6 +73,9 @@ export function ExerciseLibraryClient({
   const selectedTypes = listParam('workoutTypes', 'workoutType');
   const selectedEquipment = listParam('equipmentIds', 'equipmentId');
   const selectedDifficulties = listParam('difficulties', 'difficulty').map(Number);
+  const place = searchParams.get('place') ?? '';
+  const aiOnly = searchParams.get('ai') === '1';
+  const aiCount = Object.keys(poseLinks).length;
 
   function toggleFilter<T extends string | number>(key: string, legacy: string, selected: T[], value: T) {
     const values = selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value];
@@ -93,7 +98,7 @@ export function ExerciseLibraryClient({
   const paginatedExercises = results?.items ?? [];
   const totalPages = results?.totalPages ?? 1;
   const currentPage = results?.page ?? 1;
-  const activeFilterCount = (activeMuscle !== 'all' ? 1 : 0) + selectedDifficulties.length + selectedTypes.length + selectedEquipment.length + (urlQuery ? 1 : 0);
+  const activeFilterCount = (activeMuscle !== 'all' ? 1 : 0) + selectedDifficulties.length + selectedTypes.length + selectedEquipment.length + (urlQuery ? 1 : 0) + (place ? 1 : 0) + (aiOnly ? 1 : 0);
 
   function resetAllFilters() {
     clearTimeout(searchTimer.current);
@@ -150,6 +155,8 @@ export function ExerciseLibraryClient({
           {open ? 'Ẩn bộ lọc' : `Bộ lọc${activeFilterCount ? ` (${activeFilterCount})` : ''}`}
         </button>
         <div className={cn(!open && 'max-lg:hidden')}>
+          {group('Tập ở đâu', ([['HOME_BODYWEIGHT', 'Tại nhà, không dụng cụ'], ['HOME_EQUIPMENT', 'Tại nhà, có dụng cụ'], ['GYM', 'Phòng gym']] as const).map(([id, label]) => ({ id, label, count: placeCounts[id] ?? 0, checked: place === id, toggle: () => navigate({ place: place === id ? '' : id }) })))}
+          {aiCount > 0 && group('Phòng tập AI', [{ id: 'ai', label: 'Có chấm bằng AI', count: aiCount, checked: aiOnly, toggle: () => navigate({ ai: aiOnly ? '' : '1' }) }])}
           {group('Nhóm cơ', muscleGroups.map(g => ({ id: g.id, label: g.labelVi, count: facets?.muscleGroups?.[g.id] ?? 0, checked: activeMuscle === g.id, toggle: () => navigate({ muscleGroupId: activeMuscle === g.id ? '' : g.id }) })))}
           {group('Loại hình', WORKOUT_TYPES.map(t => ({ id: t.id, label: t.label, count: facets?.workoutTypes?.[t.id] ?? 0, checked: selectedTypes.includes(t.id), toggle: () => toggleFilter('workoutTypes', 'workoutType', selectedTypes, t.id) })))}
           {group('Độ khó', DIFFICULTY_LEVELS.map(l => ({ id: String(l.id), label: l.label, count: facets?.difficulties?.[String(l.id)] ?? 0, checked: selectedDifficulties.includes(l.id), toggle: () => toggleFilter('difficulties', 'difficulty', selectedDifficulties, l.id) })))}
@@ -170,7 +177,7 @@ export function ExerciseLibraryClient({
             <button type="button" onClick={resetAllFilters} className="mt-3 cursor-pointer font-semibold text-primary-ink underline">Đặt lại bộ lọc</button>
           </div>
         ) : (
-          <ul className={cn('grid grid-cols-2 gap-3 xl:grid-cols-3', pending && 'opacity-60')}>
+          <ul className={cn('grid grid-cols-2 gap-3 xl:grid-cols-[repeat(auto-fill,minmax(270px,1fr))]', pending && 'opacity-60')}>
             {paginatedExercises.map((exercise, index) => {
               const image = exercise.media?.find(m => m.kind === 'IMAGE')?.url;
               const muscle = exercise.primaryMuscleIds?.[0] ? muscleMap.get(exercise.primaryMuscleIds[0]) : null;

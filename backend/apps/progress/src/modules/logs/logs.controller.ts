@@ -25,6 +25,15 @@ export function createProgressLogsControllers(logs: Logs, OwnerGuard: Type<CanAc
     }
     @Delete(':id') @HttpCode(204)
     remove(@Req()req:ProgressRequest,@Param('id')value:string,@Headers('if-match')etag:unknown){return logs.remove(req.actor!,id(value),match(etag));}
+    @Get(':id/rep-images')
+    images(@Req()req:ProgressRequest,@Param('id')value:string){return logs.repImages(req.actor!,id(value));}
+    @Put(':id/rep-images/:rep') @HttpCode(204)
+    saveImage(@Req()req:ProgressRequest,@Param('id')value:string,@Param('rep')rep:string,@Body()body:unknown){
+      if(!/^([1-9]|[1-9][0-9]|100)$/.test(rep))reject(400,'BAD_REQUEST');
+      return logs.saveRepImage(req.actor!,id(value),Number(rep),body);
+    }
+    @Delete(':id/rep-images') @HttpCode(204)
+    removeImages(@Req()req:ProgressRequest,@Param('id')value:string){return logs.removeRepImages(req.actor!,id(value));}
     @Post(':id/restore') @HttpCode(200)
     async restore(@Req()req:ProgressRequest,@Param('id')value:string,@Headers('if-match')etag:unknown,@Res({passthrough:true})res:Response){
       const version=etag===undefined?undefined:match(etag);

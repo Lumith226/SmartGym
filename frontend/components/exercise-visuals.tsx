@@ -52,7 +52,7 @@ export function ExerciseDifficultyBars({ level }: { level: 1 | 2 | 3 | 4 | 5 }) 
   const roman = ['I', 'II', 'III', 'IV', 'V'][level - 1];
   return (
     <div className="inline-flex items-center gap-1.5" aria-label={`Độ khó cấp ${roman}`}>
-      <span className="text-[10px] font-semibold text-muted-foreground">
+      <span className="text-[12px] font-semibold text-muted-foreground">
         Cấp {roman}
       </span>
       <span className="inline-flex items-center gap-0.5" aria-hidden="true">

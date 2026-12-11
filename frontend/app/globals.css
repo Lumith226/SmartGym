@@ -4,6 +4,8 @@
   --font-sans: var(--font-roboto), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: var(--font-condensed), var(--font-roboto), "Arial Narrow", sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* The root font is 15px on small screens: keep the smallest text at 12px. */
+  --text-xs: max(0.75rem, 12px);
   --shadow-card: none;
   --shadow-lift: 0 8px 28px rgb(0 0 0 / .45);
 }
@@ -16,7 +18,7 @@ html, body {
   font-family: var(--font-roboto), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Token ngữ nghĩa phong cách Boostcamp (Obsidian #111111 · Gold #e62d2d · Alabaster #F3F1EC) */
+/* Token ngữ nghĩa phong cách Boostcamp (Obsidian #111111 · Gold #db2626 · Alabaster #F3F1EC) */
 :root {
   --background: #e5e5e5;
   --foreground: #333333;
@@ -31,19 +33,19 @@ html, body {
   --border: #dddddd;
   --line-soft: #eeeeee;
   --input: #ffffff;
-  --primary: #e62d2d;
+  --primary: #db2626;
   --primary-foreground: #ffffff;
-  --ring: #e62d2d;
+  --ring: #db2626;
   --primary-ink: #c01c1c;
   --sidebar: #ffffff;
-  --destructive: #dc2626;
+  --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
 
   /* Design Tokens (Light) */
   --border-default: #dddddd;
   --border-subtle: #eeeeee;
   --border-strong: #111111;
-  --border-focus: #e62d2d;
+  --border-focus: #db2626;
   --bg-canvas: #e5e5e5;
   --bg-sidebar: #ffffff;
   --bg-panel: #ffffff;
@@ -65,19 +67,19 @@ html, body {
   --border: #2a2a2a;
   --line-soft: #202020;
   --input: #161616;
-  --primary: #e62d2d;
+  --primary: #db2626;
   --primary-foreground: #ffffff;
-  --ring: #e62d2d;
+  --ring: #db2626;
   --primary-ink: #ff6b6b;
   --sidebar: #111111;
-  --destructive: #ef4444;
+  --destructive: #f87171;
   --destructive-foreground: #111111;
 
   /* Design Tokens (Dark) */
   --border-default: #2a2a2a;
   --border-subtle: #202020;
   --border-strong: #3f3f3f;
-  --border-focus: #e62d2d;
+  --border-focus: #db2626;
   --bg-canvas: #111111;
   --bg-sidebar: #000000;
   --bg-panel: #1a1a1a;
@@ -235,7 +237,7 @@ html.dark:has(.cms-shell) {
   gap: 0.375rem;
   height: 2.25rem;
   padding: 0 0.875rem;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 12px);
   font-weight: 600;
   border-radius: 0.5rem;
   border: 1px solid var(--border);
@@ -330,7 +332,7 @@ html.dark:has(.cms-shell) {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 12px);
   font-weight: 600;
   color: var(--foreground);
   margin-bottom: 0.75rem;
@@ -366,7 +368,7 @@ html.dark:has(.cms-shell) {
 }
 
 .workout-note, .cms-note {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 12px);
   color: var(--muted-foreground);
   border-radius: 0.75rem;
   padding: 0.75rem;
@@ -577,3 +579,18 @@ input[data-no-spin] { -moz-appearance: textfield; appearance: textfield; }
 /* Quy chuẩn trang người dùng (docs/design/DAREBEE_REFACTOR_PLAN.md): góc vuông, tiêu đề chữ hẹp in hoa. Trang quản trị giữ nguyên. */
 body:not(:has(.cms-shell)) [class*="rounded"]:not([class*="rounded-full"]) { border-radius: 0; }
 body:not(:has(.cms-shell)) :is(h1, h2) { font-family: var(--font-condensed), var(--font-roboto), sans-serif; text-transform: uppercase; letter-spacing: 0; font-weight: 500; }
+
+/* Pose studio: motion that marks what just changed. Off for people who ask for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .pose-column-in { animation: pose-column-in 0.22s ease-out; }
+  .pose-row-in { animation: pose-row-in 0.25s ease-out; }
+  .pose-count-pop { animation: pose-count-pop 0.3s ease-out; }
+}
+@keyframes pose-column-in { from { transform: translateX(24px); opacity: 0; } }
+@keyframes pose-row-in { from { transform: translateY(-8px); opacity: 0; } }
+@keyframes pose-count-pop { 40% { transform: scale(1.18); color: var(--primary); } }
+
+:root {
+  /* Page frame: 1320px on laptops, then 80% of the window, so a large screen is not mostly margin. */
+  --content-max: clamp(1320px, 80vw, 1920px);
+}

@@ -204,7 +204,7 @@ function StandardLogDetail({ log, zone, saved }: { log: Log; zone: string; saved
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-border/60 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      <tr className="border-b border-border/60 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
                         <th className="px-4 py-2">Hiệp</th>
                         <th className="px-4 py-2">Rep</th>
                         {weighted && <th className="px-4 py-2">Mức tạ</th>}

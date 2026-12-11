@@ -109,7 +109,7 @@ export function WorkoutSetTracker({
               )}
             >
               <span className="text-xs font-bold leading-tight">Cấp {lvl}</span>
-              <span className="mt-0.5 font-mono text-[10px] tabular-nums opacity-75">
+              <span className="mt-0.5 font-mono text-[12px] tabular-nums opacity-75">
                 {levelSets[idx]} hiệp
               </span>
             </button>
@@ -151,7 +151,7 @@ export function WorkoutSetTracker({
         {restDuration > 0 ? (
           <div className="flex items-center justify-between gap-3">
             <div>
-              <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="block font-mono text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {timerRunning ? 'Đang nghỉ giữa hiệp' : 'Nghỉ giữa hiệp'}
               </span>
               <span

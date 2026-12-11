@@ -60,14 +60,14 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
             return (
               <button key={d.shortLabel} type="button" aria-pressed={selected} onClick={() => onFocus(d.dayIndex)}
                 className={cn('relative flex min-w-0 cursor-pointer flex-col items-center gap-0.5 px-1 py-3 text-center transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#b58300]',
-                  selected ? 'bg-primary/15 shadow-[inset_0_-2px_0_#e62d2d]' : 'hover:bg-muted')}>
+                  selected ? 'bg-primary/15 shadow-[inset_0_-2px_0_#db2626]' : 'hover:bg-muted')}>
                 <span className="flex items-center gap-1 text-xs font-semibold text-foreground">
                   {finished && <Check size={12} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />}
                   {d.shortLabel}
                 </span>
-                {!rest && d.title.trim() && <span className="line-clamp-1 w-full break-words text-[11px] font-semibold text-foreground/80">{d.title}</span>}
-                <span className="text-[11px] text-muted-foreground">{rest ? 'Nghỉ' : `${d.exercises.length} bài`}</span>
-                {today && <span className="text-[10px] font-medium text-primary-ink dark:text-primary">Hôm nay</span>}
+                {!rest && d.title.trim() && <span className="line-clamp-1 w-full break-words text-[12px] font-semibold text-foreground/80">{d.title}</span>}
+                <span className="text-[12px] text-muted-foreground">{rest ? 'Nghỉ' : `${d.exercises.length} bài`}</span>
+                {today && <span className="text-[12px] font-medium text-primary-ink dark:text-primary">Hôm nay</span>}
               </button>
             );
           })}
@@ -103,7 +103,7 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
                 <DayLabel when={when} label={day.fullLabel} />
                 <span className="tabular-nums text-xs text-muted-foreground">· {day.exercises.length} bài · ~{estimateMinutes(day.exercises)} phút</span>
                 {done(day, completedDays) && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 tabular-nums text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 tabular-nums text-[12px] font-bold text-emerald-700 dark:text-emerald-400">
                     <Check size={10} strokeWidth={3} /> Đã tập tuần này
                   </span>
                 )}
@@ -149,7 +149,7 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
 function DayLabel({ when, label }: { when: string | null; label: string }) {
   return (
     <span className="inline-flex items-center gap-2">
-      {when && <span className={cn('rounded-md px-2 py-0.5 text-[11px] font-semibold', when === 'Hôm nay' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground')}>{when}</span>}
+      {when && <span className={cn('rounded-md px-2 py-0.5 text-[12px] font-semibold', when === 'Hôm nay' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground')}>{when}</span>}
       <span className="tabular-nums text-xs font-semibold text-primary-ink dark:text-primary">{label}</span>
     </span>
   );
@@ -186,7 +186,7 @@ function ExerciseRow({ day, index, editor, byId, catalogExercises, history, pose
             </Link>
             {pose && <span className="ml-2 align-middle"><PoseBadge /></span>}
             {history && (
-              <span className="block tabular-nums text-[11px] text-muted-foreground">
+              <span className="block tabular-nums text-[12px] text-muted-foreground">
                 Buổi trước: {history.lastDurationSeconds ? `${history.lastDurationSeconds}s` : `${history.lastWeightKg ?? 0}kg × ${history.lastReps ?? 0}`}
               </span>
             )}
@@ -195,7 +195,7 @@ function ExerciseRow({ day, index, editor, byId, catalogExercises, history, pose
         <div className="flex shrink-0 items-center gap-2">
           <div className="text-right">
             <span className="block tabular-nums text-xs font-bold tabular-nums text-foreground">{formatPrescription(item)}</span>
-            <span className="block tabular-nums text-[11px] tabular-nums text-muted-foreground">Nghỉ {item.restSeconds}s</span>
+            <span className="block tabular-nums text-[12px] tabular-nums text-muted-foreground">Nghỉ {item.restSeconds}s</span>
           </div>
         </div>
         {editor && (
@@ -210,17 +210,17 @@ function ExerciseRow({ day, index, editor, byId, catalogExercises, history, pose
 
       {editor && panel === 'params' && (
         <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-border bg-muted/40 p-3 sm:grid-cols-4">
-          <label className="text-[11px] font-semibold text-muted-foreground">Hiệp
+          <label className="text-[12px] font-semibold text-muted-foreground">Hiệp
             <input type="number" min={1} max={30} value={item.sets} onChange={e => editor.patchExercise(day.dayIndex, item.id, { sets: num(+e.target.value, 1, 30) })}
               className="mt-0.5 h-9 w-full rounded-md border border-border bg-background px-2 tabular-nums text-xs text-foreground" />
           </label>
-          <label className="text-[11px] font-semibold text-muted-foreground">{item.targetDurationSeconds ? 'Giây' : 'Số lần'}
+          <label className="text-[12px] font-semibold text-muted-foreground">{item.targetDurationSeconds ? 'Giây' : 'Số lần'}
             <input type="number" min={1} max={item.targetDurationSeconds ? 3600 : 200} value={item.targetDurationSeconds ?? item.targetReps ?? 10}
               onChange={e => editor.patchExercise(day.dayIndex, item.id, item.targetDurationSeconds
                 ? { targetDurationSeconds: num(+e.target.value, 1, 3600) } : { targetReps: num(+e.target.value, 1, 200) })}
               className="mt-0.5 h-9 w-full rounded-md border border-border bg-background px-2 tabular-nums text-xs text-foreground" />
           </label>
-          <label className="text-[11px] font-semibold text-muted-foreground">Nghỉ (giây)
+          <label className="text-[12px] font-semibold text-muted-foreground">Nghỉ (giây)
             <input type="number" min={0} max={600} value={item.restSeconds} onChange={e => editor.patchExercise(day.dayIndex, item.id, { restSeconds: Math.max(0, Math.min(600, Math.round(+e.target.value) || 0)) })}
               className="mt-0.5 h-9 w-full rounded-md border border-border bg-background px-2 tabular-nums text-xs text-foreground" />
           </label>

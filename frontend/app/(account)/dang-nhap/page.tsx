@@ -101,7 +101,7 @@ export default async function Login({
       {/* Đường kẻ phân cách Linear Style */}
       <div className="relative flex items-center py-0.5">
         <div className="flex-grow border-t border-border" />
-        <span className="mx-3 shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="mx-3 shrink-0 font-mono text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
           Hoặc dùng Email
         </span>
         <div className="flex-grow border-t border-border" />

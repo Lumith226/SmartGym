@@ -7,7 +7,7 @@ import type { WorkoutClient,Occurrence } from './workout-client.js';
 import { reject,uuid,valid } from '../../contract.js';
 import type {ImportedPoseSummary} from './pose-client.js';
 export type LoggedSet={exerciseId:string;ordinal:number;repetitions?:number;durationSeconds?:number;weightKg?:number;rpe?:number};
-export type AiSummary={source:'LIVE'|'VIDEO';poseExerciseId:string;repCount:number;formStatus:'ASSESSED'|'INSUFFICIENT_EVIDENCE'|'UNSUPPORTED';modelVersion?:string;activeSeconds?:number;feedbackVi?:string;labels?:{key:string;nameVi:string;kind:'error'|'attribute'}[]};
+export type AiSummary={source:'LIVE'|'VIDEO';poseExerciseId:string;repCount:number;formStatus:'ASSESSED'|'INSUFFICIENT_EVIDENCE'|'UNSUPPORTED';modelVersion?:string;activeSeconds?:number;feedbackVi?:string;labels?:{key:string;nameVi:string;kind:'error'|'attribute'}[];reps?:{atSeconds:number;usable:boolean;errors:string[]}[]};
 export type AiSetResult={exerciseId:string;ordinal:number;summary:AiSummary};
 export type LogInput={occurrenceId?:string;aiSummary?:AiSummary;aiResults?:AiSetResult[];performedAt:string;durationSeconds?:number;notes?:string;sets:LoggedSet[]};
 type ViewSet=LoggedSet&{exerciseNameVi:string};
@@ -42,7 +42,30 @@ async function saveSets(db:SqlClient,id:string,sets:LoggedSet[],names:Map<string
     for(const s of sets.filter(s=>s.exerciseId===exerciseId))await db.query(`INSERT INTO log_sets(id,log_exercise_id,ordinal,repetitions,duration_seconds,weight_kg,rpe) VALUES($1,$2,$3,$4,$5,$6,$7)`,[randomUUID(),exercise,s.ordinal,s.repetitions??null,s.durationSeconds??null,s.weightKg??null,s.rpe??null]);
   }
 }
+const MAX_IMAGES_PER_LOG=20,MAX_IMAGES_PER_OWNER=2000;
+export type RepImage={rep:number;jpegBase64:string};
 export class Logs{
+  /** Pictures of wrong reps. Only AI sessions carry them, and only their owner reads them. */
+  async repImages(owner:string,id:string):Promise<{items:RepImage[]}>{
+    await owned(this.db,owner,id);
+    const rows=(await this.db.query<{rep:number;jpeg:Buffer}>('SELECT rep,jpeg FROM log_rep_images WHERE log_id=$1 ORDER BY rep',[id])).rows;
+    return {items:rows.map(r=>({rep:r.rep,jpegBase64:r.jpeg.toString('base64')}))};
+  }
+  async saveRepImage(owner:string,id:string,rep:number,body:unknown){
+    if(!valid('RepImageInput',body))reject(422,'VALIDATION_ERROR');
+    const jpeg=Buffer.from((body as {jpegBase64:string}).jpegBase64,'base64');
+    if(jpeg.length<100||jpeg.length>45000||jpeg[0]!==0xff||jpeg[1]!==0xd8||jpeg[2]!==0xff)reject(422,'VALIDATION_ERROR');
+    await this.db.transaction(async db=>{
+      await lockOwner(db,owner);const row=await owned(db,owner,id,true);if(!row.source_snapshot.aiSummary)reject(409,'NOT_AN_AI_LOG');
+      const count=(await db.query<{log:string;owner:string}>(`SELECT count(*) FILTER(WHERE i.log_id=$1 AND i.rep<>$3) AS log,count(*) AS owner
+        FROM log_rep_images i JOIN workout_logs l ON l.id=i.log_id WHERE l.owner_user_id=$2`,[id,owner,rep])).rows[0]!;
+      if(Number(count.log)>=MAX_IMAGES_PER_LOG||Number(count.owner)>=MAX_IMAGES_PER_OWNER)reject(409,'IMAGE_LIMIT');
+      await db.query('INSERT INTO log_rep_images(log_id,rep,jpeg) VALUES($1,$2,$3) ON CONFLICT(log_id,rep) DO UPDATE SET jpeg=EXCLUDED.jpeg',[id,rep,jpeg]);
+    });
+  }
+  async removeRepImages(owner:string,id:string){
+    await owned(this.db,owner,id);await this.db.query('DELETE FROM log_rep_images WHERE log_id=$1',[id]);
+  }
   constructor(private readonly db:Database,private readonly catalog:CatalogClient,private readonly workout:WorkoutClient,private readonly now=()=>new Date()){}
   async get(owner:string,id:string){return document(await owned(this.db,owner,id));}
   private future(input:LogInput){if(Date.parse(input.performedAt)>this.now().getTime())reject(422,'PERFORMED_AT_IN_FUTURE');}

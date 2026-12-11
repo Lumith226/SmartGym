@@ -42,7 +42,7 @@ export const cmsInput =
   'block h-9 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors';
 
 export const cmsTableHead =
-  'border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
+  'border-b border-border bg-muted/60 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground';
 
 const tones = {
   blue: 'bg-primary/10 text-primary border border-primary/20',
@@ -76,7 +76,7 @@ export function CmsStat({
         {icon}
       </span>
       <span className="min-w-0">
-        <span className="block text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+        <span className="block text-[12px] font-medium uppercase tracking-wider text-muted-foreground">
           {label}
         </span>
         <strong className="mt-0.5 block text-xl font-bold font-mono tracking-tight text-foreground tabular-nums">

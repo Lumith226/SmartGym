@@ -257,7 +257,7 @@ export function MuscleMap({
             />
           </g>
 
-          {/* Các mảng nhóm cơ tương tác: nền xám trung tính sắc nét -> sáng vàng #e62d2d khi hover/chọn */}
+          {/* Các mảng nhóm cơ tương tác: nền xám trung tính sắc nét -> sáng vàng #db2626 khi hover/chọn */}
           {controls.map(({ group, regions }, index) => {
             const isSelected = selected?.id === group.id;
             const isHovered = hoveredGroup?.id === group.id;
@@ -468,7 +468,7 @@ export function MuscleMap({
                   />
                   <span className="truncate">{item.label}</span>
                   {count !== undefined && (
-                    <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+                    <span className="ml-auto shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">
                       {count}
                     </span>
                   )}
@@ -490,7 +490,7 @@ export function MuscleMap({
                     <span className="truncate">{liveGroup.labelVi}</span>
                   </span>
                   {liveCount !== undefined && (
-                    <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-primary-ink dark:text-primary">
+                    <span className="shrink-0 font-mono text-[12px] font-semibold tabular-nums text-primary-ink dark:text-primary">
                       {liveCount} bài
                     </span>
                   )}

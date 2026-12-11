@@ -18,5 +18,5 @@ export function TileTitle({ children }: { children: ReactNode }) {
 
 /** White condensed caps on grey, under a tile title. */
 export function TileLabel({ children }: { children: ReactNode }) {
-  return <span className="bg-[#ccc] px-5 py-0.5 font-display text-[28px] leading-snug text-white uppercase dark:bg-neutral-700">{children}</span>;
+  return <span className="bg-neutral-600 px-5 py-0.5 font-display text-[28px] leading-snug text-white uppercase dark:bg-neutral-700">{children}</span>;
 }

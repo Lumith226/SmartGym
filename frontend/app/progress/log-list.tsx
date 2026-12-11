@@ -14,6 +14,7 @@ import {
   Trophy,
   BarChart3,
   Play,
+  Film,
 } from 'lucide-react';
 import { workout, type Page } from '../workout/api';
 import { Feedback } from '../workout/shared';
@@ -33,9 +34,12 @@ import {
   dayGroupLabel,
   sessionTitle,
   userNotes,
+  isWholeVideo,
 } from './log-format';
 import type { Log } from './types';
 import { Dropdown } from '../../components/ui/dropdown-select';
+
+const PAGE_SIZE = 10;
 
 type Period = 'today' | 'week' | 'month' | '7' | '30' | '90' | '365' | 'all' | 'custom';
 
@@ -102,14 +106,14 @@ export function LogList({ zone, initialPeriod = '30' }: { zone: string; initialP
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('ALL');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<Log[]>();
-  const [next, setNext] = useState<string>();
+  const [page, setPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [error, setError] = useState<unknown>();
-  const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   const query = (cursor?: string) => {
     const today = todayIn(zone);
-    const q = new URLSearchParams({ limit: '20' });
+    const q = new URLSearchParams({ limit: '100' });
     const bounds = computeDateBounds(period, today, customFrom, customTo);
     if (bounds) {
       q.set('from', localInstant(bounds.from + 'T00:00', zone).toString());
@@ -123,34 +127,22 @@ export function LogList({ zone, initialPeriod = '30' }: { zone: string; initialP
     const c = new AbortController();
     setItems(undefined);
     setError(undefined);
-    setNext(undefined);
-    workout<Page<Log>>(query(), { signal: c.signal })
-      .then(r => {
-        if (!c.signal.aborted) {
-          setItems(r.data.items);
-          setNext(r.data.nextCursor ?? undefined);
-        }
-      })
-      .catch(e => {
-        if (!c.signal.aborted) setError(e);
-      });
+    // Every session of the period is read, so that counts, search and page numbers cover all of them.
+    (async () => {
+      const all: Log[] = [];
+      let cursor: string | undefined;
+      do {
+        const r: { data: Page<Log> } = await workout<Page<Log>>(query(cursor), { signal: c.signal });
+        all.push(...r.data.items);
+        cursor = r.data.nextCursor ?? undefined;
+      } while (cursor);
+      if (!c.signal.aborted) setItems(all);
+    })().catch(e => {
+      if (!c.signal.aborted) setError(e);
+    });
     return () => c.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, customFrom, customTo, zone, attempt]);
-
-  async function more() {
-    if (!next || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const r = await workout<Page<Log>>(query(next));
-      setItems(old => [...(old ?? []), ...r.data.items]);
-      setNext(r.data.nextCursor ?? undefined);
-    } catch (e) {
-      setError(e);
-    } finally {
-      setLoadingMore(false);
-    }
-  }
 
   const loaded = useMemo(() => items ?? [], [items]);
 
@@ -192,15 +184,26 @@ export function LogList({ zone, initialPeriod = '30' }: { zone: string; initialP
     );
   }, [filtered]);
 
+  useEffect(() => setPage(1), [period, customFrom, customTo, sourceFilter, search]);
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const shown = Math.min(page, pages);
+  const goTo = (to: number) => { setPage(to); window.scrollTo({ top: 0 }); document.getElementById('noi-dung-chinh')?.scrollTo({ top: 0 }); };
+
   const grouped = useMemo(() => {
     const groups: { month: string; logs: Log[] }[] = [];
-    for (const log of filtered) {
+    for (const log of filtered.slice((shown - 1) * PAGE_SIZE, shown * PAGE_SIZE)) {
       const month = dayGroupLabel(log.performedAt, zone);
       const last = groups[groups.length - 1];
       if (last && last.month === month) last.logs.push(log);
       else groups.push({ month, logs: [log] });
     }
     return groups;
+  }, [filtered, shown, zone]);
+  // A day split over two pages still shows how many sessions it really has.
+  const dayCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const log of filtered) { const day = dayGroupLabel(log.performedAt, zone); counts.set(day, (counts.get(day) ?? 0) + 1); }
+    return counts;
   }, [filtered, zone]);
 
   const hasActiveFilter = sourceFilter !== 'ALL' || search.trim().length > 0;
@@ -216,6 +219,11 @@ export function LogList({ zone, initialPeriod = '30' }: { zone: string; initialP
       <aside aria-label="Bộ lọc kết quả tập" className="bg-muted p-4">
         <h1 className="text-2xl font-bold text-foreground">Kết quả tập</h1>
         <p className="text-sm text-muted-foreground">Lịch sử buổi tập và đánh giá kỹ thuật.</p>
+        {/* On a phone the sessions come first; the totals and filters open on demand. */}
+        <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(v => !v)} className="mt-2 h-11 w-full cursor-pointer border border-border bg-card text-sm font-semibold lg:hidden">
+          {filtersOpen ? 'Ẩn bộ lọc' : 'Bộ lọc và số liệu'}
+        </button>
+        <div className={cn(!filtersOpen && 'max-lg:hidden')}>
         {items && (
           <dl className="mt-3 grid grid-cols-2 gap-px bg-border text-center">
             {([
@@ -231,7 +239,16 @@ export function LogList({ zone, initialPeriod = '30' }: { zone: string; initialP
             ))}
           </dl>
         )}
-        <p className="mt-1 text-xs text-muted-foreground">{periodHint}{next ? ' · còn thêm bên dưới' : ''}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{periodHint}</p>
+
+        <label className="mt-3 block">
+          <span className="font-display text-xl text-muted-foreground uppercase">Xem theo ngày</span>
+          <input type="date" max={initialToday} value={period === 'custom' && customFrom === customTo ? customFrom : ''} className={cn(FIELD_CLS, 'mt-1')}
+            onChange={e => { const v = e.target.value; if (!v) { setPeriod('30'); return; } setCustomFrom(v); setCustomTo(v); setPeriod('custom'); }} />
+        </label>
+        {period === 'custom' && customFrom === customTo && (
+          <button type="button" onClick={() => setPeriod('30')} className="mt-1 cursor-pointer text-sm font-semibold text-primary-ink hover:underline">Bỏ chọn ngày</button>
+        )}
 
         <div className="relative mt-3">
           <Search size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
@@ -263,6 +280,7 @@ export function LogList({ zone, initialPeriod = '30' }: { zone: string; initialP
             </button>
           ))}
         </nav>
+        </div>
         <div className="mt-3 flex flex-wrap gap-x-4 lg:block">
           <Link href="/ke-hoach-tap" className="flex items-center gap-2 py-2 text-sm font-semibold text-primary-ink no-underline hover:underline"><Play size={15} aria-hidden="true" />Bắt đầu tập</Link>
           <Link href="/app/tien-do" className="flex items-center gap-2 py-2 text-sm text-foreground no-underline hover:text-primary-ink"><BarChart3 size={15} aria-hidden="true" />Tiến độ</Link>
@@ -285,16 +303,24 @@ export function LogList({ zone, initialPeriod = '30' }: { zone: string; initialP
           </div>
         ) : grouped.map(group => (
           <section key={group.month} aria-label={group.month}>
-            <h2 className="mb-1 bg-muted px-4 py-2 font-display text-xl text-muted-foreground uppercase">{group.month} <span className="text-base tabular-nums">· {group.logs.length} buổi</span></h2>
+            <h2 className="mb-1 bg-muted px-4 py-2 font-display text-xl text-muted-foreground uppercase">{group.month} <span className="text-base tabular-nums">· {dayCounts.get(group.month)} buổi</span></h2>
             <ul className="divide-y divide-border border border-border bg-card">
               {group.logs.map(log => <LogRow key={log.id} log={log} zone={zone} />)}
             </ul>
           </section>
         )))}
-        {items && next && (
-          <div className="flex justify-center pt-1">
-            <Button onClick={() => void more()} disabled={loadingMore}>{loadingMore ? 'Đang tải...' : 'Xem thêm buổi cũ hơn'}</Button>
-          </div>
+        {items && pages > 1 && (
+          <nav aria-label="Trang kết quả" className="flex flex-wrap items-center justify-center gap-1 pt-1">
+            <Button onClick={() => goTo(shown - 1)} disabled={shown === 1}>Trước</Button>
+            {Array.from({ length: pages }, (_, i) => i + 1).filter(n => n === 1 || n === pages || Math.abs(n - shown) <= 2).map((n, i, list) => (
+              <span key={n} className="contents">
+                {i > 0 && n - list[i - 1] > 1 && <span className="px-1 text-muted-foreground">…</span>}
+                <button type="button" aria-current={n === shown ? 'page' : undefined} onClick={() => goTo(n)}
+                  className={cn('size-10 cursor-pointer text-sm font-semibold tabular-nums', n === shown ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground hover:text-primary-ink')}>{n}</button>
+              </span>
+            ))}
+            <Button onClick={() => goTo(shown + 1)} disabled={shown === pages}>Sau</Button>
+          </nav>
         )}
       </div>
     </div>
@@ -353,7 +379,7 @@ function LogRow({ log, zone }: { log: Log; zone: string }) {
         </span>
         <span className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-4">
           <span className="min-w-0 flex-1 basis-64">
-            <span className="block font-display text-2xl leading-tight font-bold break-words uppercase sm:text-3xl">{displayTitle}</span>
+            <span className="block font-display text-2xl leading-tight font-bold break-words uppercase sm:text-3xl">{displayTitle}{isWholeVideo(log.notes) && <span role="img" aria-label="Chấm từ video tải lên" title="Chấm từ video tải lên" className="ml-2 inline-block align-middle text-muted-foreground"><Film size={18} aria-hidden="true" /></span>}</span>
             {subtitle && <span className="block text-sm text-muted-foreground">{subtitle}</span>}
             <span className="mt-1 block text-sm font-semibold tabular-nums">
               {t.sets} hiệp{t.reps > 0 ? ` · ${formatNumber(t.reps)} rep` : ''}{t.volumeKg > 0 ? ` · ${formatNumber(t.volumeKg)} kg` : ''}{duration ? <span className="font-normal text-muted-foreground"> · {duration}</span> : null}

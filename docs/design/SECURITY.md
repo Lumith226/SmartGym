@@ -78,3 +78,7 @@ T10 bảo vệ trang `/admin` tại Web bằng phiên đã xác minh và role đ
 - Upload grant khóa actor/object/MIME/size/checksum, ghi phiên bản đã niêm phong. Staging/private prefix tách delivery public. Scan hoặc quyền chưa duyệt giữ Media ở draft. CSP và sanitize Markdown cho preview, chặn URL ngoài chính sách để tránh SSRF. Revocation tại đường phục vụ media và purge CDN trước khi công bố lại. Chỉ purge vật lý object không còn tham chiếu giữ lại và hết retention.
 
 T33 không truy xuất sourceUri, chỉ lưu URL HTTP(S) không chứa userinfo làm provenance. Tệp được tải từ bucket cấu hình và version đã pin. Worker chạy FFmpeg bằng execFile, protocol file và demuxer allowlist. Quyền Media REJECTED ghi revoked_at để public gateway từ chối các lần đọc sau. Preview có TTL 60 giây, yêu cầu ADMIN và upload READY chưa thu hồi. Chỉ người tải lên được xem upload riêng. ADMIN khác chỉ được xem tệp gắn với phiên bản media đang công bố có quyền APPROVED. Bản đồ án không quét mã độc (ADR 0007, cập nhật 2026-12-05); khi triển khai thật nên thêm scanner trên mạng riêng trước bước decode. Container worker cần giới hạn tài nguyên, filesystem tạm riêng và quyền OS tối thiểu tại T28/T29. [ADR 0007](../adr/0007-catalog-media-storage.md)
+
+## Ảnh minh họa buổi tập AI
+
+Xem ADR 0036. Ảnh lượt sai lưu trong Progress theo chủ tài khoản, xóa được; không ghi ảnh vào log.

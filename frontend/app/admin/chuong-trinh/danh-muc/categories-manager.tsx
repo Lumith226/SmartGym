@@ -311,7 +311,7 @@ export function CategoriesManager() {
             Các chương trình nằm trong mục này ({templateIds.length} đã chọn)
           </span>
           {programs.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">Chưa có chương trình nào.</p>
+            <p className="text-[12px] text-muted-foreground">Chưa có chương trình nào.</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {programs.map(p => {
@@ -375,16 +375,16 @@ export function CategoriesManager() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 bg-muted/25 px-5 py-3.5">
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-muted px-2 py-0.5 font-mono text-[11px] font-bold text-foreground">
+                      <span className="rounded bg-muted px-2 py-0.5 font-mono text-[12px] font-bold text-foreground">
                         #{cat.sortOrder}
                       </span>
                       <h3 className="text-sm font-bold text-foreground">{cat.nameVi}</h3>
-                      <span className="font-mono text-[11px] text-muted-foreground">({cat.id})</span>
+                      <span className="font-mono text-[12px] text-muted-foreground">({cat.id})</span>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void toggleActive(cat)}
-                        className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold ${
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-0.5 text-[12px] font-semibold ${
                           cat.isActive
                             ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                             : 'bg-muted text-muted-foreground'
@@ -433,14 +433,14 @@ export function CategoriesManager() {
                         >
                           <div className="min-w-0">
                             <span className="font-semibold text-foreground">{prog.title}</span>
-                            <span className="ml-2 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                            <span className="ml-2 rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] text-muted-foreground">
                               {prog.level}
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Link
                               href={`/admin/lo-trinh-mau?edit=${encodeURIComponent(prog.id)}`}
-                              className="inline-flex h-7 items-center gap-1 rounded border border-border bg-background px-2.5 text-[11px] font-semibold text-foreground no-underline hover:bg-muted"
+                              className="inline-flex h-7 items-center gap-1 rounded border border-border bg-background px-2.5 text-[12px] font-semibold text-foreground no-underline hover:bg-muted"
                             >
                               <Pencil size={11} /> Sửa
                             </Link>
@@ -453,7 +453,7 @@ export function CategoriesManager() {
                                   catTemplateIds.filter(id => id !== prog.id),
                                 )
                               }
-                              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-border bg-background px-2.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
+                              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-border bg-background px-2.5 text-[12px] font-semibold text-muted-foreground hover:text-foreground"
                             >
                               <X size={11} /> Gỡ khỏi mục
                             </button>
@@ -483,7 +483,7 @@ export function CategoriesManager() {
                         ))}
                       </select>
                     ) : (
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-[12px] text-muted-foreground">
                         Đã gắn toàn bộ chương trình hiện có vào mục này.
                       </span>
                     )}

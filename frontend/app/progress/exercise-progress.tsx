@@ -60,7 +60,7 @@ function Trend({ stat, zone }: { stat: Stat; zone: string }) {
       <div className="flex h-36 items-end gap-1" role="img" aria-label={`${stat.name}: ${unit} tốt nhất mỗi buổi`}>
         {pts.map((p, i) => (
           <div key={i} className="group relative flex h-full flex-1 flex-col items-center justify-end">
-            <span className="pointer-events-none absolute -top-1 z-10 hidden -translate-y-full whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-[11px] text-foreground shadow group-hover:block">
+            <span className="pointer-events-none absolute -top-1 z-10 hidden -translate-y-full whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-[12px] text-foreground shadow group-hover:block">
               {dm(p.at, zone)}: {fmt(p[metric])} {unit}{stat.usesWeight && p.reps ? ` × ${p.reps} rep` : ''}
             </span>
             <span className="w-full max-w-8 rounded-t bg-primary" style={{ height: `${Math.max(4, (p[metric] / peak) * 100)}%` }} />
@@ -137,7 +137,7 @@ export function ExerciseProgress({ zone }: { zone: string }) {
               <div key={label} className="rounded-lg border border-border p-3">
                 <dt className="text-xs text-muted-foreground">{label}</dt>
                 <dd className="m-0 text-lg font-bold">{value}</dd>
-                <dd className="m-0 text-[11px] text-muted-foreground">{dmy(p.at, zone)}</dd>
+                <dd className="m-0 text-[12px] text-muted-foreground">{dmy(p.at, zone)}</dd>
               </div>
             ))}
           </dl>

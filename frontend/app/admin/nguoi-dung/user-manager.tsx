@@ -366,7 +366,7 @@ export function UserManager() {
               return (
                 <tr key={user.id} className={user.deletedAt ? 'bg-destructive/5 opacity-75' : 'hover:bg-muted/20'}>
                   <td className="px-4 py-3">
-                    <div className="font-medium text-foreground"><button type="button" onClick={() => setViewing(user)} className="text-left hover:text-primary hover:underline">{user.displayName}</button> {user.deletedAt && <span className="ml-1 rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] text-destructive">Đã xóa mềm</span>}</div>
+                    <div className="font-medium text-foreground"><button type="button" onClick={() => setViewing(user)} className="text-left hover:text-primary hover:underline">{user.displayName}</button> {user.deletedAt && <span className="ml-1 rounded bg-destructive/15 px-1.5 py-0.5 text-[12px] text-destructive">Đã xóa mềm</span>}</div>
                     <div className="text-xs text-muted-foreground">{user.email}</div>
                   </td>
                   <td className="px-4 py-3">

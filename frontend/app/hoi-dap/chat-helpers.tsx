@@ -132,7 +132,7 @@ export function FormattedContent({
             onClick={() => onCitationClick?.(rawTag)}
             title="Xem nguồn tài liệu"
             aria-label={`Nguồn ${citationNumbers.get(rawTag) ?? ''}`}
-            className="inline-flex items-center mx-0.5 px-1.5 py-0.5 rounded bg-muted hover:bg-accent text-primary font-mono text-[11px] font-medium border border-border transition cursor-pointer"
+            className="inline-flex items-center mx-0.5 px-1.5 py-0.5 rounded bg-muted hover:bg-accent text-primary font-mono text-[12px] font-medium border border-border transition cursor-pointer"
           >
             [{citationNumbers.get(rawTag) ?? '?'}]
           </button>,

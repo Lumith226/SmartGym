@@ -85,7 +85,7 @@ export function UserMenu({ className }: UserMenuProps) {
         aria-expanded={open}
         title={displayName}
         className={cn(
-          'group relative flex size-9 cursor-pointer items-center justify-center rounded-full bg-primary text-[11px] font-bold tracking-tight text-primary-foreground transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30',
+          'group relative flex size-9 cursor-pointer items-center justify-center rounded-full bg-primary text-[12px] font-bold tracking-tight text-primary-foreground transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30',
           open && 'ring-2 ring-foreground/40 ring-offset-2 ring-offset-background',
         )}
       >
@@ -161,7 +161,7 @@ export function AppleAccountCurtain() {
 
       <div role="dialog" aria-label="Tài khoản và cài đặt" aria-hidden={!open}
         className={cn(
-          'absolute top-[70px] right-[max(0.75rem,calc((100vw-1320px)/2))] z-50 w-[min(20rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-80px)] overflow-y-auto border border-border bg-card shadow-lg',
+          'absolute top-[70px] right-[max(0.75rem,calc((100%-var(--content-max))/2))] z-50 w-[min(20rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-80px)] overflow-y-auto border border-border bg-card shadow-lg',
           open ? 'pointer-events-auto visible' : 'pointer-events-none invisible',
         )}>
         <div className="flex items-center gap-3 bg-muted p-4">
@@ -171,7 +171,7 @@ export function AppleAccountCurtain() {
           <div className="min-w-0">
             <p className="flex items-center gap-2">
               <span className="truncate font-display text-2xl leading-none text-foreground uppercase">{displayName}</span>
-              {isAdmin && <span className="bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground uppercase">Admin</span>}
+              {isAdmin && <span className="bg-primary px-1.5 py-0.5 text-[12px] font-bold text-primary-foreground uppercase">Admin</span>}
             </p>
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           </div>

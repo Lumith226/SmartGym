@@ -18,10 +18,14 @@ import {
   Target,
 } from 'lucide-react';
 import { Badge, ButtonLink, Loading, Notice } from '../../components/ui/page-kit';
+import { useEffect, useState } from 'react';
 import { message } from '../workout/api';
 import { useResource } from '../workout/shared';
 import { dayTimeLabel, durationLabel, userNotes } from '../progress/log-format';
 import type { Log } from '../progress/types';
+import { DEFAULT_FIX, FORM_FIX } from '../../components/pose-form-fix';
+import { formatRepTime } from '../../components/pose-rep-log';
+import type { RepImage } from '../../lib/rep-media';
 import { FORM_LABEL, nameOf, repsOf } from './result-format';
 
 const FORM_HINT: Record<string, string> = {
@@ -76,6 +80,32 @@ function BackToResults() {
   );
 }
 
+/** Pictures of wrong reps kept with this session. */
+function useRepImages(logId: string, fresh: boolean) {
+  const [images, setImages] = useState<Record<number, string>>({});
+  const [removeError, setRemoveError] = useState('');
+  useEffect(() => {
+    let stopped = false;
+    const load = async () => {
+      const response = await fetch(`/api/v1/progress/logs/${logId}/rep-images`, { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
+      if (!response?.ok || stopped) return;
+      const body = await response.json() as { items: RepImage[] };
+      setImages(Object.fromEntries(body.items.map(item => [item.rep, 'data:image/jpeg;base64,' + item.jpegBase64])));
+    };
+    void load();
+    // A session saved a moment ago may still be uploading its pictures.
+    const again = fresh ? setTimeout(() => void load(), 6000) : undefined;
+    return () => { stopped = true; clearTimeout(again); };
+  }, [logId, fresh]);
+  const remove = async () => {
+    if (!window.confirm('Xóa ảnh minh họa của buổi tập này? Số liệu buổi tập vẫn được giữ. Không thể hoàn tác.')) return;
+    const response = await fetch(`/api/v1/progress/logs/${logId}/rep-images`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-SmartGym-CSRF': '1' } }).catch(() => null);
+    if (!response?.ok) { setRemoveError('Chưa xóa được. Hãy thử lại.'); return; }
+    setImages({}); setRemoveError('');
+  };
+  return { images, remove, removeError };
+}
+
 function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }) {
   const ai = log.aiSummary;
   const statusKey = ai?.formStatus ?? 'UNSUPPORTED';
@@ -87,6 +117,13 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
   const notes = userNotes(log.notes);
   const exerciseName = nameOf(log);
   const reps = repsOf(log);
+  // Per-rep results are only present on sessions saved since they were introduced.
+  const details = ai?.reps ?? [];
+  const assessedReps = details.filter(item => item.usable);
+  const correctReps = assessedReps.filter(item => item.errors.length === 0).length;
+  const errorName = (key: string) => errors.find(label => label.key === key)?.nameVi ?? key;
+  const fixFor = (key: string) => FORM_FIX[`${ai?.poseExerciseId}:${key}`] ?? DEFAULT_FIX;
+  const { images, remove, removeError } = useRepImages(log.id, saved || Date.now() - Date.parse(log.createdAt) < 30000);
 
   // Each one opens Hỏi đáp with this session attached and the question filled in, ready to send.
   const quickQuestions = [
@@ -118,11 +155,17 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
           {dayTimeLabel(log.performedAt, zone)}
         </p>
         <h1 className="mt-2 text-4xl leading-[1.2] font-bold text-balance sm:text-7xl">{exerciseName}</h1>
-        <dl className="mt-8 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <dl className={'mt-8 grid grid-cols-1 gap-2 ' + (assessedReps.length ? 'sm:grid-cols-4' : 'sm:grid-cols-3')}>
           <div className="flex flex-col justify-center border border-border px-2 py-3">
             <dt className="font-display text-sm text-muted-foreground uppercase">Số rep ghi nhận</dt>
             <dd className="font-display text-3xl leading-tight tabular-nums">{reps}</dd>
           </div>
+          {assessedReps.length > 0 && (
+            <div className="flex flex-col justify-center border border-border px-2 py-3">
+              <dt className="font-display text-sm text-muted-foreground uppercase">Lượt đúng</dt>
+              <dd className="font-display text-3xl leading-tight tabular-nums">{correctReps}/{assessedReps.length}</dd>
+            </div>
+          )}
           <div className="flex flex-col justify-center border border-border px-2 py-3">
             <dt className="font-display text-sm text-muted-foreground uppercase">Thời gian tập</dt>
             <dd className="font-display text-3xl leading-tight tabular-nums">{duration}</dd>
@@ -159,7 +202,10 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
                   className="flex items-center gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 px-3.5 py-2.5 text-sm font-semibold text-destructive"
                 >
                   <AlertTriangle size={16} className="shrink-0" aria-hidden="true" />
-                  <span>{label.nameVi}</span>
+                  <span className="min-w-0">
+                    <span className="block">{label.nameVi}{details.length > 0 && <span className="font-normal"> · {details.filter(item => item.errors.includes(label.key)).length} lượt</span>}</span>
+                    <span className="mt-0.5 block font-normal text-foreground">→ {fixFor(label.key)}</span>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -196,6 +242,40 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
           </div>
         )}
       </section>
+
+      {details.length > 0 && (
+        <section className="border border-border bg-card" aria-labelledby="rep-list">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+            <h2 id="rep-list" className="text-base font-bold text-foreground">Từng lượt</h2>
+            {Object.keys(images).length > 0 && (
+              <button type="button" onClick={() => void remove()}
+                className="inline-flex min-h-9 cursor-pointer items-center border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-destructive">
+                Xóa ảnh minh họa
+              </button>
+            )}
+            {removeError && <p role="alert" className="w-full text-xs text-destructive">{removeError}</p>}
+          </div>
+          <ol className="text-sm">
+            {details.map((item, index) => {
+              const bad = item.usable && item.errors.length > 0;
+              return (
+                <li key={index} className={'flex gap-3 border-t border-border px-5 py-2.5 ' + (bad ? 'bg-destructive/5' : '')}>
+                  <span className={'font-semibold ' + (bad ? 'text-destructive' : item.usable ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground')}>{bad ? '✕' : item.usable ? '✓' : '?'}</span>
+                  <span className="w-16 shrink-0 font-semibold">Lần {index + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    {bad ? item.errors.map(errorName).join(', ') : item.usable ? 'Đúng' : 'Chưa đủ dữ liệu'}
+                    {images[index + 1] && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={images[index + 1]} alt={`Tư thế ở lần ${index + 1}`} className="mt-2 w-full max-w-64 border border-destructive/40" />
+                    )}
+                  </span>
+                  <span className="tabular-nums text-muted-foreground">{formatRepTime(item.atSeconds)}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
 
       {notes && (
         <section className="rounded-2xl border border-border bg-card p-5" aria-label="Ghi chú cá nhân">

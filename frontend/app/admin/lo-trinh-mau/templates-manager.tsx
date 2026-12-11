@@ -434,7 +434,7 @@ export function TemplatesManager() {
               <DialogTitle className="text-sm font-bold">
                 {editing ? `Chỉnh sửa: ${editing.title}` : 'Tạo lộ trình tập mẫu mới'}
               </DialogTitle>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[12px] text-muted-foreground">
                 Điền thông tin tổng quan bên dưới rồi thiết kế bài tập cho từng ngày trong tuần.
               </p>
             </div>
@@ -619,7 +619,7 @@ export function TemplatesManager() {
                     </label>
                   </div>
                   {categories.length === 0 ? (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-[12px] text-muted-foreground">
                       Chưa có danh mục. Hãy tạo ở mục Chương trình → Danh mục (Mục).
                     </p>
                   ) : (
@@ -666,7 +666,7 @@ export function TemplatesManager() {
                   <CalendarDays className="size-4 text-primary" />
                   <span>2. Lịch tập chi tiết 7 ngày</span>
                 </h3>
-                <span className="rounded-md bg-muted px-2.5 py-1 font-mono text-[11px] font-semibold text-foreground">
+                <span className="rounded-md bg-muted px-2.5 py-1 font-mono text-[12px] font-semibold text-foreground">
                   {schedule.filter(d => !d.isRest && d.exercises.length > 0).length} buổi tập / tuần
                 </span>
               </div>
@@ -691,7 +691,7 @@ export function TemplatesManager() {
                       )}
                     >
                       <span className="text-xs font-bold">{d.shortLabel}</span>
-                      <span className="mt-0.5 text-[10px] opacity-85">
+                      <span className="mt-0.5 text-[12px] opacity-85">
                         {d.isRest ? 'Nghỉ' : `${d.exercises.length} bài`}
                       </span>
                     </button>
@@ -704,7 +704,7 @@ export function TemplatesManager() {
                 <div className="space-y-4 rounded-xl border border-border bg-muted/20 p-4">
                   <div className="grid gap-3 sm:grid-cols-[1fr_130px_130px] sm:items-end">
                     <label className="space-y-1">
-                      <span className="block text-[11px] font-semibold text-muted-foreground">
+                      <span className="block text-[12px] font-semibold text-muted-foreground">
                         Tên buổi tập ({activeDay.fullLabel})
                       </span>
                       <input
@@ -716,7 +716,7 @@ export function TemplatesManager() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="block text-[11px] font-semibold text-muted-foreground">Thời lượng (phút)</span>
+                      <span className="block text-[12px] font-semibold text-muted-foreground">Thời lượng (phút)</span>
                       <input
                         type="number"
                         min={0}
@@ -760,7 +760,7 @@ export function TemplatesManager() {
                               </span>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-2 font-mono text-[12px] text-muted-foreground">
                               <label className="inline-flex items-center gap-1">
                                 <span>Hiệp:</span>
                                 <input
@@ -853,7 +853,7 @@ export function TemplatesManager() {
                   <div className="rounded-lg border border-border bg-background p-3">
                     <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[180px_1fr_76px_135px_84px_auto] lg:items-end">
                       <label className="space-y-1">
-                        <span className="block text-[11px] font-medium text-muted-foreground">Tìm bài tập</span>
+                        <span className="block text-[12px] font-medium text-muted-foreground">Tìm bài tập</span>
                         <div className="relative">
                           <Search className="pointer-events-none absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
                           <input
@@ -867,7 +867,7 @@ export function TemplatesManager() {
                       </label>
 
                       <label className="space-y-1">
-                        <span className="block text-[11px] font-medium text-muted-foreground">Chọn từ thư viện</span>
+                        <span className="block text-[12px] font-medium text-muted-foreground">Chọn từ thư viện</span>
                         <select
                           value={pickExId}
                           onChange={e => setPickExId(e.target.value)}
@@ -883,7 +883,7 @@ export function TemplatesManager() {
                       </label>
 
                       <label className="space-y-1">
-                        <span className="block text-[11px] font-medium text-muted-foreground">Số hiệp</span>
+                        <span className="block text-[12px] font-medium text-muted-foreground">Số hiệp</span>
                         <input
                           type="number"
                           min={1}
@@ -895,7 +895,7 @@ export function TemplatesManager() {
                       </label>
 
                       <div className="space-y-1">
-                        <span className="block text-[11px] font-medium text-muted-foreground">Mục tiêu</span>
+                        <span className="block text-[12px] font-medium text-muted-foreground">Mục tiêu</span>
                         <div className="flex h-9 overflow-hidden rounded-lg border border-border bg-background">
                           <input
                             type="number"
@@ -917,7 +917,7 @@ export function TemplatesManager() {
                       </div>
 
                       <label className="space-y-1">
-                        <span className="block text-[11px] font-medium text-muted-foreground">Nghỉ (s)</span>
+                        <span className="block text-[12px] font-medium text-muted-foreground">Nghỉ (s)</span>
                         <input
                           type="number"
                           min={0}
@@ -1031,7 +1031,7 @@ export function TemplatesManager() {
                       <p className="font-semibold text-foreground">{item.title}</p>
                       <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.subtitle}</p>
                       {tierOpt && (
-                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[12px] font-medium text-amber-700 dark:text-amber-300">
                           <Sparkles className="size-3" />
                           {tierOpt.badge}
                         </span>
@@ -1051,19 +1051,19 @@ export function TemplatesManager() {
                     </td>
                     <td className="px-4 py-2 text-xs">
                       {item.deletedAt ? (
-                        <span className="inline-block rounded-full bg-destructive/15 px-2.5 py-0.5 text-[11px] font-semibold text-destructive">
+                        <span className="inline-block rounded-full bg-destructive/15 px-2.5 py-0.5 text-[12px] font-semibold text-destructive">
                           Đã xóa
                         </span>
                       ) : item.lifecycle === 'PUBLISHED' ? (
-                        <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300">
                           Công khai
                         </span>
                       ) : item.lifecycle === 'DRAFT' ? (
-                        <span className="inline-block rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                        <span className="inline-block rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[12px] font-semibold text-amber-700 dark:text-amber-300">
                           Bản nháp
                         </span>
                       ) : (
-                        <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                        <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">
                           Lưu trữ
                         </span>
                       )}

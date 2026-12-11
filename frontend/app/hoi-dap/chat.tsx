@@ -834,7 +834,7 @@ export function Chat({
                             <p className="text-xs font-semibold text-white truncate">
                               {turn.attachment.name}
                             </p>
-                            <p className="text-[10.5px] text-white/80">
+                            <p className="text-[12px] text-white/80">
                               {turn.attachment.type}
                             </p>
                           </div>
@@ -899,7 +899,7 @@ export function Chat({
                           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
                             {duration && (
                               <span
-                                className="inline-flex items-center gap-1 rounded bg-muted/80 px-1.5 py-0.5 text-[11px] font-mono text-muted-foreground border border-border/50"
+                                className="inline-flex items-center gap-1 rounded bg-muted/80 px-1.5 py-0.5 text-[12px] font-mono text-muted-foreground border border-border/50"
                                 title="Thời gian hoàn thành câu trả lời"
                               >
                                 <Clock className="h-2.5 w-2.5 text-primary" aria-hidden="true" />
@@ -908,7 +908,7 @@ export function Chat({
                               </span>
                             )}
                             {model && (
-                              <span className="break-all font-mono text-[11px] font-medium">
+                              <span className="break-all font-mono text-[12px] font-medium">
                                 {model}
                               </span>
                             )}
@@ -976,11 +976,11 @@ export function Chat({
                                       </a>
                                     )}
                                   </div>
-                                  <p className="text-[11px] text-muted-foreground">
+                                  <p className="text-[12px] text-muted-foreground">
                                     NXB: {ref.publisher} {ref.section ? `• ${ref.section}` : ''} {ref.pdf_page !== null ? `· trang ${ref.pdf_page}` : ''}
                                   </p>
                                   {ref.excerpt && (
-                                    <details><summary className="cursor-pointer underline">Xem đoạn được trích dẫn</summary><p className="text-[11.5px] text-muted-foreground italic bg-muted/50 p-2 rounded-md">{ref.excerpt}</p></details>
+                                    <details><summary className="cursor-pointer underline">Xem đoạn được trích dẫn</summary><p className="text-[12px] text-muted-foreground italic bg-muted/50 p-2 rounded-md">{ref.excerpt}</p></details>
                                   )}
                                 </div>
                               ))}
@@ -1053,7 +1053,7 @@ export function Chat({
               <div className="flex items-center gap-2 text-xs text-muted-foreground py-2">
                 <span className="h-2 w-2 rounded-full bg-primary animate-ping shrink-0" />
                 <span className="font-semibold text-foreground">Đang xử lý</span>
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-primary bg-primary/10 border border-primary/25 px-1.5 py-0.5 rounded">
+                <span className="inline-flex items-center gap-1 font-mono text-[12px] font-semibold text-primary bg-primary/10 border border-primary/25 px-1.5 py-0.5 rounded">
                   <Clock className="h-2.5 w-2.5" />
                   <span>{elapsedDuration}s</span>
                 </span>
@@ -1098,7 +1098,7 @@ export function Chat({
                     setMessage(prev => (prev.startsWith('Hồ sơ của tôi:') ? prev : prefix + prev));
                     input.current?.focus();
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-foreground hover:border-primary hover:bg-primary/10 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-[12px] font-medium text-foreground hover:border-primary hover:bg-primary/10 cursor-pointer transition-colors"
                 >
                   <Sparkles className="h-3 w-3 text-primary" />
                   <span>
@@ -1129,7 +1129,7 @@ export function Chat({
                 {['Tôi đã tập sai ở đâu?', 'Tóm tắt kết quả tập luyện', 'Hướng dẫn tôi cải thiện động tác'].map(question => (
                   <button key={question} type="button"
                     onClick={() => { setMessage(question); input.current?.focus(); }}
-                    className="cursor-pointer rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/10">
+                    className="cursor-pointer rounded-full border border-border bg-muted/60 px-3 py-1 text-[12px] font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/10">
                     {question}
                   </button>
                 ))}
@@ -1189,8 +1189,8 @@ export function Chat({
                               onClick={() => { setAttached([]); setBlockedSelection(false); setSession(log); setAttachMenu(false); input.current?.focus(); }}
                               className="block w-full cursor-pointer rounded-lg px-2 py-1.5 text-left hover:bg-muted">
                               <span className="block font-medium">{nameOf(log)}</span>
-                              <span className="block text-[11px] text-muted-foreground">{sessionWhen(log)}</span>
-                              <span className="block truncate text-[11px] text-muted-foreground">{sessionDetail(log)}</span>
+                              <span className="block text-[12px] text-muted-foreground">{sessionWhen(log)}</span>
+                              <span className="block truncate text-[12px] text-muted-foreground">{sessionDetail(log)}</span>
                             </button>
                           ))}
                         </div>

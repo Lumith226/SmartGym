@@ -201,7 +201,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
           <ol className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {([['Chỉ số và mục tiêu', step1Done], ['Lập lịch tuần', step2Done], ['Tập buổi đầu', step3Done]] as const).map(([text, ok], i) => (
               <li key={text} className={ok ? 'inline-flex items-center gap-1.5 text-muted-foreground line-through decoration-muted-foreground/40' : 'inline-flex items-center gap-1.5 font-semibold text-foreground'}>
-                <span className={ok ? 'flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground'}>
+                <span className={ok ? 'flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[12px] font-bold text-primary-foreground'}>
                   {ok ? <Check size={12} strokeWidth={3} /> : i + 1}
                 </span>
                 {text}
@@ -314,14 +314,14 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
                       (day.isToday ? 'bg-foreground text-background' : 'bg-muted text-foreground')
                     }
                   >
-                    <span className={'text-[11px] font-semibold ' + (day.isToday ? 'text-background/70' : 'text-muted-foreground')}>
+                    <span className={'text-[12px] font-semibold ' + (day.isToday ? 'text-background/70' : 'text-muted-foreground')}>
                       {day.isToday ? <><span className="sm:hidden">Nay</span><span className="hidden sm:inline">Hôm nay</span></> : shortWeekday(day.date)}
                     </span>
                     <span className="font-display text-lg font-black tabular-nums leading-none">{day.date.slice(8)}</span>
                     <span
                       aria-hidden="true"
                       className={
-                        'flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ' +
+                        'flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[12px] font-bold ' +
                         (state === 'done' ? 'bg-primary text-primary-foreground'
                           : state === 'planned' ? 'border-2 border-dashed border-primary text-primary-ink dark:text-primary'
                           : 'text-transparent')
@@ -385,7 +385,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
                     <Link href={'/ket-qua-tap/' + log.id} className="group flex min-h-14 items-center gap-4 py-3 no-underline">
                       <div className="flex w-12 shrink-0 flex-col items-center bg-muted py-1.5">
                         <span className="font-display text-lg font-black leading-none tabular-nums text-foreground">{d.slice(8)}</span>
-                        <span className="mt-0.5 text-[10px] text-muted-foreground">th {Number(d.slice(5, 7))}</span>
+                        <span className="mt-0.5 text-[12px] text-muted-foreground">th {Number(d.slice(5, 7))}</span>
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-foreground group-hover:underline">{exercises.length > 0 ? exercises.join(', ') : 'Buổi tập'}</p>

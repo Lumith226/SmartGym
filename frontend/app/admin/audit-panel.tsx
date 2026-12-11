@@ -141,7 +141,7 @@ export function AuditPanel({
                 {entry.sourceVersion && (
                   <p className="text-xs text-muted-foreground">Từ phiên bản {entry.sourceVersion}</p>
                 )}
-                <small className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <small className="flex items-center gap-1 text-[12px] text-muted-foreground">
                   <User className="size-3" />
                   Người thực hiện: <span title={entry.actorUserId}>{nameOf(entry.actorUserId)}</span>
                 </small>
@@ -151,7 +151,7 @@ export function AuditPanel({
                 <time dateTime={entry.at} className="text-xs font-medium text-foreground">
                   {dateLabel(entry.at)}
                 </time>
-                <small className="rounded-sm bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                <small className="rounded-sm bg-muted px-1.5 py-0.5 text-[12px] text-muted-foreground">
                   {entry.afterVersion ? 'Phiên bản ' + entry.afterVersion : entry.revision}
                 </small>
               </div>

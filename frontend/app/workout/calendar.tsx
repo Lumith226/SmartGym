@@ -231,7 +231,7 @@ function RuleForm({
             <Dropdown required value={body.planId} onValueChange={v => change({ planId: v })} placeholder="-- Chọn buổi tập --"
               options={[{ value: '', label: '-- Chọn buổi tập --' }, ...(body.planId && !availablePlans.some(p => p.id === body.planId) ? [{ value: body.planId, label: 'Kế hoạch đã chọn' }] : []), ...availablePlans.map(plan => ({ value: plan.id, label: plan.name }))]} />
             {plans.data && !plans.data.items.length && (
-              <span className="block pt-1 text-[11px] font-normal text-muted-foreground">
+              <span className="block pt-1 text-[12px] font-normal text-muted-foreground">
                 Bạn cần một buổi tập đã lưu.{' '}
                 <Link href="/ke-hoach-tap/tu-tao" className="font-semibold text-primary-ink underline dark:text-primary">
                   Tạo kế hoạch tập
@@ -363,7 +363,7 @@ function RuleForm({
               {previews.map(p => (
                 <li
                   key={p}
-                  className="rounded border border-border bg-background px-2.5 py-1 tabular-nums text-[11px] text-foreground"
+                  className="rounded border border-border bg-background px-2.5 py-1 tabular-nums text-[12px] text-foreground"
                 >
                   {p}
                 </li>
@@ -470,7 +470,7 @@ function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; on
           <section key={program} aria-label={program} className="rounded-xl border border-border bg-card shadow-xs">
             <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/60 px-4 py-3">
               <h3 className="text-sm font-bold text-foreground">{program}</h3>
-              <span className="flex items-center gap-3 text-[11px] text-muted-foreground">
+              <span className="flex items-center gap-3 text-[12px] text-muted-foreground">
                 {rules.length} buổi mỗi tuần
                 {rules.some(r => splitPlanName(r.planName).program) && (
                   <Link href="/ke-hoach-tap/cua-toi" className="font-semibold text-primary-ink no-underline hover:underline dark:text-primary">Sửa trong kế hoạch</Link>
@@ -481,7 +481,7 @@ function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; on
               {[...rules].sort((a, b) => order(a) - order(b)).map(rule => (
                 <li key={rule.id} className="space-y-2 px-4 py-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-primary/15 px-1.5 py-0.5 tabular-nums text-[10px] font-bold text-primary-ink dark:text-primary">
+                    <span className="rounded bg-primary/15 px-1.5 py-0.5 tabular-nums text-[12px] font-bold text-primary-ink dark:text-primary">
                       {rule.recurrence === 'WEEKLY' ? (rule.weekdays ?? []).map(w => WEEKDAYS_SHORT[w - 1] ?? w).join(', ') : 'Một lần'}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{splitPlanName(rule.planName).day.replace(/^(T[2-7]|CN): /, '')}</span>
@@ -516,7 +516,7 @@ function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; on
                     </span>
                   </div>
                   {rule.projectionConflicts?.length > 0 && (
-                    <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:text-amber-300">
+                    <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-[12px] text-amber-800 dark:text-amber-300">
                       <p className="font-semibold">Buổi chưa tạo do trùng giờ:</p>
                       <ul className="mt-1 list-disc pl-4">
                         {rule.projectionConflicts.slice(0, 2).map(conflict => (
@@ -670,7 +670,7 @@ export function Calendar({
             {formatTimeRange(item.startAt, item.endAt, zone)}
           </span>
           <span
-            className={cn('rounded px-1.5 py-0.5 text-[11px] font-semibold', statusTone(item))}
+            className={cn('rounded px-1.5 py-0.5 text-[12px] font-semibold', statusTone(item))}
           >
             {missed(item) ? 'Đã bỏ lỡ' : occurrenceStatus(item)}
           </span>
@@ -682,7 +682,7 @@ export function Calendar({
           <span>{item.plannedExercises.length} bài tập</span>
         </p>
         {item.status === 'SCHEDULED' && !item.session && localValue(item.startAt, zone).slice(0, 10) === todayIso && !missed(item) && (
-          <span className="mt-2 inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-[11px] font-bold text-primary-foreground">Tập hôm nay →</span>
+          <span className="mt-2 inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-[12px] font-bold text-primary-foreground">Tập hôm nay →</span>
         )}
       </Link>
     );
@@ -756,7 +756,7 @@ export function Calendar({
                 const isToday = day === todayIso;
                 const dayItems = itemsByDay.get(day) ?? [];
                 return (
-                  <li role="listitem" key={day} className={cn('grid grid-cols-[4.5rem_minmax(0,1fr)] sm:grid-cols-[6.5rem_minmax(0,1fr)]', isToday && 'shadow-[inset_4px_0_0_#e62d2d]')}>
+                  <li role="listitem" key={day} className={cn('grid grid-cols-[4.5rem_minmax(0,1fr)] sm:grid-cols-[6.5rem_minmax(0,1fr)]', isToday && 'shadow-[inset_4px_0_0_#db2626]')}>
                     <div className={cn('flex flex-col items-center justify-center bg-muted py-2 text-center', isToday && 'text-primary-ink')}>
                       <span className="font-display text-2xl leading-tight font-bold uppercase">{WEEKDAYS_SHORT[index]}</span>
                       <span className="text-sm text-muted-foreground tabular-nums">{dayMonth}</span>

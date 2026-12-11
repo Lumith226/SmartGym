@@ -149,7 +149,7 @@ function RevisionList({ contentType, id, current, disabled, restore }: Props) {
                       {labels[item.action] ?? item.action}
                     </span>
                     {isCurrent && (
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[12px] font-bold text-primary">
                         Hiện tại
                       </span>
                     )}
@@ -166,7 +166,7 @@ function RevisionList({ contentType, id, current, disabled, restore }: Props) {
                 {item.sourceVersion && (
                   <p className="text-xs text-muted-foreground">Phiên bản nguồn: {item.sourceVersion}</p>
                 )}
-                <small className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <small className="flex items-center gap-1 text-[12px] text-muted-foreground">
                   <User className="size-3" />
                   {item.actorUserId ? 'Người thực hiện: ' + item.actorUserId : 'Bản khởi tạo'}
                 </small>

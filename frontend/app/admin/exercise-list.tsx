@@ -26,7 +26,7 @@ function StatusBadge({ status }: { status: Exercise['status'] }) {
   return (
     <span
       className={cn(
-        'cms-badge inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium border',
+        'cms-badge inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium border',
         isPub
           ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400'
           : isDraft
@@ -255,7 +255,7 @@ export function ExerciseList({
                         <Link href={edit} className="font-semibold text-foreground hover:text-primary transition-colors">
                           {exercise.nameVi}
                         </Link>
-                        <span className="block text-[11px] font-mono text-muted-foreground">{exercise.id}</span>
+                        <span className="block text-[12px] font-mono text-muted-foreground">{exercise.id}</span>
                       </div>
                     </div>
                   </th>
@@ -270,7 +270,7 @@ export function ExerciseList({
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={exercise.status} />
-                    {draftPending && <span className="mt-1 block text-[11px] font-mono text-amber-600 dark:text-amber-400">Có bản nháp mới</span>}
+                    {draftPending && <span className="mt-1 block text-[12px] font-mono text-amber-600 dark:text-amber-400">Có bản nháp mới</span>}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground font-mono">{dateLabel(exercise.updatedAt)}</td>
                   <td className="whitespace-nowrap px-4 py-3">

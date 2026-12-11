@@ -69,7 +69,7 @@ function BarChart({ title, url, range }: { title: string; url: string; range: Ra
       <p className="text-xs text-muted-foreground">{shown ? shown.label : `Tổng trong ${range.label} gần nhất`}</p>
       {failed ? <p role="alert" className="mt-3 grid h-32 place-items-center text-sm text-destructive">Không tải được số liệu.</p> : (
         <>
-          <div className="mt-3 text-[10px] text-muted-foreground">{max}</div>
+          <div className="mt-3 text-[12px] text-muted-foreground">{max}</div>
           <div className="flex h-32 items-end gap-0.5 border-b border-t border-border" onMouseLeave={() => setActive(null)}>
             {buckets.map((bucket, index) => (
               <button key={bucket.label} type="button" aria-label={`${bucket.label}: ${bucket.count}`}
@@ -80,7 +80,7 @@ function BarChart({ title, url, range }: { title: string; url: string; range: Ra
               </button>
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+          <div className="mt-1 flex justify-between text-[12px] text-muted-foreground">
             <span>{buckets[0]?.label}</span><span>{buckets[buckets.length - 1]?.label}</span>
           </div>
         </>

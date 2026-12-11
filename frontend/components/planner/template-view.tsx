@@ -78,7 +78,7 @@ export function TemplateView({ muscleLabels = {}, template, back = { href: '/ke-
         <thead><tr className="border-b border-border text-sm font-bold uppercase"><th scope="col" className="w-1/3 py-3 sm:w-1/5">Ngày</th><th scope="col" className="border-l border-border py-3">Buổi tập</th></tr></thead>
         <tbody aria-label="Chọn ngày trong tuần">
           {days.map(d => (
-            <tr key={d.shortLabel} className={cn('even:bg-muted/60', d.dayIndex === day.dayIndex && 'shadow-[inset_4px_0_0_#e62d2d]')}>
+            <tr key={d.shortLabel} className={cn('even:bg-muted/60', d.dayIndex === day.dayIndex && 'shadow-[inset_4px_0_0_#db2626]')}>
               <th scope="row" className={cn('py-3 font-normal', d.dayIndex === todayDayIndex && 'text-primary-ink')}>{d.fullLabel}</th>
               <td className="border-l border-border">
                 <button type="button" aria-pressed={d.dayIndex === day.dayIndex} onClick={() => setPicked(d.dayIndex)}

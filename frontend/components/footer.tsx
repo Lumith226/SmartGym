@@ -10,7 +10,7 @@ const COLUMNS = [
 export function Footer() {
   return (
     <footer className="mt-[10px]">
-      <div className="mx-auto w-full max-w-[1320px] bg-card p-2.5">
+      <div className="mx-auto w-full max-w-(--content-max) bg-card p-2.5">
         <div className="grid grid-cols-2 gap-[10px] md:grid-cols-4">
           {COLUMNS.map(column => (
             <nav key={column.title} aria-label={column.title} className="bg-muted px-5 py-4">

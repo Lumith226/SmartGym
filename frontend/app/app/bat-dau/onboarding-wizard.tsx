@@ -349,7 +349,7 @@ export function OnboardingWizard({
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-base font-bold text-foreground">{item.title}</span>
-                          <span className="rounded bg-background/80 px-2 py-0.5 tabular-nums text-[11px] font-semibold text-muted-foreground">
+                          <span className="rounded bg-background/80 px-2 py-0.5 tabular-nums text-[12px] font-semibold text-muted-foreground">
                             {item.badge}
                           </span>
                         </div>
@@ -545,7 +545,7 @@ export function OnboardingWizard({
                       <div className="space-y-1">
                         <p className="text-sm font-bold text-foreground">{item.title}</p>
                         <p className="text-xs text-muted-foreground">{item.subtitle}</p>
-                        <p className="tabular-nums text-[11px] font-semibold text-primary-ink dark:text-primary">
+                        <p className="tabular-nums text-[12px] font-semibold text-primary-ink dark:text-primary">
                           {item.recLabel}
                         </p>
                       </div>
@@ -645,24 +645,24 @@ export function OnboardingWizard({
                     <span className="mt-1 block font-display tabular-nums text-2xl font-black text-primary-ink dark:text-primary">
                       {result.targetCalories}
                     </span>
-                    <span className="text-[11px] text-muted-foreground">kcal / ngày</span>
+                    <span className="text-[12px] text-muted-foreground">kcal / ngày</span>
                   </div>
                   <div className="rounded-none border border-border bg-background p-3.5 text-center">
                     <span className="block text-xs text-muted-foreground">TDEE</span>
                     <span className="mt-1 block font-display tabular-nums text-2xl font-black text-foreground">{result.tdee}</span>
-                    <span className="text-[11px] text-muted-foreground">BMR {result.bmr}</span>
+                    <span className="text-[12px] text-muted-foreground">BMR {result.bmr}</span>
                   </div>
                   <div className="rounded-none border border-border bg-background p-3.5 text-center">
                     <span className="block text-xs text-muted-foreground">BMI</span>
                     <span className="mt-1 block font-display tabular-nums text-2xl font-black text-foreground">{String(result.bmi).replace(".", ",")}</span>
-                    <span className="text-[11px] text-muted-foreground">{String(result.weightKg).replace(".", ",")} kg</span>
+                    <span className="text-[12px] text-muted-foreground">{String(result.weightKg).replace(".", ",")} kg</span>
                   </div>
                   <div className="rounded-none border border-border bg-background p-3.5 text-center">
                     <span className="block text-xs text-muted-foreground">Nước uống</span>
                     <span className="mt-1 flex items-center justify-center gap-1 font-display tabular-nums text-2xl font-black text-foreground">
                       <Droplets size={15} /> {result.waterMl}
                     </span>
-                    <span className="text-[11px] text-muted-foreground">ml / ngày</span>
+                    <span className="text-[12px] text-muted-foreground">ml / ngày</span>
                   </div>
                 </div>
 

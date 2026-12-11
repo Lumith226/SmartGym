@@ -112,7 +112,7 @@ export function MyProgramsView({ status }: { status: 'ACTIVE' | 'ARCHIVED'; cata
               </div>
             )}
             {notice && <Notice tone="error" className="text-xs">{notice}</Notice>}
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
               {programs.map(p => selecting ? (
                 <label key={p.id} className="relative block cursor-pointer">
                   <input type="checkbox" checked={picked.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Chọn ${p.name}`}

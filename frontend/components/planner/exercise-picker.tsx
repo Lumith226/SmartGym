@@ -44,7 +44,7 @@ export function ExercisePicker({ days, focused, exercises, muscleLabels, default
           <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
             {[['', 'Tất cả'] as const, ...muscles.map(m => [m, muscleLabels[m]] as const)].map(([id, label]) => (
               <button key={id || 'all'} type="button" aria-pressed={muscle === id} onClick={() => setMuscle(id)}
-                className={cn('h-7 shrink-0 cursor-pointer border px-3 text-[11px] font-semibold transition-colors',
+                className={cn('h-7 shrink-0 cursor-pointer border px-3 text-[12px] font-semibold transition-colors',
                   muscle === id ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-muted-foreground hover:text-foreground')}>
                 {label}
               </button>

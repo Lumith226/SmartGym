@@ -252,7 +252,7 @@ export function CatalogTransfers() {
                 </h3>
                 <span
                   className={cn(
-                    'rounded-full px-2 py-0.5 text-[11px] font-bold',
+                    'rounded-full px-2 py-0.5 text-[12px] font-bold',
                     job.data.status === 'READY'
                       ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                       : job.data.status === 'REJECTED'
@@ -364,7 +364,7 @@ export function CatalogTransfers() {
                 <ShieldCheck className="size-4" />
                 Mã băm SHA-256 đã xác minh
               </span>
-              <p role="status" className="font-mono break-all text-[11px]">
+              <p role="status" className="font-mono break-all text-[12px]">
                 SHA-256 bản xuất <code>{checksum}</code>
               </p>
             </div>

@@ -79,6 +79,8 @@ export function libraryQuery(params: CatalogParams) {
     const values = [...new Set(raw.split(',').filter(valid))].slice(0, 20);
     if (values.length) query.set(key, values.join(','));
   }
+  if (typeof params.place === 'string' && ['HOME_BODYWEIGHT', 'HOME_EQUIPMENT', 'GYM'].includes(params.place)) query.set('place', params.place);
+  if (params.ai === '1') query.set('ai', '1');
   if (typeof params.sort === 'string' && ['diff-asc', 'diff-desc', 'name'].includes(params.sort)) query.set('sort', params.sort);
   if (typeof params.page === 'string' && /^[1-9][0-9]{0,3}$/.test(params.page) && params.page !== '1') {
     query.set('page', params.page);

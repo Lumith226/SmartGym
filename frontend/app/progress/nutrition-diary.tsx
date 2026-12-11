@@ -179,7 +179,7 @@ export function NutritionDiary({ zone, targets, targetsSaved, settings }: { zone
                   value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} className={cn(FIELD, 'h-9 px-2.5 text-xs')} />
               ))}
             </div>
-            <p className="text-[11px] text-muted-foreground">Bỏ trống Kcal để tự tính từ đạm, carb, béo (4/4/9 kcal mỗi gam).</p>
+            <p className="text-[12px] text-muted-foreground">Bỏ trống Kcal để tự tính từ đạm, carb, béo (4/4/9 kcal mỗi gam).</p>
             <Button type="submit" variant="primary" className="w-full" disabled={busy}>Thêm vào {dayLabel(date, today).toLowerCase()}</Button>
           </form>
         </div>
@@ -224,13 +224,13 @@ export function NutritionDiary({ zone, targets, targetsSaved, settings }: { zone
             return (
               <button key={d} type="button" onClick={() => setDate(d)} aria-label={`${d}: ${num(t?.calories ?? 0)} kcal`}
                 className="flex h-full flex-1 cursor-pointer flex-col items-center justify-end gap-1">
-                <span className="text-[10px] font-semibold tabular-nums text-muted-foreground">{t ? num(Math.round(t.calories)) : ''}</span>
+                <span className="text-[12px] font-semibold tabular-nums text-muted-foreground">{t ? num(Math.round(t.calories)) : ''}</span>
                 <span className={cn('w-full max-w-10 rounded-t-md', d === date ? 'bg-[#e0183a]' : 'bg-muted-foreground/30')} style={{ height: `${((t?.calories ?? 0) / peak) * 80}%`, minHeight: t ? 4 : 0 }} />
               </button>
             );
           })}
         </div>
-        <div className="mt-2 flex gap-2">{days.map(d => <span key={d} className={cn('flex-1 text-center text-[11px]', d === date ? 'font-bold text-foreground' : 'text-muted-foreground')}>{short(d)}</span>)}</div>
+        <div className="mt-2 flex gap-2">{days.map(d => <span key={d} className={cn('flex-1 text-center text-[12px]', d === date ? 'font-bold text-foreground' : 'text-muted-foreground')}>{short(d)}</span>)}</div>
       </section>
     </div>
   );

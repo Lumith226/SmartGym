@@ -22,7 +22,7 @@ export default function Verify() {
           <>
       <div className="relative flex items-center py-0.5">
         <div className="flex-grow border-t border-foreground/[0.08]" />
-        <span className="mx-3 shrink-0 text-[11px] font-medium uppercase tracking-wider text-[#8e8e93]">
+        <span className="mx-3 shrink-0 text-[12px] font-medium uppercase tracking-wider text-[#8e8e93]">
           Gửi lại liên kết
         </span>
         <div className="flex-grow border-t border-foreground/[0.08]" />

@@ -181,7 +181,7 @@ export function RagDock({
                   setExpanded(false);
                 }}
                 title="Bắt đầu cuộc mới (cuộc cũ vẫn nằm trong Hỏi đáp)"
-                className="inline-flex h-6 px-1.5 items-center justify-center rounded text-[11px] text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
+                className="inline-flex h-6 px-1.5 items-center justify-center rounded text-[12px] text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
               >
                 <Trash2 size={12} className="mr-1" />
                 <span>Cuộc mới</span>
@@ -210,7 +210,7 @@ export function RagDock({
                 >
                   <p className="m-0 whitespace-pre-wrap">{readable(turn)}</p>
                   {turn.answer?.references && turn.answer.references.length > 0 && (
-                    <details className="mt-1 text-[10.5px] text-muted-foreground">
+                    <details className="mt-1 text-[12px] text-muted-foreground">
                       <summary className="cursor-pointer select-none font-semibold text-primary">
                         {turn.answer.references.length} nguồn tham khảo
                       </summary>
@@ -233,7 +233,7 @@ export function RagDock({
                       </ol>
                     </details>
                   )}
-                  <div className="mt-1.5 flex items-center justify-between text-[10px] text-muted-foreground/80">
+                  <div className="mt-1.5 flex items-center justify-between text-[12px] text-muted-foreground/80">
                     <span className="font-mono">{turn.role === 'assistant' ? (turn.answer?.generation_used ? 'Gemini' : 'SmartGym') : ''}</span>
                     {turn.durationMs != null && (
                       <span className="inline-flex items-center gap-1 font-mono">
@@ -271,7 +271,7 @@ export function RagDock({
       )}
 
       {session && (
-        <div className="mb-1.5 flex flex-col gap-1.5 rounded-2xl border border-foreground/15 bg-card/95 p-2.5 text-[11px] text-muted-foreground shadow-lg">
+        <div className="mb-1.5 flex flex-col gap-1.5 rounded-2xl border border-foreground/15 bg-card/95 p-2.5 text-[12px] text-muted-foreground shadow-lg">
           <p className="m-0 text-xs font-semibold text-foreground">Bạn muốn tìm hiểu gì về kết quả buổi tập này?</p>
           <div className={cn('flex gap-1.5', turns.length ? 'flex-row flex-wrap' : 'flex-col')}>
             {QUICK_QUESTIONS.map(({ label, Icon }) => (

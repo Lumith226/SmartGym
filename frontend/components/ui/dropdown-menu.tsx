@@ -158,5 +158,5 @@ export const DropdownMenuSeparator = React.forwardRef<
 DropdownMenuSeparator.displayName = DropdownMenuPrimitive.Separator.displayName;
 
 export function DropdownMenuShortcut({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
-  return <span className={cn('ml-auto text-[10px] tracking-widest text-muted-foreground', className)} {...props} />;
+  return <span className={cn('ml-auto text-[12px] tracking-widest text-muted-foreground', className)} {...props} />;
 }

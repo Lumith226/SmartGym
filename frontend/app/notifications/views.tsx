@@ -64,7 +64,7 @@ export function NotificationBell(){
       className={cn(open&&'bg-muted text-foreground','relative inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:text-zinc-300 dark:hover:bg-[#1f1f1f] dark:hover:text-white',open&&'bg-muted text-foreground')}>
       <Bell size={17} aria-hidden="true"/>
       {count===0&&smart.length===0&&soon&&<span className="absolute right-1.5 top-1.5 size-2.5 rounded-full border-2 border-background bg-primary" role="img" aria-label="Có buổi tập sắp tới"/>}
-      {(count??0)+smart.length>0&&<span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[#e0183a] px-1 text-[10px] font-bold leading-none text-white">{(count??0)+smart.length>99?'99+':(count??0)+smart.length}</span>}
+      {(count??0)+smart.length>0&&<span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[#e0183a] px-1 text-[12px] font-bold leading-none text-white">{(count??0)+smart.length>99?'99+':(count??0)+smart.length}</span>}
     </button>
     {open&&<Inbox close={()=>setOpen(false)} smart={smart}/>}
   </div>;
@@ -101,7 +101,7 @@ function Inbox({close,smart}:{close:()=>void;smart:SmartNotice[]}){
   const when=(value:string)=>{const d=new Date(value),t=new Date(),tm=new Date(t.getTime()+86400000),hm=new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit'}).format(d);
     const day=d.toDateString()===t.toDateString()?'Hôm nay':d.toDateString()===tm.toDateString()?'Ngày mai':new Intl.DateTimeFormat('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit'}).format(d);return day+' · '+hm;};
   const link='text-xs font-semibold text-primary-ink hover:underline dark:text-primary';
-  return <div role="dialog" aria-label="Thông báo" className="fixed inset-x-3 top-[70px] z-50 flex max-h-[calc(100dvh-80px)] flex-col overflow-hidden border border-border bg-card text-left shadow-lg sm:inset-x-auto sm:right-[max(0.75rem,calc((100vw-1320px)/2))] sm:w-96">
+  return <div role="dialog" aria-label="Thông báo" className="fixed inset-x-3 top-[70px] z-50 flex max-h-[calc(100dvh-80px)] flex-col overflow-hidden border border-border bg-card text-left shadow-lg sm:inset-x-auto sm:right-[max(0.75rem,calc((100%-var(--content-max))/2))] sm:w-96">
     <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
       <h2 className="m-0 text-sm font-bold text-foreground">Thông báo</h2>
       {data&&unread.length>0&&<button type="button" disabled={busy} onClick={()=>void markAll()} className={cn(link,'cursor-pointer disabled:opacity-50')}>Đánh dấu đã đọc hết</button>}
@@ -127,7 +127,7 @@ function Inbox({close,smart}:{close:()=>void;smart:SmartNotice[]}){
           <span className="min-w-0 flex-1 space-y-0.5">
             <span className="block text-sm font-bold text-foreground">{!seen&&<span className="mr-1.5 inline-block size-2 rounded-full bg-[#e0183a] align-middle" role="img" aria-label="Chưa đọc"/>}{item.title}</span>
             <span className="block text-xs text-muted-foreground">{item.message}</span>
-            <time dateTime={item.createdAt} className="block text-[11px] text-muted-foreground">{date(item.createdAt)}</time>
+            <time dateTime={item.createdAt} className="block text-[12px] text-muted-foreground">{date(item.createdAt)}</time>
           </span>
         </Link></li>;})}</ul>}
       {cursor&&<button type="button" disabled={busy} onClick={()=>void loadOlder()} className="w-full cursor-pointer border-t border-border py-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-50">{busy?'Đang tải...':'Xem cũ hơn'}</button>}

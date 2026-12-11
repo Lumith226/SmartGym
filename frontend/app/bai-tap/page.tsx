@@ -42,12 +42,29 @@ export default async function ExercisesDirectoryPage({ searchParams }: Props) {
   for (const key of ['page', 'cursor', 'sort']) facetQuery.delete(key);
   apiQuery.set('limit', '24');
 
+  // "Chấm bằng AI" depends on what the engine can assess, so it is sent to the catalog as a list of exercises.
+  const poseLinksPromise = readExercisePoseLinks();
+  if (query.has('ai')) {
+    const ids = Object.keys(await poseLinksPromise).slice(0, 100).join(',') || 'none';
+    for (const target of [apiQuery, facetQuery]) { target.delete('ai'); target.set('exerciseIds', ids); }
+  }
+
+  // How many exercises each "Tập ở đâu" choice would give with the other filters unchanged.
+  const places = ['HOME_BODYWEIGHT', 'HOME_EQUIPMENT', 'GYM'];
+  const placeCountsPromise = Promise.all(places.map(async place => {
+    const target = new URLSearchParams(facetQuery);
+    target.set('place', place);
+    target.set('limit', '1');
+    const found = await catalog('/api/v1/exercises?' + target).catch(() => undefined) as { totalCount?: number } | undefined;
+    return [place, found?.totalCount ?? 0] as const;
+  }));
+
   const dataPromise = Promise.allSettled([
     catalog('/api/v1/muscle-groups'),
     catalog('/api/v1/equipment'),
     catalog('/api/v1/exercises/facets' + (facetQuery.size ? '?' + facetQuery : '')),
     catalog('/api/v1/exercises?' + apiQuery),
-    readExercisePoseLinks(),
+    poseLinksPromise,
   ]);
 
   const [groupsResponse, equipmentResponse, facetsResponse, exercisesResponse, poseResponse] =
@@ -82,6 +99,7 @@ export default async function ExercisesDirectoryPage({ searchParams }: Props) {
       equipmentList={equipment}
       facets={facets}
       totalCount={totalCount}
+      placeCounts={Object.fromEntries(await placeCountsPromise)}
       poseLinks={poseResponse.status === 'fulfilled' ? poseResponse.value : {}}
     />
   );

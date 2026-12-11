@@ -568,7 +568,7 @@ export function ActiveWorkoutSession({
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="rounded bg-primary/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-primary-ink dark:text-primary">
+              <span className="rounded bg-primary/20 px-2 py-0.5 font-mono text-[12px] font-bold uppercase text-primary-ink dark:text-primary">
                 Buổi tập
               </span>
               <span className="font-mono text-xs text-muted-foreground">{dayLabel}</span>
@@ -577,8 +577,8 @@ export function ActiveWorkoutSession({
           </div>
 
           <div className="flex items-center gap-3">
-            {sessionNotice && <span className="hidden max-w-56 truncate text-[11px] text-muted-foreground sm:inline">{sessionNotice}</span>}
-            <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 sm:inline-flex dark:text-emerald-300">
+            {sessionNotice && <span className="hidden max-w-56 truncate text-[12px] text-muted-foreground sm:inline">{sessionNotice}</span>}
+            <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[12px] font-semibold text-emerald-700 sm:inline-flex dark:text-emerald-300">
               {phase === 'active' ? (paused ? 'Đang tạm dừng' : 'Đang tập') : phase === 'summary' ? 'Sẵn sàng lưu' : 'Đã lưu'}
             </span>
             {/* Live Clock */}
@@ -636,7 +636,7 @@ export function ActiveWorkoutSession({
         {phase === 'active' && (
           <div className="border-t border-border/60 bg-muted/30">
             <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
-              <div className="flex items-center gap-4 font-mono text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-4 font-mono text-[12px] text-muted-foreground">
                 <span>
                   Hiệp: <strong className="text-foreground">{totals.doneSets}/{totals.totalSets}</strong>
                 </span>
@@ -655,7 +655,7 @@ export function ActiveWorkoutSession({
                   <button
                     type="button"
                     onClick={() => setRestLeft(r => Math.max(0, r - 15))}
-                    className="rounded border border-current/30 px-1.5 py-0.5 text-[10px] hover:bg-black/10"
+                    className="rounded border border-current/30 px-1.5 py-0.5 text-[12px] hover:bg-black/10"
                   >
                     -15s
                   </button>
@@ -665,7 +665,7 @@ export function ActiveWorkoutSession({
                       setRestLeft(r => r + 15);
                       setRestTotal(t => Math.max(t, restLeft + 15));
                     }}
-                    className="rounded border border-current/30 px-1.5 py-0.5 text-[10px] hover:bg-black/10"
+                    className="rounded border border-current/30 px-1.5 py-0.5 text-[12px] hover:bg-black/10"
                   >
                     +15s
                   </button>
@@ -673,7 +673,7 @@ export function ActiveWorkoutSession({
                     type="button"
                     onClick={() => setRestLeft(0)}
                     aria-label="Bỏ qua thời gian nghỉ"
-                    className="inline-flex items-center gap-0.5 rounded bg-black/10 px-1.5 py-0.5 text-[10px] hover:bg-black/20"
+                    className="inline-flex items-center gap-0.5 rounded bg-black/10 px-1.5 py-0.5 text-[12px] hover:bg-black/20"
                   >
                     <SkipForward size={11} />
                     <span>Bỏ qua</span>
@@ -684,7 +684,7 @@ export function ActiveWorkoutSession({
                   Hết giờ nghỉ — Sẵn sàng hiệp tiếp theo!
                 </span>
               ) : (
-                <span className="font-mono text-[11px] text-muted-foreground">
+                <span className="font-mono text-[12px] text-muted-foreground">
                   Tick ✓ sau mỗi hiệp để tự động chạy đồng hồ nghỉ
                 </span>
               )}
@@ -744,7 +744,7 @@ export function ActiveWorkoutSession({
                           </span>
                           <h3 className="truncate text-sm font-bold text-foreground">{ex.nameVi}</h3>
                         </div>
-                        <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                        <p className="mt-0.5 font-mono text-[12px] text-muted-foreground">
                           Nghỉ mục tiêu: {ex.restSeconds}s · Buổi trước: <strong>{prevLabel}</strong>
                         </p>
                       </div>
@@ -755,7 +755,7 @@ export function ActiveWorkoutSession({
                             href={'/app/tap-ai?exercise=' + encodeURIComponent(poseLinks[ex.exerciseId]) + '&handoff=' + encodeURIComponent(handoffKey)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-8 items-center gap-1 rounded-[4px] border border-primary/50 bg-primary/10 px-2.5 text-[11px] font-semibold text-primary-ink no-underline hover:bg-primary/20 dark:text-primary"
+                            className="inline-flex h-8 items-center gap-1 rounded-[4px] border border-primary/50 bg-primary/10 px-2.5 text-[12px] font-semibold text-primary-ink no-underline hover:bg-primary/20 dark:text-primary"
                           >
                             <Camera size={12} />
                             <span>Đếm bằng Phòng tập AI</span>
@@ -765,7 +765,7 @@ export function ActiveWorkoutSession({
                           href={ex.slug ? `/bai-tap/${ex.slug}` : '/bai-tap?q=' + encodeURIComponent(ex.nameVi)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex h-8 items-center gap-1 rounded-[4px] border border-border bg-background px-2.5 text-[11px] font-medium text-muted-foreground no-underline hover:text-foreground"
+                          className="inline-flex h-8 items-center gap-1 rounded-[4px] border border-border bg-background px-2.5 text-[12px] font-medium text-muted-foreground no-underline hover:text-foreground"
                         >
                           <span>Hướng dẫn</span>
                           <ExternalLink size={11} />
@@ -774,7 +774,7 @@ export function ActiveWorkoutSession({
                     </div>
 
                     <div className="p-3 sm:p-4">
-                      <div className="grid grid-cols-[24px_minmax(0,1fr)_minmax(0,1fr)_40px_28px] sm:grid-cols-[40px_1fr_92px_92px_48px_32px] items-center gap-2 pb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <div className="grid grid-cols-[24px_minmax(0,1fr)_minmax(0,1fr)_40px_28px] sm:grid-cols-[40px_1fr_92px_92px_48px_32px] items-center gap-2 pb-2 font-mono text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
                         <span>Hiệp</span>
                         <span className="hidden sm:block">Buổi trước</span>
                         <span title="Để trống nếu tập không tạ">Tạ thêm (kg)</span>
@@ -796,7 +796,7 @@ export function ActiveWorkoutSession({
                               {sIdx + 1}
                             </span>
 
-                            <span className="hidden truncate font-mono text-[11px] text-muted-foreground sm:block">
+                            <span className="hidden truncate font-mono text-[12px] text-muted-foreground sm:block">
                               {prevLabel}
                             </span>
 
@@ -920,28 +920,28 @@ export function ActiveWorkoutSession({
                   <p className="mt-1 font-mono text-xl font-bold text-foreground">
                     {formatClock(elapsedSec)}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">Thời gian tập</p>
+                  <p className="text-[12px] text-muted-foreground">Thời gian tập</p>
                 </div>
                 <div className="rounded-[4px] border border-border bg-background p-4 text-center">
                   <Award size={16} className="mx-auto text-emerald-500" />
                   <p className="mt-1 font-mono text-xl font-bold text-foreground">
                     {totals.totalVolumeKg > 0 ? Math.round(totals.totalVolumeKg) + ' kg' : '—'}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">{totals.totalVolumeKg > 0 ? 'Tổng khối lượng tạ' : 'Không dùng tạ'}</p>
+                  <p className="text-[12px] text-muted-foreground">{totals.totalVolumeKg > 0 ? 'Tổng khối lượng tạ' : 'Không dùng tạ'}</p>
                 </div>
                 <div className="rounded-[4px] border border-border bg-background p-4 text-center">
                   <Check size={16} className="mx-auto text-blue-500" />
                   <p className="mt-1 font-mono text-xl font-bold text-foreground">
                     {totals.doneSets}/{totals.totalSets} hiệp
                   </p>
-                  <p className="text-[11px] text-muted-foreground">{totals.totalReps} lần{totals.totalDurationSeconds>0?' · '+totals.totalDurationSeconds+' giây thực hiện':''}</p>
+                  <p className="text-[12px] text-muted-foreground">{totals.totalReps} lần{totals.totalDurationSeconds>0?' · '+totals.totalDurationSeconds+' giây thực hiện':''}</p>
                 </div>
                 <div className="rounded-[4px] border border-border bg-background p-4 text-center">
                   <Check size={16} className="mx-auto text-orange-500" />
                   <p className="mt-1 font-mono text-xl font-bold text-foreground">
                     {totals.doneExercises}/{liveExercises.length} bài
                   </p>
-                  <p className="text-[11px] text-muted-foreground">Bài có hiệp hoàn thành</p>
+                  <p className="text-[12px] text-muted-foreground">Bài có hiệp hoàn thành</p>
                 </div>
               </div>
 
@@ -977,10 +977,6 @@ export function ActiveWorkoutSession({
                       ))}
                     </fieldset>
                   )}
-                  {frozenLog.current === null && (
-                    <button type="button" className="cursor-pointer text-sm font-semibold underline" onClick={() => { setView('list'); setPhase('active'); }}>Sửa số lần đã tập</button>
-                  )}
-
                   <fieldset disabled={saving || frozenLog.current !== null} className="space-y-2">
                     <legend className="text-sm font-semibold text-foreground">Buổi này nặng cỡ nào? (không bắt buộc)</legend>
                     <div className="grid grid-cols-4 gap-2 pt-2">

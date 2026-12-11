@@ -232,19 +232,19 @@ export function FitnessTools({
       </header>
       <div role="tablist" aria-label="Chọn công cụ" className="grid grid-cols-2 border-b border-border text-center sm:grid-cols-4">
           <button type="button" role="tab" aria-selected={activeTool === 'bmi'} onClick={() => setActiveTool('bmi')}
-            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'bmi' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#e62d2d]' : 'text-foreground hover:bg-muted/50')}>
+            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'bmi' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#db2626]' : 'text-foreground hover:bg-muted/50')}>
             Hồ sơ của tôi
           </button>
           <button type="button" role="tab" aria-selected={activeTool === 'macro'} onClick={() => setActiveTool('macro')}
-            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'macro' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#e62d2d]' : 'text-foreground hover:bg-muted/50')}>
+            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'macro' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#db2626]' : 'text-foreground hover:bg-muted/50')}>
             Calories &amp; Macro
           </button>
           <button type="button" role="tab" aria-selected={activeTool === 'one_rm'} onClick={() => setActiveTool('one_rm')}
-            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'one_rm' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#e62d2d]' : 'text-foreground hover:bg-muted/50')}>
+            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'one_rm' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#db2626]' : 'text-foreground hover:bg-muted/50')}>
             Tính 1RM
           </button>
           <button type="button" role="tab" aria-selected={activeTool === 'body_fat'} onClick={() => setActiveTool('body_fat')}
-            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'body_fat' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#e62d2d]' : 'text-foreground hover:bg-muted/50')}>
+            className={cn('cursor-pointer px-2 py-3 font-display text-lg uppercase transition-colors sm:text-xl', activeTool === 'body_fat' ? 'bg-muted font-bold text-primary-ink shadow-[inset_0_-3px_0_#db2626]' : 'text-foreground hover:bg-muted/50')}>
             % Mỡ &amp; Cơ nạc
           </button>
       </div>
@@ -377,7 +377,7 @@ export function FitnessTools({
           <div className="flex flex-col justify-between rounded-[10px] border border-border bg-card p-6 sm:p-7 md:col-span-7">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="font-mono text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Chỉ số khối cơ thể (BMI)
                 </span>
                 <span
@@ -418,7 +418,7 @@ export function FitnessTools({
                   className="absolute -top-3.5 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-card bg-primary shadow-md ring-2 ring-primary/40 transition-all duration-200"
                 />
               </div>
-              <div className="mt-3 flex justify-between font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">
+              <div className="mt-3 flex justify-between font-mono text-[12px] font-semibold tabular-nums text-muted-foreground">
                 <span>18,5</span>
                 <span className="hidden font-sans text-emerald-600 sm:inline dark:text-emerald-400">
                   Chuẩn khỏe mạnh (18,5 – 24,9)
@@ -566,7 +566,7 @@ export function FitnessTools({
             <div className="space-y-5 rounded-[10px] border border-border bg-card p-5 sm:p-6 md:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                 <div>
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary-ink dark:text-primary">
+                  <span className="font-mono text-[12px] font-bold uppercase tracking-wider text-primary-ink dark:text-primary">
                     SỨC MẠNH TỐI ĐA ƯỚC TÍNH (1RM)
                   </span>
                   <p className="mt-1 font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
@@ -579,7 +579,7 @@ export function FitnessTools({
               </div>
 
               <div className="space-y-2">
-                <h3 className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <h3 className="font-mono text-[12px] font-bold uppercase tracking-wider text-muted-foreground">
                   Bảng phân bổ mức tạ gợi ý theo mục tiêu
                 </h3>
                 <div className="divide-y divide-border/70 rounded-[8px] border border-border">
@@ -593,7 +593,7 @@ export function FitnessTools({
                           </span>
                           <div>
                             <p className="font-semibold text-foreground">{z.goal}</p>
-                            <p className="text-[11px] text-muted-foreground">{z.reps}</p>
+                            <p className="text-[12px] text-muted-foreground">{z.reps}</p>
                           </div>
                         </div>
                         <span className="font-mono text-sm font-bold text-primary-ink dark:text-primary">
@@ -731,7 +731,7 @@ export function FitnessTools({
             <div className="space-y-5 rounded-[10px] border border-border bg-card p-5 sm:p-6 md:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                 <div>
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary-ink dark:text-primary">
+                  <span className="font-mono text-[12px] font-bold uppercase tracking-wider text-primary-ink dark:text-primary">
                     TỶ LỆ MỠ CƠ THỂ ƯỚC TÍNH
                   </span>
                   <p className="mt-1 font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
@@ -745,13 +745,13 @@ export function FitnessTools({
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-[8px] border border-border bg-muted/30 p-4">
-                  <span className="font-mono text-[11px] uppercase text-muted-foreground">Khối lượng cơ nạc (LBM)</span>
+                  <span className="font-mono text-[12px] uppercase text-muted-foreground">Khối lượng cơ nạc (LBM)</span>
                   <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
                     {vn(leanMass)} kg
                   </p>
                 </div>
                 <div className="rounded-[8px] border border-border bg-muted/30 p-4">
-                  <span className="font-mono text-[11px] uppercase text-muted-foreground">Khối lượng mỡ</span>
+                  <span className="font-mono text-[12px] uppercase text-muted-foreground">Khối lượng mỡ</span>
                   <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">
                     {vn(fatMass)} kg
                   </p>
@@ -760,7 +760,7 @@ export function FitnessTools({
 
               <div className="rounded-[8px] border border-border bg-muted/20 p-4 text-xs">
                 <p className="font-bold text-foreground">Thang tham chiếu % Mỡ cơ thể (ACE)</p>
-                <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] tabular-nums text-muted-foreground sm:grid-cols-4">
+                <div className="mt-2 grid grid-cols-2 gap-2 text-[12px] tabular-nums text-muted-foreground sm:grid-cols-4">
                   <div>Vận động viên: <strong className="text-foreground">{fat.gender === 'male' ? '6–13%' : '14–20%'}</strong></div>
                   <div>Săn chắc: <strong className="text-foreground">{fat.gender === 'male' ? '14–17%' : '21–24%'}</strong></div>
                   <div>Trung bình: <strong className="text-foreground">{fat.gender === 'male' ? '18–24%' : '25–31%'}</strong></div>

@@ -59,7 +59,7 @@ export const TooltipContent = React.forwardRef<
       ref={ref}
       role="tooltip"
       className={cn(
-        'absolute z-50 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1 text-[11px] font-medium text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95 duration-100',
+        'absolute z-50 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1 text-[12px] font-medium text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95 duration-100',
         sideClasses[side],
         className,
       )}

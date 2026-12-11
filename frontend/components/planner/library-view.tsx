@@ -28,12 +28,14 @@ export function LibraryView({ templates, categories, catalogExercises, muscleLab
   // Templates the user has put in the calendar, so their cards can say "in use".
   const [inUse, setInUse] = React.useState<Set<string>>(() => new Set());
   const [current, setCurrent] = React.useState<WorkoutProgram | null>(null);
+  const [mine, setMine] = React.useState<number>();
   // Set after mount: the server does not know the user's weekday.
   const [today, setToday] = React.useState(-1);
   React.useEffect(() => {
     setToday(todayContext(Intl.DateTimeFormat().resolvedOptions().timeZone).todayDayIndex);
     void programsApi.list('ACTIVE').then(res => {
       if (!res.ok) return;
+      setMine(res.data?.items?.length ?? 0);
       const scheduled = (res.data?.items ?? []).filter(p => p.schedule);
       setInUse(new Set(scheduled.filter(p => p.sourceTemplateId).map(p => p.sourceTemplateId!)));
       setCurrent(scheduled[0] ?? null);
@@ -78,11 +80,14 @@ export function LibraryView({ templates, categories, catalogExercises, muscleLab
       <aside aria-label="Bộ lọc kế hoạch" className="bg-muted p-4">
         <h1 className="text-2xl font-bold text-foreground">Kế hoạch tập</h1>
         <p role="status" className="text-sm text-muted-foreground"><b className="text-lg text-foreground tabular-nums">{shown.length}</b> kế hoạch</p>
+        <Link href="/ke-hoach-tap/cua-toi" className="mt-3 flex min-h-12 items-center justify-center gap-3 bg-primary px-3 font-display text-xl font-bold text-primary-foreground uppercase no-underline hover:opacity-90">
+          Kế hoạch của tôi
+          {mine !== undefined && <span className="min-w-8 bg-primary-foreground px-2 text-center text-lg text-primary tabular-nums">{mine}</span>}
+        </Link>
         <div className="relative mt-3">
           <Search size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
           <input type="search" value={query} onChange={e => setQuery(e.target.value)} aria-label="Tìm kế hoạch" placeholder="Tìm kế hoạch, nhóm cơ..." className={cn(FIELD, 'h-11 pl-9')} />
         </div>
-        <p className="mt-3 text-sm"><Link href="/ke-hoach-tap/cua-toi" className="font-semibold text-primary-ink no-underline hover:underline">Kế hoạch của tôi ›</Link></p>
         <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)} className="mt-3 h-10 w-full cursor-pointer border border-border bg-card text-sm font-semibold lg:hidden">
           {open ? 'Ẩn bộ lọc' : `Bộ lọc${checked.size ? ` (${checked.size})` : ''}`}
         </button>
@@ -122,7 +127,7 @@ export function LibraryView({ templates, categories, catalogExercises, muscleLab
           </section>
         )}
         {shown.length > 0 ? (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(420px,1fr))]">
             {shown.map(p => (
               <li key={p.id}>
                 <Link href={`/ke-hoach-tap/${encodeURIComponent(p.id)}`} aria-label={p.title} className="block no-underline outline-offset-2 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring">

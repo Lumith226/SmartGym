@@ -212,12 +212,12 @@ export function SupportList({ type, search, status, cursor, kind, filters }: {
                   return <tr key={item.id} className="hover:bg-muted/50 transition-colors group">
                     <th scope="row" className="px-4 py-3 text-left font-normal"><div className="flex items-center gap-3">
                       <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary border border-primary/20"><Icon className="size-4" /></span>
-                      <div><Link href={href} className="font-semibold text-foreground hover:text-primary transition-colors">{item.data.nameVi ?? item.id}</Link><span className="block text-[11px] font-mono text-muted-foreground">{item.id}</span></div>
+                      <div><Link href={href} className="font-semibold text-foreground hover:text-primary transition-colors">{item.data.nameVi ?? item.id}</Link><span className="block text-[12px] font-mono text-muted-foreground">{item.id}</span></div>
                     </div></th>
                     <td className="px-4 py-3"><code className="rounded border border-border bg-background px-2 py-0.5 font-mono text-xs text-muted-foreground">{item.data.slug ?? '—'}</code></td>
                     <td className="whitespace-nowrap px-4 py-3 text-xs">
                       <span className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium border',
+                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium border',
                         item.status === 'PUBLISHED' ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' :
                         item.status === 'DRAFT' ? 'border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400' :
                         'border-slate-500/25 bg-slate-500/10 text-slate-600 dark:text-slate-400'
@@ -421,7 +421,7 @@ function SupportForm({ type, initial }: { type: SupportType; initial?: Loaded })
           <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
             <span
               className={cn(
-                'cms-badge rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                'cms-badge rounded-full border px-2.5 py-0.5 text-[12px] font-semibold',
                 item.status === 'PUBLISHED'
                   ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                   : item.status === 'DRAFT'

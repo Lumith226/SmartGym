@@ -206,7 +206,7 @@ export function AdminShell({
                     <Dumbbell className="size-4" />
                   </span>
                   <span className="truncate">SmartGym</span>
-                  <span className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[9px] font-semibold text-primary">
+                  <span className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[12px] font-semibold text-primary">
                     CMS
                   </span>
                 </Link>
@@ -282,7 +282,7 @@ export function AdminShell({
               }
               return (
                 <div key={id} className="space-y-0.5 pt-2">
-                  <p className="flex items-center gap-2.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="flex items-center gap-2.5 px-2.5 py-1 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
                     <Icon className="size-3.5 shrink-0" />
                     {label}
                   </p>
@@ -382,7 +382,7 @@ export function AdminShell({
           </div>
 
           <div className="flex min-w-0 items-center gap-3">
-            <span className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+            <span className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-0.5 font-mono text-[12px] text-muted-foreground">
               <kbd>Ctrl</kbd>+<kbd>B</kbd> để thu gọn
             </span>
 
@@ -403,7 +403,7 @@ export function AdminShell({
                 <span className="block max-w-40 truncate text-xs font-semibold text-foreground">
                   {displayName || 'Quản trị viên'}
                 </span>
-                <span className="block max-w-40 truncate text-[10px] font-mono text-muted-foreground">
+                <span className="block max-w-40 truncate text-[12px] font-mono text-muted-foreground">
                   {email || 'admin@smartgym.vn'}
                 </span>
               </div>
