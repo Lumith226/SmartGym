@@ -19,8 +19,11 @@ RUNTIME_REVISION=hashlib.sha256(b''.join(p.read_bytes() for p in sorted(Path(__f
 def reject_legacy_workout_text(*texts):
     # The old UI embedded unauthenticated workout data in free text. That channel is retired.
     markers = ('buoi tap dinh kem', 'du lieu quan sat tu camera video')
-    if any(any(marker in re.sub(r'[^a-z0-9]+', ' ', normalize(text)) for marker in markers) for text in texts):
+    normalized = [normalize(text) for text in texts]
+    if any(any(marker in re.sub(r'[^a-z0-9]+', ' ', value) for marker in markers) for value in normalized):
         raise HTTPException(422, detail={'code': 'POSE_RESULT_ID_REQUIRED'})
+    if any(re.search(r'\bho so (?:cua toi|co the)\s*:', value) for value in normalized):
+        raise HTTPException(422, detail={'code': 'PRIVATE_CONTEXT_REQUIRES_LOCAL'})
 
 def create_app(settings: Settings | None=None):
     settings=settings or Settings.from_env()

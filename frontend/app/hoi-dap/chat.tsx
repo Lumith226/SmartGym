@@ -48,8 +48,7 @@ import {
 } from './chat-helpers';
 import { deleteConversationRemote, fetchConversation, listConversations, renameConversationRemote, saveConversationRemote } from './chat-history';
 
-/** 71,5 instead of 71.5, as numbers read in Vietnamese. */
-const vi = (value: number) => String(value).replace('.', ',');
+const isPrivateProfile = (value: string) => /\bh[oồ] s[ơo] (?:c[uủ]a t[oô]i|c[ơo] th[eể])\s*:/i.test(value.normalize('NFC'));
 
 export type Task = 'knowledge' | 'score' | 'summary' | 'practice';
 
@@ -110,16 +109,11 @@ export function Chat({
   geminiEnabled?: boolean;
 }) {
   const [geminiEnabled, setGeminiEnabled] = useState(initialGemini);
-  const [message, setMessage] = useState(initialPrompt ?? '');
-  const [promptBanner, setPromptBanner] = useState(Boolean(initialPrompt));
+  const [message, setMessage] = useState(initialPrompt && !isPrivateProfile(initialPrompt) ? initialPrompt : '');
+  const [promptBanner, setPromptBanner] = useState(Boolean(initialPrompt && !isPrivateProfile(initialPrompt)));
   // Titles the account already has (saved or renamed) are kept when the conversation is saved again.
   const knownTitles = useRef(new Map<string, string>());
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
-  const [savedBodyGoal, setSavedBodyGoal] = useState<{
-    sex: string; age: number; heightCm: number; weightKg: number;
-    bmi: number; tdee: number; targetCalories: number; goal: string; advisory?: string | null;
-    waterMl: number; macros: { proteinGrams: number; carbsGrams: number; fatGrams: number };
-  } | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [error, setError] = useState(
     invalidSelection ? 'Liên kết kết quả tập không hợp lệ.' : '',
@@ -199,15 +193,6 @@ export function Chat({
   const input = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    fetch('/api/v1/progress/metrics/goal', { credentials: 'same-origin', cache: 'no-store' })
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => {
-        if (data?.goal && typeof data.goal.bmi === 'number') setSavedBodyGoal(data.goal);
-      })
-      .catch(() => {});
-  }, []);
 
   // Layout preferences may persist; transcript content stays in this tab (ADR 0023).
   useEffect(() => {
@@ -499,6 +484,10 @@ export function Chat({
     event?.preventDefault();
     if (active.current || selecting || blockedSelection || message.trim().length < 2) return;
     const question = message;
+    if (isPrivateProfile(question)) {
+      setError('Hỏi đáp không nhận hồ sơ chỉ số cơ thể. Bạn có thể xem các chỉ số trong Hồ sơ của tôi và đặt câu hỏi kiến thức chung.');
+      return;
+    }
     const poseIds = attached.length ? attached.map(x => x.id) : session?.poseResultId ? [session.poseResultId] : [];
     if (session && !poseIds.length) {
       setError('Nhật ký này chưa có kết quả Pose để hỏi. Hãy mở kết quả video hoặc gỡ nhật ký để hỏi kiến thức.');
@@ -538,7 +527,8 @@ export function Chat({
       // Attached turns stay scoped to these server-owned results. Only user questions are needed
       // to resolve a follow-up such as "that rep". Prior generated claims are not observations.
       const conversation = poseKey ? poseConversation.current.questions.map(content => ({role: 'user', content})) : turns
-        .filter((t, i) => !t.attachment && !turns[i - 1]?.attachment)
+        .filter((t, i) => !t.attachment && !turns[i - 1]?.attachment && !isPrivateProfile(t.content)
+          && !(t.role === 'assistant' && isPrivateProfile(turns[i - 1]?.content ?? '')))
         .slice(-8)
         .map((t) => ({ role: t.role, content: t.content.slice(0, 3000) }));
       const r = await fetch('/api/v1/chat', {
@@ -1084,7 +1074,7 @@ export function Chat({
               <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/40 text-xs text-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span>{initialPrompt?.startsWith('Hồ sơ cơ thể') ? 'Đã đính kèm chỉ số cơ thể.' : 'Đã điền sẵn câu hỏi gợi ý.'}</span>
+                  <span>Đã điền sẵn câu hỏi gợi ý.</span>
                 </span>
                 <button
                   type="button"
@@ -1092,26 +1082,6 @@ export function Chat({
                   className="text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   ✕
-                </button>
-              </div>
-            )}
-
-            {savedBodyGoal && savedBodyGoal.advisory !== 'MINOR' && !promptBanner && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const gLabel = savedBodyGoal.goal === 'cut' ? 'Giảm mỡ' : savedBodyGoal.goal === 'bulk' ? 'Tăng cơ' : 'Duy trì';
-                    const prefix = `Hồ sơ của tôi: ${savedBodyGoal.sex === 'male' ? 'Nam' : 'Nữ'}, ${savedBodyGoal.age}t, ${vi(savedBodyGoal.heightCm)}cm, ${vi(savedBodyGoal.weightKg)}kg (BMI ${vi(savedBodyGoal.bmi)}, TDEE ${savedBodyGoal.tdee} kcal, mục tiêu ${gLabel} ${savedBodyGoal.targetCalories} kcal — P:${savedBodyGoal.macros.proteinGrams}g / C:${savedBodyGoal.macros.carbsGrams}g / F:${savedBodyGoal.macros.fatGrams}g).\n`;
-                    setMessage(prev => (prev.startsWith('Hồ sơ của tôi:') ? prev : prefix + prev));
-                    input.current?.focus();
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-foreground hover:border-primary hover:bg-primary/10 cursor-pointer transition-colors"
-                >
-                  <Sparkles className="h-3 w-3 text-primary" />
-                  <span>
-                    Đính kèm chỉ số cơ thể ({vi(savedBodyGoal.weightKg)} kg · {savedBodyGoal.targetCalories} kcal)
-                  </span>
                 </button>
               </div>
             )}

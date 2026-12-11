@@ -2,11 +2,12 @@ import {test} from 'node:test';import assert from 'node:assert/strict';
 import {createServer,request} from 'node:https';import {randomUUID} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';import {join} from 'node:path';
 import {createTestTls} from '../../backend/apps/identity/test/tls.cjs';
-import {createChatHandler,loadChatConfig} from '../../backend/apps/gateway/src/bff/chat.mjs';
-import {useGatewayKey,internalClaims} from '../helpers/internal-keys.mjs';
+import {createChatHandler,loadChatConfig} from '../../backend/apps/chat/src/chat-handler.mjs';
+import {AuthError} from '../../backend/apps/chat/src/support.mjs';
+import {createInternalKeys,internalClaims} from '../helpers/internal-keys.mjs';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation claimed',{timeout:60000},async t=>{
-  const tls=await createTestTls(),cleanup=[tls.stop];await useGatewayKey(close=>cleanup.push(close));t.after(async()=>{for(const close of cleanup.reverse())await close();});
+test('Chat-service over mTLS with provider and Pose fixtures',{timeout:60000},async t=>{
+  const tls=await createTestTls(),internal=await createInternalKeys(['gateway','chat']),cleanup=[tls.stop,internal.stop];t.after(async()=>{for(const close of cleanup.reverse())await close();});
   const token='provider-test-token-not-a-real-secret-123456',assertionToken='owner-assertion-fixture',owner=randomUUID(),id=randomUUID(),revision='a'.repeat(16);
   let mode='valid',last,calls=0,healthCalls=0,rawCalls=0,inventoryCalls=0,revoked=false,now=Date.now(),delay=0;
   const model=JSON.parse(await readFile('backend/apps/pose/data/models.json','utf8'))[0];
@@ -44,16 +45,29 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
   });
   const poseOrigin=await serve(async(req,res)=>{assert.equal(internalClaims(req.headers.authorization).aud,'pose');assert.equal(req.url,'/internal/v1/pose/results/'+id+'/raw');rawCalls++;res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');let body=structuredClone(raw);
     if(mode==='other-owner'){res.statusCode=404;body={};}if(mode==='expired')body.result.expiresAt='2000-01-01T00:00:00Z';if(mode==='digest')body.modelSha256='f'.repeat(64);if(mode==='raw-id')body.result.id=randomUUID();
-    if(mode==='unsupported-rag-exercise')body.result.exerciseId='high_knees';
+    if(mode==='unsupported-rag-exercise')body.result.exerciseId='unsupported_exercise';
     res.end(JSON.stringify(body));});
   const config={origin,tls:{...tls.clients.bff,ca:tls.ca},token,revision,sources:new Map([
     ['approved-book',{origins:new Set(['https://example.org'])}],
     ['missing-book',{origins:new Set(['https://example.org'])}],
   ])};
   const ownerCookie='__Host-sg_at='+'h.'+'s'.repeat(40)+'.x',otherCookie='__Host-sg_at='+'h.'+'u'.repeat(40)+'.x',otherOwner=randomUUID();
-  const principal=async cookie=>{if(revoked)throw Object.assign(new (await import('../../backend/apps/gateway/src/bff/identity-client.mjs')).AuthError(401,'UNAUTHENTICATED'));if(cookie===ownerCookie)return {userId:owner,roles:['USER']};if(cookie===otherCookie)return {userId:otherOwner,roles:['USER']};throw Object.assign(new (await import('../../backend/apps/gateway/src/bff/identity-client.mjs')).AuthError(401,'UNAUTHENTICATED'));};
-  let handler=createChatHandler({configuration:async()=>config,assertion:principal,poseConfiguration:async()=>({origin:poseOrigin,tls:config.tls}),clock:()=>now});
-  const web=createServer(tls.clients.server,(req,res)=>handler(req,res,'https://127.0.0.1:'+web.address().port));await new Promise(r=>web.listen(0,'127.0.0.1',r));cleanup.push(()=>new Promise(r=>web.close(r)));const webOrigin='https://127.0.0.1:'+web.address().port;
+  const verify=internal.verifier('chat',{gateway:['user']});
+  const authenticate=async req=>{if(revoked)throw new AuthError(401,'UNAUTHENTICATED');try{const caller=await verify.verify(req.headers.authorization,['user']);return {userId:caller.userId,roles:['USER']};}catch{throw new AuthError(401,'UNAUTHENTICATED');}};
+  const createHandler=(options={})=>createChatHandler({configuration:async()=>config,authenticate,
+    poseToken:(principal,audience)=>internal.signer('chat').token(audience,{scope:['user','results.read'],actor:principal.userId}),
+    poseConfiguration:async()=>({origin:poseOrigin,tls:config.tls}),clock:()=>now,...options});
+  let handler=createHandler();
+  // CSRF and browser authentication belong to the Gateway. Simulate its authenticated
+  // handoff here, so this suite exercises the real Chat-service and its internal JWT.
+  const web=createServer(tls.clients.server,(req,res)=>{
+    if(req.method!=='GET' && (req.headers.origin!==webOrigin || req.headers['x-smartgym-csrf']!=='1')){
+      res.writeHead(403,{'content-type':'application/json'});res.end('{}');return;
+    }
+    const user=req.headers.cookie===ownerCookie?owner:req.headers.cookie===otherCookie?otherOwner:null;
+    req.headers.authorization=user?'Bearer '+internal.user('chat',user):undefined;
+    void handler(req,res);
+  });await new Promise(r=>web.listen(0,'127.0.0.1',r));cleanup.push(()=>new Promise(r=>web.close(r)));const webOrigin='https://127.0.0.1:'+web.address().port;
   const fresh=()=>{now+=61000;mode='valid';delay=0;revoked=false;};
   const call=({body={message:'Cách tập squat?',task:'knowledge'},headers={},path='/api/v1/chat',method='POST',rawBody}={})=>new Promise((resolve,reject)=>{
     const payload=rawBody??JSON.stringify(body);const q=request(webOrigin+path,{method,ca:tls.ca,headers:{origin:webOrigin,'x-smartgym-csrf':'1','content-type':'application/json',cookie:ownerCookie,...headers}},res=>{let text='';res.setEncoding('utf8');res.on('data',c=>text+=c);res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,text,body:JSON.parse(text)}));});q.on('error',reject);q.end(payload);
@@ -119,6 +133,16 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
     });
   }
   await t.test('route, CSRF, query, body and forged records/policy denied before provider',async()=>{fresh();const before=calls;assert.equal((await call({method:'GET',rawBody:''})).status,200);for(const opt of [{method:'PUT'},{path:'/api/v1/chat/sources/x'},{path:'/internal'},{headers:{origin:'https://evil.test'}},{headers:{'x-smartgym-csrf':''}},{path:'/api/v1/chat?owner=x'},{body:{message:'ok',task:'knowledge',records:[]}},{body:{message:'ok',task:'score',rules:[]}},{body:{message:' ',task:'knowledge'}},{rawBody:'x'.repeat(140000)}])assert.ok((await call(opt)).status>=400,JSON.stringify(opt).slice(0,200));assert.equal(calls,before);});
+  await t.test('legacy profile attachment and conversation history never reach a provider',async()=>{
+    fresh();const before=calls;
+    for(const body of [
+      {message:'Hồ sơ của tôi: SYNTHETIC_PROFILE',task:'knowledge'},
+      {message:'Tóm tắt ý trước',task:'knowledge',conversation:[{role:'user',content:'Hồ sơ cơ thể: SYNTHETIC_PROFILE'}]},
+    ]){
+      const result=await call({body});assert.equal(result.status,422);assert.equal(result.body.code,'PRIVATE_CONTEXT_REQUIRES_LOCAL');
+    }
+    assert.equal(calls,before);
+  });
   await t.test('all personal tasks require session; owner raw/manifest only, no automatic score; selected state is not observation',async()=>{for(const task of ['score','summary','practice']){fresh();assert.equal((await call({body:{message:'Nhận xét buổi tập',task},headers:{cookie:''}})).status,401);const r=await call({body:{message:'Nhận xét buổi tập',task,poseResultIds:[id]},headers:{cookie:ownerCookie}});assert.equal(r.status,200,r.text);assert.equal(r.body.session.penalty_total,null);assert.equal(last.body.records[0].observation_id,id);assert.equal(last.body.records[0].source_id,raw.sourceId);assert.equal(last.body.records[0].simulated,false);assert.deepEqual(last.body.records[0].model_result,raw.rawModelResult);assert.equal(last.body.video_context.state,'analyzed');}
     fresh();assert.equal((await call({body:{message:'Nhận xét video này',task:'knowledge',videoState:'selected'}})).status,200);assert.equal(last.body.records.length,0);assert.equal(last.body.video_context.state,'selected');});
   await t.test('unknown owner, expired result, manifest digest mismatch, ID mismatch and duplicate IDs never reach chat',async()=>{for(const kind of ['other-owner','expired','digest','raw-id']){fresh();mode=kind;const before=calls;const r=await call({body:{message:'Nhận xét',task:'summary',poseResultIds:[id]},headers:{cookie:'__Host-sg_at='+'h.'+'s'.repeat(40)+'.x'}});assert.equal(r.status,kind==='other-owner'?404:kind==='expired'?410:503,r.text);assert.equal(calls,before);}fresh();assert.equal((await call({body:{message:'Nhận xét',task:'summary',poseResultIds:[id,id]},headers:{cookie:'__Host-sg_at='+'h.'+'s'.repeat(40)+'.x'}})).status,422);});
@@ -137,9 +161,9 @@ test('T27 BFF over mTLS provider/Pose fixtures; no real corpus or generation cla
     for(const status of ['generated','grounded_guidance','evidence_only','insufficient_evidence','insufficient_observation','conversational','needs_clarification','out_of_scope','unavailable']){fresh();mode='status:'+status;const conversation=Array.from({length:8},(_,i)=>({role:i%2?'assistant':'user',content:'Lượt '+i}));const r=await call({body:{message:'Hỏi tiếp chủ đề mới',task:'knowledge',conversation}});assert.equal(r.status,200,r.text);assert.equal(r.body.status,status);assert.deepEqual(last.body.conversation,conversation);}fresh();assert.equal((await call({headers:{cookie:'analytics=unrelated'}})).status,401);
   });
   await t.test('per-key rate limit ignores forged forwarding headers, isolates concurrent request, and recovers after window',async()=>{fresh();for(let i=0;i<5;i++)assert.equal((await call({headers:{'x-forwarded-for':String(i)}})).status,200);assert.equal((await call({headers:{'x-forwarded-for':'new'}})).status,429);fresh();delay=150;const first=call();await pause(40);assert.equal((await call()).status,429);assert.equal((await first).status,200);fresh();assert.equal((await call()).status,200);fresh();delay=150;const count=calls,a=call({headers:{cookie:otherCookie}}),b=call({headers:{cookie:ownerCookie}});for(let i=0;i<100&&calls<count+2;i++)await pause(5);assert.equal(calls,count+2);assert.equal((await call({body:{message:'Nhận xét',task:'summary'},headers:{cookie:'invalid'}})).status,429);assert.equal((await a).status,200);assert.equal((await b).status,200);});
-  await t.test('logout during generation denies response and timeout performs no POST retry; next request can recover',async()=>{fresh();delay=150;const pending=call({headers:{cookie:ownerCookie}});await pause(60);revoked=true;assert.equal((await pending).status,401);fresh();handler=createChatHandler({configuration:async()=>config,assertion:principal,deadlineMs:60});delay=150;const before=calls;const timedOut=await call();assert.equal(timedOut.status,503);assert.equal(timedOut.body.code,'RAG_DEGRADED');assert.equal(calls,before+1);await pause(180);fresh();assert.equal((await call()).status,200);});
-  await t.test('source rights removed during generation are rechecked before exposing citations',async()=>{fresh();delay=150;handler=createChatHandler({configuration:async()=>({...config,sources:new Map(config.sources)}),assertion:principal});const before=calls,pending=call(),source=config.sources.get('approved-book');try{for(let i=0;i<100&&calls===before;i++)await pause(5);assert.equal(calls,before+1);config.sources.delete('approved-book');const r=await pending;assert.equal(r.status,503);assert.equal(r.body.code,'RAG_SOURCE_NOT_APPROVED');}finally{config.sources.set('approved-book',source);}});
-  await t.test('deadline also bounds slow identity/config preparation before POST',async()=>{fresh();handler=createChatHandler({configuration:async()=>{await pause(150);return config;},assertion:principal,deadlineMs:40});const before=calls;assert.equal((await call()).status,503);assert.equal(calls,before);handler=createChatHandler({configuration:async()=>config,assertion:async()=>{await pause(150);return principal(ownerCookie);},deadlineMs:40});assert.equal((await call({body:{message:'Nhận xét',task:'summary'}})).status,503);assert.equal(calls,before);});
+  await t.test('logout during generation denies response and timeout performs no POST retry; next request can recover',async()=>{fresh();delay=150;const pending=call({headers:{cookie:ownerCookie}});await pause(60);revoked=true;assert.equal((await pending).status,401);fresh();handler=createHandler({deadlineMs:60});delay=150;const before=calls;const timedOut=await call();assert.equal(timedOut.status,503);assert.equal(timedOut.body.code,'RAG_DEGRADED');assert.equal(calls,before+1);await pause(180);fresh();assert.equal((await call()).status,200);});
+  await t.test('source rights removed during generation are rechecked before exposing citations',async()=>{fresh();delay=150;handler=createHandler({configuration:async()=>({...config,sources:new Map(config.sources)})});const before=calls,pending=call(),source=config.sources.get('approved-book');try{for(let i=0;i<100&&calls===before;i++)await pause(5);assert.equal(calls,before+1);config.sources.delete('approved-book');const r=await pending;assert.equal(r.status,503);assert.equal(r.body.code,'RAG_SOURCE_NOT_APPROVED');}finally{config.sources.set('approved-book',source);}});
+  await t.test('deadline also bounds slow identity/config preparation before POST',async()=>{fresh();handler=createHandler({configuration:async()=>{await pause(150);return config;},deadlineMs:40});const before=calls;assert.equal((await call()).status,503);assert.equal(calls,before);handler=createHandler({authenticate:async req=>{await pause(150);return authenticate(req);},deadlineMs:40});assert.equal((await call({body:{message:'Nhận xét',task:'summary'}})).status,503);assert.equal(calls,before);});
   await t.test('runtime configuration requires opt-in TLS/token/pin and approved source registry',async()=>{const prefix=join(tls.directory,'chat');await writeFile(prefix+'.token',token);await writeFile(prefix+'.sources',JSON.stringify([{id:'approved-book',kind:'BOOK',rightsStatus:'APPROVED',allowedOrigins:['https://example.org']}]));Object.assign(process.env,{BFF_RAG_ENABLED:'true',BFF_RAG_ORIGIN:origin,BFF_RAG_RUNTIME_REVISION:revision,BFF_RAG_TLS_KEY_FILE:join(tls.directory,'bff.key'),BFF_RAG_TLS_CERT_FILE:join(tls.directory,'bff.crt'),BFF_RAG_TLS_CA_FILE:join(tls.directory,'ca.crt'),BFF_RAG_TOKEN_FILE:prefix+'.token',BFF_RAG_SOURCES_FILE:prefix+'.sources'});assert.equal((await loadChatConfig()).sources.size,1);process.env.BFF_RAG_ORIGIN='http://127.0.0.1';await assert.rejects(loadChatConfig);process.env.BFF_RAG_ORIGIN=origin;await writeFile(prefix+'.sources',JSON.stringify([{id:'ex_catalog',kind:'BOOK',rightsStatus:'APPROVED',allowedOrigins:[]}]));await assert.rejects(loadChatConfig);process.env.BFF_RAG_ENABLED='false';await assert.rejects(loadChatConfig);});
   assert.ok(healthCalls>calls);assert.ok(rawCalls>=4);
 });

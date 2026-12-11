@@ -541,9 +541,12 @@ export function createChatHandler({
       if (!isChatRequest(input) || !input.message.trim())
         throw fail(422, 'VALIDATION_ERROR');
       const legacy = /buoi tap dinh kem|du lieu quan sat tu camera video/;
-      if ([input.message, ...(input.conversation ?? []).map(t => t.content)].some(value =>
-        legacy.test(value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' '))
-      )) throw fail(422, 'POSE_RESULT_ID_REQUIRED');
+      const chatText = [input.message, ...(input.conversation ?? []).map(t => t.content)].map(value =>
+        value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd'));
+      if (chatText.some(value => legacy.test(value.replace(/[^a-z0-9]+/g, ' '))))
+        throw fail(422, 'POSE_RESULT_ID_REQUIRED');
+      if (chatText.some(value => /\bho so (?:cua toi|co the)\s*:/.test(value)))
+        throw fail(422, 'PRIVATE_CONTEXT_REQUIRES_LOCAL');
       const primaryGemini = process.env.SMARTGYM_CHAT_PROVIDER === 'gemini';
       if (primaryGemini && input.provider && input.provider !== 'gemini')
         throw fail(422, 'PROVIDER_MISMATCH');

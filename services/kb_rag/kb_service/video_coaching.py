@@ -3,7 +3,7 @@ from collections import Counter
 import re
 
 from .models import Evidence, EXERCISE_NAMES, ModelChatRequest
-from .text import normalize
+from .text import detect_exercises, normalize
 from .v4 import adapt_model_request, explain_labels
 
 
@@ -16,6 +16,33 @@ def requested_rep(message):
         return None
     value = match[1]
     return int(value) if value.isdecimal() else {'dau': 1, 'nhat': 1, 'hai': 2, 'ba': 3, 'tu': 4, 'bon': 4, 'nam': 5}[value]
+
+
+def route_video_turn(engine, request):
+    """Resolve intent locally before selecting observations or invoking any provider."""
+    from .knowledge import answer_knowledge, required_capability, social_reply
+
+    message = normalize(request.message)
+    catalog = engine.retriever.snapshot['label_catalog']['exercises']
+    available_models = {r.model_result.get('exercise') for r in request.records}
+    available_exercises = {code for code, spec in catalog.items() if spec['model_exercise'] in available_models}
+    mentioned = set(detect_exercises(request.message))
+    detached = bool(re.search(r'\b(?:bo qua|khong xet|khong dung|khong hoi ve)\s+(?:ket qua |du lieu )?(?:video|clip|doan quay|buoi tap)\b', message))
+    unrelated = bool(re.search(r'\b(?:thu do|gia vang|du bao thoi tiet|chung khoan|ty gia)\b', message))
+    if unrelated and (detached or not mentioned):
+        return {'reply': 'SmartGym hỗ trợ kiến thức tập luyện và giải thích kết quả phân tích động tác.',
+                'task': request.task, 'status': 'out_of_scope', 'generation_used': False, 'generation_mode': 'none',
+                'citations': [], 'evidence': [], 'graph_claims': [], 'warnings': [], 'model_version': 'none',
+                'kb_version': engine.retriever.snapshot['version'], 'retrieval': {'route': 'unrelated_to_attached_video'}, 'session': {}}
+    clip_reference = (requested_rep(request.message) is not None or bool(re.search(
+        r'\b(?:video|clip|doan (?:nay|quay)|luot do|rep do|lan do|buoi (?:tap )?nay|(?:toi|minh) (?:da |vua )?tap (?:sai|dung)|loi nao|loi gi|bi tru)\b', message)))
+    general = detached or bool(mentioned - available_exercises) or bool(social_reply(request.message)) or (
+        request.task == 'knowledge' and not clip_reference)
+    if general or required_capability(request.message, 'none') != 'none':
+        output = answer_knowledge(engine, request.message, False)
+        output['retrieval']['route'] = 'knowledge_without_attached_observations'
+        return {**output, 'task': request.task, 'session': {}}
+    return answer_video_coaching(engine, request)
 
 
 def decode_video(record, snapshot):
@@ -138,14 +165,17 @@ def answer_video_coaching(engine, request):
                 if chosen:
                     lines.append('Gợi ý kỹ thuật chung cho bài này:')
             chunks = {chunk['chunk_id']: chunk for chunk in snapshot['chunks']}
+            published = False
             for claim in chosen:
-                chunk = next((chunks[cid] for cid in claim['chunk_ids'] if cid in chunks), None)
-                if chunk:
-                    cid = chunk['chunk_id']
-                    evidence[cid] = Evidence(**chunk, score=0, channels=['kb_criterion']).model_dump()
-                    criteria[claim['id']] = claim
-                    lines.append(f'- {claim["text_vi"]} [{cid}]')
-            if not chosen:
+                ids = claim['chunk_ids']
+                if not ids or not all(cid in chunks for cid in ids):
+                    continue
+                for cid in ids:
+                    evidence[cid] = Evidence(**chunks[cid], score=0, channels=['kb_criterion']).model_dump()
+                criteria[claim['id']] = claim
+                lines.append(f'- {claim["text_vi"]} ' + ' '.join(f'[{cid}]' for cid in ids))
+                published = True
+            if not published:
                 lines.append('Chưa có gợi ý đủ căn cứ cho nhận xét này. Bạn có thể quay một đoạn khác để đối chiếu.')
     if any(record.simulated for record in request.records):
         lines.insert(0, 'Đây là dữ liệu quan sát giả lập.')
