@@ -97,8 +97,7 @@ class Retriever:
         for claim in (self.snapshot['claims'] if exercises else []):
             if obs and obs.schema_version and claim['id'] not in v4_criteria:continue
             if supports is not None:
-                if claim['id'] not in supports: continue
-                claim={**claim,'chunk_ids':[cid for cid in claim['chunk_ids'] if cid in supports[claim['id']]]}
+                if not set(claim['chunk_ids']).issubset(supports.get(claim['id'], ())): continue
             if claim['exercise_code'] not in exercises: continue
             shared=len(qt.intersection(tokens(claim['text_vi']+' '+claim['anchor'])))
             label_shared=set(x.upper() for x in labels).intersection(claim.get('labels',[]))
@@ -179,10 +178,20 @@ class Retriever:
                 for cid in general_reserved:
                     if cid not in channels:channels[cid]=['general_guidance_topic']
                 selected=(general_reserved+[cid for cid in selected if cid not in general_reserved])[:request.top_k]
+        if obs and obs.schema_version:
+            reserved=[]
+            for claim in graph_claims:
+                ids=claim['chunk_ids']
+                combined=list(dict.fromkeys(reserved+ids))
+                if ids and all(cid in self.by_id for cid in ids) and len(combined)<=request.top_k:
+                    reserved=combined
+            for cid in reserved:
+                if not channels[cid]: channels[cid]=['criterion_support']
+            selected=(reserved+[cid for cid in selected if cid not in reserved])[:request.top_k]
         evidence=[Evidence(**{k:v for k,v in self.by_id[cid].items() if k!='exercise_codes'},score=round(scores[cid],6),channels=channels[cid]) for cid in selected]
         selected_set=set(selected)
         # Only pass claims supported by evidence actually supplied to the generator.
-        graph_claims=[{**c,'chunk_ids':[cid for cid in c['chunk_ids'] if cid in selected_set]} for c in graph_claims if selected_set.intersection(c['chunk_ids'])]
+        graph_claims=[c for c in graph_claims if c['chunk_ids'] and selected_set.issuperset(c['chunk_ids'])]
         trace={'mode':mode,'dense_status':dense_status,'exercise_code':exercise,'compared_exercises':exercises if len(exercises)>1 else [],'expanded_query':query,
             'reserved_general_guidance':general_reserved,
             'graph_backend':graph_backend,

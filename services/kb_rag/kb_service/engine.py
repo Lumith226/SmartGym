@@ -64,7 +64,7 @@ class Engine:
         if claims:lines.append('\nKỹ thuật để bạn đối chiếu:')
         for cid in selected:
             criterion=by_id[cid]
-            refs=criterion['chunk_ids'][:1]
+            refs=criterion['chunk_ids']
             lines.append('- '+criterion['text_vi']+' '+' '.join('['+ref+']' for ref in refs))
             citations.extend(refs)
         errors=[r for r in rows if r['kind']=='error']

@@ -5,7 +5,7 @@ from copy import deepcopy
 from typing import Literal
 from pydantic import BaseModel,Field,ConfigDict
 from .models import ChatRequest,QueryRequest,Evidence,Observation,EXERCISE_NAMES
-from .providers import Generator,ProviderError
+from .providers import Generator,ProviderError,ProviderUnavailable
 from .engine import with_attribution
 from .text import detect_exercises,expand_query,normalize
 from .config import ROOT
@@ -278,6 +278,15 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
         return engine.answer(ChatRequest(message=question,generate=False,top_k=8)).model_dump(mode='json')
     compact=session_context(session)
     try:plan=plan_question(engine,question,history,compact)
+    except ProviderUnavailable as exc:
+        if not compact and detect_exercises(question):
+            fallback=engine.answer(ChatRequest(message=question,generate=False,top_k=5)).model_dump(mode='json')
+            if fallback['citations']:
+                fallback['reply']='Gemini tạm thời không phản hồi. SmartGym tìm được các đoạn sau để bạn đối chiếu trực tiếp.\n\n'+fallback['reply']
+                fallback['retrieval']['provider_failure']='gemini_503'
+                return fallback
+        return {**base,'reply':'Gemini tạm thời không phản hồi. Bạn thử lại sau nhé.',
+                'status':'unavailable','warnings':[str(exc)],'retrieval':{'provider_failure':'gemini_503'}}
     except (ProviderError,ValueError) as exc:
         return {**base,'reply':'Tôi chưa kết nối được bộ xử lý câu hỏi. Bạn thử lại sau nhé.',
                 'status':'unavailable','warnings':[str(exc)]}
@@ -386,6 +395,21 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
     sources={s['id']:s for s in engine.retriever.snapshot['sources']}
     excerpts=[(e,source_excerpt(e.text,sources.get(e.source_id,{}))) for e in evidence]
     evidence=[e.model_copy(update={'text':excerpt}) if excerpt!=e.text else e for e,excerpt in excerpts if excerpt]
+    focused_warmup = not observation_request and bool(re.search(r'\b(?:khoi dong|warm[ -]?up)\b', normalized))
+    if focused_warmup:
+        warmup=[item for item in evidence if sources.get(item.source_id,{}).get('general_guidance')
+                and re.search(r'\bwarm[ -]?up\b|\bwarming up\b', item.text, re.I)]
+        if warmup:
+            trace['focused_guidance']='warmup'
+            evidence=warmup
+            claims=[]
+    duration_vs_rate = bool(re.search(r'\b(?:thoi luong|bao nhieu giay)\b', normalized)
+                           and re.search(r'\blan (?:moi|tren) phut\b', normalized))
+    duration_ids={item.chunk_id for item in evidence if re.search(r'\b\d+\s*seconds?\s+of\s+work\b',item.text,re.I)}
+    duration_notice='Số giây trong nguồn chỉ thời lượng tập, không phải số lần mỗi phút.' if duration_vs_rate and duration_ids else ''
+    if duration_notice:
+        evidence=[item for item in evidence if item.chunk_id in duration_ids]
+        claims=[]
     phase_sources={}
     if len(compared)==1 and not observation_request and re.search(r'\b(?:ca hai chieu|ca hai pha|ca khi ha\b[^.?!]{0,48}\blen)\b',normalized):
         for item in evidence:
@@ -412,6 +436,10 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
     trace.update(retrieval)
     base.update(evidence=[e.model_dump(mode='json') for e in evidence],graph_claims=claims,retrieval=trace)
     request_focus=question if observation_request or detect_exercises(question) or not history else question+'\nTham chiếu từ lịch sử: '+(plan.search_query or question)
+    if focused_warmup:
+        request_focus+='\nTrả lời nguyên tắc tổ chức khởi động. Nhịp đi bộ hoặc chạy khi thực hiện bài chính không phải hướng dẫn khởi động.'
+    if duration_notice:
+        request_focus+='\nTrích nguyên văn số giây của khoảng tập. Phần mềm sẽ giải thích riêng vì sao đây không phải số lần mỗi phút.'
     alternating=(len(compared)==1 and not observation_request and re.search(r'\b(?:doi chan|luan phien|xen ke)\b',normalized)
                  and any(re.search(r'\balternate\b',item.text,re.I) for item in evidence))
     gradual=(not observation_request and 'tang dan' in normalized
@@ -452,7 +480,7 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
                           'general_guidance':bool(engine.retriever.by_id[e['chunk_id']].get('general_guidance'))} for e in base['evidence']],
              'GRAPH':[{k:c[k] for k in ['id','exercise_code','text_vi','chunk_ids','anchor','source_id']} for c in claims]}
     if old_answer:payload['PREVIOUS_ANSWER_TO_CONDENSE']=old_answer
-    application_notices=[notice for notice in (observation_notice,rate_notice) if notice]
+    application_notices=[notice for notice in (observation_notice,rate_notice,duration_notice) if notice]
     if application_notices:payload['APPLICATION_NOTICES']=application_notices
     by_id={e.chunk_id:e for e in evidence};reviews=[]
     schema=Draft.model_json_schema()
@@ -519,7 +547,7 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
                             trace.setdefault('language_repairs',[]).append({'before':point.text,'after':tidy,'method':'consecutive_body_noun_only'})
                             point=point.model_copy(update={'text':tidy});draft.points[index]=point
                         if point.chunk_id not in by_id:raise ProviderError('Unknown evidence ID')
-                        if len(old_answer.split())>=19 and len(point.text.split())>=len(old_answer.split()):
+                        if old_answer and len(point.text.split())>=len(old_answer.split()):
                             raise ProviderError('The user requested a shorter reply. Preserve the central action and required phases, eliminate redundant wording and shorten the earlier answer.')
                         if focus:require_source_instruction_only(point.text)
                         clean=lambda s:re.sub(r'\s+',' ',s).strip().casefold()
@@ -536,7 +564,7 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
                         if repair:
                             point=point.model_copy(update={'quote':restored});draft.points[index]=point
                             trace.setdefault('proof_repairs',[]).append({'chunk_id':point.chunk_id,**repair})
-                        completed,change=complete_source_sentence(point.quote,by_id[point.chunk_id].text,preserve_phase=bool(paired_sources))
+                        completed,change=complete_source_sentence(point.quote,by_id[point.chunk_id].text,preserve_phase=bool(paired_sources or len(compared)>1))
                         if change:
                             point=point.model_copy(update={'quote':completed});draft.points[index]=point
                             trace.setdefault('proof_repairs',[]).append({'chunk_id':point.chunk_id,**change})
@@ -547,7 +575,7 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
                             if span is None:
                                 trace.setdefault('discarded_invalid_support',[]).append(support.model_dump())
                                 continue
-                            span,completion=complete_source_sentence(span,original.text,preserve_phase=bool(paired_sources))
+                            span,completion=complete_source_sentence(span,original.text,preserve_phase=bool(paired_sources or len(compared)>1))
                             valid_support.append(support.model_copy(update={'quote':span}))
                             if change or completion:trace.setdefault('proof_repairs',[]).append({'chunk_id':support.chunk_id,**(completion or change)})
                         point=point.model_copy(update={'additional_support':valid_support});draft.points[index]=point
@@ -574,6 +602,12 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
                         if re.search(r'\b(?:xoay|van) cot song\b',normalize(point.text)) and 'roll' in point.quote.casefold() and not re.search(r'\b(?:rotat\w*|twist\w*)\b',point.quote.casefold()):
                             raise ProviderError('Rolling the spine up means cuộn cột sống lên, not axial rotation/twisting. Correct the movement term.')
                         combined_quote=' '.join([point.quote]+[s.quote for s in point.additional_support]).lower()
+                        motion=normalize(point.text)
+                        if len(compared)>1 and re.search(r'\bha\b',motion) and re.search(r'\b(?:day|nang)\b.{0,28}\blen\b',motion):
+                            proof_phases={m[1].casefold() for q in [point.quote]+[s.quote for s in point.additional_support]
+                                          if (m:=re.match(r'(?i)^(upward|downward) phase:',q))}
+                            if proof_phases and proof_phases!={'upward','downward'}:
+                                raise ProviderError('The point describes lowering and lifting. Cite both phases or retain only the phase supported by the retrieved passage.')
                         if re.search(r'(?<!mui )\b(?:giu chan thang|duoi thang chan|chan thang(?! hang))\b',normalize(point.text)) and not re.search(r'\b(?:straight|straighten|extension|extend\w*)\b',point.quote.lower()):
                             raise ProviderError('The quote describes direction, not straightening the leg. Remove the unsupported knee/leg extension claim.')
                         if (re.search(r'\b(?:toc do|nhip tap|cadence|rps)\b',normalize(question))
@@ -703,8 +737,8 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
             if opening_and_return and (not re.search(r'\b(?:mo|dang)\b',answer)
                                        or not re.search(r'\b(?:khep|dong|ha tay)\b',answer)):
                 raise ProviderError('Keep both opening and return movements in the condensed cycle, each with its own source support.')
-            if opening_and_return and len(old_answer.split())>=19 and len(answer.split())>=len(old_answer.split()):
-                raise ProviderError('Keep both movements but make the complete response shorter than the preceding answer.')
+            if old_answer and len(answer.split())>=len(old_answer.split()):
+                raise ProviderError('Keep the requested movements and make the complete response shorter than the preceding answer.')
             if paired_sources:
                 selected_phases={}
                 for point in selected:
@@ -738,6 +772,7 @@ def answer_knowledge(engine,question,generate,history=None,session=None,video_co
                 p.text+' '+' '.join('['+cid+']' for cid in [p.chunk_id]+[s.chunk_id for s in p.additional_support]) for p in draft.points)
             reply='\n\n'.join(part for part in [body,draft.follow_up if draft.insufficient_evidence else ''] if part)
             if rate_notice:reply=rate_notice+'\n\n'+reply
+            if duration_notice and duration_ids.intersection(citations):reply+='\n\n'+duration_notice
             if observation_request and known:
                 predictions=list(dict.fromkeys(label for row in compact if row['observation_status']=='sufficient' for label in row['model_error_predictions']))
                 notice=describe_observations(compact)

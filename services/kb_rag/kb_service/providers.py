@@ -5,6 +5,7 @@ import httpx
 from .config import Settings
 
 class ProviderError(RuntimeError): pass
+class ProviderUnavailable(ProviderError): pass
 
 def unit_vector(values: list[float]) -> list[float]:
     if not values or not all(math.isfinite(x) for x in values): raise ProviderError('Invalid embedding vector')
@@ -51,6 +52,10 @@ class Generator:
             from .gemini import structured
             try:
                 return structured(self.settings.chat_model, system, payload, schema, max_tokens, self.settings.llm_timeout)
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code == 503:
+                    raise ProviderUnavailable('Gemini returned HTTP 503 after bounded retries') from exc
+                raise ProviderError('Gemini returned an unsuccessful HTTP status') from exc
             except (httpx.HTTPError, KeyError, IndexError, OSError, ValueError, TypeError) as exc:
                 raise ProviderError('Gemini unavailable or invalid structured response') from exc
         if self.settings.llm_provider != 'ollama':

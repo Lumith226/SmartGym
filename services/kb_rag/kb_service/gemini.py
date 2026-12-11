@@ -142,6 +142,7 @@ def structured(model, system, payload, schema, max_tokens, timeout):
         status=0
         usage={}
         limited=None
+        unavailable_delay=None
         try:
             response=httpx.post("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",
                                 headers={"x-goog-api-key":key},json=body,timeout=timeout,follow_redirects=False,trust_env=False)
@@ -149,6 +150,9 @@ def structured(model, system, payload, schema, max_tokens, timeout):
             if status == 429:
                 limited = quota_error(response, attempt)
             elif status == 503 and not recovered_unavailable and attempt < 2:
+                unavailable_delay=quota_error(response,attempt).delay
+                if unavailable_delay>15:
+                    response.raise_for_status()
                 recovered_unavailable = True
             else:
                 response.raise_for_status()
@@ -173,7 +177,7 @@ def structured(model, system, payload, schema, max_tokens, timeout):
                            (inp,out,thinking,round((time.monotonic()-start)*1000),status,
                             time.time()+limited.delay if limited else None,limited.kind if limited else None,cost,ident))
         if limited is None:
-            time.sleep(random.uniform(0.5, 1.5))
+            time.sleep(unavailable_delay if unavailable_delay is not None else random.uniform(0.5, 1.5))
             continue
         if limited.kind!="minute" or attempt==2 or limited.delay>(65 if batch_request.get() else 4):
             raise limited

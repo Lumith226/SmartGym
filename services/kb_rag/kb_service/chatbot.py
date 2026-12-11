@@ -47,6 +47,9 @@ class ChatbotRequest(BaseModel):
         return self
 
 def answer_chatbot(engine, request):
+    if any('video_summary' in record.model_result for record in request.records):
+        from .video_coaching import route_video_turn
+        return route_video_turn(engine, request)
     snap=engine.retriever.snapshot
     if request.task=='knowledge':
         session=[];seen=set()
@@ -137,7 +140,7 @@ def answer_chatbot(engine, request):
             if supported:
                 c=supported[0]
                 practice.append({'exercise_code':h['exercise_code'],'activity':'Tập lại '+exercise_names[h['exercise_code']],
-                    'focus_label':h['label_key'],'observed_units':h['observed_units'],'cue':c['text_vi'],'criterion_id':c['id'],'citations':c['chunk_ids'][:1]})
+                    'focus_label':h['label_key'],'observed_units':h['observed_units'],'cue':c['text_vi'],'criterion_id':c['id'],'citations':c['chunk_ids']})
         for p in practice:lines.append('- '+p['activity']+': '+p['cue']+' '+ ' '.join('['+cid+']' for cid in p['citations']))
     if units:
         shown=list(claims.values());shown_exercises=set()
@@ -153,7 +156,7 @@ def answer_chatbot(engine, request):
         if shown:lines.append('\nBạn có thể đối chiếu các tiêu chí sau khi xem lại video:')
         citations=[]
         for c in shown:
-            refs=c['chunk_ids'][:1]
+            refs=c['chunk_ids']
             lines.append('- '+c['text_vi']+' '+ ' '.join('['+r+']' for r in refs))
             citations.extend(refs)
         for p in practice:citations.extend(p['citations'])
