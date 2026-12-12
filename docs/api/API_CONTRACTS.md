@@ -8,6 +8,8 @@ T36 đã hiện thực getCatalogHead/getCatalogSnapshot ở Catalog admin liste
 
 T84 thêm nguồn `AI` cho WorkoutLog: `POST /api/v1/progress/logs` nhận `aiSummary` (AiStudioSummary) tùy chọn, không đi cùng `occurrenceId`; log trả `source=AI` kèm `aiSummary` chỉ đọc, sửa tóm tắt trả 409 SOURCE_IMMUTABLE. `GET /api/v1/progress/logs` nhận `source=MANUAL|OCCURRENCE|POSE|AI`, giá trị khác 400. [ADR 0034](../adr/0034-ai-studio-auto-log.md)
 
+T84 thêm nguồn `AI` cho WorkoutLog: `POST /api/v1/progress/logs` nhận `aiSummary` (AiStudioSummary) tùy chọn, không đi cùng `occurrenceId`; log trả `source=AI` kèm `aiSummary` chỉ đọc, sửa tóm tắt trả 409 SOURCE_IMMUTABLE. `GET /api/v1/progress/logs` nhận `source=MANUAL|OCCURRENCE|POSE|AI`, giá trị khác 400. [ADR 0034](../adr/0034-ai-studio-auto-log.md)
+
 
 T20 hiện thực listNotifications, markNotificationRead, getNotificationPreferences, updateNotificationPreferences qua BFF và Notification mTLS/JWT owner, API opt-in theo runbook. NotificationPage thêm unreadCount bắt buộc, tổng chưa đọc owner cùng statement snapshot; keyset DESC(created_at,id), limit mặc định 20, tối đa 100, cursor gắn owner/filter/limit và timestamp microsecond. PUT read idempotent trả 204/no-store, owner khác 404. Preferences GET/PUT trả ETag; PUT thiếu 428, sai 400, stale 412, schema sai 422; JSON non-object/malformed/oversize bị parser trả 400. Schema sinh riêng phía backend/BFF được check drift. Không đổi events hoặc thêm operation. [ADR 0020](../adr/0020-notification-inbox-web.md)
 

@@ -1,0 +1,3 @@
+# SmartGym integrated handoff
+
+For any KB, KG, Neo4j, RAG, chatbot or video-to-chat work, first read `docs/CHUONG_4_KG_RAG_RULES_PLAN.md`. Follow current user scope; Pose code is included, trained weights are external. Do not copy local secrets, datasets, user sessions or private media into Git. Keep KB snapshot, embeddings, Cypher and contracts version-consistent. Keep fixture tests and historical 119-question results distinct from new runtime verification. Preserve the evaluated module fingerprint when changing deployment wrappers; method changes need review and new validation. Read `docs/guides/SMARTGYM_FINAL.md` for setup and external-provider boundaries.

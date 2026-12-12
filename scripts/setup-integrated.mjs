@@ -77,4 +77,4 @@ set('SMARTGYM_NEO4J_HTTP_PORT', '7475', false);
 set('SMARTGYM_NEO4J_BOLT_PORT', '7688', false);
 await writeFile(file, content, { mode: 0o600 });
 console.log('Prepared complete KB ' + snapshot.version + '; credentials remain in ignored .env and .local/.');
-console.log('No pose-model source or weights are included. Start with: node scripts/start-integrated.mjs --build');
+console.log('Pose weights are external. Follow docs/guides/SMARTGYM_FINAL.md for Gemini, Ollama and Compose.');

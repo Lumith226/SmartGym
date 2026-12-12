@@ -1,3 +1,4 @@
+import { poseCatalog } from '../../scripts/pose-catalog.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
@@ -21,7 +22,7 @@ test('Progress logs across independent databases, owner APIs and mTLS contracts'
   const cleanup=[];t.after(async()=>{const errors=[];for(const close of cleanup.reverse())try{await close();}catch(e){errors.push(e);}if(errors.length)throw new AggregateError(errors,'Progress cleanup failed');});
   const pg=await startPostgres();cleanup.push(pg.stop);t.diagnostic(pg.version);
   const catalogDb=connectDatabase(pg.connectionString);cleanup.push(()=>catalogDb.close());await catalogMigrate(catalogDb);
-  await importSnapshot(catalogDb,JSON.parse(await readFile('backend/apps/catalog/data/smartgym-m2.json','utf8')),true);
+  await importSnapshot(catalogDb, await poseCatalog(), true);
   const urls={};for(const name of ['progress_test','workout_progress_test']){
     const password=randomBytes(24).toString('hex');await catalogDb.query("CREATE ROLE "+name+" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '"+password+"'");await catalogDb.query('CREATE DATABASE '+name+' OWNER '+name);await catalogDb.query('REVOKE CONNECT ON DATABASE '+name+' FROM PUBLIC');
     const url=new URL(pg.connectionString);url.username=name;url.password=password;url.pathname='/'+name;urls[name]=url.href;

@@ -238,7 +238,7 @@
             },
             "label_results": {
               "type": "array",
-              "minItems": 14,
+              "minItems": 0,
               "maxItems": 31,
               "items": {
                 "type": "object",
@@ -314,6 +314,66 @@
                 "live_session_sha256": {
                   "type": "string",
                   "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "video_summary": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rep_count",
+                "assessed"
+              ],
+              "properties": {
+                "rep_count": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 500
+                },
+                "assessed": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "rep_results": {
+              "type": "array",
+              "maxItems": 500,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sequence",
+                  "usable",
+                  "scores"
+                ],
+                "properties": {
+                  "sequence": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "usable": {
+                    "type": "boolean"
+                  },
+                  "scores": {
+                    "type": "object",
+                    "minProperties": 14,
+                    "maxProperties": 31,
+                    "additionalProperties": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
                 }
               }
             }

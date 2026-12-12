@@ -3,6 +3,7 @@ import json
 import secrets
 import hashlib
 import os
+import re
 from pathlib import Path
 from fastapi import FastAPI, Depends, Header, HTTPException, Response
 from .config import Settings
@@ -12,7 +13,17 @@ from .v4 import adapt_model_request,coverage_report
 from .retrieval import LABEL_TERMS
 from .chatbot import ChatbotRequest, answer_chatbot
 from .presentation import present_chatbot_response
+from .text import normalize
 RUNTIME_REVISION=hashlib.sha256(b''.join(p.read_bytes() for p in sorted(Path(__file__).parent.glob('*.py')))).hexdigest()[:16]
+
+def reject_legacy_workout_text(*texts):
+    # The old UI embedded unauthenticated workout data in free text. That channel is retired.
+    markers = ('buoi tap dinh kem', 'du lieu quan sat tu camera video')
+    normalized = [normalize(text) for text in texts]
+    if any(any(marker in re.sub(r'[^a-z0-9]+', ' ', value) for marker in markers) for value in normalized):
+        raise HTTPException(422, detail={'code': 'POSE_RESULT_ID_REQUIRED'})
+    if any(re.search(r'\bho so (?:cua toi|co the)\s*:', value) for value in normalized):
+        raise HTTPException(422, detail={'code': 'PRIVATE_CONTEXT_REQUIRES_LOCAL'})
 
 def create_app(settings: Settings | None=None):
     settings=settings or Settings.from_env()
@@ -45,6 +56,7 @@ def create_app(settings: Settings | None=None):
         return engine
     @app.post('/v1/chatbot',dependencies=[Depends(authorize)])
     def chatbot(body: ChatbotRequest,response: Response,engine=Depends(get_engine), x_smartgym_batch: str | None=Header(default=None)):
+        reject_legacy_workout_text(body.message, *body.history, *(turn['content'] for turn in body.conversation))
         marker = batch_request.set(bool(settings.internal_token and x_smartgym_batch == 'evaluation'))
         trace = [] if batch_request.get() else None
         counter = usage_trace.set(trace)
@@ -54,8 +66,8 @@ def create_app(settings: Settings | None=None):
             )
             if local_records:
                 from .knowledge import observation_label_question
-                video = any('video_summary' in record.model_result for record in body.records)
                 label_question = observation_label_question(body.message)
+                video = any('video_summary' in record.model_result for record in body.records)
                 local = body.model_copy(update={
                     'generate': False,
                     'task': 'summary' if not video and body.task == 'knowledge' and not label_question else body.task,
@@ -101,6 +113,7 @@ def create_app(settings: Settings | None=None):
     def coverage(engine=Depends(get_engine)):return coverage_report(engine.retriever.snapshot)
     @app.post('/v1/chat/from-model',response_model=ChatResponse,dependencies=[Depends(authorize)])
     def chat_from_model(body: ModelChatRequest,engine=Depends(get_engine)):
+        reject_legacy_workout_text(body.message)
         if restrict_private_generation():
             body = body.model_copy(update={'generate': False})
         try:return engine.answer(adapt_model_request(body,engine.retriever.snapshot))
@@ -118,6 +131,7 @@ def create_app(settings: Settings | None=None):
         return {'evidence':[e.model_dump() for e in evidence],'graph_claims':claims,'trace':trace,'kb_version':engine.retriever.snapshot['version']}
     @app.post('/v1/chat',response_model=ChatResponse,dependencies=[Depends(authorize)])
     def chat(body: ChatRequest, engine=Depends(get_engine)):
+        reject_legacy_workout_text(body.message)
         if body.observation is not None and restrict_private_generation():
             body = body.model_copy(update={'generate': False})
         try:return engine.answer(body)

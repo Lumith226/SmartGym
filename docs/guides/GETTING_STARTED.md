@@ -1,3 +1,5 @@
+> **SmartGym_Final** · Dùng [hướng dẫn cài đặt và khởi động](SMARTGYM_FINAL.md) cho bản hợp nhất. Hướng dẫn cũ bên dưới chỉ áp dụng cho phiên bản tương ứng.
+
 # Chạy SmartGym bằng Docker
 
 Nếu lấy mã AI từ GitHub, xem hướng dẫn checkout và kết nối ba nhánh.

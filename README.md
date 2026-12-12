@@ -1,3 +1,5 @@
+> **SmartGym_Final** · Dùng [hướng dẫn cài đặt và khởi động](docs/guides/SMARTGYM_FINAL.md) cho bản hợp nhất. Hướng dẫn cũ bên dưới chỉ áp dụng cho phiên bản tương ứng.
+
 # SmartGym Web
 
 SmartGym là nền tảng web tập luyện tiếng Việt: tra cứu bài tập theo nhóm cơ, lập kế hoạch và lịch tập, theo dõi tiến độ, tập cùng AI qua camera và hỏi đáp kiến thức tập luyện.

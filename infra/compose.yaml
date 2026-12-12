@@ -244,7 +244,7 @@ services:
       context: ..
       dockerfile: infra/docker/Dockerfile.rag
       additional_contexts:
-        rag-source: ${SMARTGYM_RAG_SOURCE:-../../smart-gym-ai/services/kb_rag}
+        rag-source: ${SMARTGYM_RAG_SOURCE:-../services/kb_rag}
     command: ["--host", "0.0.0.0", "--port", "8010", "--ssl-keyfile", "/run/secrets/server.key",
       "--ssl-certfile", "/run/secrets/server.crt", "--ssl-ca-certs", "/run/secrets/ca.crt", "--ssl-cert-reqs", "2"]
     env_file: ${SMARTGYM_CONFIG_DIR:-../.local/compose}/rag.provider.env

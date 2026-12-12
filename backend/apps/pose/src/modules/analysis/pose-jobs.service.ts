@@ -93,16 +93,39 @@ export class PoseJobs {
       return this.get(owner, id, db);
     });
   }
-  async result(owner: string, id: string, raw: boolean) {
+  async recentVideos(owner: string) {
+    const results = await this.db.query<{ summary: Record<string, unknown> }>(
+      `SELECT summary FROM pose_results
+       WHERE owner_id=$1 AND expires_at>now() AND job_id IS NOT NULL AND raw_model_result IS NOT NULL
+       ORDER BY completed_at DESC, id DESC LIMIT 50`, [owner]);
+    return { items: results.rows.map(({ summary: { id, exerciseId, repCount, completedAt } }) =>
+      ({ id, exerciseId, repCount, completedAt })) };
+  }
+  async result(owner: string, id: string, raw: boolean | 'video') {
     const r = (await this.db.query<{ summary: unknown; raw_model_result: unknown; source_sha256: string; model_sha256: string; expires_at: Date }>(
       'SELECT * FROM pose_results WHERE id=$1 AND owner_id=$2', [id, owner])).rows[0];
     if (!r) reject(404, 'NOT_FOUND');
     if (new Date(r.expires_at).getTime() <= Date.now()) reject(410, 'RESULT_EXPIRED');
     if (raw && !r.raw_model_result) reject(422, 'NO_RAW_OBSERVATION');
-    // A video without a completed rep has no label table to explain. Per-rep rows stay stored here: the
-    // knowledge service counts one unit per video, and the rows would push the reply past the chat limit.
-    const { rep_results: _reps, ...observation } = (r.raw_model_result ?? {}) as Record<string, unknown>;
-    if (raw && Array.isArray(observation.label_results) && !observation.label_results.length) reject(422, 'NO_RAW_OBSERVATION');
-    return raw ? { result: r.summary, rawModelResult: observation, sourceId: 'sha256:' + r.source_sha256, modelSha256: r.model_sha256 } : r.summary;
+    if (!raw) return r.summary;
+    const summary = r.summary as {source: 'VIDEO' | 'LIVE'; repCount: number | null; formStatus: string};
+    if (raw === 'video') {
+      if (summary.source !== 'VIDEO') reject(404, 'NOT_FOUND');
+      const {source: _source, model_provenance: _provenance, ...display} = r.raw_model_result as Record<string, unknown>;
+      return {...display, scope: summary.repCount === null ? display.scope : 'video_reps'};
+    }
+    const { rep_results, ...observation } = r.raw_model_result as Record<string, unknown>;
+    if (summary.source === 'VIDEO') {
+      // These rows were checked against the pinned model in the worker. Keep exact score/threshold
+      // pairs and use the enclosing manifest for label semantics. Do not forward repeated metadata.
+      const rows = (rep_results ?? []) as {quality: {usable: boolean};
+        label_results: {key: string; probability: number | null; threshold: number | null}[]}[];
+      observation.video_summary = {rep_count: summary.repCount, assessed: summary.formStatus === 'ASSESSED'};
+      observation.rep_results = rows.map((row, index) => ({
+        sequence: index + 1, usable: row.quality.usable,
+        scores: Object.fromEntries(row.label_results.map(label => [label.key, [label.probability, label.threshold]])),
+      }));
+    }
+    return { result: r.summary, rawModelResult: observation, sourceId: 'sha256:' + r.source_sha256, modelSha256: r.model_sha256 };
   }
 }

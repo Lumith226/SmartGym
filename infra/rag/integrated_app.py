@@ -52,59 +52,7 @@ if _os.getenv('SMARTGYM_EMBED_KEEP_WARM', 'true') != 'false':
     keep_embedding_warm()
 
 
-def install_gemini_key_pool():
-    """Use several Gemini API keys, each with its own quota (one key per Google project).
-
-    SMARTGYM_GEMINI_POOL_FILE lists one key per line. kb_service reads a single key file and counts
-    calls per model in its ledger; here each key gets its own ledger label (key 1 keeps the plain model
-    name, so earlier rows still count) and a call that is out of quota on one key moves to the next.
-    Returns the label of every key, or just the model name when there is no pool."""
-    from contextvars import ContextVar
-    from pathlib import Path as RealPath
-    from kb_service import gemini
-    pool = _os.getenv('SMARTGYM_GEMINI_POOL_FILE', '')
-    keys = []
-    if pool and _os.path.exists(pool):
-        keys = list(dict.fromkeys(line.strip() for line in open(pool, encoding='utf-8-sig').read().splitlines() if line.strip()))
-    if len(keys) < 2:
-        return [settings.chat_model]
-    folder = RealPath('/tmp/smartgym-gemini-keys')
-    folder.mkdir(mode=0o700, exist_ok=True)
-    files = []
-    for index, key in enumerate(keys):
-        path = folder / f'key{index + 1}'
-        path.write_text(key, encoding='utf-8')
-        path.chmod(0o600)
-        files.append(str(path))
-    default_file = _os.getenv('SMARTGYM_GEMINI_KEY_FILE', '/run/secrets/gemini-api-key')
-    current = ContextVar('gemini_key_index', default=0)
-    label = lambda model, index: model if index == 0 else f'{model}@k{index + 1}'
-
-    def key_path(value, *rest):
-        # gemini.structured reads Path(SMARTGYM_GEMINI_KEY_FILE); point it at the key in use.
-        return RealPath(files[current.get()]) if not rest and str(value) == default_file else RealPath(value, *rest)
-    gemini.Path = key_path
-    original_reserve, original_structured = gemini.reserve, gemini.structured
-    gemini.reserve = lambda model, estimate: original_reserve(label(model, current.get()), estimate)
-
-    def structured(model, *args, **kwargs):
-        last = None
-        for index in range(len(files)):
-            token = current.set(index)
-            try:
-                return original_structured(model, *args, **kwargs)
-            except gemini.Limited as exc:
-                last = exc  # this key is out of quota now; try the next one
-            finally:
-                current.reset(token)
-        raise last
-    gemini.structured = structured
-    print(f'Gemini key pool: {len(files)} keys', flush=True)
-    return [label(settings.chat_model, index) for index in range(len(files))]
-
-
-gemini_labels = install_gemini_key_pool() if settings.llm_provider == 'gemini' else [settings.chat_model]
-
+gemini_labels = [settings.chat_model]
 
 def install_speedups():
     """Latency only; kb_service bytes stay unchanged (measured 2026-12-09: one answer = 5-10 Gemini calls in series).
@@ -162,115 +110,47 @@ def install_speedups():
 install_speedups()
 
 
-def install_observation_rewrite():
-    """Let Gemini word the answers about workout results; the server's grounded draft stays the only source.
-
-    Only with SMARTGYM_GEMINI_PRIVATE_CONTEXT=true (workout labels leave this server). The rewrite is dropped,
-    and the draft kept, when it adds a number or a source the draft does not have, or loses every source."""
+def faithful_rewrite(draft, candidate):
+    """Allow layout and whitespace changes only. Evidence, negation, order and scope stay literal."""
     import re
+    import unicodedata
+
+    def clauses(text):
+        text = unicodedata.normalize('NFC', text)
+        text = re.sub(r'^\s*[-•]\s+', '', text, flags=re.MULTILINE)
+        return re.sub(r'\s+', ' ', text).strip()
+
+    return bool(candidate.strip()) and clauses(draft) == clauses(candidate)
+
+
+def install_observation_rewrite():
+    """The opt-in rewrite can format a vetted draft but cannot change claims."""
     from kb_service import gemini, app as kb_app
     if _os.getenv('SMARTGYM_GEMINI_PRIVATE_CONTEXT') != 'true' or settings.llm_provider != 'gemini':
         return
     inner = kb_app.answer_chatbot
-    cite = re.compile(r'\[([a-z0-9_]+_[0-9a-f]{8,})\]')
-    numbers = lambda text: set(re.findall(r'\d+', cite.sub('', text)))
-    goals = {
-        'knowledge': 'Trả lời người tập đã sai ở đâu: chỉ nêu lỗi quan sát được (nếu không có thì nói không thấy lỗi rõ ràng).',
-        'summary': 'Tóm tắt kết quả buổi tập trong 2-3 câu.',
-        'practice': 'Đưa ra tối đa 3 gợi ý cải thiện cụ thể, dạng gạch đầu dòng.',
-    }
-    system = ('Bạn là trợ lý tập luyện SmartGym, viết lại BẢN NHÁP thành tiếng Việt tự nhiên, thân thiện, ngắn (tối đa 90 từ), '
-              'xưng "mình", gọi "bạn". Chỉ dùng thông tin trong bản nháp, không thêm lời khuyên, con số hay nguyên nhân. '
-              'Giữ nguyên mã nguồn dạng [..] ngay sau ý lấy từ nguồn đó. Giữ ý thận trọng quan trọng (ví dụ không tự hạ sâu thêm), '
-              'nói bằng lời đời thường, không dùng các từ: nhãn, mô hình, KB, đơn vị quan sát. '
-              'Không suy diễn rằng không thấy lỗi nghĩa là tập đúng hoàn toàn. Nếu bản nháp không có lỗi nào, '
-              'nói thẳng: lượt này mình không thấy lỗi nào rõ ràng, nhưng chưa đủ để khẳng định bạn tập đúng hoàn toàn. '
-              'Không nói về "đủ dữ liệu để giải thích" hay số phần quan sát.')
     schema = {'type': 'object', 'properties': {'answer': {'type': 'string'}}, 'required': ['answer']}
 
     def rewritten(engine, body):
-        # "Where did I go wrong?" is not understood by the knowledge branch when nothing was flagged;
-        # the summary branch always describes the observations, so draft from that.
-        asks_mistakes = body.task == 'knowledge' and bool(body.records) and re.search(r'(?i)sai|lỗi', body.message)
-        output = inner(engine, body.model_copy(update={'task': 'summary', 'message': 'Tóm tắt kết quả tập luyện'}) if asks_mistakes else body)
+        output = inner(engine, body.model_copy(update={'generate': False})) if body.records else inner(engine, body)
         draft = output.get('reply') or ''
-        if not (body.generate and body.records and body.task in goals and draft):
+        if not (body.generate and body.records and body.task in ('knowledge', 'summary', 'practice') and draft):
             return output
         try:
-            text = gemini.structured(settings.chat_model, system,
-                                     {'muc_tieu': goals[body.task], 'cau_hoi': body.message, 'ban_nhap': draft},
-                                     schema, 900, 20)['answer'].strip()
+            text = gemini.structured(settings.chat_model,
+                'Chỉ dàn dòng hoặc trình bày gạch đầu dòng. Giữ nguyên chữ, dấu, số và mã trích dẫn của bản nháp.',
+                {'ban_nhap': draft}, schema, 900, 20)['answer']
+            if not faithful_rewrite(draft, text):
+                return output
         except Exception as exc:
-            print('Observation rewrite unavailable:', type(exc).__name__, flush=True)
+            print('Observation formatting unavailable:', type(exc).__name__, flush=True)
             return output
-        # Square brackets are for source ids only; the model sometimes wraps ordinary words in them.
-        text = re.sub(r' *\[[^\]]*\]', lambda m: m.group(0) if cite.fullmatch(m.group(0).strip()) else '', text)
-        sources, used = set(cite.findall(draft)), set(cite.findall(text))
-        if not text or not used <= sources or (sources and not used) or not numbers(text) <= numbers(draft):
-            print('Observation rewrite rejected', flush=True)
-            return output
-        return {**output, 'reply': text, 'generation_used': True,
-                'citations': [c for c in output.get('citations', []) if c in used]}
+        return {**output, 'reply': text, 'generation_used': True}
 
     kb_app.answer_chatbot = rewritten
 
 
 install_observation_rewrite()
-
-
-def install_session_answers():
-    """Answer questions about a saved session the Web attached as text (no structured records exist for it).
-
-    The knowledge base supplies sourced technique for that exercise; Gemini answers from that and the session line."""
-    import re
-    from kb_service import gemini, app as kb_app
-    if settings.llm_provider != 'gemini':
-        return
-    inner = kb_app.answer_chatbot
-    marker = '[Buổi tập đính kèm]'
-    cite = re.compile(r'\[([a-z0-9_]+_[0-9a-f]{8,})\]')
-    numbers = lambda text: set(re.findall(r'\d+', cite.sub('', text)))
-    system = ('Bạn là trợ lý tập luyện SmartGym. Trả lời câu hỏi bằng tiếng Việt thân thiện, ngắn (tối đa 120 từ), xưng "mình", gọi "bạn". '
-              'Nêu lỗi AI ghi nhận trong BUỔI TẬP rồi đưa tối đa 3 gợi ý liên quan lấy từ HƯỚNG DẪN, dạng gạch đầu dòng. '
-              'Nếu AI không ghi nhận lỗi, nói là chưa thấy lỗi rõ ràng (không khẳng định tập đúng hoàn toàn). '
-              'Trả lời đúng điều được hỏi: hỏi tóm tắt thì tóm tắt, không cần gợi ý; hỏi cách cải thiện hoặc hướng dẫn thì luôn đưa 2-3 gợi ý kỹ thuật từ HƯỚNG DẪN, kể cả khi không có lỗi. '
-              'Chỉ dùng thông tin trong hai phần đó, không thêm con số, nguyên nhân hay lời khuyên khác. '
-              'Giữ mã nguồn dạng [..] sau ý lấy từ hướng dẫn. Không khuyên làm điều khiến lỗi đã ghi nhận nặng thêm '
-              '(ví dụ lỗi xuống quá sâu thì không bảo hạ thấp thêm). Ngoặc vuông chỉ dùng cho mã nguồn.')
-    schema = {'type': 'object', 'properties': {'answer': {'type': 'string'}}, 'required': ['answer']}
-
-    def answered(engine, body):
-        question, _, session = body.message.partition(marker)
-        name = re.match(r'\s*Bài ([^,]{2,60}),', session)
-        if body.records or not body.generate or not name:
-            return inner(engine, body)
-        draft = inner(engine, body.model_copy(update={
-            'message': f'Cách thực hiện {name[1]} đúng kỹ thuật như thế nào?', 'task': 'knowledge',
-            'conversation': [], 'history': []}))
-        guide = draft.get('reply') or ''
-        try:
-            text = gemini.structured(settings.chat_model, system,
-                                     {'cau_hoi': question.strip(), 'buoi_tap': session.strip(), 'huong_dan': guide},
-                                     schema, 900, 20)['answer'].strip()
-        except Exception as exc:
-            print('Session answer unavailable:', type(exc).__name__, flush=True)
-            return draft
-        text = re.sub(r' *\[[^\]]*\]', lambda m: m.group(0) if cite.fullmatch(m.group(0).strip()) else '', text)
-        # One suggestion per line, as a real list, whichever screen shows it.
-        intro, *items = re.split(r'(?<=[.:!?\]])\s+- +', text)
-        if items:
-            text = intro.strip() + '\n\n' + '\n'.join('- ' + item.strip() for item in items)
-        used = set(cite.findall(text))
-        if not text or not used <= set(cite.findall(guide)) or not numbers(text) <= numbers(guide + session + question):
-            print('Session answer rejected', flush=True)
-            return draft
-        return {**draft, 'reply': text, 'status': 'generated', 'generation_used': True,
-                'citations': [c for c in draft.get('citations', []) if c in used]}
-
-    kb_app.answer_chatbot = answered
-
-
-install_session_answers()
 
 def runtime_state(authorization):
     if not settings.internal_token or not hmac.compare_digest(authorization or '', 'Bearer ' + settings.internal_token):

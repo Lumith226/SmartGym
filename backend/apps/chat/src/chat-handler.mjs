@@ -435,7 +435,7 @@ export function createChatHandler({
   poseConfiguration = loadPoseConfig,
   deadlineMs = 70000, // under the Gateway chat timeout (75 s); Gemini calls sometimes take 30–50 s each
   clock = () => Date.now(),
-} = {}) {
+}) {
   /** @type {Map<string, {until: number, count: number, active: boolean}>} */
   const limits = new Map();
   const healthBreaker = createCircuitBreaker({ clock });
@@ -503,12 +503,14 @@ export function createChatHandler({
         const config = await within(configuration, controller.signal);
         const response = await call(config, '/internal/v1/gemini/usage', { signal: controller.signal, timeout: 5000, limit: 2048 });
         const b = response.body;
-        const count = (v) => Number.isInteger(v) && v >= 0 && v <= 1e7;
+        const resetsAt = field(b, 'resetsAt');
+        /** @param {unknown} v */
+        const count = (v) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1e7;
         let usage;
         if (response.status === 200 && field(b, 'enabled') === false) usage = { enabled: false };
         else if (response.status === 200 && count(field(b, 'dailyLimit')) && count(field(b, 'usedToday')) &&
           count(field(b, 'remainingToday')) && count(field(b, 'perMinuteLimit')) &&
-          typeof field(b, 'resetsAt') === 'string' && !Number.isNaN(Date.parse(field(b, 'resetsAt'))))
+          typeof resetsAt === 'string' && !Number.isNaN(Date.parse(resetsAt)))
           usage = { enabled: true, dailyLimit: field(b, 'dailyLimit'), usedToday: field(b, 'usedToday'),
             remainingToday: field(b, 'remainingToday'), perMinuteLimit: field(b, 'perMinuteLimit'), resetsAt: field(b, 'resetsAt') };
         else throw fail();
@@ -537,6 +539,13 @@ export function createChatHandler({
       const input = await readJson(req, 131072);
       if (!isChatRequest(input) || !input.message.trim())
         throw fail(422, 'VALIDATION_ERROR');
+      const legacy = /buoi tap dinh kem|du lieu quan sat tu camera video/;
+      const chatText = [input.message, ...(input.conversation ?? []).map(t => t.content)].map(value =>
+        value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd'));
+      if (chatText.some(value => legacy.test(value.replace(/[^a-z0-9]+/g, ' '))))
+        throw fail(422, 'POSE_RESULT_ID_REQUIRED');
+      if (chatText.some(value => /\bho so (?:cua toi|co the)\s*:/.test(value)))
+        throw fail(422, 'PRIVATE_CONTEXT_REQUIRES_LOCAL');
       const primaryGemini = process.env.SMARTGYM_CHAT_PROVIDER === 'gemini';
       if (primaryGemini && input.provider && input.provider !== 'gemini')
         throw fail(422, 'PROVIDER_MISMATCH');
@@ -596,7 +605,7 @@ export function createChatHandler({
               signal,
               timeout: 5000,
               privateResponse: true,
-              limit: 131072,
+              limit: 2 * 1024 * 1024,
             },
           );
           if ([401, 403, 404, 410].includes(raw.status))
@@ -663,6 +672,7 @@ export function createChatHandler({
           source_id: records[0]?.source_id ?? null,
         },
       };
+      if (Buffer.byteLength(JSON.stringify(payload)) > 8 * 1024 * 1024) throw fail(413, 'POSE_CONTEXT_TOO_LARGE');
       const upstreamPath = cloud && !primaryGemini ? '/internal/v1/chatbot/' + cloud : '/v1/chatbot';
       const sourceInventory =
         input.task === 'knowledge' &&
@@ -736,7 +746,7 @@ export function createChatHandler({
             ? error
             : fail(503, 'RAG_DEGRADED');
         if (safe.status === 429) res.setHeader('Retry-After', '60');
-        problem(res, safe.status, safe.code, undefined);
+        problem(res, safe.status, safe.code);
       }
     } finally {
       clearTimeout(timer);

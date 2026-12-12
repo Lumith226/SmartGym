@@ -48,8 +48,7 @@ import {
 } from './chat-helpers';
 import { deleteConversationRemote, fetchConversation, listConversations, renameConversationRemote, saveConversationRemote } from './chat-history';
 
-/** 71,5 instead of 71.5, as numbers read in Vietnamese. */
-const vi = (value: number) => String(value).replace('.', ',');
+
 
 export type Task = 'knowledge' | 'score' | 'summary' | 'practice';
 
@@ -96,10 +95,9 @@ export type Selection = { id: string; name: string };
 const sessionWhen = (log: Log) => dayTimeLabel(log.performedAt, Intl.DateTimeFormat().resolvedOptions().timeZone);
 const sessionErrors = (log: Log) => log.aiSummary?.labels?.filter(label => label.kind === 'error').map(label => label.nameVi) ?? [];
 const sessionDetail = (log: Log) => `${repsOf(log)} rep · ${sessionErrors(log).length ? `Lỗi: ${sessionErrors(log).join(', ')}` : 'Không ghi nhận lỗi'}`;
-// What goes with the question: only what the card shows, no personal fields or notes.
-const sessionContext = (log: Log) =>
-  `\n\n[Buổi tập đính kèm] Bài ${nameOf(log)}, ${sessionWhen(log)}, ${repsOf(log)} rep. ` +
-  (sessionErrors(log).length ? `AI ghi nhận lỗi: ${sessionErrors(log).join(', ')}.` : 'AI không ghi nhận lỗi.');
+// The log contains a reference only. Chat obtains observations directly from Pose.
+const resultOf = (log: Log) => log.poseResultId ?? log.aiSummary?.poseResultId;
+const noResult = 'Nhật ký này chưa có kết quả Pose đã lưu. Hãy phân tích toàn bộ video trước khi hỏi về từng lượt.';
 
 export function Chat({
   resultIds,
@@ -118,11 +116,6 @@ export function Chat({
   // Titles the account already has (saved or renamed) are kept when the conversation is saved again.
   const knownTitles = useRef(new Map<string, string>());
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
-  const [savedBodyGoal, setSavedBodyGoal] = useState<{
-    sex: string; age: number; heightCm: number; weightKg: number;
-    bmi: number; tdee: number; targetCalories: number; goal: string; advisory?: string | null;
-    waterMl: number; macros: { proteinGrams: number; carbsGrams: number; fatGrams: number };
-  } | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [error, setError] = useState(
     invalidSelection ? 'Liên kết kết quả tập không hợp lệ.' : '',
@@ -131,17 +124,35 @@ export function Chat({
   const [attached, setAttached] = useState<Selection[]>([]);
   const [usageVersion, setUsageVersion] = useState(0);
   const [attachMenu, setAttachMenu] = useState(false);
-  const [session, setSession] = useState<Log | null>(null);
+  function chooseResult(id: string | undefined, name: string) {
+    if (!id) { setError(noResult); return; }
+    if (pending || selecting) return;
+    const exists = attached.some(item => item.id === id);
+    if (!exists && attached.length >= 50) { setError('Chọn tối đa 50 kết quả.'); return; }
+    setAttached(exists ? attached.filter(item => item.id !== id) :
+      [...attached, { id, name }]);
+    setBlockedSelection(false);
+    setTurns([]);
+    setActiveChatId('new');
+    setError('');
+    setAttachMenu(false);
+    input.current?.focus();
+  }
   const [sessions, setSessions] = useState<Log[] | null>(null);
+  const [videos, setVideos] = useState<{id: string; exerciseId: string; repCount: number | null; completedAt: string}[]>([]);
   const [sessionsError, setSessionsError] = useState(false);
   // A quick question on a result page arrives with ?log=<id>: attach that session.
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get('log');
     if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    if (resultIds.length) return;
+    setSelecting(true);
     let live = true;
     workout<Log>('progress/logs/' + id).then(
-      ({ data }) => { if (live) { setSession(data); setPromptBanner(false); } },
-      () => { if (live) setError('Không đính kèm được buổi tập này. Hãy chọn lại bằng nút +.'); },
+      ({ data }) => { if (live) { setSelecting(false); const ref = resultOf(data);
+        if (!ref) { setError(noResult); setMessage(''); setBlockedSelection(true); }
+        else { setAttached([{ id: ref, name: nameOf(data) }]); setPromptBanner(false); } } },
+      () => { if (live) { setSelecting(false); setBlockedSelection(true); setError('Không đính kèm được buổi tập này. Hãy chọn lại bằng nút +.'); } },
     );
     return () => { live = false; };
   }, []);
@@ -149,8 +160,13 @@ export function Chat({
     if (!attachMenu) return;
     let live = true;
     setSessionsError(false);
+    setVideos([]);
+    fetch('/api/v1/pose/results', { cache: 'no-store' })
+      .then(response => { if (!response.ok) throw new Error(); return response.json(); })
+      .then(data => { if (live) setVideos(data.items); })
+      .catch(() => { if (live) setSessionsError(true); });
     workout<Page<Log>>('progress/logs?limit=50').then(
-      ({ data }) => { if (live) setSessions(data.items.filter(log => log.aiSummary).slice(0, 15)); },
+      ({ data }) => { if (live) setSessions(data.items.filter(log => log.aiSummary || log.poseResultId)); },
       () => { if (live) setSessionsError(true); },
     );
     return () => { live = false; };
@@ -202,15 +218,6 @@ export function Chat({
   const input = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    fetch('/api/v1/progress/metrics/goal', { credentials: 'same-origin', cache: 'no-store' })
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => {
-        if (data?.goal && typeof data.goal.bmi === 'number') setSavedBodyGoal(data.goal);
-      })
-      .catch(() => {});
-  }, []);
 
   // Layout preferences may persist; transcript content stays in this tab (ADR 0023).
   useEffect(() => {
@@ -359,7 +366,7 @@ export function Chat({
   useEffect(() => {
     const c = new AbortController();
     selection.current = c;
-    setSelecting(resultIds.length > 0);
+    if (resultIds.length) setSelecting(true);
     if (resultIds.length) {
       void Promise.all(
         resultIds.map(async (id) => {
@@ -399,7 +406,7 @@ export function Chat({
 
   function startNewChat() {
     cancel();
-    setSession(null);
+    discardSelection();
     setTurns([]);
     setActiveChatId('new');
     setError('');
@@ -408,7 +415,7 @@ export function Chat({
   }
 
   function loadConversation(conv: StoredConversation) {
-    cancel();
+    discardSelection();
     setActiveChatId(conv.id);
     setTurns(conv.turns ?? []);
     setError('');
@@ -473,6 +480,8 @@ export function Chat({
     cancel();
     selection.current?.abort();
     setAttached([]);
+    setMessage('');
+    setActiveChatId('new');
     setSelecting(false);
     setBlockedSelection(false);
     setTurns([]);
@@ -500,7 +509,7 @@ export function Chat({
     event?.preventDefault();
     if (active.current || selecting || blockedSelection || message.trim().length < 2) return;
     const question = message;
-    const chosenTask = session && !attached.length ? 'knowledge' : inferTask(question, attached.length > 0);
+    const chosenTask = inferTask(question, attached.length > 0);
     const current = ++generation.current;
     const c = new AbortController();
     inFlight.current = c;
@@ -518,9 +527,7 @@ export function Chat({
         content: question,
         timestamp: Date.now(),
         attachment: attached.length
-          ? { name: `Dữ liệu ${attached[0].name}`, type: 'Buổi tập ở Phòng tập AI' }
-          : session
-            ? { name: `${nameOf(session)} · ${sessionWhen(session)}`, type: sessionDetail(session) }
+          ? { name: `Kết quả ${attached.map(a => a.name).join(', ')}`, type: 'Buổi tập ở Phòng tập AI' }
             : undefined,
       },
     ];
@@ -530,8 +537,8 @@ export function Chat({
 
     try {
       // Earlier turns let follow-up questions work. Turns about an attached result stay out of it.
-      const conversation = turns
-        .filter((t, i) => !t.attachment && !turns[i - 1]?.attachment)
+      const conversation = (!attached.length && turns.some(t => t.attachment) ? [] : turns)
+        .filter((t, i) => attached.length ? t.role === 'user' : !t.attachment && !turns[i - 1]?.attachment)
         .slice(-8)
         .map((t) => ({ role: t.role, content: t.content.slice(0, 3000) }));
       const r = await fetch('/api/v1/chat', {
@@ -541,7 +548,7 @@ export function Chat({
         signal: c.signal,
         headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1' },
         body: JSON.stringify({
-          message: session && !attached.length ? (question + sessionContext(session)).slice(0, 3000) : question,
+          message: question,
           task: chosenTask,
           poseResultIds: attached.map((x) => x.id),
           provider: 'gemini',
@@ -1076,7 +1083,7 @@ export function Chat({
               <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/40 text-xs text-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span>{initialPrompt?.startsWith('Hồ sơ cơ thể') ? 'Đã đính kèm chỉ số cơ thể.' : 'Đã điền sẵn câu hỏi gợi ý.'}</span>
+                  <span>Đã điền sẵn câu hỏi gợi ý.</span>
                 </span>
                 <button
                   type="button"
@@ -1084,26 +1091,6 @@ export function Chat({
                   className="text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   ✕
-                </button>
-              </div>
-            )}
-
-            {savedBodyGoal && savedBodyGoal.advisory !== 'MINOR' && !promptBanner && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const gLabel = savedBodyGoal.goal === 'cut' ? 'Giảm mỡ' : savedBodyGoal.goal === 'bulk' ? 'Tăng cơ' : 'Duy trì';
-                    const prefix = `Hồ sơ của tôi: ${savedBodyGoal.sex === 'male' ? 'Nam' : 'Nữ'}, ${savedBodyGoal.age}t, ${vi(savedBodyGoal.heightCm)}cm, ${vi(savedBodyGoal.weightKg)}kg (BMI ${vi(savedBodyGoal.bmi)}, TDEE ${savedBodyGoal.tdee} kcal, mục tiêu ${gLabel} ${savedBodyGoal.targetCalories} kcal — P:${savedBodyGoal.macros.proteinGrams}g / C:${savedBodyGoal.macros.carbsGrams}g / F:${savedBodyGoal.macros.fatGrams}g).\n`;
-                    setMessage(prev => (prev.startsWith('Hồ sơ của tôi:') ? prev : prefix + prev));
-                    input.current?.focus();
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-[12px] font-medium text-foreground hover:border-primary hover:bg-primary/10 cursor-pointer transition-colors"
-                >
-                  <Sparkles className="h-3 w-3 text-primary" />
-                  <span>
-                    Đính kèm chỉ số cơ thể ({vi(savedBodyGoal.weightKg)} kg · {savedBodyGoal.targetCalories} kcal)
-                  </span>
                 </button>
               </div>
             )}
@@ -1140,16 +1127,6 @@ export function Chat({
               onSubmit={send}
               className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card px-3 py-2 transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/20"
             >
-              {session && attached.length === 0 && (
-                <div className="flex w-fit max-w-full items-start gap-2 rounded-xl border border-border bg-muted px-3 py-2 text-xs text-foreground" aria-label="Buổi tập đính kèm">
-                  <Activity className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <div className="min-w-0">
-                    <p className="m-0 font-semibold">{nameOf(session)} · {sessionWhen(session)}</p>
-                  </div>
-                  <button type="button" title="Gỡ đính kèm" className="cursor-pointer hover:text-destructive" onClick={() => setSession(null)}>✕</button>
-                </div>
-              )}
-
               {/* Textarea tự co giãn */}
               <textarea
                 ref={input}
@@ -1180,17 +1157,30 @@ export function Chat({
                       <>
                         <button type="button" aria-label="Đóng menu đính kèm" className="fixed inset-0 z-10 cursor-default" onClick={() => setAttachMenu(false)} />
                         <div className="absolute bottom-10 left-0 z-20 max-h-80 w-80 max-w-[80vw] overflow-y-auto rounded-xl border border-border bg-card p-1.5 text-xs text-foreground shadow-xl">
-                          <p className="m-0 px-2 py-1 font-semibold">Buổi tập đã lưu</p>
+                          <p className="m-0 px-2 py-1 font-semibold">Kết quả Pose đã lưu</p>
+                          {videos.map(video => {
+                            const name = exerciseNames[video.exerciseId] ?? video.exerciseId;
+                            const when = new Date(video.completedAt).toLocaleString('vi-VN');
+                            const selected = attached.some(item => item.id === video.id);
+                            return <button key={video.id} type="button" disabled={pending || selecting} aria-pressed={selected}
+                              onClick={() => chooseResult(video.id, name + ' · ' + when)}
+                              className="block w-full cursor-pointer rounded-lg px-2 py-1.5 text-left hover:bg-muted">
+                              <span className="block font-medium">{selected ? '✓ ' : ''}{name}</span>
+                              <span>{when} · {video.repCount == null ? 'Chưa xác định số lượt' : video.repCount + ' lượt'}</span>
+                            </button>;
+                          })}
                           {sessionsError && <p className="m-0 px-2 pb-1 text-destructive">Chưa tải được danh sách buổi tập.</p>}
                           {!sessionsError && sessions === null && <p className="m-0 px-2 pb-1 text-muted-foreground">Đang tải…</p>}
-                          {sessions?.length === 0 && <p className="m-0 px-2 pb-1 text-muted-foreground">Chưa có buổi tập với AI nào được lưu.</p>}
-                          {sessions?.map(log => (
+                          {!videos.length && sessions?.length === 0 && <p className="m-0 px-2 pb-1 text-muted-foreground">Chưa có buổi tập với AI nào được lưu.</p>}
+                          {sessions?.filter(log => !videos.some(v => v.id === resultOf(log))).map(log => (
                             <button key={log.id} type="button"
-                              onClick={() => { setAttached([]); setBlockedSelection(false); setSession(log); setAttachMenu(false); input.current?.focus(); }}
+                              disabled={!resultOf(log) || pending || selecting}
+                              aria-pressed={attached.some(item => item.id === resultOf(log))}
+                              onClick={() => chooseResult(resultOf(log), nameOf(log))}
                               className="block w-full cursor-pointer rounded-lg px-2 py-1.5 text-left hover:bg-muted">
                               <span className="block font-medium">{nameOf(log)}</span>
                               <span className="block text-[12px] text-muted-foreground">{sessionWhen(log)}</span>
-                              <span className="block truncate text-[12px] text-muted-foreground">{sessionDetail(log)}</span>
+                              <span className="block truncate text-[12px] text-muted-foreground">{!resultOf(log) ? 'Chưa có ID Pose để đối chiếu' : (attached.some(item => item.id === resultOf(log)) ? '✓ Đã chọn · ' : '') + sessionDetail(log)}</span>
                             </button>
                           ))}
                         </div>

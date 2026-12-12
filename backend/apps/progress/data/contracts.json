@@ -765,6 +765,11 @@
               }
             },
             "description": "Kết quả từng lượt: thời điểm trong video hoặc từ lúc bắt đầu camera, và khóa các nhãn lỗi."
+          },
+          "poseResultId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional reference only. Chat resolves the original result through Pose with owner and expiry checks."
           }
         },
         "description": "Tóm tắt một lượt tập trong phòng tập AI, lưu kèm nhật ký nguồn AI (ADR 0034)."

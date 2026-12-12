@@ -97,6 +97,8 @@ def register(app):
     def cloud_chat(provider: Literal["gemini"], body: ChatbotRequest,
                    authorization: str | None = Header(default=None)):
         require_service_token(authorization)
+        from .app import reject_legacy_workout_text
+        reject_legacy_workout_text(body.message)
         if (body.task != "knowledge" or body.records or body.rules or body.scoring_policy
                 or body.history or body.conversation or (body.video_context and body.video_context.state != "none")):
             raise HTTPException(422, "Cloud providers accept standalone knowledge questions only")

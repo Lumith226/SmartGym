@@ -7,7 +7,7 @@ import type { WorkoutClient,Occurrence } from './workout-client.js';
 import { reject,uuid,valid } from '../../contract.js';
 import type {ImportedPoseSummary} from './pose-client.js';
 export type LoggedSet={exerciseId:string;ordinal:number;repetitions?:number;durationSeconds?:number;weightKg?:number;rpe?:number};
-export type AiSummary={source:'LIVE'|'VIDEO';poseExerciseId:string;repCount:number;formStatus:'ASSESSED'|'INSUFFICIENT_EVIDENCE'|'UNSUPPORTED';modelVersion?:string;activeSeconds?:number;feedbackVi?:string;labels?:{key:string;nameVi:string;kind:'error'|'attribute'}[];reps?:{atSeconds:number;usable:boolean;errors:string[]}[]};
+export type AiSummary={poseResultId?:string;source:'LIVE'|'VIDEO';poseExerciseId:string;repCount:number;formStatus:'ASSESSED'|'INSUFFICIENT_EVIDENCE'|'UNSUPPORTED';modelVersion?:string;activeSeconds?:number;feedbackVi?:string;labels?:{key:string;nameVi:string;kind:'error'|'attribute'}[];reps?:{atSeconds:number;usable:boolean;errors:string[]}[]};
 export type AiSetResult={exerciseId:string;ordinal:number;summary:AiSummary};
 export type LogInput={occurrenceId?:string;aiSummary?:AiSummary;aiResults?:AiSetResult[];performedAt:string;durationSeconds?:number;notes?:string;sets:LoggedSet[]};
 type ViewSet=LoggedSet&{exerciseNameVi:string};

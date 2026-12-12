@@ -12,6 +12,7 @@ parser.add_argument('--resume',type=Path)
 parser.add_argument('--output',type=Path)
 parser.add_argument('--interval',type=float,default=0,help='Minimum pause between evaluation cases, in seconds')
 parser.add_argument('--expect-provider',choices=('gemini','ollama'),default=None)
+parser.add_argument('--runtime-labels',action='store_true',help='Use the deployed V4 manifest for synthetic observations')
 args=parser.parse_args();s=Settings.from_env()
 if args.interval < 0 or (args.resume and args.output):
  parser.error('Use a nonnegative interval and choose either --resume or --output')
@@ -58,12 +59,16 @@ with httpx.Client(timeout=900,headers=headers,verify=tls) as client:
  provider=health_before.get('llm_provider')
  if args.expect_provider and provider!=args.expect_provider:raise ValueError('Unexpected generation provider')
  if not health_before.get('kb_ready'):raise ValueError('Missing KB')
+ if args.runtime_labels:
+  response=client.get(args.url+'/v1/kb/labels');response.raise_for_status()
+  catalog=response.json()['exercises']
  if provider=='gemini':
   if not token:raise ValueError('Batch evaluation requires the service token')
   client.headers['X-SmartGym-Batch']='evaluation'
  signature={'url':args.chat_url or args.url+'/v1/chatbot','provider':provider,'model':health_before.get('llm_model'),
             'kb':health_before.get('kb_version'),'runtime':health_before.get('runtime_revision'),
             'cases_sha256':hashlib.sha256(json.dumps(cases,sort_keys=True).encode()).hexdigest()}
+ if args.runtime_labels:signature['labels_sha256']=hashlib.sha256(json.dumps(catalog,sort_keys=True).encode()).hexdigest()
  checkpoint={'signature':signature,'run_id':stamp,'completed':[]}
  if args.resume:
   checkpoint=json.loads((out/'checkpoint.json').read_text(encoding='utf8'))

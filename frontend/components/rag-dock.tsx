@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowUp, ChevronDown, ClipboardList, Clock, MessageCircle, Sparkles, Target, Trash2, X } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { inferTask } from '../app/hoi-dap/chat-helpers';
 import { saveConversationRemote } from '../app/hoi-dap/chat-history';
 import type { Turn as SavedTurn } from '../app/hoi-dap/chat';
 
@@ -76,7 +77,7 @@ export function RagDock({
   onToggleMinimize,
 }: {
   /** The result on screen right now; questions are answered about exactly these numbers. */
-  session?: { exercise: string; reps: number; errors: string[] };
+  session?: { resultId?: string; exercise: string; reps: number; errors: string[] };
   minimized?: boolean;
   onToggleMinimize?: () => void;
 }) {
@@ -92,7 +93,9 @@ export function RagDock({
   // One saved conversation per dock session, listed with the others on the Hỏi đáp page.
   const chatId = React.useRef('');
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
-  async function send(text: string, withSession = Boolean(session)) {
+  const [detached, setDetached] = React.useState(false);
+  const resultId = detached ? undefined : session?.resultId;
+  async function send(text: string, withSession = Boolean(resultId)) {
     const question = text.trim();
     if (question.length < 2 || pending) return;
     const controller = new AbortController();
@@ -106,7 +109,7 @@ export function RagDock({
     try {
       // Turns about an attached result stay out of what goes to the cloud model.
       const conversation = turns
-        .filter((t, i) => !t.attachment && !turns[i - 1]?.attachment)
+        .filter((t, i) => withSession ? t.role === 'user' : !t.attachment && !turns[i - 1]?.attachment)
         .slice(-8)
         .map(t => ({ role: t.role, content: t.content.slice(0, 3000) }));
       const res = await fetch('/api/v1/chat', {
@@ -116,14 +119,10 @@ export function RagDock({
         signal: controller.signal,
         headers: { 'content-type': 'application/json', 'x-smartgym-csrf': '1' },
         body: JSON.stringify({
-          message: (withSession && session
-            ? `${question}
-
-[Buổi tập đính kèm] Bài ${session.exercise}, ${session.reps} rep. ${sessionLine(session)}.`
-            : question).slice(0, 3000),
-          task: 'knowledge',
+          message: question,
+          task: inferTask(question, withSession),
           provider: 'gemini',
-          poseResultIds: [],
+          poseResultIds: withSession && resultId ? [resultId] : [],
           conversation,
         }),
       });
@@ -270,8 +269,10 @@ export function RagDock({
         </div>
       )}
 
-      {session && (
+      {session && !resultId && <p className="bg-card p-2 text-xs">{detached ? 'Đã gỡ kết quả. Bạn có thể hỏi kiến thức chung.' : 'Chưa có ID Pose. Bạn có thể hỏi kiến thức chung hoặc chấm cả video để hỏi từng lượt.'}</p>}
+      {resultId && (
         <div className="mb-1.5 flex flex-col gap-1.5 rounded-2xl border border-foreground/15 bg-card/95 p-2.5 text-[12px] text-muted-foreground shadow-lg">
+          <button type="button" disabled={pending} onClick={() => { setDetached(true); setMessage(''); setTurns([]); chatId.current = ''; }}>Gỡ kết quả</button>
           <p className="m-0 text-xs font-semibold text-foreground">Bạn muốn tìm hiểu gì về kết quả buổi tập này?</p>
           <div className={cn('flex gap-1.5', turns.length ? 'flex-row flex-wrap' : 'flex-col')}>
             {QUICK_QUESTIONS.map(({ label, Icon }) => (

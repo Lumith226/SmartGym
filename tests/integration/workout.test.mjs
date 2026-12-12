@@ -1,3 +1,4 @@
+import { poseCatalog } from '../../scripts/pose-catalog.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -41,7 +42,7 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
   const pg = await startPostgres(); cleanup.push(pg.stop); t.diagnostic(pg.version);
   const catalogDb = connectDatabase(pg.connectionString); cleanup.push(() => catalogDb.close());
   await migrateCatalog(catalogDb);
-  await importSnapshot(catalogDb, JSON.parse(await readFile('backend/apps/catalog/data/smartgym-m2.json', 'utf8')), true);
+  await importSnapshot(catalogDb, await poseCatalog(), true);
   const password = randomBytes(24).toString('hex');
   await catalogDb.query("CREATE ROLE workout_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '" + password + "'");
   await catalogDb.query('CREATE DATABASE workout_private OWNER workout_runtime');

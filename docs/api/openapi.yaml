@@ -12693,6 +12693,256 @@
           }
         }
       }
+    },
+    "/api/v1/pose/results/{resultId}/video": {
+      "get": {
+        "tags": [
+          "Pose"
+        ],
+        "operationId": "readPoseVideoDisplay",
+        "summary": "Owner-only video analysis for display",
+        "x-requirements": [
+          "PRG-003",
+          "POS-003"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resultId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tham số resultId (path)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Video display payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "exercise",
+                    "scope",
+                    "label_results"
+                  ],
+                  "properties": {
+                    "exercise": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "enum": [
+                        "video",
+                        "video_reps"
+                      ]
+                    },
+                    "label_results": {
+                      "type": "array",
+                      "maxItems": 31
+                    },
+                    "rep_results": {
+                      "type": "array",
+                      "maxItems": 500
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "servers": [
+          {
+            "url": "https://pose.internal",
+            "description": "Hostname minh họa. Giá trị triển khai lấy từ cấu hình mạng service."
+          }
+        ],
+        "x-provider-alignment-status": "ALIGNED_T22",
+        "x-provider-alignment-tasks": [
+          "T21",
+          "T22",
+          "T23"
+        ],
+        "x-provider-contract-source": "api/ai-provider-compatibility.yaml",
+        "x-backend-service": "pose",
+        "x-backend-security": [
+          {
+            "serviceAuth": [],
+            "bearerAuth": []
+          }
+        ],
+        "x-backend-allowed-callers": [
+          "bff"
+        ],
+        "description": "Returns the saved engine projection for a video owned by the authenticated user. Excludes the top-level source and model provenance."
+      }
+    },
+    "/api/v1/pose/results": {
+      "get": {
+        "tags": [
+          "Pose"
+        ],
+        "operationId": "listRecentPoseVideos",
+        "summary": "Liệt kê tối đa 50 video còn hạn của người dùng hiện tại",
+        "x-requirements": [
+          "PRG-003",
+          "POS-003"
+        ],
+        "x-visibility": "bff-public",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 50,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "exerciseId",
+                          "repCount",
+                          "completedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "exerciseId": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,79}$",
+                            "examples": [
+                              "bodyweight_squat"
+                            ]
+                          },
+                          "repCount": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0,
+                            "maximum": 500,
+                            "description": "Null means unavailable, never an inferred zero. Whole-video V4 does not count reps."
+                          },
+                          "completedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Không lưu cache nội dung nhạy cảm hoặc theo phiên."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error410"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "servers": [
+          {
+            "url": "https://pose.internal",
+            "description": "Hostname minh họa. Giá trị triển khai lấy từ cấu hình mạng service."
+          }
+        ],
+        "x-provider-alignment-status": "ALIGNED_T22",
+        "x-provider-alignment-tasks": [
+          "T21",
+          "T22",
+          "T23"
+        ],
+        "x-provider-contract-source": "api/ai-provider-compatibility.yaml",
+        "x-backend-service": "pose",
+        "x-backend-security": [
+          {
+            "serviceAuth": [],
+            "bearerAuth": []
+          }
+        ],
+        "x-backend-allowed-callers": [
+          "bff"
+        ],
+        "description": "Đọc summary kết quả Pose theo owner (GET /api/v1/pose/results/{resultId})."
+      }
     }
   },
   "components": {
@@ -18252,7 +18502,7 @@
               },
               "label_results": {
                 "type": "array",
-                "minItems": 14,
+                "minItems": 0,
                 "maxItems": 31,
                 "items": {
                   "type": "object",
@@ -18328,6 +18578,66 @@
                   "live_session_sha256": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              },
+              "video_summary": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rep_count",
+                  "assessed"
+                ],
+                "properties": {
+                  "rep_count": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 500
+                  },
+                  "assessed": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "rep_results": {
+                "type": "array",
+                "maxItems": 500,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "sequence",
+                    "usable",
+                    "scores"
+                  ],
+                  "properties": {
+                    "sequence": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 500
+                    },
+                    "usable": {
+                      "type": "boolean"
+                    },
+                    "scores": {
+                      "type": "object",
+                      "minProperties": 14,
+                      "maxProperties": 31,
+                      "additionalProperties": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -19889,6 +20199,11 @@
               }
             },
             "description": "Kết quả từng lượt: thời điểm trong video hoặc từ lúc bắt đầu camera, và khóa các nhãn lỗi."
+          },
+          "poseResultId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional reference only. Chat resolves the original result through Pose with owner and expiry checks."
           }
         },
         "description": "Tóm tắt một lượt tập trong phòng tập AI, lưu kèm nhật ký nguồn AI (ADR 0034)."

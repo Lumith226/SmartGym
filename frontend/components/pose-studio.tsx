@@ -1,5 +1,6 @@
 'use client';
 
+import { analyzeVideo, pose } from '../app/app/tap-ai/pose-client';
 import * as React from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -231,6 +232,7 @@ export function PoseStudio({
 
   const [viewScope, setViewScope] = React.useState<'live' | 'whole'>('live');
   const [liveResult, setLiveResult] = React.useState<InferencePayload | null>(null);
+  const [wholeResultId, setWholeResultId] = React.useState<string>();
   const [wholeResult, setWholeResult] = React.useState<InferencePayload | null>(null);
 
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
@@ -382,6 +384,7 @@ export function PoseStudio({
     setRoundtripMs('—');
     if (clearWhole) {
       setWholeResult(null);
+      setWholeResultId(undefined);
       setViewScope('live');
     }
   }, []);
@@ -1180,7 +1183,7 @@ export function PoseStudio({
     return null;
   }
 
-  function saveWholeResult(rows: any[], file: File) {
+  function saveWholeResult(rows: any[], file: File, poseResultId: string) {
     const signature = `${selectedId}:${file.name}:${file.size}:${file.lastModified}`;
     if (!rows.length || savedWholeRef.current.has(signature)) return;
     savedWholeRef.current.add(signature);
@@ -1193,7 +1196,7 @@ export function PoseStudio({
     }
     const details = rows.slice(0, 100).map(row => repDetail(row, Number(row.rep_interval?.end) || 0, selectedId, labels));
     saveAiLog(crypto.randomUUID(), selectedId, 'VIDEO', rows.length, Date.now() - Math.round(videoDuration * 1000), {
-      usable: rows.some(row => row.quality?.usable !== false), labels: [...labels.values()], reps: details,
+      poseResultId, usable: rows.some(row => row.quality?.usable !== false), labels: [...labels.values()], reps: details,
       images: keepImagesRef.current ? () => framesFromFile(file, rows.slice(0, 100)
         .map((row, i) => ({ rep: i + 1, seconds: (Number(row.rep_interval?.start ?? row.rep_interval?.end) + Number(row.rep_interval?.end)) / 2 || 0, wrong: details[i].usable && details[i].errors.length > 0 }))
         .filter(item => item.wrong)) : undefined,
@@ -1210,29 +1213,27 @@ export function PoseStudio({
     setBusyWhole(true);
     setNotice('Đang gửi toàn bộ tệp video tới Server AI để phân tích chuỗi khớp V4...', 'busy');
     try {
-      const formData = new FormData();
-      formData.append('exercise', selectedId);
-      formData.append('file', videoFile);
-      const res = await fetch('/api/pose-studio/analyze-video', {
-        method: 'POST',
-        headers: { 'X-SmartGym-CSRF': '1' },
-        body: formData,
-        signal: AbortSignal.timeout(180000),
-      });
-      const payload = await res.json();
+      const target: Record<string, string> = {
+        squat: 'bodyweight_squat', push_up: 'push_up', jump_jack: 'jumping_jacks',
+        situp: 'reverse_crunch', high_knees: 'high_knees', butt_kickers: 'butt_kickers',
+      };
+      const start = performance.now();
+      const signal = AbortSignal.timeout(190000);
+      if (!target[selectedId]) throw new Error('Bài này chưa hỗ trợ phân tích toàn video.');
+      setWholeResultId(undefined);
+      const result = await analyzeVideo(videoFile, target[selectedId], signal);
+      const display = await pose<InferencePayload>('/results/' + result.id + '/video', { signal });
       if (choice !== videoChoiceRef.current) return;
-      if (!res.ok) {
-        throw new Error(typeof payload?.detail === 'string' ? payload.detail : 'Không phân tích được video.');
-      }
-      setWholeResult(payload.result);
+      setWholeResult(display);
+      setWholeResultId(result.id);
       setViewScope('whole');
-      const rows: any[] = Array.isArray(payload.result?.rep_results) ? payload.result.rep_results : [];
+      const rows: any[] = 'rep_results' in display && Array.isArray(display.rep_results) ? display.rep_results : [];
       setRepLog(rows.map((row, i) => toRepEntry(row, i + 1, Number(row.rep_interval?.end) || 0)));
       setRepCount(rows.length);
       setLogSource('whole');
       setLogOpen(true);
-      if (!saved) saveWholeResult(rows, videoFile);
-      setNotice(`Đã phân tích toàn bộ video trong ${payload.elapsed_seconds}s.`);
+      if (!saved) saveWholeResult(rows, videoFile, result.id);
+      setNotice(`Đã phân tích toàn bộ video trong ${((performance.now() - start) / 1000).toFixed(1)}s.`);
       notify.success('Đã chấm xong cả video.', saved ? 'Video này đã có trong Kết quả tập nên không lưu thêm.' : rows.length ? 'Xem từng lượt trong Nhật ký tập.' : 'Không thấy lượt hoàn chỉnh nào nên không có gì để lưu.');
     } catch (err: any) {
       if (choice !== videoChoiceRef.current) return;
@@ -1295,7 +1296,7 @@ export function PoseStudio({
   /** Sends one AI session to the Progress log. The key makes retries and a second flush of the same session harmless. */
   // What was last written to the training log, so the assistant talks about the same numbers.
   const loggedRef = React.useRef<{ poseExerciseId: string; reps: number; errors: string[] } | null>(null);
-  const saveAiLog = React.useCallback((key: string, poseExerciseId: string, aiSource: 'LIVE' | 'VIDEO', reps: number, startedAt: number, extra: { usable: boolean; labels: { key: string; nameVi: string; kind: 'error' | 'attribute' }[]; feedback?: string; notes?: string; video?: { key: string; upTo: number }; onFail?: () => void; reps?: RepDetail[] | null; images?: RepImage[] | (() => Promise<RepImage[]>) }, keepalive = false) => {
+  const saveAiLog = React.useCallback((key: string, poseExerciseId: string, aiSource: 'LIVE' | 'VIDEO', reps: number, startedAt: number, extra: { poseResultId?: string; usable: boolean; labels: { key: string; nameVi: string; kind: 'error' | 'attribute' }[]; feedback?: string; notes?: string; video?: { key: string; upTo: number }; onFail?: () => void; reps?: RepDetail[] | null; images?: RepImage[] | (() => Promise<RepImage[]>) }, keepalive = false) => {
     const exercise = exercisesRef.current.find(item => item.id === poseExerciseId);
     const catalogId = catalogIds[poseExerciseId] ?? libraryExercises.find(item => item.slug && item.slug === exercise?.catalogSlug)?.id;
     if (!catalogId || reps < 1) {
@@ -1310,6 +1311,7 @@ export function PoseStudio({
       notes: extra.notes ?? 'Tập với AI',
       sets: [{ exerciseId: catalogId, ordinal: 1, repetitions: Math.min(reps, 500) }],
       aiSummary: {
+        ...(extra.poseResultId ? { poseResultId: extra.poseResultId } : {}),
         source: aiSource, poseExerciseId, repCount: Math.min(reps, 500),
         formStatus: !exercise?.label_count ? 'UNSUPPORTED' : extra.usable ? 'ASSESSED' : 'INSUFFICIENT_EVIDENCE',
         ...(exercise?.version && /^[A-Za-z0-9._-]{1,120}$/.test(exercise.version) ? { modelVersion: exercise.version } : {}),
@@ -2306,7 +2308,7 @@ export function PoseStudio({
       {/* ===== KHUNG CHAT TRỢ LÝ SMARTGYM (CÙNG ĐƯỜNG CƠ SỞ VỚI THANH ĐIỀU KHIỂN ĐÁY) ===== */}
       {!dockMinimized && (
         <div className={cn('pointer-events-auto absolute right-3 bottom-[6.5rem] z-30 w-[min(440px,calc(100%-1.5rem))] sm:right-4 transition-all duration-300', split && '!right-[calc(var(--pose-column)+16px)]')}>
-          <RagDock
+          <RagDock key={viewScope === 'whole' ? wholeResultId : selectedId}
             session={activeResult && activeExercise ? (() => {
               // The running or just-saved set (all reps), else what is on screen.
               const open = aiSessionRef.current;
@@ -2314,7 +2316,7 @@ export function PoseStudio({
                 ? { reps: open.reps, errors: [...open.labels.values()].filter(label => label.kind === 'error').map(label => label.nameVi) }
                 : loggedRef.current?.poseExerciseId === activeExercise.id ? loggedRef.current
                 : { reps: repCount, errors: detectedErrors.map(label => label.name_vi) };
-              return { exercise: activeExercise.name, reps: set.reps, errors: set.errors };
+              return { exercise: activeExercise.name, reps: set.reps, errors: set.errors, resultId: viewScope === 'whole' ? wholeResultId : undefined };
             })() : undefined}
             minimized={false}
             onToggleMinimize={() => setDockMinimized(true)}

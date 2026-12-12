@@ -42,7 +42,7 @@ export function inferTask(question: string, hasResults: boolean): Task {
   if (/\b(cham diem|cho diem|bao nhieu diem|tru diem|may diem)\b/.test(text)) return 'score';
   if (/\b(bo tro|khac phuc|sua loi|chinh sua|cai thien|sua the nao|sua nhu the nao|cach sua|tap lai)\b/.test(text))
     return 'practice';
-  return 'summary';
+  return /\b(tom tat|tong ket|tong quan)\b/.test(text) ? 'summary' : 'knowledge';
 }
 
 export const exerciseNames: Record<string, string> = {
@@ -50,6 +50,8 @@ export const exerciseNames: Record<string, string> = {
   push_up: 'Chống đẩy',
   jumping_jacks: 'Nhảy dang tay chân',
   reverse_crunch: 'Gập bụng ngược',
+  high_knees: 'Nâng cao đùi',
+  butt_kickers: 'Gót chạm mông',
 };
 
 export const PROMPT_SUGGESTIONS = [

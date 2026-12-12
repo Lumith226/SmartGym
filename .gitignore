@@ -34,3 +34,9 @@ __pycache__/
 /docs/guides/HUONG_DAN_KET_NOI_VISUAL_PARADIGM.md
 # Pose weights are downloaded by scripts/fetch-pose-weights.sh
 backend/apps/pose/engine/source/**/*.onnx*
+
+# Local catalog snapshots and Visual Paradigm temporary files
+/infra/seed/catalog-db.sql
+/infra/seed/catalog-objects.tar.gz
+*.vpp.lck
+*.vpp.bak_*

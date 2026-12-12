@@ -163,7 +163,7 @@ await saveIfMissing(join(directory, 'pose.engine.env'), envText({
   POSE_ENGINE_TLS_CERT_FILE: '/run/secrets/engine-client.crt',
   POSE_ENGINE_TLS_CA_FILE: '/run/secrets/engine-ca.crt',
 }));
-const ragPath = resolve(root, process.env.SMARTGYM_RAG_SOURCE || '../smart-gym-ai/services/kb_rag');
+const ragPath = resolve(root, process.env.SMARTGYM_RAG_SOURCE || 'services/kb_rag');
 const revisionFiles = process.env.SMARTGYM_RAG_PRESERVE_RELEASE === 'true'
   ? (await readdir(join(ragPath, 'kb_service'))).filter(f => f.endsWith('.py')).sort()
   : ['app.py', 'knowledge.py', 'chatbot.py', 'presentation.py', 'grounding.py', 'observation_chat.py'];
