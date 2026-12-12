@@ -1,6 +1,7 @@
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import { Agent as HttpAgent, request as httpRequest } from 'node:http';
 import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
+import { isIP } from 'node:net';
 import { pipeline } from 'node:stream';
 import { ConsecutiveBreaker, BrokenCircuitError, circuitBreaker, handleAll } from 'cockatiel';
 import { AuthError, clientIp, problem, requireSameOrigin } from '../auth/http.js';
@@ -75,9 +76,11 @@ export class ServiceRouter {
     if (route.preserveHost) headers.host = req.headers.host;
     const path = (route.rewrite ? route.rewrite(url.pathname) : url.pathname) + url.search;
     const send = upstream.url.protocol === 'https:' ? httpsRequest : httpRequest;
+    // preserveHost forwards the browser's Host (needed for presigned URLs); TLS must still be verified against the upstream's own name.
+    const tlsName = upstream.url.protocol === 'https:' && !isIP(upstream.url.hostname) ? { servername: upstream.url.hostname } : {};
     // The breaker sees one attempt per request: connection errors, timeouts and 5xx count as failures.
     return upstream.breaker.execute(() => new Promise<void>((resolve, reject) => {
-      const outgoing = send(new URL(path, upstream.url), { method: req.method, headers, agent: upstream.agent, ...upstream.config.tls }, reply => {
+      const outgoing = send(new URL(path, upstream.url), { method: req.method, headers, agent: upstream.agent, ...upstream.config.tls, ...tlsName }, reply => {
         const status = reply.statusCode ?? 502;
         // The client may have gone away while the upstream was answering; piping into a closed response throws.
         if (res.destroyed || res.writableEnded) { reply.destroy(); resolve(); return; }
