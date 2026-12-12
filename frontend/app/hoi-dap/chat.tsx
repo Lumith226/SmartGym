@@ -28,6 +28,7 @@ import {
   Trash2,
   ExternalLink,
   BookOpen,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
@@ -211,6 +212,9 @@ export function Chat({
 
   const generation = useRef(0);
   const inFlight = useRef<AbortController | undefined>(undefined);
+  // Declared before the effects below, so it is already true when their cleanups run on unmount.
+  const unmounting = useRef(false);
+  useEffect(() => () => { unmounting.current = true; }, []);
   const pendingDraft = useRef<{ question: string; turns: Turn[] } | undefined>(undefined);
   const selection = useRef<AbortController | undefined>(undefined);
   const active = useRef(false);
@@ -399,8 +403,11 @@ export function Chat({
     }
     return () => {
       c.abort();
-      generation.current++;
-      inFlight.current?.abort();
+      // Leaving the page keeps a question in flight running, so its answer is still saved to the history.
+      if (!unmounting.current) {
+        generation.current++;
+        inFlight.current?.abort();
+      }
     };
   }, [resultIds]);
 
@@ -561,7 +568,6 @@ export function Chat({
       if (!r.ok || data.status === 'unavailable') {
         throw new Error(data.code ?? 'RAG_UNAVAILABLE');
       }
-
       const durationMs = Date.now() - pendingStartRef.current;
       const completedTurns: Turn[] = [
         ...nextTurns,
@@ -736,6 +742,9 @@ export function Chat({
                   className="line-clamp-2 min-w-0 flex-1 break-words border-l-2 border-transparent py-2 pl-2 text-left text-sm leading-snug text-foreground aria-current:border-primary aria-current:font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2">
                   {chat.title}
                 </button>
+                )}
+                {pending && chat.id === activeChatId && (
+                  <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" role="status" aria-label="Đang trả lời" />
                 )}
                 <button type="button" onClick={event => { event.stopPropagation(); setRenaming({ id: chat.id, value: chat.title }); }}
                   aria-label={`Đổi tên cuộc trò chuyện ${chat.title}`} title="Đổi tên"
@@ -1050,6 +1059,11 @@ export function Chat({
                         </Button>
                       </div>
                     </div>
+                  )}
+                  {turn.timestamp && (
+                    <time dateTime={new Date(turn.timestamp).toISOString()} className="mt-1 px-1 text-[11px] text-muted-foreground tabular-nums">
+                      {new Date(turn.timestamp).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}
+                    </time>
                   )}
                 </article>
               );

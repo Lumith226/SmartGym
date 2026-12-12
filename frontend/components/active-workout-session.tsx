@@ -427,7 +427,7 @@ export function ActiveWorkoutSession({
   const cameraOpen = phase === 'active' && view === 'focus' && camera !== null && camera === shown?.exerciseId && restLeft === 0 && Boolean(cameraSet) && !cameraSet?.isDuration;
   const applyCamera = React.useRef<(result: CameraResult) => void>(() => {});
   applyCamera.current = result => {
-    if (!cameraSet) return;
+    if (!cameraSet) { setSaveError('Đã hết hiệp để ghi, kết quả lần dừng này chưa được lưu. Hãy thêm hiệp rồi tập tiếp.'); return; }
     updateSet(current, cameraSet.id, { reps: result.reps, ai: result.aiSummary, timeSeconds: Number(result.aiSummary.activeSeconds) || undefined });
     toggleSetDone(current, cameraSet.id);
   };

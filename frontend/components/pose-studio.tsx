@@ -225,6 +225,8 @@ export function PoseStudio({
   const [noticeKind, setNoticeKind] = React.useState<'normal' | 'busy' | 'error' | 'success'>('normal');
 
   const [repCount, setRepCount] = React.useState(0);
+  const repCountRef = React.useRef(0);
+  repCountRef.current = repCount;
   const [measuredRepCount, setMeasuredRepCount] = React.useState<number | null>(null);
   const [displayFps, setDisplayFps] = React.useState('—');
   const [analysisFps, setAnalysisFps] = React.useState('—');
@@ -417,8 +419,12 @@ export function PoseStudio({
     [clearObservations],
   );
 
+  // Pausing keeps the counted session open; only endAnalysis saves it.
+  const [held, setHeld] = React.useState(false);
+  const heldRef = React.useRef(false);
   const pauseAnalysis = React.useCallback(() => {
-    aiFlushRef.current();
+    heldRef.current = true;
+    setHeld(true);
     analysisAttemptRef.current += 1;
     runningRef.current = false;
     setRunning(false);
@@ -429,9 +435,15 @@ export function PoseStudio({
     }
   }, []);
 
-  const stopMedia = React.useCallback(() => {
+  const endAnalysis = React.useCallback(() => {
     aiFlushRef.current();
     pauseAnalysis();
+    heldRef.current = false;
+    setHeld(false);
+  }, [pauseAnalysis]);
+
+  const stopMedia = React.useCallback(() => {
+    endAnalysis();
     pointsRef.current = [];
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
@@ -454,7 +466,7 @@ export function PoseStudio({
     setResolutionText('—');
     setDisplayFps('—');
     setPoseStatusText('CHƯA CÓ NGUỒN HÌNH');
-  }, [pauseAnalysis]);
+  }, [endAnalysis]);
 
   const showVideo = React.useCallback((file: File, id: string, time: number, exerciseId: string) => {
     videoDraftRef.current = null;
@@ -529,7 +541,7 @@ export function PoseStudio({
         setConnectionFailure(reason);
         configuredRef.current = false;
         setConfigured(false);
-        if (runningRef.current) pauseAnalysis();
+        if (runningRef.current) endAnalysis();
         if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = setTimeout(() => void connectServer(true), 3000);
       }
@@ -694,7 +706,7 @@ export function PoseStudio({
           } else if (message.type === 'error') {
             inFlightRef.current = false;
             pendingRef.current = null;
-            if (runningRef.current) pauseAnalysis();
+            if (runningRef.current) endAnalysis();
             setNotice(message.message || 'Lỗi từ Server AI.', 'error');
           }
         };
@@ -711,7 +723,7 @@ export function PoseStudio({
           : failure);
       }
     },
-    [disabledExerciseIds, pauseAnalysis, sendConfigure, setNotice],
+    [disabledExerciseIds, endAnalysis, sendConfigure, setNotice],
   );
 
   React.useEffect(() => {
@@ -1034,7 +1046,7 @@ export function PoseStudio({
   function selectExercise(id: V4ExerciseConfig['id']) {
     if (id === selectedId || exerciseLocked || busyWhole) return;
     // Stop first, so what was counted is saved under the exercise it was counted for.
-    pauseAnalysis();
+    endAnalysis();
     if (countdownTimerRef.current) {
       clearInterval(countdownTimerRef.current);
       countdownTimerRef.current = null;
@@ -1083,11 +1095,13 @@ export function PoseStudio({
       return;
     }
     const attempt = ++analysisAttemptRef.current;
+    heldRef.current = false;
+    setHeld(false);
     runningRef.current = true;
     setRunning(true);
 
-    const resumeVideo = source === 'video' && configuredRef.current && !v.ended &&
-      v.currentTime >= lastSentMediaRef.current;
+    const resumeVideo = configuredRef.current && !v.ended && (source === 'camera'
+      ? heldRef.current : source === 'video' && v.currentTime >= lastSentMediaRef.current);
     if (source === 'video') {
       if (!resumeVideo) configuredRef.current = false;
       if (v.ended) v.currentTime = 0;
@@ -1110,7 +1124,11 @@ export function PoseStudio({
 
     setViewScope('live');
     if (!resumeVideo) {
-      sendConfigure(selectedId, source, false);
+      // Continuing after a pause keeps the count and log: the server tracker restarts at 0,
+      // so the counter carries on from what is already shown.
+      const carryOn = source === 'camera' && repCountRef.current > 0 && !exerciseLocked;
+      sendConfigure(selectedId, source, false, carryOn);
+      if (carryOn) { countOffsetRef.current = repCountRef.current; aiBaselineRef.current = 0; }
     }
     setDockMinimized(true);
     setPoseStatusText('ĐANG QUAN SÁT CHUYỂN ĐỘNG');
@@ -1128,7 +1146,7 @@ export function PoseStudio({
 
     if (runningRef.current) {
       pauseAnalysis();
-      setNotice(repCount >= 1 ? 'Đã tạm dừng phân tích. Đang lưu kết quả vào Kết quả tập…' : 'Đã tạm dừng phân tích. Chưa đếm được lần nào nên chưa có gì để lưu.');
+      setNotice('Đã tạm dừng. Bấm Tiếp tục để tập tiếp, hoặc Kết thúc để lưu kết quả.');
       return;
     }
 
@@ -1136,7 +1154,7 @@ export function PoseStudio({
     if (!v || !hasMedia) return;
 
     // Camera trực tiếp: Bắt đầu đếm ngược 3s để người dùng lùi xa vào khung hình
-    if (source === 'camera') {
+    if (source === 'camera' && !heldRef.current) {
       let count = 3;
       setCountdown(count);
       setNotice('Chuẩn bị vào vị trí (cách 2–3m): 3 giây...', 'busy');
@@ -1155,7 +1173,7 @@ export function PoseStudio({
     } else {
       void startRunningInternal();
     }
-  }, [hasMedia, pauseAnalysis, setNotice, source, startRunningInternal]);
+  }, [hasMedia, pauseAnalysis, repCount, setNotice, source, startRunningInternal]);
 
   React.useEffect(() => {
     handleToggleAnalysisRef.current = handleToggleAnalysis;
@@ -1207,7 +1225,7 @@ export function PoseStudio({
 
   async function handleAnalyzeWholeVideo() {
     if (!videoFile || busyWhole) return;
-    pauseAnalysis();
+    endAnalysis();
     const choice = videoChoiceRef.current;
     const saved = await findSavedVideo(videoFile);
     setBusyWhole(true);
@@ -1861,7 +1879,7 @@ export function PoseStudio({
           if (!event.currentTarget.srcObject && runningRef.current) pauseAnalysis();
         }}
         onEnded={() => {
-          pauseAnalysis();
+          endAnalysis();
           setPoseStatusText('HẾT VIDEO');
         }}
         className={cn('absolute inset-0 h-full w-full object-contain', mirrored && 'scale-x-[-1]')}
@@ -2128,8 +2146,8 @@ export function PoseStudio({
               running && uiIdle && !moreOpen && 'opacity-0 [&_*]:!pointer-events-none',
             )}
           >
-            {(analysisFps !== '—' || roundtripMs !== '—') && isAdmin && (
-              <span className="self-end px-1 tabular-nums text-xs text-muted-foreground">{analysisFps} fps · {roundtripMs}</span>
+            {(analysisFps !== '—' || roundtripMs !== '—') && (
+              <span className="self-end px-1 tabular-nums text-xs text-white/70">{analysisFps} fps · {roundtripMs}</span>
             )}
             {/* Tầng 1: Timeline Scrubber (chỉ hiện khi là nguồn video) */}
             {source === 'video' && videoDuration > 0 && (
@@ -2171,20 +2189,6 @@ export function PoseStudio({
               {/* Cụm 2: Video Player Controls (Play/Pause, Mute) */}
               {source === 'video' && (
                 <div className="flex items-center gap-0.5 rounded-[4px] bg-foreground/5 p-0.5 border border-foreground/10">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const v = videoRef.current;
-                      if (!v) return;
-                      if (runningRef.current || !v.paused) pauseAnalysis();
-                      else void v.play().catch(() => setNotice('Không phát được video.', 'error'));
-                    }}
-                    aria-label={videoPaused ? 'Tiếp tục phát video' : 'Tạm dừng video'}
-                    title={videoPaused ? 'Phát video' : 'Tạm dừng video'}
-                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] hover:bg-foreground/15 text-foreground transition-colors"
-                  >
-                    {videoPaused ? <Play size={14} /> : <Pause size={14} />}
-                  </button>
 
                   <button
                     type="button"
@@ -2217,9 +2221,16 @@ export function PoseStudio({
                       : 'bg-primary text-primary-foreground hover:bg-primary/85',
                   )}
                 >
-                  {running ? <Square size={13} /> : <Play size={13} />}
-                  <span>{running ? 'Dừng' : source === 'video' ? 'Tập theo video (Space)' : 'Phân tích (Space)'}</span>
+                  {running ? <Pause size={13} /> : <Play size={13} />}
+                  <span>{running ? 'Tạm dừng' : held ? 'Tiếp tục' : source === 'video' ? 'Tập theo video (Space)' : 'Phân tích (Space)'}</span>
                 </button>
+
+                {(running || held) && (
+                  <button type="button" onClick={() => { endAnalysis(); setNotice(repCount >= 1 ? 'Đã kết thúc. Đang lưu kết quả vào Kết quả tập…' : 'Đã kết thúc. Chưa đếm được lần nào nên chưa có gì để lưu.'); }}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] border border-foreground/20 px-3 text-xs font-semibold text-foreground hover:bg-foreground/10">
+                    <Square size={13} /><span>Kết thúc &amp; lưu</span>
+                  </button>
+                )}
 
                 {source === 'video' && videoFile && (
                   <button
