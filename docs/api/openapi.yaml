@@ -4596,7 +4596,10 @@
           "422": [
             "DUPLICATE_SET",
             "EXERCISE_UNAVAILABLE",
-            "PERFORMED_AT_IN_FUTURE"
+            "PERFORMED_AT_IN_FUTURE",
+            "POSE_RESULT_REQUIRED",
+            "POSE_RESULT_NOT_FOUND",
+            "POSE_REPS_MISSING"
           ]
         },
         "description": "Ghi buổi tập thủ công hoặc theo lịch (POST /api/v1/progress/logs)."
@@ -20095,7 +20098,8 @@
           "source",
           "poseExerciseId",
           "repCount",
-          "formStatus"
+          "formStatus",
+          "poseResultId"
         ],
         "properties": {
           "source": {
@@ -20203,7 +20207,7 @@
           "poseResultId": {
             "type": "string",
             "format": "uuid",
-            "description": "Optional reference only. Chat resolves the original result through Pose with owner and expiry checks."
+            "description": "Bắt buộc. Progress đọc kết quả gốc từ Pose (kiểm chủ sở hữu và hạn); số lượt trong nhật ký chỉ lấy từ kết quả này, repCount do trình duyệt gửi bị ghi đè. Thiếu, không tìm thấy hoặc không có số lượt thì 422 POSE_RESULT_REQUIRED, POSE_RESULT_NOT_FOUND, POSE_REPS_MISSING."
           }
         },
         "description": "Tóm tắt một lượt tập trong phòng tập AI, lưu kèm nhật ký nguồn AI (ADR 0034)."

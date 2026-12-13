@@ -128,7 +128,8 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     assert.equal(await verifyPassword('wrong',saved),false);
     await error('/api/v1/auth/login',{method:'POST',body:{email:'a@example.test',password:'wrong'}},401,'INVALID_CREDENTIALS');
     await error('/api/v1/auth/login',{method:'POST',body:{email:'unknown@example.test',password}},401,'INVALID_CREDENTIALS');
-    await error('/api/v1/auth/login',{method:'POST',body:{email:'a@example.test',password}},403,'EMAIL_UNVERIFIED');
+    // Soft email verification: an account that has not confirmed its email can still sign in.
+    await success('/api/v1/auth/login',{method:'POST',body:{email:'a@example.test',password}},200,'Profile');
   });
   await t.test('resend supersedes old link; concurrent verification consumes exactly once',async () => {
     const old=await action('a@example.test');
@@ -320,11 +321,17 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     assert.equal(second.body.id, first.body.id);
     await error('/api/v1/me', { headers: { cookie } }, 401, 'UNAUTHENTICATED');
     await error(path, { method: 'POST', body: { ...body, subject: 'other-subject' } }, 409, 'GOOGLE_EMAIL_EXISTS');
-    await error(path, { method: 'POST', body: { ...body, email: 'changed@gmail.com' } }, 401, 'INVALID_CREDENTIALS');
+    // The Google subject identifies the account, so a changed Google email still signs in to the same account.
+    const changed = await success(path, { method: 'POST', body: { ...body, email: 'changed@gmail.com' } }, 200, 'Profile');
+    assert.equal(changed.body.id, first.body.id);
     const email = 'existing-password@gmail.com';
     const linkedBody = { ...body, subject: 'new-subject', email };
     await register(email);
-    await error(path, { method: 'POST', body: linkedBody }, 403, 'EMAIL_UNVERIFIED');
+    // Someone who registered an address with a password but never confirmed it loses the account to the real owner arriving through Google.
+    const takeover = 'takeover@gmail.com';
+    await register(takeover);
+    await success(path, { method: 'POST', body: { ...body, subject: 'takeover-subject', email: takeover } }, 200, 'Profile');
+    await error('/api/v1/auth/login', { method: 'POST', body: { email: takeover, password } }, 401, 'INVALID_CREDENTIALS');
     await verifyEmail(email);
     await database.query("UPDATE users SET role='ADMIN' WHERE email_normalized=$1", [email]);
     const existing = await login(email);

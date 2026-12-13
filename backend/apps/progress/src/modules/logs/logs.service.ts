@@ -67,17 +67,17 @@ export class Logs{
     await owned(this.db,owner,id);await this.db.query('DELETE FROM log_rep_images WHERE log_id=$1',[id]);
   }
   constructor(private readonly db:Database,private readonly catalog:CatalogClient,private readonly workout:WorkoutClient,private readonly now=()=>new Date(),private readonly pose?:PoseClient){}
-  /** A log that names a Pose result takes its numbers from that result, not from what the browser sent. Names and notes stay the browser's. */
+  /** An AI log is only what Pose measured: it must name a Pose result, and its rep count (summary and set) comes from that result alone. Names and notes stay the browser's. */
   private async adopt(owner:string,input:LogInput):Promise<LogInput>{
     const pose=this.pose;if(!pose)return input;
     const take=async(summary:AiSummary):Promise<AiSummary>=>{
-      if(!summary.poseResultId)return summary;
+      if(!summary.poseResultId)reject(422,'POSE_RESULT_REQUIRED');
       let session:Awaited<ReturnType<PoseClient>>;
       try{session=await pose(summary.poseResultId,owner);}catch{reject(503,'POSE_UNAVAILABLE');}
-      // Missing, expired or someone else's result: keep the summary but do not attach a code that cannot be read back.
-      if(!session){const {poseResultId:_dropped,...rest}=summary;return rest;}
-      const next:AiSummary={...summary,source:session.source};
-      if(session.repCount!==null&&session.repCount>=1)next.repCount=Math.min(session.repCount,500);
+      // Missing, expired or someone else's result: nothing measured, so nothing to log.
+      if(!session)reject(422,'POSE_RESULT_NOT_FOUND');
+      if(session.repCount===null||session.repCount<1)reject(422,'POSE_REPS_MISSING');
+      const next:AiSummary={...summary,source:session.source,repCount:Math.min(session.repCount,500)};
       if(session.formStatus==='ASSESSED'||session.formStatus==='INSUFFICIENT_EVIDENCE'||session.formStatus==='UNSUPPORTED')next.formStatus=session.formStatus;
       if(session.modelVersion&&/^[A-Za-z0-9._-]{1,120}$/.test(session.modelVersion))next.modelVersion=session.modelVersion;
       if(session.reps.length){
@@ -90,14 +90,15 @@ export class Logs{
     const old=input.aiSummary;
     if(old){
       out.aiSummary=await take(old);
-      if(out.aiSummary.repCount!==old.repCount&&input.sets.length===1&&input.sets[0]!.repetitions===old.repCount)out.sets=[{...input.sets[0]!,repetitions:out.aiSummary.repCount}];
+      // The count Pose measured is the only count: the set follows it whatever the browser sent.
+      if(input.sets.length===1)out.sets=[{...input.sets[0]!,repetitions:out.aiSummary.repCount}];
     }
     if(input.aiResults?.length){
       const sets=[...(out.sets??input.sets)];
       out.aiResults=await Promise.all(input.aiResults.map(async item=>{
         const summary=await take(item.summary);
         const at=sets.findIndex(set=>set.exerciseId===item.exerciseId&&set.ordinal===item.ordinal);
-        if(at>=0&&summary.repCount!==item.summary.repCount&&sets[at]!.repetitions===item.summary.repCount)sets[at]={...sets[at]!,repetitions:summary.repCount};
+        if(at>=0)sets[at]={...sets[at]!,repetitions:summary.repCount};
         return {...item,summary};
       }));
       out.sets=sets;

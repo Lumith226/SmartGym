@@ -1293,6 +1293,11 @@ export function PoseStudio({
       if (reps >= 1 && !keepalive) notify.info('Bài này chưa liên kết thư viện nên chưa lưu được vào nhật ký.');
       return;
     }
+    // The log holds only what Pose measured; without its result code there is nothing to save.
+    if (!extra.poseResultId) {
+      if (!keepalive) notify.info('Chưa có mã kết quả từ hệ thống phân tích nên chưa lưu được vào nhật ký.');
+      return;
+    }
     const seconds = Math.round((Date.now() - startedAt) / 1000);
     const feedback = extra.feedback?.trim().slice(0, 500);
     const body = {
@@ -1387,7 +1392,7 @@ export function PoseStudio({
             })).filter(item => item.wrong))
           : session.images }, keepalive);
       if (link?.hasSession() && !keepalive) {
-        // The saved numbers are Pose's own, read back by the result code; the browser's summary is the fallback.
+        // The saved numbers are Pose's own, read back by the result code. Without that code nothing is saved.
         void link.endSession(true).then(async id => {
           if (!id) { commit(); return; }
           try {

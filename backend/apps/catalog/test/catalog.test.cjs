@@ -55,7 +55,8 @@ test('Catalog migration, atomic import and HTTP contract over PostgreSQL', async
     importSnapshot(database, snapshot, true),
   ]);
   await importSnapshot(database, snapshot, true);
-  assert.equal((await pg.query('SELECT count(*)::int AS count FROM exercises')).rows[0].count, 1);
+  // The migrations seed the gym exercises too, so count only the snapshot's own exercise.
+  assert.equal((await pg.query('SELECT count(*)::int AS count FROM exercises WHERE id = $1', [snapshot.exercises[0].id])).rows[0].count, 1);
 
   await t.test('invalid and conflicting snapshots leave the published revision unchanged', async () => {
     const duplicate = structuredClone(snapshot);
