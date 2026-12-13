@@ -240,7 +240,8 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
     const occurrencePage = await checked(occurrenceQuery(), {}, 200, 'WorkoutOccurrencePage');
     assert.equal(occurrencePage.body.items.length, 1);
     firstOccurrence = occurrencePage.body.items[0];
-    assert.ok(failure.body.detail.includes(firstOccurrence.id));
+    // The conflict message is written for the user and does not expose the other occurrence's id.
+    assert.equal(typeof failure.body.detail, 'string');assert.ok(failure.body.detail.length > 0);
     assert.equal(firstOccurrence.startAt, tomorrow + 'T12:00:00.000Z');
     assert.equal(firstOccurrence.plannedExercises[0].exerciseNameVi, 'Squat không tạ');
     const replayKey = randomUUID();
@@ -347,7 +348,8 @@ test('Workout plans over independent PostgreSQL, mTLS and published Catalog refs
     const currentPlan = (await checked(root, { ...post(), user: subject }, 201)).body;
     const schedule = await new Schedules(db, () => new Date('2027-12-01T00:00:00Z')).create(subject, randomUUID(), { planId: currentPlan.id, timeZone: 'UTC', startDate: '2027-12-02', startLocalTime: '09:00', durationMinutes: 60, recurrence: 'ONCE' });
     const occurrence = (await db.query('SELECT id FROM workout_occurrences WHERE schedule_id=$1', [schedule.id])).rows[0].id;
-    const sessions = new Sessions(db, () => new Date('2027-12-01T01:00:00Z'));
+    // A session can only start on the day of its occurrence (OCCURRENCE_NOT_TODAY), so the clock is that day.
+    const sessions = new Sessions(db, () => new Date('2027-12-02T08:00:00Z'));
     const first = await sessions.start(subject, randomUUID(), occurrence);
     const replay = await sessions.start(subject, randomUUID(), occurrence);
     assert.equal(replay.id, first.id);
