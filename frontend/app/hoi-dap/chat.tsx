@@ -32,9 +32,8 @@ import {
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
-import { workout, type Page } from '../workout/api';
+import { workout } from '../workout/api';
 import type { Log } from '../progress/types';
-import { dayTimeLabel } from '../progress/log-format';
 import { nameOf, repsOf } from '../ket-qua-tap/result-format';
 import { GeminiUsageChip, quotaExhaustedMessage, useGeminiUsage } from './gemini-usage';
 import { cn } from '../../lib/utils';
@@ -93,9 +92,6 @@ export type Turn = {
 
 export type Selection = { id: string; name: string };
 
-const sessionWhen = (log: Log) => dayTimeLabel(log.performedAt, Intl.DateTimeFormat().resolvedOptions().timeZone);
-const sessionErrors = (log: Log) => log.aiSummary?.labels?.filter(label => label.kind === 'error').map(label => label.nameVi) ?? [];
-const sessionDetail = (log: Log) => `${repsOf(log)} rep · ${sessionErrors(log).length ? `Lỗi: ${sessionErrors(log).join(', ')}` : 'Không ghi nhận lỗi'}`;
 // The log contains a reference only. Chat obtains observations directly from Pose.
 const resultOf = (log: Log) => log.poseResultId ?? log.aiSummary?.poseResultId;
 const noResult = 'Nhật ký này chưa có kết quả Pose đã lưu. Hãy phân tích toàn bộ video trước khi hỏi về từng lượt.';
@@ -139,7 +135,7 @@ export function Chat({
     setAttachMenu(false);
     input.current?.focus();
   }
-  const [sessions, setSessions] = useState<Log[] | null>(null);
+  const [videosLoaded, setVideosLoaded] = useState(false);
   const [videos, setVideos] = useState<{id: string; exerciseId: string; repCount: number | null; completedAt: string}[]>([]);
   const [sessionsError, setSessionsError] = useState(false);
   // A quick question on a result page arrives with ?log=<id>: attach that session.
@@ -161,15 +157,12 @@ export function Chat({
     if (!attachMenu) return;
     let live = true;
     setSessionsError(false);
+    setVideosLoaded(false);
     setVideos([]);
     fetch('/api/v1/pose/results', { cache: 'no-store' })
       .then(response => { if (!response.ok) throw new Error(); return response.json(); })
-      .then(data => { if (live) setVideos(data.items); })
+      .then(data => { if (live) { setVideos(data.items); setVideosLoaded(true); } })
       .catch(() => { if (live) setSessionsError(true); });
-    workout<Page<Log>>('progress/logs?limit=50').then(
-      ({ data }) => { if (live) setSessions(data.items.filter(log => log.aiSummary || log.poseResultId)); },
-      () => { if (live) setSessionsError(true); },
-    );
     return () => { live = false; };
   }, [attachMenu]);
   const geminiUsage = useGeminiUsage(true, usageVersion);
@@ -1184,19 +1177,8 @@ export function Chat({
                             </button>;
                           })}
                           {sessionsError && <p className="m-0 px-2 pb-1 text-destructive">Chưa tải được danh sách buổi tập.</p>}
-                          {!sessionsError && sessions === null && <p className="m-0 px-2 pb-1 text-muted-foreground">Đang tải…</p>}
-                          {!videos.length && sessions?.length === 0 && <p className="m-0 px-2 pb-1 text-muted-foreground">Chưa có buổi tập với AI nào được lưu.</p>}
-                          {sessions?.filter(log => !videos.some(v => v.id === resultOf(log))).map(log => (
-                            <button key={log.id} type="button"
-                              disabled={!resultOf(log) || pending || selecting}
-                              aria-pressed={attached.some(item => item.id === resultOf(log))}
-                              onClick={() => chooseResult(resultOf(log), nameOf(log))}
-                              className="block w-full cursor-pointer rounded-lg px-2 py-1.5 text-left hover:bg-muted">
-                              <span className="block font-medium">{nameOf(log)}</span>
-                              <span className="block text-[12px] text-muted-foreground">{sessionWhen(log)}</span>
-                              <span className="block truncate text-[12px] text-muted-foreground">{!resultOf(log) ? 'Chưa có ID Pose để đối chiếu' : (attached.some(item => item.id === resultOf(log)) ? '✓ Đã chọn · ' : '') + sessionDetail(log)}</span>
-                            </button>
-                          ))}
+                          {!sessionsError && !videosLoaded && <p className="m-0 px-2 pb-1 text-muted-foreground">Đang tải…</p>}
+                          {videosLoaded && !videos.length && <p className="m-0 px-2 pb-1 text-muted-foreground">Chưa có kết quả Pose nào được lưu. Hãy bấm "Chấm cả video" hoặc kết thúc một buổi tập trong Phòng tập AI.</p>}
                         </div>
                       </>
                     )}

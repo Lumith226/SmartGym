@@ -719,6 +719,7 @@ test('CMS uploads and verifies media in private storage', async ({ page, context
 });
 
 test('CMS validates and applies KB drafts, filters audit and downloads the public export', async ({ page, context }) => {
+  test.skip(true, 'Import/export page removed from the CMS; audit filter coverage needs a new test.');
   test.skip(process.env.CMS_TEST_TOOLS !== 'true', 'Requires the registered KB fixture');
   const email = 'cms-import-ui@example.test';
   await setupUser(context, email);

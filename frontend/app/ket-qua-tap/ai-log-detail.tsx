@@ -21,7 +21,7 @@ import { Badge, ButtonLink, Loading, Notice } from '../../components/ui/page-kit
 import { useEffect, useState } from 'react';
 import { message } from '../workout/api';
 import { useResource } from '../workout/shared';
-import { dayTimeLabel, durationLabel, userNotes } from '../progress/log-format';
+import { dayTimeLabel, durationLabel, isWholeVideo, userNotes } from '../progress/log-format';
 import type { Log } from '../progress/types';
 import { DEFAULT_FIX, FORM_FIX } from '../../components/pose-form-fix';
 import { formatRepTime } from '../../components/pose-rep-log';
@@ -81,6 +81,20 @@ function BackToResults() {
 }
 
 /** Pictures of wrong reps kept with this session. */
+/** Whether Pose still holds the stored result (it keeps them 30 days); the saved summary stays either way. */
+function usePoseResultState(resultId?: string): 'checking' | 'none' | 'ready' | 'expired' {
+  const [state, setState] = useState<'checking' | 'ready' | 'expired'>('checking');
+  useEffect(() => {
+    if (!resultId) return;
+    let stopped = false;
+    fetch('/api/v1/pose/results/' + resultId, { cache: 'no-store', credentials: 'same-origin' })
+      .then(response => { if (!stopped) setState(response.ok ? 'ready' : response.status === 404 || response.status === 410 ? 'expired' : 'checking'); })
+      .catch(() => undefined);
+    return () => { stopped = true; };
+  }, [resultId]);
+  return resultId ? state : 'none';
+}
+
 function useRepImages(logId: string, fresh: boolean) {
   const [images, setImages] = useState<Record<number, string>>({});
   const [removeError, setRemoveError] = useState('');
@@ -111,8 +125,11 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
   const statusKey = ai?.formStatus ?? 'UNSUPPORTED';
   const form = FORM_LABEL[statusKey];
   const errors = ai?.labels?.filter(label => label.kind === 'error') ?? [];
-  const attributes = ai?.labels?.filter(label => label.kind === 'attribute') ?? [];
-  const video = ai?.source === 'VIDEO';
+  // A label the model itself calls contradictory says nothing to the user, so it is left out of the list.
+  const attributes = ai?.labels?.filter(label => label.kind === 'attribute' && !/mâu thuẫn/i.test(label.nameVi)) ?? [];
+  const whole = isWholeVideo(log.notes);
+  // A practice on an uploaded file is saved from a live session (source LIVE) with this note; whole-file scoring has its own note.
+  const video = ai?.source === 'VIDEO' || whole || /^Tập theo video$/m.test(log.notes ?? '');
   const duration = durationLabel(ai?.activeSeconds ?? log.durationSeconds) || '—';
   const notes = userNotes(log.notes);
   const exerciseName = nameOf(log);
@@ -124,6 +141,7 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
   const errorName = (key: string) => errors.find(label => label.key === key)?.nameVi ?? key;
   const fixFor = (key: string) => FORM_FIX[`${ai?.poseExerciseId}:${key}`] ?? DEFAULT_FIX;
   const { images, remove, removeError } = useRepImages(log.id, saved || Date.now() - Date.parse(log.createdAt) < 30000);
+  const poseState = usePoseResultState(log.aiSummary?.poseResultId ?? log.poseResultId);
 
   // Each one opens Hỏi đáp with this session attached and the question filled in, ready to send.
   const quickQuestions = [
@@ -149,7 +167,7 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
           <Badge tone="accent">
             <span className="inline-flex items-center gap-1">
               {video ? <FileVideo size={12} aria-hidden="true" /> : <Camera size={12} aria-hidden="true" />}
-              {video ? 'Tập theo video' : 'Tập với camera'}
+              {video ? (whole ? 'Chấm cả video' : 'Phân tích video') : 'Tập với camera'}
             </span>
           </Badge>
           {dayTimeLabel(log.performedAt, zone)}
@@ -167,7 +185,7 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
             </div>
           )}
           <div className="flex flex-col justify-center border border-border px-2 py-3">
-            <dt className="font-display text-sm text-muted-foreground uppercase">Thời gian tập</dt>
+            <dt className="font-display text-sm text-muted-foreground uppercase">{whole ? 'Độ dài video' : 'Thời gian tập'}</dt>
             <dd className="font-display text-3xl leading-tight tabular-nums">{duration}</dd>
           </div>
           <div className="flex flex-col items-center justify-center gap-1 border border-border px-2 py-3">
@@ -221,7 +239,8 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
 
         {attributes.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Đặc điểm động tác</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tư thế mô hình nhận ra (tham khảo)</p>
+            <p className="text-xs text-muted-foreground">Một số mô tả có thể loại trừ nhau, ví dụ các mức gập gối. Đây không phải danh sách việc bạn đã làm.</p>
             <ul className="flex flex-wrap gap-2">
               {attributes.map(label => (
                 <li
@@ -289,6 +308,9 @@ function Detail({ log, zone, saved }: { log: Log; zone: string; saved: boolean }
         <h2 id="ask-assistant" className="text-sm text-muted-foreground">
           Hỏi trợ lý SmartGym về bài <strong className="text-foreground">{exerciseName}</strong>
         </h2>
+        {poseState === 'ready' && <p className="text-xs text-muted-foreground">Kết quả Pose của buổi này còn lưu, trợ lý đọc được theo mã.</p>}
+        {poseState === 'expired' && <p className="text-xs text-muted-foreground">Kết quả Pose của buổi này đã hết hạn lưu (30 ngày). Bản tóm tắt ở trên vẫn còn, nhưng trợ lý chưa đọc lại được từ Pose.</p>}
+        {poseState === 'none' && <p className="text-xs text-muted-foreground">Buổi này chưa gắn kết quả Pose nên trợ lý chỉ biết thông tin chung.</p>}
         <div className="flex flex-wrap gap-2">
           {quickQuestions.map(({ label, prompt, Icon }) => (
             <ButtonLink key={label} href={'/hoi-dap?log=' + log.id + (prompt ? '&prompt=' + encodeURIComponent(prompt) : '')}>

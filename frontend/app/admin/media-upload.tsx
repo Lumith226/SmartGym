@@ -58,12 +58,14 @@ export function MediaUpload({
   attach,
   attachLabel = 'Dùng tệp này',
   compact = false,
+  imageOnly = false,
 }: {
   current?: string;
   disabled: boolean;
   attach: (id: string, kind: 'IMAGE' | 'VIDEO', filename: string) => void;
   attachLabel?: string;
   compact?: boolean;
+  imageOnly?: boolean;
 }) {
   const [phase, setPhase] = React.useState('');
   const [percent, setPercent] = React.useState<number>();
@@ -188,7 +190,7 @@ export function MediaUpload({
             type="file"
             name="file"
             required
-            accept={mimeTypes.join(',')}
+            accept={(imageOnly ? mimeTypes.filter(type => type.startsWith('image/')) : mimeTypes).join(',')}
             disabled={blocked}
             className="file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary hover:file:bg-primary/20 text-xs text-muted-foreground cursor-pointer"
           />

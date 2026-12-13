@@ -5,7 +5,7 @@ import type { Database,SqlClient } from '../../database.js';
 import type { CatalogClient } from './catalog-client.js';
 import type { WorkoutClient,Occurrence } from './workout-client.js';
 import { reject,uuid,valid } from '../../contract.js';
-import type {ImportedPoseSummary} from './pose-client.js';
+import type {ImportedPoseSummary,PoseClient} from './pose-client.js';
 export type LoggedSet={exerciseId:string;ordinal:number;repetitions?:number;durationSeconds?:number;weightKg?:number;rpe?:number};
 export type AiSummary={poseResultId?:string;source:'LIVE'|'VIDEO';poseExerciseId:string;repCount:number;formStatus:'ASSESSED'|'INSUFFICIENT_EVIDENCE'|'UNSUPPORTED';modelVersion?:string;activeSeconds?:number;feedbackVi?:string;labels?:{key:string;nameVi:string;kind:'error'|'attribute'}[];reps?:{atSeconds:number;usable:boolean;errors:string[]}[]};
 export type AiSetResult={exerciseId:string;ordinal:number;summary:AiSummary};
@@ -66,7 +66,44 @@ export class Logs{
   async removeRepImages(owner:string,id:string){
     await owned(this.db,owner,id);await this.db.query('DELETE FROM log_rep_images WHERE log_id=$1',[id]);
   }
-  constructor(private readonly db:Database,private readonly catalog:CatalogClient,private readonly workout:WorkoutClient,private readonly now=()=>new Date()){}
+  constructor(private readonly db:Database,private readonly catalog:CatalogClient,private readonly workout:WorkoutClient,private readonly now=()=>new Date(),private readonly pose?:PoseClient){}
+  /** A log that names a Pose result takes its numbers from that result, not from what the browser sent. Names and notes stay the browser's. */
+  private async adopt(owner:string,input:LogInput):Promise<LogInput>{
+    const pose=this.pose;if(!pose)return input;
+    const take=async(summary:AiSummary):Promise<AiSummary>=>{
+      if(!summary.poseResultId)return summary;
+      let session:Awaited<ReturnType<PoseClient>>;
+      try{session=await pose(summary.poseResultId,owner);}catch{reject(503,'POSE_UNAVAILABLE');}
+      // Missing, expired or someone else's result: keep the summary but do not attach a code that cannot be read back.
+      if(!session){const {poseResultId:_dropped,...rest}=summary;return rest;}
+      const next:AiSummary={...summary,source:session.source};
+      if(session.repCount!==null&&session.repCount>=1)next.repCount=Math.min(session.repCount,500);
+      if(session.formStatus==='ASSESSED'||session.formStatus==='INSUFFICIENT_EVIDENCE'||session.formStatus==='UNSUPPORTED')next.formStatus=session.formStatus;
+      if(session.modelVersion&&/^[A-Za-z0-9._-]{1,120}$/.test(session.modelVersion))next.modelVersion=session.modelVersion;
+      if(session.reps.length){
+        const names=new Map((summary.labels??[]).map(label=>[label.key,label.nameVi]));
+        next.reps=session.reps;next.labels=session.labels.map(label=>({key:label.key,kind:label.kind,nameVi:names.get(label.key)??label.key}));
+      }
+      return next;
+    };
+    const out:LogInput={...input};
+    const old=input.aiSummary;
+    if(old){
+      out.aiSummary=await take(old);
+      if(out.aiSummary.repCount!==old.repCount&&input.sets.length===1&&input.sets[0]!.repetitions===old.repCount)out.sets=[{...input.sets[0]!,repetitions:out.aiSummary.repCount}];
+    }
+    if(input.aiResults?.length){
+      const sets=[...(out.sets??input.sets)];
+      out.aiResults=await Promise.all(input.aiResults.map(async item=>{
+        const summary=await take(item.summary);
+        const at=sets.findIndex(set=>set.exerciseId===item.exerciseId&&set.ordinal===item.ordinal);
+        if(at>=0&&summary.repCount!==item.summary.repCount&&sets[at]!.repetitions===item.summary.repCount)sets[at]={...sets[at]!,repetitions:summary.repCount};
+        return {...item,summary};
+      }));
+      out.sets=sets;
+    }
+    return out;
+  }
   async get(owner:string,id:string){return document(await owned(this.db,owner,id));}
   private future(input:LogInput){if(Date.parse(input.performedAt)>this.now().getTime())reject(422,'PERFORMED_AT_IN_FUTURE');}
   private async replay(db:SqlClient,owner:string,key:string,digest:string,operation='log:create'){
@@ -86,6 +123,7 @@ export class Logs{
   }
   async create(owner:string,key:string,input:LogInput){
     const digest=fingerprint(input),prior=await this.replay(this.db,owner,key,digest);if(prior)return prior;
+    input=await this.adopt(owner,input);
     await this.occurrenceFree(this.db,owner,input.occurrenceId);this.future(input);
     const snapshot:Row['source_snapshot']=input.occurrenceId?{...await this.workout(input.occurrenceId,owner),...(input.aiSummary?{aiSummary:input.aiSummary}:{})}:input.aiSummary?{aiSummary:input.aiSummary}:{};
     if(input.aiResults?.length)snapshot.aiResults=input.aiResults;

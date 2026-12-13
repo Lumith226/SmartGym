@@ -3,7 +3,6 @@ import { notFound, redirect } from 'next/navigation';
 import { PlusCircle, Search, Filter, ArrowLeft } from 'lucide-react';
 import { identifier } from '../../cms';
 import { SupportEditor, SupportList } from '../../support';
-import { MediaUploadQueue } from '../media-queue';
 import { supportNames, supportPage, supportType } from '../../support-types';
 import { CmsHeading, cmsAction, cmsInput, cmsToolbar } from '../../cms-design';
 
@@ -91,6 +90,5 @@ export default async function ContentPage({
         </Link>
       </form>
     } />
-    {type === 'media' && <MediaUploadQueue />}
   </section>;
 }

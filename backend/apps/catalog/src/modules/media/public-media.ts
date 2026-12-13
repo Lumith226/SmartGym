@@ -42,8 +42,9 @@ export async function servePublicMedia(db: SqlClient, storage: MediaStorage | un
     JOIN media_uploads u ON u.id=r.upload_id AND u.object_version=r.object_version
     WHERE r.media_id=$1 AND r.version=$2 AND m.lifecycle='PUBLISHED' AND r.document->>'rightsStatus'='APPROVED'
       AND u.status='READY' AND u.verified_at IS NOT NULL AND u.revoked_at IS NULL
-      AND EXISTS (SELECT 1 FROM revision_media p JOIN exercises e ON e.id=p.exercise_id
-        AND e.current_published_version=p.version WHERE p.media_id=$1 AND p.support_version=$2 AND e.lifecycle='PUBLISHED')`, [id, version]);
+      AND (EXISTS (SELECT 1 FROM revision_media p JOIN exercises e ON e.id=p.exercise_id
+        AND e.current_published_version=p.version WHERE p.media_id=$1 AND p.support_version=$2 AND e.lifecycle='PUBLISHED')
+      OR EXISTS (SELECT 1 FROM program_templates t WHERE t.cover_media_id=$1 AND t.lifecycle='PUBLISHED' AND t.deleted_at IS NULL))`, [id, version]);
   const asset = rows[0];
   if (!asset) reject(404, 'NOT_FOUND');
   const range = rangeHeader(request.headers.range, asset.expected_bytes, response);

@@ -81,6 +81,11 @@ export function CategoriesManager() {
     void load();
   }, [load]);
 
+  // A new category defaults to the next free position instead of colliding with the first one.
+  React.useEffect(() => {
+    if (!editingId && !nameVi) setSortOrder(items.length + 1);
+  }, [items.length, editingId, nameVi]);
+
   function resetForm() {
     setEditingId(null);
     setFormId('');
@@ -136,7 +141,12 @@ export function CategoriesManager() {
           setNotice({ ok: false, text: 'Mục này vừa được người khác sửa. Tải lại trang rồi sửa lại.' });
           return;
         }
-        setNotice({ ok: false, text: data.message ?? `Lỗi lưu mục (${res.status})` });
+        const reasons: Record<string, string> = {
+          CATEGORY_EXISTS: 'Mã mục này đã tồn tại. Hãy đổi mã khác.',
+          VALIDATION_ERROR: 'Tên hoặc mã mục chưa hợp lệ. Tên tối đa 120 ký tự; mã 2–64 ký tự, bắt đầu bằng chữ cái.',
+          EXERCISE_UNAVAILABLE: 'Có chương trình đã bị gỡ khỏi danh sách.',
+        };
+        setNotice({ ok: false, text: reasons[data.code] ?? data.message ?? `Không thể lưu mục (lỗi ${res.status}).` });
         return;
       }
       setNotice({ ok: true, text: editingId ? `Đã cập nhật mục "${nameVi}".` : `Đã tạo mục "${nameVi}".` });
@@ -256,6 +266,7 @@ export function CategoriesManager() {
               value={nameVi}
               onChange={e => setNameVi(e.target.value)}
               placeholder="VD: Cho người mới bắt đầu"
+              maxLength={120}
               className={cmsInput}
             />
           </label>
@@ -268,8 +279,12 @@ export function CategoriesManager() {
               value={editingId ?? formId}
               onChange={e => setFormId(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
               placeholder={slugifyId(nameVi) || 'tu_dong_tao'}
+              maxLength={64}
               className={`${cmsInput} disabled:opacity-60`}
             />
+            <span className="block text-[11px] font-normal text-muted-foreground">
+              {editingId ? 'Mã không đổi được sau khi tạo.' : '2–64 ký tự: chữ thường, số, _ hoặc -. Không đổi được sau khi tạo.'}
+            </span>
           </label>
 
           <label className="space-y-1.5 text-xs font-semibold">
@@ -290,18 +305,19 @@ export function CategoriesManager() {
                 onChange={e => setIsActive(e.target.checked)}
                 className="h-4 w-4 accent-primary"
               />
-              <span>Hiển thị ngoài trang chủ</span>
+              <span>Hiển thị trên trang Kế hoạch tập</span>
             </span>
           </label>
         </div>
 
         <label className="block space-y-1.5 text-xs font-semibold">
-          <span className="block text-muted-foreground">Mô tả ngắn</span>
+          <span className="block text-muted-foreground">Mô tả ngắn <span className="font-normal">({descriptionVi.length}/300)</span></span>
           <input
             type="text"
             value={descriptionVi}
             onChange={e => setDescriptionVi(e.target.value)}
             placeholder="Mô tả ngắn hiển thị dưới tiêu đề mục trên /ke-hoach-tap..."
+            maxLength={300}
             className={cmsInput}
           />
         </label>

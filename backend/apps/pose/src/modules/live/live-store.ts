@@ -3,7 +3,7 @@ import type { Database } from '../../database.js';
 import { iso, modelOf, reject, valid } from '../../contract.js';
 import { command } from '../analysis/pose-jobs.service.js';
 
-export const LIVE = { protocol: 'smartgym.pose.v1', maxFps: 10, maxFrameBytes: 262144, maxWidth: 640, maxHeight: 480 } as const;
+export const LIVE = { protocol: 'smartgym.pose.v1', maxFps: 30, maxFrameBytes: 262144, maxWidth: 640, maxHeight: 480 } as const;
 type LiveInput = { exerciseId: string; consentVersion: string };
 export type LiveRow = Record<string, unknown> & { id: string; owner_id: string; exercise_id: string; model_sha256: string;
   config_version: string; consent_version: string; status: string; expires_at: Date; connection_token: string; summary?: unknown };
@@ -67,7 +67,7 @@ export class LiveStore {
       connection_token=NULL,lease_until=NULL WHERE id=$1 AND status='ACTIVE' AND connection_token=$2`, [row.id, row.connection_token]);
   }
 
-  finish(row: LiveRow, count: number | null, reps: Rep[], raw: Record<string, unknown> | null) {
+  finish(row: LiveRow, count: number | null, reps: Rep[], raw: Record<string, unknown> | null, repRows: Record<string, unknown>[] = []) {
     return this.db.transaction(async db => {
       const active = (await db.query(`UPDATE pose_live_sessions SET status='COMPLETED',connection_token=NULL,lease_until=NULL
         WHERE id=$1 AND status='ACTIVE' AND connection_token=$2 AND lease_until>now() AND expires_at>now() RETURNING id`, [row.id, row.connection_token])).rows.length;
@@ -82,7 +82,7 @@ export class LiveStore {
       const sourceHash = createHash('sha256').update('smartgym.pose.live:' + row.id).digest('hex');
       await db.query(`INSERT INTO pose_results(id,live_session_id,owner_id,summary,raw_model_result,source_sha256,model_sha256,schema_version,expires_at)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id,row.id,row.owner_id,JSON.stringify(summary),
-        raw ? JSON.stringify({ ...raw, source: { live_session_sha256: sourceHash }, model_provenance: { model_sha256: row.model_sha256 } }) : null,
+        raw ? JSON.stringify({ ...raw, ...(repRows.length ? { rep_results: repRows } : {}), source: { live_session_sha256: sourceHash }, model_provenance: { model_sha256: row.model_sha256 } }) : null,
         sourceHash,row.model_sha256,row.config_version,expiresAt]);
       for (const rep of reps) {
         await db.query(`INSERT INTO pose_reps(id,result_id,rep_seq,ended_at_ms) VALUES($1,$2,$3,$4) ON CONFLICT(result_id,rep_seq) DO NOTHING`,

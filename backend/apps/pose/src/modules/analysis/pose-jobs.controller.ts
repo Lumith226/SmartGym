@@ -32,6 +32,8 @@ export function createPoseJobsControllers(jobs: PoseJobs, enabled: boolean, Guar
 
     @Get('internal/v1/pose/results/:id') @SetMetadata('pose-caller', 'progress') summary(@Req() req: Request, @Param('id') value: string) { return jobs.result(req.actor, id(value), false); }
 
+    @Get('internal/v1/pose/results/:id/video') @SetMetadata('pose-caller', 'progress') progressVideo(@Req() req: Request, @Param('id') value: string) { return jobs.result(req.actor, id(value), 'video'); }
+
     @Get('internal/v1/pose/results/:id/raw') @SetMetadata('pose-caller', 'chat') raw(@Req() req: Request, @Param('id') value: string) { return jobs.result(req.actor, id(value), true); }
 
     @Get('api/v1/pose/results') list(@Req() req: Request) { return jobs.recentVideos(req.actor); }

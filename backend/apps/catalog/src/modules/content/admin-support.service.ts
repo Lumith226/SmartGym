@@ -227,6 +227,7 @@ export class AdminSupport {
         const linked = await db.query(`SELECT 1 FROM ${reference} r JOIN exercises e ON e.id=r.exercise_id
           AND e.current_published_version=r.version WHERE r.${refId}=$1 AND e.lifecycle='PUBLISHED' LIMIT 1`, [id]);
         if (linked.rows.length) reject(409, 'CONTENT_IN_PUBLIC_USE');
+        if (type === 'media' && (await db.query(`SELECT 1 FROM program_templates WHERE cover_media_id=$1 AND deleted_at IS NULL AND lifecycle='PUBLISHED' LIMIT 1`, [id])).rows.length) reject(409, 'CONTENT_IN_PUBLIC_USE');
         await db.query(`UPDATE ${owner} SET lifecycle='ARCHIVED',edit_version=$2,current_published_version=NULL,
           updated_at=now() WHERE id=$1`, [id, version]);
       } else {

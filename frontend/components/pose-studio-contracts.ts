@@ -43,7 +43,7 @@ export const POSE_SKELETON_PAIRS: [number, number][] = [
 export const DEFAULT_V4_EXERCISES: V4ExerciseConfig[] = [
   {
     id: 'squat',
-    name: 'Squat',
+    name: 'Squat không tạ',
     subtitle: 'Gánh đùi không tạ',
     version: 'V4',
     label_count: 14,
@@ -98,7 +98,7 @@ export const DEFAULT_V4_EXERCISES: V4ExerciseConfig[] = [
   },
   {
     id: 'jump_jack',
-    name: 'Jumping jacks',
+    name: 'Nhảy dang tay chân',
     subtitle: 'Bật nhảy vung tay chân',
     version: 'V4',
     label_count: 29,

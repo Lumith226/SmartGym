@@ -1,6 +1,7 @@
 'use client';
 
 import { analyzeVideo, pose } from '../app/app/tap-ai/pose-client';
+import { openPoseLink, OPEN, type PoseLink } from './pose-live-link';
 import * as React from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -53,6 +54,12 @@ import { FORM_FIX, DEFAULT_FIX } from './pose-form-fix';
 import { drawFrame, framesFromFile, toJpeg, uploadRepImages, MAX_IMAGES, type RepImage } from '../lib/rep-media';
 import { RepLog, formatRepTime, type RepLogEntry } from './pose-rep-log';
 import { Button } from './ui/button';
+
+/** Studio exercise id -> the Pose service's exercise id (same ids for whole-video scoring and live sessions). */
+const POSE_TARGET: Record<string, string> = {
+  squat: 'bodyweight_squat', push_up: 'push_up', jump_jack: 'jumping_jacks',
+  situp: 'reverse_crunch', high_knees: 'high_knees', butt_kickers: 'butt_kickers',
+};
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from './ui/dialog';
 import {
   clearPoseVideoDraft,
@@ -213,7 +220,6 @@ export function PoseStudio({
   const [logSource, setLogSource] = React.useState<'live' | 'whole'>('live');
   const logSourceRef = React.useRef(logSource);
   logSourceRef.current = logSource;
-  const savedWholeRef = React.useRef(new Set<string>());
   const [videoFile, setVideoFile] = React.useState<File | null>(null);
   const videoFileRef = React.useRef<File | null>(null);
   React.useEffect(() => { videoFileRef.current = videoFile; }, [videoFile]);
@@ -241,7 +247,7 @@ export function PoseStudio({
   const overlayRef = React.useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
-  const socketRef = React.useRef<WebSocket | null>(null);
+  const socketRef = React.useRef<PoseLink | null>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
   const objectUrlRef = React.useRef<string | null>(null);
   const videoChoiceRef = React.useRef(0);
@@ -257,7 +263,6 @@ export function PoseStudio({
   // already analysed is shown again without being saved twice.
   const countOffsetRef = React.useRef(0);
   const analyzedUpToRef = React.useRef(0);
-  const savedUpToRef = React.useRef(0);
   // Opened for one exercise of a workout session: its result belongs to that exercise only.
   const [fromWorkout, setFromWorkout] = React.useState(false);
   React.useEffect(() => { setFromWorkout(Boolean(new URLSearchParams(window.location.search).get('handoff'))); }, []);
@@ -405,7 +410,7 @@ export function PoseStudio({
       lastSentAtRef.current = -Infinity;
       if (!keepObservations) clearObservations(clearWhole);
       const ws = socketRef.current;
-      if (ws && ws.readyState === WebSocket.OPEN) {
+      if (ws && ws.readyState === OPEN) {
         ws.send(
           JSON.stringify({
             type: 'configure',
@@ -487,7 +492,7 @@ export function PoseStudio({
     video.controls = false;
     sendConfigure(exerciseId, 'video', true);
     setNotice(
-      `Đã nạp tệp "${file.name}". Bấm "Tập theo video" để xem nhận xét ngay hoặc "Chấm cả video".`,
+      `Đã nạp tệp "${file.name}". Bấm "Phân tích" để xem nhận xét ngay hoặc "Chấm cả video".`,
     );
   }, [sendConfigure, setNotice, stopMedia]);
 
@@ -602,9 +607,7 @@ export function PoseStudio({
         }
 
         if (attempt.signal.aborted) return;
-        const wsUrl = new URL('/api/pose-studio/live', window.location.origin);
-        wsUrl.protocol = wsUrl.protocol === 'https:' ? 'wss:' : 'ws:';
-        const ws = new WebSocket(wsUrl);
+        const ws = openPoseLink(POSE_TARGET);
         socketRef.current = ws;
         const handshake = setTimeout(() => {
           failure = 'Mở kết nối phân tích quá thời gian chờ.';
@@ -670,7 +673,7 @@ export function PoseStudio({
             if (Number.isInteger(message.rep_count) && message.rep_count >= 0) {
               const count = message.rep_count as number;
               if (count < aiBaselineRef.current) aiBaselineRef.current = 0;
-              if (poseConfigurationRef.current.source === 'video' && repTime <= Math.max(analyzedUpToRef.current, savedUpToRef.current)) aiBaselineRef.current = count;
+              if (poseConfigurationRef.current.source === 'video' && repTime <= analyzedUpToRef.current) aiBaselineRef.current = count;
               let session = aiSessionRef.current;
               if (!session && count > aiBaselineRef.current) {
                 session = aiSessionRef.current = { key: crypto.randomUUID(), startedAt: Date.now(), baseline: aiBaselineRef.current, reps: 0, labels: new Map(), details: [], images: [], usable: false };
@@ -839,7 +842,7 @@ export function PoseStudio({
       ) {
         return;
       }
-      if (!ws || ws.readyState !== WebSocket.OPEN || ws.bufferedAmount > 256 * 1024) return;
+      if (!ws || ws.readyState !== OPEN || ws.bufferedAmount > 256 * 1024) return;
       if (now - lastSentAtRef.current < 40 || mediaTime <= lastSentMediaRef.current) return;
 
       const gen = generationRef.current;
@@ -847,7 +850,7 @@ export function PoseStudio({
       lastSentAtRef.current = now;
       lastSentMediaRef.current = mediaTime;
 
-      const scale = Math.min(1, 640 / Math.max(1, v.videoWidth, v.videoHeight));
+      const scale = Math.min(1, 640 / Math.max(1, v.videoWidth), 480 / Math.max(1, v.videoHeight)); // the live API takes at most 640×480
       captureCanvas.width = Math.max(1, Math.round(v.videoWidth * scale));
       captureCanvas.height = Math.max(1, Math.round(v.videoHeight * scale));
       captureCtx?.drawImage(v, 0, 0, captureCanvas.width, captureCanvas.height);
@@ -857,7 +860,7 @@ export function PoseStudio({
       captureCanvas.toBlob(
         async blob => {
           if (gen !== generationRef.current || ws !== socketRef.current) return;
-          if (!blob || !runningRef.current || ws.readyState !== WebSocket.OPEN) {
+          if (!blob || !runningRef.current || ws.readyState !== OPEN) {
             inFlightRef.current = false;
             pendingRef.current = null;
             return;
@@ -1115,11 +1118,6 @@ export function PoseStudio({
         return;
       }
     }
-    if (source === 'video' && videoFile) {
-      const saved = await findSavedVideo(videoFile);
-      savedUpToRef.current = saved?.upTo ?? 0;
-      if (attempt !== analysisAttemptRef.current) return;
-    } else savedUpToRef.current = 0;
     if (attempt !== analysisAttemptRef.current) return;
 
     setViewScope('live');
@@ -1132,7 +1130,7 @@ export function PoseStudio({
     }
     setDockMinimized(true);
     setPoseStatusText('ĐANG QUAN SÁT CHUYỂN ĐỘNG');
-    setNotice(savedUpToRef.current > v.currentTime ? 'Đoạn video này đã lưu trong Kết quả tập, xem lại sẽ không lưu thêm.' : 'Đang gửi khung hình thời gian thực tới engine Pose...');
+    setNotice('Đang gửi khung hình thời gian thực tới engine Pose...');
   }, [connected, hasMedia, pauseAnalysis, selectedId, sendConfigure, setNotice, source, videoFile, exerciseLocked]);
 
   const handleToggleAnalysis = React.useCallback(() => {
@@ -1179,32 +1177,8 @@ export function PoseStudio({
     handleToggleAnalysisRef.current = handleToggleAnalysis;
   }, [handleToggleAnalysis]);
 
-  const savedKey = 'smartgym.pose.saved:' + ownerId;
-  const videoKey = (exerciseId: string, file: File) => `${exerciseId}:${file.name}:${file.size}:${file.lastModified}`;
-  const readSaved = (): Record<string, { upTo: number; ids: string[] }> => {
-    try { return JSON.parse(localStorage.getItem(savedKey) ?? '{}'); } catch { return {}; }
-  };
-  const writeSaved = (all: Record<string, { upTo: number; ids: string[] }>) => {
-    try { localStorage.setItem(savedKey, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-50)))); } catch { /* storage unavailable */ }
-  };
-  /** The saved record of this video, unless the user has since deleted every log made from it. */
-  async function findSavedVideo(file: File) {
-    if (exerciseLocked) return null;
-    const key = videoKey(selectedId, file);
-    const entry = readSaved()[key];
-    if (!entry) return null;
-    const gone = await Promise.all(entry.ids.map(id => fetch(`/api/v1/progress/logs/${id}`, { cache: 'no-store' }).then(r => r.status === 404).catch(() => false)));
-    if (!gone.every(Boolean)) return entry;
-    const all = readSaved();
-    delete all[key];
-    writeSaved(all);
-    return null;
-  }
-
-  function saveWholeResult(rows: any[], file: File, poseResultId: string) {
-    const signature = `${selectedId}:${file.name}:${file.size}:${file.lastModified}`;
-    if (!rows.length || savedWholeRef.current.has(signature)) return;
-    savedWholeRef.current.add(signature);
+  function saveWholeResult(rows: any[], file: File, poseResultId: string, note = 'Chấm cả video với AI') {
+    if (!rows.length) return;
     const exercise = exercisesRef.current.find(item => item.id === selectedId);
     const labels = new Map<string, { key: string; nameVi: string; kind: 'error' | 'attribute' }>();
     for (const result of rows.flatMap(row => (row.label_results ?? []) as LabelResultRow[])) {
@@ -1218,30 +1192,25 @@ export function PoseStudio({
       images: keepImagesRef.current ? () => framesFromFile(file, rows.slice(0, 100)
         .map((row, i) => ({ rep: i + 1, seconds: (Number(row.rep_interval?.start ?? row.rep_interval?.end) + Number(row.rep_interval?.end)) / 2 || 0, wrong: details[i].usable && details[i].errors.length > 0 }))
         .filter(item => item.wrong)) : undefined,
-      video: { key: videoKey(selectedId, file), upTo: 1e9 },
-      notes: 'Chấm cả video với AI', onFail: () => { savedWholeRef.current.delete(signature); },
+      notes: note,
     });
   }
 
-  async function handleAnalyzeWholeVideo() {
-    if (!videoFile || busyWhole) return;
+  async function handleAnalyzeWholeVideo(): Promise<boolean> {
+    if (!videoFile || busyWhole) return false;
     endAnalysis();
     const choice = videoChoiceRef.current;
-    const saved = await findSavedVideo(videoFile);
     setBusyWhole(true);
     setNotice('Đang gửi toàn bộ tệp video tới Server AI để phân tích chuỗi khớp V4...', 'busy');
     try {
-      const target: Record<string, string> = {
-        squat: 'bodyweight_squat', push_up: 'push_up', jump_jack: 'jumping_jacks',
-        situp: 'reverse_crunch', high_knees: 'high_knees', butt_kickers: 'butt_kickers',
-      };
+      const target = POSE_TARGET;
       const start = performance.now();
       const signal = AbortSignal.timeout(190000);
       if (!target[selectedId]) throw new Error('Bài này chưa hỗ trợ phân tích toàn video.');
       setWholeResultId(undefined);
       const result = await analyzeVideo(videoFile, target[selectedId], signal);
       const display = await pose<InferencePayload>('/results/' + result.id + '/video', { signal });
-      if (choice !== videoChoiceRef.current) return;
+      if (choice !== videoChoiceRef.current) return false;
       setWholeResult(display);
       setWholeResultId(result.id);
       setViewScope('whole');
@@ -1250,19 +1219,22 @@ export function PoseStudio({
       setRepCount(rows.length);
       setLogSource('whole');
       setLogOpen(true);
-      if (!saved) saveWholeResult(rows, videoFile, result.id);
+      saveWholeResult(rows, videoFile, result.id);
       setNotice(`Đã phân tích toàn bộ video trong ${((performance.now() - start) / 1000).toFixed(1)}s.`);
-      notify.success('Đã chấm xong cả video.', saved ? 'Video này đã có trong Kết quả tập nên không lưu thêm.' : rows.length ? 'Xem từng lượt trong Nhật ký tập.' : 'Không thấy lượt hoàn chỉnh nào nên không có gì để lưu.');
+      notify.success('Đã chấm xong cả video.', rows.length ? 'Xem từng lượt trong Nhật ký tập.' : 'Không thấy lượt hoàn chỉnh nào nên không có gì để lưu.');
+      return true;
     } catch (err: any) {
-      if (choice !== videoChoiceRef.current) return;
+      if (choice !== videoChoiceRef.current) return false;
       setNotice(
         `Chưa thể phân tích toàn video: ${err?.message || 'Kiểm tra kết nối Server AI.'}`,
         'error',
       );
+      return false;
     } finally {
       setBusyWhole(false);
     }
   }
+
 
   function handleSaveSnapshot() {
     const v = videoRef.current;
@@ -1314,7 +1286,7 @@ export function PoseStudio({
   /** Sends one AI session to the Progress log. The key makes retries and a second flush of the same session harmless. */
   // What was last written to the training log, so the assistant talks about the same numbers.
   const loggedRef = React.useRef<{ poseExerciseId: string; reps: number; errors: string[] } | null>(null);
-  const saveAiLog = React.useCallback((key: string, poseExerciseId: string, aiSource: 'LIVE' | 'VIDEO', reps: number, startedAt: number, extra: { poseResultId?: string; usable: boolean; labels: { key: string; nameVi: string; kind: 'error' | 'attribute' }[]; feedback?: string; notes?: string; video?: { key: string; upTo: number }; onFail?: () => void; reps?: RepDetail[] | null; images?: RepImage[] | (() => Promise<RepImage[]>) }, keepalive = false) => {
+  const saveAiLog = React.useCallback((key: string, poseExerciseId: string, aiSource: 'LIVE' | 'VIDEO', reps: number, startedAt: number, extra: { poseResultId?: string; usable: boolean; labels: { key: string; nameVi: string; kind: 'error' | 'attribute' }[]; feedback?: string; notes?: string; onFail?: () => void; reps?: RepDetail[] | null; images?: RepImage[] | (() => Promise<RepImage[]>) }, keepalive = false) => {
     const exercise = exercisesRef.current.find(item => item.id === poseExerciseId);
     const catalogId = catalogIds[poseExerciseId] ?? libraryExercises.find(item => item.slug && item.slug === exercise?.catalogSlug)?.id;
     if (!catalogId || reps < 1) {
@@ -1359,15 +1331,6 @@ export function PoseStudio({
       headers: { 'Content-Type': 'application/json', 'X-SmartGym-CSRF': '1', 'Idempotency-Key': key },
       body: JSON.stringify(body),
     }).then(async response => {
-      if (response.ok && extra.video) {
-        const log = await response.clone().json().catch(() => null);
-        if (log?.id) {
-          const all = readSaved();
-          const entry = all[extra.video.key];
-          all[extra.video.key] = { upTo: Math.max(entry?.upTo ?? 0, extra.video.upTo), ids: [...(entry?.ids ?? []), log.id] };
-          writeSaved(all);
-        }
-      }
       if (response.ok && extra.images) {
         const saved = await response.clone().json().catch(() => null);
         if (saved?.id) void (async () => {
@@ -1409,19 +1372,46 @@ export function PoseStudio({
     aiFlushRef.current = (keepalive = false) => {
       const session = aiSessionRef.current;
       aiSessionRef.current = null;
-      if (!session || session.reps < 1) return;
+      const link = socketRef.current;
+      if (!session || session.reps < 1) { void link?.endSession(false); return; }
       aiBaselineRef.current = session.baseline + session.reps;
       const file = videoFileRef.current;
       const { exerciseId, source: mediaSource } = poseConfigurationRef.current;
-      const video = mediaSource === 'video' && file
-        ? { key: videoKey(exerciseId, file), upTo: Math.max(0, lastSentMediaRef.current) } : undefined;
-      saveAiLog(session.key, exerciseId, mediaSource === 'video' ? 'VIDEO' : 'LIVE', session.reps, session.startedAt, { video, usable: session.usable, labels: [...session.labels.values()], reps: session.details,
+      const fromFile = mediaSource === 'video';
+      // The server's live session turns into a stored result with a code; if it cannot, the summary is still saved.
+      const commit = (poseResultId?: string) => saveAiLog(session.key, exerciseId, fromFile ? 'VIDEO' : 'LIVE', session.reps, session.startedAt, { poseResultId, notes: fromFile ? 'Tập theo video' : undefined, usable: session.usable, labels: [...session.labels.values()], reps: session.details,
         images: !keepImagesRef.current ? undefined : mediaSource === 'video' && file
           ? () => framesFromFile(file, session.details.map((item, i) => ({
               rep: i + 1, wrong: item.usable && item.errors.length > 0,
               seconds: Math.max(((session.details[i - 1]?.atSeconds ?? item.atSeconds - 3) + item.atSeconds) / 2, item.atSeconds - 1.5),
             })).filter(item => item.wrong))
           : session.images }, keepalive);
+      if (link?.hasSession() && !keepalive) {
+        // The saved numbers are Pose's own, read back by the result code; the browser's summary is the fallback.
+        void link.endSession(true).then(async id => {
+          if (!id) { commit(); return; }
+          try {
+            const display = await pose<{ rep_results?: any[] }>('/results/' + id + '/video');
+            const rows = Array.isArray(display.rep_results) ? display.rep_results.slice(0, 100) : [];
+            if (!rows.length) { commit(id); return; }
+            const exercise = exercisesRef.current.find(item => item.id === exerciseId);
+            const labels = new Map<string, SavedLabel>();
+            for (const result of rows.flatMap(row => (row.label_results ?? []) as LabelResultRow[])) {
+              if (!result.detected || labels.size >= 40 || !/^[a-z0-9_]{1,80}$/.test(result.key)) continue;
+              const known = exercise?.labels.find(label => label.key === result.key);
+              labels.set(result.key, { key: result.key, nameVi: String(known?.name_vi ?? result.key).slice(0, 120), kind: (result.kind ?? known?.kind) === 'error' ? 'error' : 'attribute' });
+            }
+            const details = rows.map(row => repDetailOf(row, Number(row.rep_interval?.end) || 0, exercise, labels));
+            saveAiLog(session.key, exerciseId, 'LIVE', rows.length, session.startedAt, { poseResultId: id, notes: fromFile ? 'Tập theo video' : undefined,
+              usable: rows.some(row => row.quality?.usable !== false), labels: [...labels.values()], reps: details,
+              images: !keepImagesRef.current ? undefined : fromFile && file
+                ? () => framesFromFile(file, details.map((item, i) => ({ rep: i + 1, wrong: item.usable && item.errors.length > 0,
+                    seconds: Math.max(((details[i - 1]?.atSeconds ?? item.atSeconds - 3) + item.atSeconds) / 2, item.atSeconds - 1.5) })).filter(item => item.wrong))
+                : session.images }, false);
+          } catch { commit(id); }
+        });
+      }
+      else { void link?.endSession(false); commit(); }
     };
   }, [saveAiLog]);
 
@@ -1533,8 +1523,8 @@ export function PoseStudio({
   const split = hasMedia && wide && !isFullscreen && (logOpen ?? (sideRoom && !(source === 'camera' && running)));
   const logProps = {
     entries: repLog,
-    emptyText: source === 'video' ? 'Chưa có lượt nào. Bấm "Tập theo video" hoặc "Chấm cả video".' : 'Chưa có lượt nào. Bấm "Phân tích" rồi bắt đầu tập.',
-    sourceLabel: source !== 'video' ? 'Camera trực tiếp' : logSource === 'whole' ? 'Chấm cả video' : 'Tập theo video',
+    emptyText: source === 'video' ? 'Chưa có lượt nào. Bấm "Phân tích" hoặc "Chấm cả video".' : 'Chưa có lượt nào. Bấm "Phân tích" rồi bắt đầu tập.',
+    sourceLabel: source !== 'video' ? 'Camera trực tiếp' : logSource === 'whole' ? 'Chấm cả video' : 'Phân tích',
     onOpenChange: setLogOpen,
     onSeek: source === 'video' ? (seconds: number) => { if (videoRef.current) videoRef.current.currentTime = Math.max(0, seconds - 1); } : undefined,
   };
@@ -2222,7 +2212,7 @@ export function PoseStudio({
                   )}
                 >
                   {running ? <Pause size={13} /> : <Play size={13} />}
-                  <span>{running ? 'Tạm dừng' : held ? 'Tiếp tục' : source === 'video' ? 'Tập theo video (Space)' : 'Phân tích (Space)'}</span>
+                  <span>{running ? 'Tạm dừng' : held ? 'Tiếp tục' : source === 'video' ? 'Phân tích (Space)' : 'Phân tích (Space)'}</span>
                 </button>
 
                 {(running || held) && (

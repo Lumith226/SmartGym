@@ -9,11 +9,12 @@ import { PlanCard } from './poster';
 import { programDays, programsApi, type WorkoutProgram } from './programs-api';
 import { coverOf, isRest, templateDays, todayContext, WEEK, type ProgramCategoryDto, type ProgramTemplateDto } from './schedule-utils';
 import { useTrainingHistory } from './use-training-history';
-import { ButtonLink, FIELD } from '../ui/page-kit';
+import { Button, ButtonLink, FIELD } from '../ui/page-kit';
 
 /** Lower case without Vietnamese marks, so "nguc" finds "Ngực". */
 const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const isHome = (p: ProgramTemplateDto) => /nhà|bodyweight|không cần/i.test(`${p.title} ${p.equipmentSummary ?? ''}`);
+const PAGE_SIZE = 12;
 type Facet = { key: string; title: string; options: [string, (p: ProgramTemplateDto) => boolean][] };
 
 /** /ke-hoach-tap: filters on the left, program posters on the right. */
@@ -71,6 +72,13 @@ export function LibraryView({ templates, categories, catalogExercises, muscleLab
   ).sort((a, b) => Number(b.id === recommended) - Number(a.id === recommended) || Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured)));
   const filtering = Boolean(q) || checked.size > 0;
   const clear = () => { setQuery(''); setChecked(new Set()); };
+  const [page, setPage] = React.useState(1);
+  // A new search or filter starts again from the first page.
+  React.useEffect(() => setPage(1), [query, checked]);
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const current_ = Math.min(page, pages);
+  const visible = shown.slice((current_ - 1) * PAGE_SIZE, current_ * PAGE_SIZE);
+  const goTo = (to: number) => { setPage(to); window.scrollTo({ top: 0 }); document.getElementById('noi-dung-chinh')?.scrollTo({ top: 0 }); };
 
   const week = current ? programDays(current, byId) : [];
   const next = week.length ? [...week.slice(Math.max(today, 0)), ...week].find(d => !isRest(d)) : undefined;
@@ -128,7 +136,7 @@ export function LibraryView({ templates, categories, catalogExercises, muscleLab
         )}
         {shown.length > 0 ? (
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(420px,1fr))]">
-            {shown.map(p => (
+            {visible.map(p => (
               <li key={p.id}>
                 <Link href={`/ke-hoach-tap/${encodeURIComponent(p.id)}`} aria-label={p.title} className="block no-underline outline-offset-2 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring">
                   <PlanCard title={p.title} caption={p.focus} days={templateDays(p.schedule)} image={coverOf(templateDays(p.schedule), byId)}
@@ -143,6 +151,19 @@ export function LibraryView({ templates, categories, catalogExercises, muscleLab
             <p>{filtering ? 'Không có kế hoạch nào khớp bộ lọc.' : 'Chưa có kế hoạch mẫu.'}</p>
             {filtering && <button type="button" onClick={clear} className="mt-3 cursor-pointer font-semibold text-primary-ink underline underline-offset-4">Xóa bộ lọc</button>}
           </div>
+        )}
+        {pages > 1 && (
+          <nav aria-label="Trang kế hoạch" className="flex flex-wrap items-center justify-center gap-1 pt-1">
+            <Button onClick={() => goTo(current_ - 1)} disabled={current_ === 1}>Trước</Button>
+            {Array.from({ length: pages }, (_, i) => i + 1).filter(n => n === 1 || n === pages || Math.abs(n - current_) <= 2).map((n, i, list) => (
+              <span key={n} className="contents">
+                {i > 0 && n - list[i - 1] > 1 && <span className="px-1 text-muted-foreground">…</span>}
+                <button type="button" aria-current={n === current_ ? 'page' : undefined} onClick={() => goTo(n)}
+                  className={cn('size-10 cursor-pointer text-sm font-semibold tabular-nums', n === current_ ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground hover:text-primary-ink')}>{n}</button>
+              </span>
+            ))}
+            <Button onClick={() => goTo(current_ + 1)} disabled={current_ === pages}>Sau</Button>
+          </nav>
         )}
       </div>
     </div>

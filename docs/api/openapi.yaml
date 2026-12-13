@@ -16227,7 +16227,7 @@
           "maxFps": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 10
+            "maximum": 30
           },
           "maxFrameBytes": {
             "type": "integer",

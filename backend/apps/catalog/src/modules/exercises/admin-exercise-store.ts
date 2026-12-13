@@ -106,7 +106,7 @@ export async function exerciseStats(db: SqlClient) {
       (SELECT count(*)::int FROM media_assets WHERE lifecycle='PUBLISHED') AS "mediaAssets",
       (SELECT count(*)::int FROM catalog_pose_exercise_links WHERE enabled=true) AS "poseLinkedExercises",
       (SELECT count(*)::int FROM media_assets m JOIN support_revisions r ON r.content_type='media' AND r.content_id=m.id AND r.version=coalesce(m.current_draft_version,m.current_published_version) WHERE m.lifecycle<>'ARCHIVED' AND r.document->>'rightsStatus'='PENDING') AS "pendingMediaRights",
-      (SELECT count(*)::int FROM media_uploads WHERE status='REJECTED' OR (status='EXPIRED' AND error_code IS NOT NULL)) AS "failedMediaUploads",
+      (SELECT count(*)::int FROM media_uploads WHERE purged_at IS NULL AND (status='REJECTED' OR (status='EXPIRED' AND error_code IS NOT NULL))) AS "failedMediaUploads",
       (SELECT count(*)::int FROM program_templates WHERE lifecycle='PUBLISHED' AND deleted_at IS NULL) AS "programTemplates"
   `)).rows[0];
   return { ...rows[0], ...support };

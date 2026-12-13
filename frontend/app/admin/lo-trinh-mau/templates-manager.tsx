@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
+import { CoverPicker } from './cover-picker';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../../components/ui/dropdown-menu';
 import { cmsAction, cmsInput, cmsPanel, cmsTableHead, cmsToolbar } from '../cms-design';
 import { Dialog, DialogContent, DialogTitle } from '../../../components/ui/dialog';
@@ -56,6 +57,7 @@ interface ProgramTemplate {
   sortOrder: number;
   recommendedTier: TierKey | null;
   coverImageUrl?: string | null;
+  coverMediaId?: string | null;
   equipmentSummary?: string | null;
   isFeatured?: boolean;
   categoryIds?: string[];
@@ -163,6 +165,7 @@ export function TemplatesManager() {
     sortOrder: 10,
     recommendedTier: '' as TierKey,
     coverImageUrl: '',
+    coverMediaId: '',
     equipmentSummary: 'Phòng gym',
     isFeatured: false,
     categoryIds: [] as string[],
@@ -235,6 +238,7 @@ export function TemplatesManager() {
       sortOrder: items.length + 1,
       recommendedTier: '',
       coverImageUrl: '',
+      coverMediaId: '',
       equipmentSummary: 'Phòng gym',
       isFeatured: false,
       categoryIds: preselectCatId ? [preselectCatId] : [],
@@ -245,6 +249,16 @@ export function TemplatesManager() {
     setExFilter('');
     setShowCreate(true);
   }
+
+  // A link such as /admin/lo-trinh-mau?sua=<id> opens that template once the list has loaded.
+  const opened = React.useRef(false);
+  React.useEffect(() => {
+    if (opened.current || loading || !items.length) return;
+    const wanted = new URLSearchParams(window.location.search).get('sua');
+    opened.current = true;
+    const found = wanted ? items.find(item => item.id === wanted) : undefined;
+    if (found) openEdit(found);
+  });
 
   function openEdit(item: ProgramTemplate) {
     setShowCreate(false);
@@ -263,6 +277,7 @@ export function TemplatesManager() {
       sortOrder: item.sortOrder,
       recommendedTier: (item.recommendedTier as TierKey) ?? '',
       coverImageUrl: item.coverImageUrl ?? '',
+      coverMediaId: item.coverMediaId ?? '',
       equipmentSummary: item.equipmentSummary ?? 'Phòng gym',
       isFeatured: Boolean(item.isFeatured),
       categoryIds: Array.isArray(item.categoryIds) ? item.categoryIds : [],
@@ -327,9 +342,15 @@ export function TemplatesManager() {
       }),
     });
     if (!res.ok) {
+      const code = await res.json().then((body: { code?: string }) => body?.code).catch(() => undefined);
+      const reasons: Record<string, string> = {
+        VERSION_CONFLICT: 'Lộ trình này vừa được người khác sửa. Đóng hộp thoại, tải lại trang rồi sửa lại.',
+        COVER_MEDIA_NOT_PUBLISHED: 'Ảnh bìa đã bị gỡ hoặc chưa công khai. Hãy chọn lại ảnh khác hoặc bỏ ảnh bìa.',
+        EXERCISE_UNAVAILABLE: 'Lịch có bài tập đã bị gỡ khỏi thư viện. Hãy thay bài khác rồi lưu lại.',
+      };
       setMessage({
         ok: false,
-        text: res.status === 409 ? 'Lộ trình này vừa được người khác sửa. Đóng hộp thoại, tải lại trang rồi sửa lại.' : 'Không thể lưu lộ trình mẫu. Kiểm tra lại tên lộ trình, mã định danh hoặc bài tập trong lịch.',
+        text: (code && reasons[code]) || (res.status === 409 ? 'Mã lộ trình này đã tồn tại hoặc vừa có người sửa. Đổi mã định danh hoặc tải lại trang.' : 'Không thể lưu lộ trình mẫu. Kiểm tra lại tên lộ trình, mã định danh hoặc bài tập trong lịch.'),
       });
       return;
     }
@@ -594,16 +615,8 @@ export function TemplatesManager() {
                   />
                 </label>
 
-                <label className="space-y-1.5">
-                  <span className="block text-xs font-semibold text-foreground">Ảnh bìa (URL tùy chọn)</span>
-                  <input
-                    type="text"
-                    value={form.coverImageUrl}
-                    onChange={e => setForm({ ...form, coverImageUrl: e.target.value })}
-                    placeholder="https://... hoặc để trống"
-                    className={cmsInput}
-                  />
-                </label>
+                <CoverPicker mediaId={form.coverMediaId} legacyUrl={form.coverImageUrl}
+                  onChange={id => setForm({ ...form, coverMediaId: id, coverImageUrl: '' })} />
 
                 <div className="space-y-2 sm:col-span-2">
                   <div className="flex items-center justify-between">

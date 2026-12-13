@@ -36,7 +36,7 @@ export default async function Home({ searchParams }: { searchParams?: Promise<Re
   }
   const [profile, exercises, templates, facets] = await Promise.all([
     optionalProfile(),
-    catalog('/api/v1/exercises').then(data => data.items as ExerciseCard[]).catch(() => []),
+    catalog('/api/v1/exercises?limit=100').then(data => data.items as ExerciseCard[]).catch(() => []),
     catalog('/api/v1/program-templates').then(data => data.items as ProgramTemplateDto[]).catch(() => [] as ProgramTemplateDto[]),
     catalog('/api/v1/exercises/facets').then(data => data as CatalogFacets).catch(() => undefined),
   ]);

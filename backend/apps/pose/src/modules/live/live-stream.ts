@@ -50,8 +50,20 @@ function packet(frame: Frame, generation: number) {
   return Buffer.concat([length, meta, frame.jpeg]);
 }
 
+// What the browser needs to draw: joints as [x, y, confidence] and the engine's checked result without comparison data.
+function displayKeypoints(value: unknown) {
+  if (!Array.isArray(value) || value.length > 64) return [];
+  return value.map(point => Array.isArray(point) ? point.slice(0, 3).map(n => typeof n === 'number' && Number.isFinite(n) ? Math.round(n * 10000) / 10000 : 0) : [0, 0, 0]);
+}
+function displayResult(value: unknown) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const { comparison: _comparison, source: _source, ...safe } = value as Record<string, unknown>;
+  return safe;
+}
+
 function activeSession(peer: WebSocket, engine: EngineHttp, store: LiveStore, row: LiveRow) {
-  const model = modelOf(row.exercise_id), generation = randomInt(1, 2 ** 31);
+  const model = modelOf(row.exercise_id);
+  let generation = randomInt(1, 2 ** 31);
   const upstream = new WebSocket(new URL('/ws/live', engine.origin.replace(/^https:/, 'wss:')), {
     ...engine.tls, handshakeTimeout: 5000, maxPayload: 524288, maxFragments: 64, maxBufferedChunks: 128,
     perMessageDeflate: false, followRedirects: false,
@@ -59,15 +71,16 @@ function activeSession(peer: WebSocket, engine: EngineHttp, store: LiveStore, ro
   let phase: 'connecting' | 'configuring' | 'streaming' = 'connecting';
   let inflight: Frame | undefined, pending: Frame | undefined;
   let latestRaw: Record<string, unknown> | null = null;
+  const repRaws: Record<string, unknown>[] = []; // one checked engine answer per completed rep, in order
   let finishing = false, persisting = false, stopped = false, completed = false, observed = false;
   let lastSeq = 0, lastCapture = -1, lastProcessed = -1, segmentCount = 0, total = 0, invalid = 0;
-  let credits = 2, refill = performance.now(), lastWarning = -Infinity;
+  let lastWarning = -Infinity;
   const reps: Rep[] = [];
   let timer = setTimeout(() => stop(1011, 'ENGINE_TIMEOUT'), 8000);
   const deadline = setTimeout(() => stop(1008, 'LIVE_SESSION_EXPIRED'), Math.max(0, +new Date(row.expires_at) - Date.now()));
   const send = (message: object) => {
     if (peer.readyState !== WebSocket.OPEN) return;
-    if (peer.bufferedAmount > 65536) { stop(1008, 'CLIENT_TOO_SLOW'); return; }
+    if (peer.bufferedAmount > 262144) { stop(1008, 'CLIENT_TOO_SLOW'); return; }
     peer.send(JSON.stringify(message), error => { if (error) stop(1011, 'LIVE_TRANSPORT_ERROR'); });
   };
   const leases = setInterval(() => {
@@ -85,7 +98,7 @@ function activeSession(peer: WebSocket, engine: EngineHttp, store: LiveStore, ro
     upstream.terminate();
     if (!completed && !persisting) void store.fail(row).catch(() => {});
     if (peer.readyState === WebSocket.OPEN) {
-      if (reason && peer.bufferedAmount <= 65536) peer.send(JSON.stringify({ type: 'error', code: reason }));
+      if (reason && peer.bufferedAmount <= 262144) peer.send(JSON.stringify({ type: 'error', code: reason }));
       peer.close(code);
     }
   }
@@ -105,7 +118,7 @@ function activeSession(peer: WebSocket, engine: EngineHttp, store: LiveStore, ro
     if (persisting || stopped || !finishing || inflight) return;
     persisting = true;
     try {
-      const id = await store.finish(row, observed ? total : null, reps, latestRaw);
+      const id = await store.finish(row, observed ? total : null, reps, latestRaw, repRaws);
       completed = true;
       send({ type: 'finished', resultId: id });
       stop(1000);
@@ -147,7 +160,19 @@ function activeSession(peer: WebSocket, engine: EngineHttp, store: LiveStore, ro
         reps.push(rep); send({ type: 'rep', ...rep });
       }
       segmentCount = count;
-      if (message.found) for (const [raw, scope] of [[message.result, 'window'], [message.rep_result, 'rep']] as const) {
+      const completedRows: Record<string, unknown>[] = [];
+      if (message.found && Array.isArray(message.completed_rep_results)) {
+        // The engine's own per-rep answers, checked against the pinned model; they are shown and stored.
+        for (const item of message.completed_rep_results.slice(0, 2)) {
+          validateRaw(model, item, 'rep');
+          const { comparison: _c, source: _s, ...clean } = item;
+          completedRows.push(clean);
+          if (repRaws.length < 500) repRaws.push(clean);
+        }
+      }
+      if (message.found) for (const [raw, slot] of [[message.result, 'window'], [message.rep_result, 'rep']] as const) {
+        // Rep-model exercises (e.g. squat) report their latest rep in the `result` slot, labelled scope 'rep'.
+        const scope = raw?.scope === 'rep' ? 'rep' : slot;
         // A retained rep is only current on the frame where the engine completed it.
         if (!raw || (scope === 'rep' && message.just_finished_rep !== true)) continue;
         validateRaw(model, raw, scope);
@@ -156,6 +181,9 @@ function activeSession(peer: WebSocket, engine: EngineHttp, store: LiveStore, ro
           latestRaw = safe; break;
         }
       }
+      send({ type: 'frame', frame_id: inflight.seq, found: message.found, state: typeof message.state === 'string' ? message.state.slice(0, 32) : null,
+        rep_count: count, total, just_finished_rep: message.just_finished_rep === true,
+        keypoints: displayKeypoints(message.keypoints), result: displayResult(message.result), completed_rep_results: completedRows });
       lastProcessed = inflight.ms; inflight = undefined;
       if (finishing) { void finish(); return; }
       if (pending) { const frame = pending; pending = undefined; dispatch(frame); }
@@ -168,18 +196,21 @@ function activeSession(peer: WebSocket, engine: EngineHttp, store: LiveStore, ro
     try {
       if (!binary) {
         const message = object(value);
-        if (Object.keys(message).length !== 1 || message.type !== 'finish') { badFrame('LIVE_INVALID_MESSAGE'); return; }
+        if (Object.keys(message).length !== 1 || !['finish', 'reset'].includes(String(message.type))) { badFrame('LIVE_INVALID_MESSAGE'); return; }
+        if (message.type === 'reset') {
+          // After a seek the video clock is no longer continuous: start a new engine segment, keep the reps already counted.
+          generation = randomInt(1, 2 ** 31); phase = 'configuring';
+          inflight = undefined; pending = undefined; segmentCount = 0; lastCapture = -1; lastProcessed = -1;
+          resetTimer(15000, 1011, 'ENGINE_TIMEOUT');
+          upstream.send(JSON.stringify({ type: 'configure', exercise: model.poseId, source: 'camera', generation }));
+          return;
+        }
         finishing = true; pending = undefined; void finish(); return;
       }
       const buffer = bytes(value);
       if (buffer.length <= 12 || buffer.length > LIVE.maxFrameBytes) { badFrame('LIVE_INVALID_FRAME'); return; }
       const seq = buffer.readUInt32BE(), timestamp = buffer.readBigUInt64BE(4);
       if (seq <= lastSeq || timestamp > 900000n || Number(timestamp) <= lastCapture) { badFrame('LIVE_STALE_FRAME'); return; }
-      const now = performance.now();
-      credits = Math.min(2, credits + (now - refill) / 100);
-      refill = now;
-      if (credits < 1 || (lastCapture >= 0 && Number(timestamp) - lastCapture < 90)) { badFrame('LIVE_RATE_LIMIT'); return; }
-      credits--;
       const jpeg = buffer.subarray(12);
       if (!boundedJpeg(jpeg)) { badFrame('LIVE_INVALID_FRAME'); return; }
       invalid = 0; lastSeq = seq; lastCapture = Number(timestamp);

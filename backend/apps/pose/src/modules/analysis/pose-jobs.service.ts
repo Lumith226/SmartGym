@@ -65,19 +65,12 @@ export class PoseJobs {
       const object = await this.storage.head(upload.object_key);
       if (!object) reject(409, 'UPLOAD_INCOMPLETE');
       if (object.mime !== upload.mime || object.size !== upload.size_bytes) reject(422, 'UPLOAD_METADATA_MISMATCH');
-      await db.query('DELETE FROM pose_dedupe WHERE owner_id=$1 AND expires_at<=now()', [owner]);
-      // A failed or canceled job holds no result, so the same video may be analysed again.
-      await db.query(`DELETE FROM pose_dedupe d USING pose_jobs j WHERE d.job_id=j.id AND d.owner_id=$1 AND j.status IN('FAILED','CANCELED')`, [owner]);
-      const old = (await db.query<{ job_id: string }>(`SELECT job_id FROM pose_dedupe WHERE owner_id=$1 AND source_sha256=$2 AND exercise_id=$3 AND model_sha256=$4 AND consent_version=$5`,
-        [owner, upload.sha256, model.catalogId, model.sha256, input.consentVersion])).rows[0];
-      if (old) return old.job_id;
       const active = (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM pose_jobs WHERE owner_id=$1 AND status IN ('QUEUED','RUNNING')", [owner])).rows[0].n;
       if (active >= 2) reject(429, 'JOB_QUOTA_EXCEEDED');
       const id = randomUUID();
       await db.query('UPDATE pose_uploads SET object_version=$2 WHERE id=$1', [upload.id, object.version]);
       await db.query(`INSERT INTO pose_jobs(id,owner_id,upload_id,exercise_id,model_sha256,config_version,consent_version,status,expires_at)
         VALUES($1,$2,$3,$4,$5,$6,$7,'QUEUED',now()+interval '30 days')`, [id, owner, upload.id, model.catalogId, model.sha256, model.schemaVersion, input.consentVersion]);
-      await db.query(`INSERT INTO pose_dedupe VALUES($1,$2,$3,$4,$5,$6,now()+interval '30 days')`, [owner, upload.sha256, model.catalogId, model.sha256, input.consentVersion, id]);
       return id;
     });
     return this.get(owner, jobId);
@@ -96,7 +89,7 @@ export class PoseJobs {
   async recentVideos(owner: string) {
     const results = await this.db.query<{ summary: Record<string, unknown> }>(
       `SELECT summary FROM pose_results
-       WHERE owner_id=$1 AND expires_at>now() AND job_id IS NOT NULL AND raw_model_result IS NOT NULL
+       WHERE owner_id=$1 AND expires_at>now() AND raw_model_result IS NOT NULL AND (summary->>'repCount') IS NOT NULL
        ORDER BY completed_at DESC, id DESC LIMIT 50`, [owner]);
     return { items: results.rows.map(({ summary: { id, exerciseId, repCount, completedAt } }) =>
       ({ id, exerciseId, repCount, completedAt })) };
@@ -110,12 +103,14 @@ export class PoseJobs {
     if (!raw) return r.summary;
     const summary = r.summary as {source: 'VIDEO' | 'LIVE'; repCount: number | null; formStatus: string};
     if (raw === 'video') {
-      if (summary.source !== 'VIDEO') reject(404, 'NOT_FOUND');
+      if (summary.source === 'LIVE' && !(r.raw_model_result as {rep_results?: unknown}).rep_results) reject(404, 'NOT_FOUND');
+      else if (summary.source !== 'VIDEO' && summary.source !== 'LIVE') reject(404, 'NOT_FOUND');
       const {source: _source, model_provenance: _provenance, ...display} = r.raw_model_result as Record<string, unknown>;
       return {...display, scope: summary.repCount === null ? display.scope : 'video_reps'};
     }
     const { rep_results, ...observation } = r.raw_model_result as Record<string, unknown>;
-    if (summary.source === 'VIDEO') {
+    // A live session that kept the engine's per-rep answers is read like a scored video: one score row per rep.
+    if (summary.source === 'VIDEO' || (Array.isArray(rep_results) && rep_results.length)) {
       // These rows were checked against the pinned model in the worker. Keep exact score/threshold
       // pairs and use the enclosing manifest for label semantics. Do not forward repeated metadata.
       const rows = (rep_results ?? []) as {quality: {usable: boolean};

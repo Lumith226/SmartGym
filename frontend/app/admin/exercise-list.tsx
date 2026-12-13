@@ -12,6 +12,53 @@ import { LoadError, useCmsPage } from './cms-request';
 import { toast } from '../../lib/toast';
 import { actionLabels, canApply, ExerciseListActionDialog, type ActionRequest, type ActionResult, type ListAction } from './exercise-list-actions';
 
+type MediaInfo = { uploadId: string; kind: string };
+
+/** Media id → upload, read once per page so each row can show its first image. */
+function useMediaIndex(enabled: boolean) {
+  const [index, setIndex] = React.useState<Map<string, MediaInfo>>();
+  React.useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    void (async () => {
+      const map = new Map<string, MediaInfo>();
+      let cursor: string | null = null;
+      do {
+        const { data }: { data: Page<{ id: string; data: Record<string, unknown> }> } =
+          await cms('/content/media?limit=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+        for (const item of data.items) {
+          if (typeof item.data.uploadId === 'string') map.set(item.id, { uploadId: item.data.uploadId, kind: String(item.data.kind) });
+        }
+        cursor = data.nextCursor;
+      } while (cursor && active);
+      if (active) setIndex(map);
+    })().catch(() => {});
+    return () => { active = false; };
+  }, [enabled]);
+  return index;
+}
+
+function Thumb({ media }: { media?: MediaInfo }) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  const [url, setUrl] = React.useState('');
+  React.useEffect(() => {
+    const node = ref.current;
+    if (!node || !media || media.kind !== 'IMAGE') return;
+    const controller = new AbortController();
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      void cms<{ url: string }>('/media-uploads/' + encodeURIComponent(media.uploadId) + '/preview', { signal: controller.signal })
+        .then(result => { if (!controller.signal.aborted) setUrl(result.data.url); }).catch(() => {});
+    }, { rootMargin: '100px' });
+    observer.observe(node);
+    return () => { observer.disconnect(); controller.abort(); };
+  }, [media]);
+  return <span ref={ref} aria-hidden="true" className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-primary/20 bg-primary/10 text-primary">
+    {url ? <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" onError={() => setUrl('')} /> : <Dumbbell className="size-4" />}
+  </span>;
+}
+
 const listActions = Object.keys(actionLabels) as ListAction[];
 const rowActions = listActions.filter(action => action !== 'delete');
 const actionIcons = { publish: Globe, unpublish: Archive, archive: Archive, restore: RotateCcw };
@@ -77,6 +124,7 @@ export function ExerciseList({
   if (!recent) params.set('page', String(page));
   const { data, error, retry } = useCmsPage<Page<Exercise> & { pagination?: ExercisePagination }>('/exercises?' + params);
   const [notice, setNotice] = React.useState('');
+  const mediaIndex = useMediaIndex(!recent);
   const [selection, setSelection] = React.useState(new Map<string, Exercise>());
   const [selectingAll, setSelectingAll] = React.useState(false);
   const selectionLoad = React.useRef<AbortController>(null);
@@ -248,9 +296,7 @@ export function ExerciseList({
                   </td>}
                   <th scope="row" className="px-4 py-3 font-normal">
                     <div className="flex items-center gap-3">
-                      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary border border-primary/20">
-                        <Dumbbell className="size-4" />
-                      </span>
+                      <Thumb media={mediaIndex?.get(exercise.mediaIds?.[0] ?? '')} />
                       <div>
                         <Link href={edit} className="font-semibold text-foreground hover:text-primary transition-colors">
                           {exercise.nameVi}

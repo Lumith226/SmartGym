@@ -79,6 +79,12 @@ export function createAdminExercisesControllers(AdminGuard: Type<CanActivate>) {
     @Get('media-uploads')
     mediaUploads(@Query() query: Record<string, unknown>) { return this.catalog.listMediaUploads(query); }
 
+    @Post('media-uploads/:id/retry') @HttpCode(200)
+    retryUpload(@Param('id') id: string) { return this.catalog.retryMediaUpload(exerciseId(id)); }
+
+    @Post('media-uploads/:id/discard') @HttpCode(200)
+    discardUpload(@Param('id') id: string) { return this.catalog.discardMediaUpload(exerciseId(id)); }
+
     @Get('program-categories')
     listCategories() {
       return this.catalog.listProgramCategories();

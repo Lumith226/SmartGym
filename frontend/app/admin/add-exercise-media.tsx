@@ -19,8 +19,9 @@ type NewMedia = {
   };
 };
 
-export function AddExerciseMedia({ disabled, onAdded }: {
+export function AddExerciseMedia({ disabled, onAdded, label = 'Gắn ảnh hoặc video', title = 'Thêm ảnh hoặc video', hint = 'Tệp được gắn vào form. Lưu bản nháp bài tập để giữ tệp đã gắn.', attachLabel = 'Gắn vào bài tập', imageOnly = false }: {
   disabled: boolean;
+  label?: string; title?: string; hint?: string; attachLabel?: string; imageOnly?: boolean;
   onAdded: (id: string, description: string, kind: 'IMAGE' | 'VIDEO') => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -40,6 +41,7 @@ export function AddExerciseMedia({ disabled, onAdded }: {
 
   async function attach(uploadId: string, kind: 'IMAGE' | 'VIDEO', filename: string) {
     if (busy.current) return;
+    if (imageOnly && kind !== 'IMAGE') { setError('Chỉ chọn tệp ảnh.'); return; }
     busy.current = true;
     setPending(true);
     setError('');
@@ -71,15 +73,15 @@ export function AddExerciseMedia({ disabled, onAdded }: {
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm" disabled={disabled}>
-          <UploadCloud aria-hidden="true" className="size-4" /> Gắn ảnh hoặc video
+          <UploadCloud aria-hidden="true" className="size-4" /> {label}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto" onChange={event => event.stopPropagation()}>
         <DialogHeader>
-          <DialogTitle>Thêm ảnh hoặc video</DialogTitle>
-          <DialogDescription>Tệp được gắn vào form. Lưu bản nháp bài tập để giữ tệp đã gắn.</DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{hint}</DialogDescription>
         </DialogHeader>
-        <MediaUpload compact disabled={pending} attach={attach} attachLabel={pending ? 'Đang gắn tệp…' : 'Gắn vào bài tập'} />
+        <MediaUpload compact imageOnly={imageOnly} disabled={pending} attach={attach} attachLabel={pending ? 'Đang gắn tệp…' : attachLabel} />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </DialogContent>
     </Dialog>

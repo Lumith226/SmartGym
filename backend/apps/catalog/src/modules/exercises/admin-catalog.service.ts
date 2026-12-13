@@ -106,6 +106,18 @@ async function appendEvent(db: SqlClient, actor: string, id: string, type: strin
   return revision;
 }
 
+/** Resolves a library image to the public URL stored for readers; undefined when no media was chosen. */
+async function coverFromMedia(db: { query: Database['query'] }, raw: unknown): Promise<{ id: string; url: string } | null | undefined> {
+  if (raw === undefined) return undefined;
+  if (raw === null || raw === '') return null;
+  const id = String(raw);
+  if (!/^[a-z][a-z0-9_]{0,79}$/.test(id)) reject(422, 'VALIDATION_ERROR');
+  const row = (await db.query<{ v: number }>(`SELECT m.current_published_version AS v FROM media_assets m JOIN support_revisions r ON r.media_id=m.id AND r.version=m.current_published_version
+    WHERE m.id=$1 AND m.lifecycle='PUBLISHED' AND r.document->>'kind'='IMAGE' AND r.document->>'rightsStatus'='APPROVED'`, [id])).rows[0];
+  if (!row) reject(422, 'COVER_MEDIA_NOT_PUBLISHED');
+  return { id, url: publicMediaPath(id, row.v) };
+}
+
 /** Optimistic lock: a save made from a stale copy is refused instead of overwriting a newer one. */
 async function assertUnchanged(db: { query: Database['query'] }, table: 'program_categories' | 'program_templates', id: string, expected: unknown) {
   if (expected === undefined) return;
@@ -279,6 +291,26 @@ export class AdminCatalog {
     return { items: rows };
   }
 
+  /** Puts a failed upload back in the verification queue. Only files still stored and not attached anywhere. */
+  async retryMediaUpload(id: string) {
+    const { rows } = await this.db.query(
+      `UPDATE media_uploads u SET status='VERIFYING',error_code=NULL,verify_after=now(),lease_token=NULL,lease_until=NULL
+       WHERE id=$1 AND purged_at IS NULL AND revoked_at IS NULL AND (status='REJECTED' OR (status='EXPIRED' AND error_code='MEDIA_VERIFIER_UNAVAILABLE'))
+         AND expires_at>now()-interval '1 day' RETURNING id`, [id]);
+    if (!rows.length) reject(409, 'UPLOAD_NOT_RETRYABLE');
+    return { id, status: 'VERIFYING' };
+  }
+
+  /** Marks an unattached upload for the existing cleanup job, which removes the stored file. */
+  async discardMediaUpload(id: string) {
+    const { rows } = await this.db.query(
+      `UPDATE media_uploads u SET status='EXPIRED',cleanup_after=now()
+       WHERE id=$1 AND purged_at IS NULL AND status IN ('RESERVED','REJECTED','EXPIRED','READY')
+         AND NOT EXISTS(SELECT 1 FROM support_revisions r WHERE r.upload_id=u.id) RETURNING id`, [id]);
+    if (!rows.length) reject(409, 'UPLOAD_IN_USE');
+    return { id, status: 'EXPIRED' };
+  }
+
   async listProgramCategories() {
     const { rows } = await this.db.query<Record<string, unknown>>(
       `SELECT c.id, c.name_vi AS "nameVi", c.description_vi AS "descriptionVi",
@@ -409,6 +441,7 @@ export class AdminCatalog {
               p.focus, p.schedule, p.lifecycle, p.sort_order AS "sortOrder",
               p.recommended_tier AS "recommendedTier",
               p.cover_image_url AS "coverImageUrl",
+              p.cover_media_id AS "coverMediaId",
               p.equipment_summary AS "equipmentSummary",
               p.is_featured AS "isFeatured",
               COALESCE(array_agg(ptc.category_id) FILTER (WHERE ptc.category_id IS NOT NULL), '{}') AS "categoryIds",
@@ -466,17 +499,18 @@ export class AdminCatalog {
     const isFeatured = Boolean(body.isFeatured);
     return this.db.transaction(async db => {
       const schedule = await this.validateScheduleExercises(db, body.schedule);
+      const cover = await coverFromMedia(db, body.coverMediaId);
       if (recommendedTier) {
         await db.query('UPDATE program_templates SET recommended_tier=NULL WHERE recommended_tier=$1', [recommendedTier]);
       }
       const inserted = await db.query<Record<string, unknown>>(
-        `INSERT INTO program_templates(id,title,subtitle,level,days_per_week,duration_weeks,focus,schedule,lifecycle,sort_order,recommended_tier,cover_image_url,equipment_summary,is_featured)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13,$14) ON CONFLICT(id) DO NOTHING
+        `INSERT INTO program_templates(id,title,subtitle,level,days_per_week,duration_weeks,focus,schedule,lifecycle,sort_order,recommended_tier,cover_image_url,equipment_summary,is_featured,cover_media_id)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT(id) DO NOTHING
          RETURNING id,title,subtitle,level,days_per_week AS "daysPerWeek",duration_weeks AS "durationWeeks",
                    focus,schedule,lifecycle,sort_order AS "sortOrder",recommended_tier AS "recommendedTier",
                    cover_image_url AS "coverImageUrl",equipment_summary AS "equipmentSummary",is_featured AS "isFeatured",
                    edit_version AS "editVersion",deleted_at AS "deletedAt",created_at AS "createdAt",updated_at AS "updatedAt"`,
-        [id, title, subtitle, level, daysPerWeek, durationWeeks, focus, JSON.stringify(schedule), lifecycle, sortOrder, recommendedTier, coverImageUrl, equipmentSummary, isFeatured],
+        [id, title, subtitle, level, daysPerWeek, durationWeeks, focus, JSON.stringify(schedule), lifecycle, sortOrder, recommendedTier, cover?.url ?? coverImageUrl, equipmentSummary, isFeatured, cover?.id ?? null],
       );
       if (!inserted.rows.length) reject(409, 'TEMPLATE_EXISTS');
       const categoryIds = await this.syncTemplateCategories(db, id, body.categoryIds);
@@ -502,8 +536,9 @@ export class AdminCatalog {
       const recommendedTier = hasTier && typeof body.recommendedTier === 'string' && ['home_no_equip', 'full_body', 'upper_lower', 'push_pull_legs'].includes(body.recommendedTier)
         ? body.recommendedTier
         : null;
-      const hasCover = Object.prototype.hasOwnProperty.call(body, 'coverImageUrl');
-      const coverImageUrl = hasCover && typeof body.coverImageUrl === 'string' && body.coverImageUrl.trim() ? body.coverImageUrl.trim().slice(0, 500) : null;
+      const cover = await coverFromMedia(db, body.coverMediaId);
+      const hasCover = cover !== undefined || Object.prototype.hasOwnProperty.call(body, 'coverImageUrl');
+      const coverImageUrl = cover ? cover.url : hasCover && typeof body.coverImageUrl === 'string' && body.coverImageUrl.trim() ? body.coverImageUrl.trim().slice(0, 500) : null;
       if (hasTier && recommendedTier) {
         await db.query('UPDATE program_templates SET recommended_tier=NULL WHERE recommended_tier=$1 AND id<>$2', [recommendedTier, id]);
       }
@@ -520,6 +555,7 @@ export class AdminCatalog {
            sort_order=coalesce($10,sort_order),
            recommended_tier=CASE WHEN $11::boolean THEN $12 ELSE recommended_tier END,
            cover_image_url=CASE WHEN $13::boolean THEN $14 ELSE cover_image_url END,
+           cover_media_id=CASE WHEN $13::boolean THEN $17 ELSE cover_media_id END,
            equipment_summary=coalesce($15,equipment_summary),
            is_featured=coalesce($16,is_featured),
            edit_version=edit_version+1,
@@ -527,7 +563,7 @@ export class AdminCatalog {
          WHERE id=$1
          RETURNING id,title,subtitle,level,days_per_week AS "daysPerWeek",duration_weeks AS "durationWeeks",
                    focus,schedule,lifecycle,sort_order AS "sortOrder",recommended_tier AS "recommendedTier",
-                   cover_image_url AS "coverImageUrl",equipment_summary AS "equipmentSummary",is_featured AS "isFeatured",
+                   cover_image_url AS "coverImageUrl",cover_media_id AS "coverMediaId",equipment_summary AS "equipmentSummary",is_featured AS "isFeatured",
                    edit_version AS "editVersion",deleted_at AS "deletedAt",created_at AS "createdAt",updated_at AS "updatedAt"`,
         [
           id, title,
@@ -545,8 +581,10 @@ export class AdminCatalog {
           coverImageUrl,
           body.equipmentSummary !== undefined ? String(body.equipmentSummary).trim().slice(0, 120) : null,
           body.isFeatured !== undefined ? Boolean(body.isFeatured) : null,
+          cover?.id ?? null,
         ],
       )).rows[0];
+      if (updated.lifecycle === 'PUBLISHED' && updated.coverMediaId && !(await db.query("SELECT 1 FROM media_assets WHERE id=$1 AND lifecycle='PUBLISHED'", [updated.coverMediaId])).rows.length) reject(422, 'COVER_MEDIA_NOT_PUBLISHED');
       let categoryIds: string[];
       if (Array.isArray(body.categoryIds)) {
         categoryIds = await this.syncTemplateCategories(db, id, body.categoryIds);

@@ -8,6 +8,7 @@ import {
   CalendarRange,
   Camera,
   Dumbbell,
+  Images as ImageIcon,
   LayoutGrid,
   LogOut,
   Menu,
@@ -34,8 +35,15 @@ const navigation: NavEntry[] = [
       { href: '/admin/bai-tap', label: 'Bài tập' },
       { href: '/admin/noi-dung/muscle-group', label: 'Nhóm cơ' },
       { href: '/admin/noi-dung/equipment', label: 'Dụng cụ' },
-      { href: '/admin/noi-dung/media', label: 'Media' },
-      { href: '/admin/nhap-xuat', label: 'Nhập và xuất' },
+    ],
+  },
+  {
+    id: 'media',
+    label: 'Media',
+    icon: ImageIcon,
+    children: [
+      { href: '/admin/noi-dung/media', label: 'Thư viện bài tập' },
+      { href: '/admin/media/lo-trinh', label: 'Thư viện lộ trình' },
     ],
   },
   {
@@ -80,7 +88,8 @@ function getBreadcrumb(pathname: string) {
   if (pathname === '/admin') return 'Tổng quan';
   if (pathname.startsWith('/admin/noi-dung/muscle-group')) return 'Nội dung / Nhóm cơ';
   if (pathname.startsWith('/admin/noi-dung/equipment')) return 'Nội dung / Dụng cụ';
-  if (pathname.startsWith('/admin/noi-dung/media')) return 'Nội dung / Media';
+  if (pathname.startsWith('/admin/noi-dung/media')) return 'Media / Thư viện bài tập';
+  if (pathname.startsWith('/admin/media/lo-trinh')) return 'Media / Thư viện lộ trình';
   if (pathname === '/admin/bai-tap/moi') return 'Nội dung / Thêm bài tập';
   if (pathname.startsWith('/admin/bai-tap')) return 'Nội dung / Bài tập';
   if (pathname.startsWith('/admin/chuong-trinh/danh-muc')) return 'Lộ trình / Danh mục';
@@ -88,7 +97,6 @@ function getBreadcrumb(pathname: string) {
   if (pathname.startsWith('/admin/phong-tap')) return 'AI / Phòng tập AI';
   if (pathname.startsWith('/admin/nguoi-dung')) return 'Hệ thống / Người dùng';
   if (pathname.startsWith('/admin/tri-thuc')) return 'AI / Kho tri thức AI';
-  if (pathname.startsWith('/admin/nhap-xuat')) return 'Nội dung / Nhập và xuất';
   if (pathname.startsWith('/admin/nhat-ky')) return 'Hệ thống / Nhật ký thay đổi';
   return 'Quản trị nội dung';
 }

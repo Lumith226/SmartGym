@@ -537,6 +537,11 @@ services:
       DATABASE_URL: ${PROGRESS_DATABASE_URL:?Set PROGRESS_DATABASE_URL}
       PROGRESS_HOST: 0.0.0.0
       PROGRESS_PORT: "3445"
+      # Progress reads a Pose result by its code when a log names one (ADR 0037); client certificate is the one it already uses for Workout.
+      PROGRESS_POSE_ORIGIN: https://pose:3443
+      PROGRESS_POSE_TLS_KEY_FILE: /run/secrets/client.key
+      PROGRESS_POSE_TLS_CERT_FILE: /run/secrets/client.crt
+      PROGRESS_POSE_TLS_CA_FILE: /run/secrets/ca.crt
     depends_on:
       postgres:
         condition: service_healthy

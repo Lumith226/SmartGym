@@ -107,6 +107,8 @@ function useMediaUsage(enabled: boolean) {
         for (const exercise of data.items) for (const id of exercise.mediaIds ?? []) map.set(id, [...(map.get(id) ?? []), exercise.nameVi]);
         cursor = data.nextCursor;
       } while (cursor && active);
+      const templates = await cms<{ items?: Array<{ title: string; coverMediaId?: string | null }> }>('/program-templates').then(({ data }) => data.items ?? []).catch(() => [] as Array<{ title: string; coverMediaId?: string | null }>);
+      for (const template of templates) if (template.coverMediaId) map.set(template.coverMediaId, [...(map.get(template.coverMediaId) ?? []), 'bìa lộ trình ' + template.title]);
       if (active) setUsage(map);
     })().catch(() => {});
     return () => { active = false; };
@@ -170,7 +172,7 @@ function MediaTile({ item, usedBy }: { item: Content; usedBy?: string[] }) {
         <span>{statusNames[item.status]}</span>
       </div>
       {usedBy && <p title={usedBy.join(', ')} className={cn('text-xs', usedBy.length ? 'text-foreground' : 'text-amber-600 dark:text-amber-400')}>
-        {usedBy.length ? `Dùng trong ${usedBy.length} bài tập` : 'Chưa bài tập nào dùng'}
+        {usedBy.length ? `Đang được dùng (${usedBy.length})` : 'Chưa được dùng'}
       </p>}
       <time dateTime={item.updatedAt} className="block text-xs text-muted-foreground">{dateLabel(item.updatedAt)}</time>
     </div>
@@ -184,13 +186,37 @@ export function SupportList({ type, search, status, cursor, kind, filters }: {
   if (search) query.set('q', search);
   if (status) query.set('status', status);
   if (kind) query.set('kind', kind);
+  query.set('limit', '100');
   const usage = useMediaUsage(type === 'media');
-  const first = new URLSearchParams(query);
-  if (cursor) query.set('cursor', cursor);
-  const { data, error, retry } = useCmsPage<Page<Content>>(supportApi(type) + '?' + query);
-  const items = data?.items ?? [];
-  const next = new URLSearchParams(first);
-  if (data?.nextCursor) next.set('cursor', data.nextCursor);
+  const [all, setAll] = React.useState<Content[]>();
+  const [error, setError] = React.useState<unknown>();
+  const [attempt, setAttempt] = React.useState(0);
+  const [page, setPage] = React.useState(1);
+  const retry = () => { setAll(undefined); setError(undefined); setAttempt(value => value + 1); };
+  React.useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      const rows: Content[] = [];
+      let next: string | null = null;
+      do {
+        const params = new URLSearchParams(query);
+        if (next) params.set('cursor', next);
+        const { data }: { data: Page<Content> } = await cms(supportApi(type) + '?' + params, { signal: controller.signal });
+        rows.push(...data.items);
+        next = data.nextCursor;
+      } while (next);
+      if (!controller.signal.aborted) setAll(rows);
+    })().catch(failure => { if (!controller.signal.aborted) setError(failure); });
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, search, status, kind, attempt]);
+  // Archived entries only show when that status is picked explicitly.
+  const visible = (all ?? []).filter(item => status === 'ARCHIVED' || item.status !== 'ARCHIVED');
+  const pageSize = type === 'media' ? 24 : 20;
+  const pages = Math.max(1, Math.ceil(visible.length / pageSize));
+  const current = Math.min(page, pages);
+  const items = visible.slice((current - 1) * pageSize, current * pageSize);
+  const data = all && { items };
   const Icon = type === 'media' ? ImageIcon : type === 'equipment' ? Wrench : Layers;
 
   return <div className="space-y-4">
@@ -237,9 +263,14 @@ export function SupportList({ type, search, status, cursor, kind, filters }: {
                 })}</tbody>
               </table>
             </div>}
-    {(cursor || data?.nextCursor) && <nav aria-label="Phân trang nội dung" className="flex flex-wrap justify-end gap-3 border-t border-border p-3 text-xs font-mono font-medium">
-      {cursor && <Link href={supportPage(type) + '?' + first} className="inline-flex items-center rounded-lg border border-border bg-card px-3 py-1.5 text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors">← Về trang đầu</Link>}
-      {data?.nextCursor && <Link href={supportPage(type) + '?' + next} className="inline-flex items-center rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-primary hover:bg-primary/20 transition-colors">Trang tiếp theo →</Link>}
+    {all && visible.length > 0 && <nav aria-label="Phân trang nội dung" className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-3 text-xs">
+      <span className="text-muted-foreground">Tổng {visible.length} mục · trang {current}/{pages}</span>
+      {pages > 1 && <div className="flex flex-wrap gap-1.5 font-mono">
+        <button type="button" disabled={current === 1} onClick={() => setPage(current - 1)} className="rounded-lg border border-border bg-card px-3 py-1.5 disabled:opacity-40 hover:border-primary/40">←</button>
+        {Array.from({ length: pages }, (_, index) => index + 1).map(number => <button key={number} type="button" aria-current={number === current ? 'page' : undefined} onClick={() => setPage(number)}
+          className={'rounded-lg border px-3 py-1.5 ' + (number === current ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-card hover:border-primary/40')}>{number}</button>)}
+        <button type="button" disabled={current === pages} onClick={() => setPage(current + 1)} className="rounded-lg border border-border bg-card px-3 py-1.5 disabled:opacity-40 hover:border-primary/40">→</button>
+      </div>}
     </nav>}
     </div>
   </div>;

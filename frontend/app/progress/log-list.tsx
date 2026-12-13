@@ -357,7 +357,7 @@ function getRowData(log: Log, zone: string) {
       : notes || undefined;
 
   const SourceIcon = isAi
-    ? log.aiSummary?.source === 'VIDEO'
+    ? log.aiSummary?.source === 'VIDEO' || /^Tập theo video$/m.test(log.notes ?? '')
       ? FileVideo
       : Camera
     : log.source === 'OCCURRENCE'

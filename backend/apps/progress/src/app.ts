@@ -10,6 +10,7 @@ import { authenticatePrincipal, verifyCaller, type AuthConfig, type ProgressRequ
 import type { Database } from './database.js';
 import type { CatalogClient } from './modules/logs/catalog-client.js';
 import type { WorkoutClient } from './modules/logs/workout-client.js';
+import type { PoseClient } from './modules/logs/pose-client.js';
 import { reject } from './contract.js';
 import { Logs } from './modules/logs/logs.service.js';
 import { Summaries } from './modules/summary/summary.service.js';
@@ -35,8 +36,8 @@ class Problems implements ExceptionFilter{
   }
 }
 
-export async function createProgressApp(db:Database,auth:AuthConfig,catalog:CatalogClient,workout:WorkoutClient,now=()=>new Date()){
-  const logs=new Logs(db,catalog,workout,now);
+export async function createProgressApp(db:Database,auth:AuthConfig,catalog:CatalogClient,workout:WorkoutClient,now=()=>new Date(),pose?:PoseClient){
+  const logs=new Logs(db,catalog,workout,now,pose);
   const summaries=new Summaries(db);
   class OwnerGuard implements CanActivate{async canActivate(c:ExecutionContext){const req=c.switchToHttp().getRequest<ProgressRequest>();const p=await authenticatePrincipal(req,auth);req.actor=p.sub;req.roles=p.roles;return true;}}
   class AdminGuard implements CanActivate{async canActivate(c:ExecutionContext){const req=c.switchToHttp().getRequest<ProgressRequest>();const p=await authenticatePrincipal(req,auth);if(!p.roles.includes('ADMIN'))reject(403,'ADMIN_REQUIRED');req.actor=p.sub;req.roles=p.roles;return true;}}
