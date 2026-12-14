@@ -32,11 +32,16 @@ __pycache__/
 /docs/design/UI_*_PLAN.md
 /docs/guides/AI_HANDOFF.md
 /docs/guides/HUONG_DAN_KET_NOI_VISUAL_PARADIGM.md
-# Pose weights are downloaded by scripts/fetch-pose-weights.sh
-backend/apps/pose/engine/source/**/*.onnx*
-
 # Local catalog snapshots and Visual Paradigm temporary files
 /infra/seed/catalog-db.sql
 /infra/seed/catalog-objects.tar.gz
 *.vpp.lck
 *.vpp.bak_*
+
+# Local-only tests (not tracked)
+/tests/
+
+# Pose: only the six deployed v4 classifiers are tracked; older and detector weights stay local
+backend/apps/pose/engine/source/**/*_v3.onnx
+backend/apps/pose/engine/source/**/rtmpose-*.onnx
+backend/apps/pose/engine/source/**/yolox_*.onnx
