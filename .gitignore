@@ -41,7 +41,5 @@ __pycache__/
 # Local-only tests (not tracked)
 /tests/
 
-# Pose: only the six deployed v4 classifiers are tracked; older and detector weights stay local
+# Pose: older v3 weights stay local; v4 classifiers and the detector/pose models are tracked
 backend/apps/pose/engine/source/**/*_v3.onnx
-backend/apps/pose/engine/source/**/rtmpose-*.onnx
-backend/apps/pose/engine/source/**/yolox_*.onnx
