@@ -322,7 +322,7 @@
       "weak_rep_label": true
     }
   ],
-  "best_epoch": 33,
+  "best_epoch": 27,
   "manifest_sha256": "bd8883bf073068ec766a6aded0a0f3435836c43f2de83d60e1ef59abc01027f1",
   "split_counts": {
     "train": [

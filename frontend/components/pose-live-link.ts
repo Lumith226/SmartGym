@@ -14,13 +14,16 @@ const MEDIA_GAP_MS = 1; // the media clock only has to move forward
 const HOLD_MS = 8000; // while paused, one frame now and then stops the server closing the idle session
 const SETUP_WAIT_MS = 8000;
 const FINISH_WAIT_MS = 8000;
+const TAIL_FRAMES = 5; // the engine confirms a rep a moment after it ends, so the last one needs a short still tail
+const TAIL_STEP_MS = 150;
+const TAIL_BUDGET_MS = 4000;
 
 export const OPEN = 1, CLOSED = 3;
 type Pending = { frameId: number; timestamp: number; generation: number };
 type Inner = {
   socket: WebSocket; ready: boolean; closed: boolean; finishing: boolean; seq: number; lastMs: number; origin: number | null;
   lastSentAt: number; pending: Pending | null; acked: boolean; lastJpeg: ArrayBuffer | null; count: number;
-  onReady: ((ok: boolean) => void) | null; onFinished: ((id: string | null) => void) | null;
+  onReady: ((ok: boolean) => void) | null; onFinished: ((id: string | null) => void) | null; onFrame: (() => void) | null;
 };
 
 export type PoseLink = {
@@ -100,7 +103,7 @@ export function openPoseLink(targets: Record<string, string>): PoseLink {
       const socket = new WebSocket(url, PROTOCOL);
       socket.binaryType = 'arraybuffer';
       const made: Inner = { socket, ready: false, closed: false, finishing: false, seq: 0, lastMs: -1, origin: null, lastSentAt: -Infinity,
-        pending: null, acked: false, lastJpeg: null, count: 0, onReady: null, onFinished: null };
+        pending: null, acked: false, lastJpeg: null, count: 0, onReady: null, onFinished: null, onFrame: null };
       socket.onmessage = event => incoming(made, event.data);
       socket.onclose = socket.onerror = () => {
         if (made.closed) return;
@@ -128,6 +131,10 @@ export function openPoseLink(targets: Record<string, string>): PoseLink {
       return;
     }
     if (message.type === 'ack') { made.acked = true; return; }
+    if (message.type === 'frame' && message.frame_id === made.seq) {
+      if (Number.isInteger(message.rep_count)) made.count = message.rep_count;
+      made.onFrame?.();
+    }
     const pending = made.pending;
     if (!pending) return;
     if (message.type === 'frame' && message.frame_id === made.seq) {
@@ -195,11 +202,28 @@ export function openPoseLink(targets: Record<string, string>): PoseLink {
     send(current, current.lastJpeg, { frame_id: 0, timestamp: (current.lastMs + 100) / 1000, generation: 0 }, 'video', true);
   }, 2000);
 
+  // Re-send the last picture a few times (the same way the pause keep-alive does) so the engine can confirm a rep that
+  // ended just before the practice was closed. It adds no movement of its own; it only gives the cutter time to settle.
+  async function drainTail(current: Inner) {
+    if (!current.lastJpeg || current.closed) return;
+    const deadline = performance.now() + TAIL_BUDGET_MS;
+    for (let i = 0; i < TAIL_FRAMES && performance.now() < deadline && !current.closed; i++) {
+      await new Promise<void>(resolve => {
+        const timer = setTimeout(resolve, Math.min(2000, Math.max(0, deadline - performance.now())));
+        current.onFrame = () => { clearTimeout(timer); resolve(); };
+        send(current, current.lastJpeg!, { frame_id: 0, timestamp: (current.lastMs + TAIL_STEP_MS) / 1000, generation: 0 }, 'video', true);
+      });
+    }
+    current.onFrame = null;
+  }
+
   async function endSession(save: boolean): Promise<string | null> {
     const current = inner;
     inner = null;
     if (!current || current.closed) return null;
     if (!save || !current.ready) { drop(current); return null; }
+    await drainTail(current);
+    if (current.closed) return null;
     current.finishing = true; current.pending = null;
     return new Promise<string | null>(resolve => {
       const timer = setTimeout(() => { resolve(null); drop(current); }, FINISH_WAIT_MS);
