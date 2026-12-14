@@ -8,21 +8,22 @@ import { pose, type Live } from '../app/app/tap-ai/pose-client';
  */
 
 const PROTOCOL = 'smartgym.pose.v1';
-const MAX_WIDTH = 640, MAX_HEIGHT = 480;
-const FRAME_GAP_MS = 0; // no pacing of our own: the server keeps one frame in flight and drops the rest
+// Bound memory when decoding a video faster than the CPU can infer it.
+const MAX_BUFFER_BYTES = 32 * 1024 * 1024;
+const MAX_FRAMES = 900;
 const MEDIA_GAP_MS = 1; // the media clock only has to move forward
 const HOLD_MS = 8000; // while paused, one frame now and then stops the server closing the idle session
 const SETUP_WAIT_MS = 8000;
 const FINISH_WAIT_MS = 8000;
 const TAIL_FRAMES = 5; // the engine confirms a rep a moment after it ends, so the last one needs a short still tail
 const TAIL_STEP_MS = 150;
-const TAIL_BUDGET_MS = 4000;
+const FRAME_TIMEOUT_MS = 16500;
 
 export const OPEN = 1, CLOSED = 3;
 type Pending = { frameId: number; timestamp: number; generation: number };
 type Inner = {
   socket: WebSocket; ready: boolean; closed: boolean; finishing: boolean; seq: number; lastMs: number; origin: number | null;
-  lastSentAt: number; pending: Pending | null; acked: boolean; lastJpeg: ArrayBuffer | null; count: number;
+  lastSentAt: number; pending: Pending | null; lastJpeg: ArrayBuffer | null; count: number;
   onReady: ((ok: boolean) => void) | null; onFinished: ((id: string | null) => void) | null; onFrame: (() => void) | null;
 };
 
@@ -43,25 +44,26 @@ export type PoseLink = {
 
 export function openPoseLink(targets: Record<string, string>): PoseLink {
   let state = OPEN;
-  let inner: Inner | null = null;
-  let config: { exercise: string; target: string | undefined; source: 'camera' | 'video'; generation: number } | null = null;
+  type Stream = {
+    exercise: string; target?: string; source: 'camera' | 'video'; generation: number;
+    inner: Inner | null; frames: number; bytes: number; chain: Promise<void>; stopped: boolean;
+  };
+  let config: Stream | null = null;
   let consent: string | null = null;
-  let creating: Promise<Inner | null> | null = null;
-  let busy = false;
+  let saving: Promise<string | null> | null = null;
   const link: PoseLink = {
     get readyState() { return state; },
-    get bufferedAmount() { return inner?.socket.bufferedAmount ?? 0; },
+    get bufferedAmount() { return config?.inner?.socket.bufferedAmount ?? 0; },
     onopen: null, onmessage: null, onclose: null, onerror: null,
-    send(data) { if (state !== OPEN) return; if (typeof data === 'string') control(data); else void frame(data); },
+    send(data) { if (state !== OPEN) return; if (typeof data === 'string') control(data); else enqueue(data); },
     close() {
       if (state === CLOSED) return;
       state = CLOSED;
       clearInterval(hold);
-      drop(inner);
-      inner = null;
+      cancel();
       queueMicrotask(() => link.onclose?.());
     },
-    hasSession: () => Boolean(inner),
+    hasSession: () => Boolean(config?.inner || config?.frames),
     endSession,
   };
   const emit = (message: object) => { if (state === OPEN) link.onmessage?.({ data: JSON.stringify(message) }); };
@@ -70,7 +72,7 @@ export function openPoseLink(targets: Record<string, string>): PoseLink {
   function drop(target: Inner | null) {
     if (!target || target.closed) return;
     target.closed = true;
-    target.onReady?.(false); target.onFinished?.(null);
+    target.onFrame?.(); target.onReady?.(false); target.onFinished?.(null);
     try { target.socket.close(); } catch { /* already closed */ }
   }
 
@@ -79,18 +81,11 @@ export function openPoseLink(targets: Record<string, string>): PoseLink {
     try { message = JSON.parse(text); } catch { return; }
     if (message.type !== 'configure') return;
     const exercise = String(message.exercise);
-    const next = { exercise, target: targets[exercise], source: message.source === 'video' ? 'video' as const : 'camera' as const, generation: Number(message.generation) };
-    const previous = config;
+    cancel();
+    const next: Stream = { exercise, target: targets[exercise], source: message.source === 'video' ? 'video' : 'camera',
+      generation: Number(message.generation), inner: null, frames: 0, bytes: 0, chain: Promise.resolve(), stopped: false };
     config = next;
     const ready = () => emit({ type: 'ready', exercise, source: next.source, generation: next.generation });
-    if (inner && previous?.target !== next.target) { drop(inner); inner = null; }
-    if (inner && inner.ready && !inner.finishing) {
-      // Same exercise, new stretch of the clock (a seek or a restart): the server starts a new segment and keeps its count.
-      inner.onReady = ok => { if (ok) ready(); else fail('Phiên phân tích đã đóng.'); };
-      inner.pending = null; inner.lastMs = -1;
-      try { inner.socket.send(JSON.stringify({ type: 'reset' })); } catch { drop(inner); inner = null; ready(); }
-      return;
-    }
     queueMicrotask(ready);
   }
 
@@ -103,13 +98,12 @@ export function openPoseLink(targets: Record<string, string>): PoseLink {
       const socket = new WebSocket(url, PROTOCOL);
       socket.binaryType = 'arraybuffer';
       const made: Inner = { socket, ready: false, closed: false, finishing: false, seq: 0, lastMs: -1, origin: null, lastSentAt: -Infinity,
-        pending: null, acked: false, lastJpeg: null, count: 0, onReady: null, onFinished: null, onFrame: null };
+        pending: null, lastJpeg: null, count: 0, onReady: null, onFinished: null, onFrame: null };
       socket.onmessage = event => incoming(made, event.data);
       socket.onclose = socket.onerror = () => {
         if (made.closed) return;
-        made.closed = true;
-        made.onReady?.(false); made.onFinished?.(null);
-        if (inner === made) { inner = null; if (!made.finishing) fail('Phiên phân tích với máy chủ đã đóng. Kết quả đến lúc này vẫn được lưu.'); }
+        drop(made);
+        if (config?.inner === made) abort(config, 'Mất kết nối. Phiên phân tích chưa được lưu.');
       };
       return await new Promise<Inner | null>(resolve => {
         const timer = setTimeout(() => { drop(made); resolve(null); }, SETUP_WAIT_MS);
@@ -124,106 +118,123 @@ export function openPoseLink(targets: Record<string, string>): PoseLink {
     try { message = JSON.parse(data); } catch { return; }
     if (message.type === 'ready') { made.ready = true; made.onReady?.(true); return; }
     if (message.type === 'finished' && typeof message.resultId === 'string') { made.onFinished?.(message.resultId); return; }
-    if (message.type === 'error') {
-      if (made.finishing) return;
-      drop(made); if (inner === made) inner = null;
-      fail('Phiên phân tích bị máy chủ đóng (' + String(message.code ?? '') + ').');
+    if (message.type === 'error' || message.type === 'warning') {
+      drop(made);
+      if (config?.inner === made) abort(config, 'Không xử lý được khung hình. Phiên chưa được lưu.');
       return;
     }
-    if (message.type === 'ack') { made.acked = true; return; }
+    if (message.type === 'ack') return;
     if (message.type === 'frame' && message.frame_id === made.seq) {
       if (Number.isInteger(message.rep_count)) made.count = message.rep_count;
       made.onFrame?.();
     }
     const pending = made.pending;
-    if (!pending) return;
+    if (!pending || config?.inner !== made) return;
     if (message.type === 'frame' && message.frame_id === made.seq) {
       made.pending = null;
       if (Number.isInteger(message.rep_count)) made.count = message.rep_count;
       emit({ type: 'result', generation: pending.generation, frame_id: pending.frameId, timestamp: pending.timestamp, exercise: config?.exercise,
         found: message.found, keypoints: message.keypoints, rep_count: message.rep_count, just_finished_rep: message.just_finished_rep,
         completed_rep_results: message.completed_rep_results, state: message.state, result: message.result });
-    } else if (message.type === 'warning' && !made.acked) {
-      // The server skipped the frame (pace or size): answer "nothing seen" so the studio carries on with the next one.
-      made.pending = null;
-      emit({ type: 'result', generation: pending.generation, frame_id: pending.frameId, timestamp: pending.timestamp, exercise: config?.exercise,
-        found: false, keypoints: [], rep_count: made.count, just_finished_rep: false, completed_rep_results: [], state: 'READY', result: null });
     }
   }
 
-  async function frame(blob: Blob) {
-    if (busy) return;
-    if (!config?.target) { fail('Bài tập này chưa hỗ trợ phân tích trực tiếp.'); return; }
-    busy = true;
-    const cfg = config;
-    try {
+  function cancel() {
+    if (!config) return;
+    config.stopped = true;
+    drop(config.inner);
+    config = null;
+  }
+
+  function abort(stream: Stream, reason: string) {
+    stream.stopped = true;
+    drop(stream.inner);
+    if (config === stream) { config = null; fail(reason); }
+  }
+
+  // Only an analysis result releases the next packet. An ACK confirms receipt only.
+  function enqueue(blob: Blob) {
+    const stream = config;
+    if (!stream?.target) { fail('Bài tập chưa hỗ trợ phân tích trực tiếp.'); return; }
+    if (stream.frames >= MAX_FRAMES || stream.bytes + blob.size > MAX_BUFFER_BYTES) {
+      abort(stream, 'Hàng đợi đã đầy. Phiên chưa lưu. Hãy dùng chức năng phân tích toàn bộ video.');
+      return;
+    }
+    stream.frames++; stream.bytes += blob.size;
+    stream.chain = stream.chain.then(async () => {
+      if (stream.stopped) return;
       const buffer = await blob.arrayBuffer();
-      const metaLength = new DataView(buffer).getUint32(0, true);
-      const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, metaLength))) as { frame_id: number; timestamp: number; generation: number };
-      const jpeg = buffer.slice(4 + metaLength);
-      if (!inner) {
-        creating ??= open(cfg.target!).finally(() => { creating = null; });
-        const made = await creating;
-        if (!made) { fail('Chưa mở được phiên phân tích với máy chủ. Hãy thử lại.'); return; }
-        if (state !== OPEN || config !== cfg) return;
-        inner = made;
-      }
-      const current = inner;
-      if (!current || current.closed) return;
-      send(current, jpeg, meta, cfg.source);
-    } catch { fail('Gói hình không đọc được.'); } finally { busy = false; }
+      const size = new DataView(buffer).getUint32(0, true);
+      const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, size)));
+      if (meta.generation !== stream.generation || stream.stopped) return;
+      const current = stream.inner ?? await open(stream.target!);
+      if (!current) throw new Error('LIVE_OPEN');
+      if (stream.stopped) { drop(current); return; }
+      stream.inner = current;
+      await processFrame(current, buffer.slice(4 + size), meta, stream.source);
+    }).catch(() => abort(stream, 'Không nhận được kết quả phân tích. Phiên chưa được lưu.'))
+      .finally(() => { stream.frames--; stream.bytes -= blob.size; });
+  }
+
+  function processFrame(current: Inner, jpeg: ArrayBuffer, meta: { frame_id: number; timestamp: number; generation: number },
+    source: 'camera' | 'video', still = false) {
+    return new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => drop(current), FRAME_TIMEOUT_MS);
+      current.onFrame = () => {
+        clearTimeout(timer);
+        current.onFrame = null;
+        if (current.closed) reject(new Error('LIVE_CLOSED')); else resolve();
+      };
+      try { send(current, jpeg, meta, source, still); } catch { drop(current); }
+    });
   }
 
   function send(current: Inner, jpeg: ArrayBuffer, meta: { frame_id: number; timestamp: number; generation: number }, source: 'camera' | 'video', keepAlive = false) {
     let ms = Math.round(meta.timestamp * 1000);
     if (source === 'camera') { current.origin ??= ms; ms -= current.origin; }
     ms = Math.max(ms, current.lastMs < 0 ? 0 : current.lastMs + MEDIA_GAP_MS);
-    if (ms > 900000) { fail('Phiên phân tích đã quá dài. Hãy kết thúc rồi bắt đầu lại.'); return; }
-    const wait = Math.max(0, current.lastSentAt + FRAME_GAP_MS - performance.now());
-    const go = () => {
-      if (current.closed || current.socket.readyState !== WebSocket.OPEN) return;
-      const packet = new ArrayBuffer(12 + jpeg.byteLength);
-      const view = new DataView(packet);
-      current.seq += 1;
-      view.setUint32(0, current.seq);
-      view.setBigUint64(4, BigInt(ms));
-      new Uint8Array(packet, 12).set(new Uint8Array(jpeg));
-      current.lastMs = ms; current.lastSentAt = performance.now(); current.acked = false; current.lastJpeg = jpeg;
-      current.pending = keepAlive ? null : { frameId: meta.frame_id, timestamp: meta.timestamp, generation: meta.generation };
-      current.socket.send(packet);
-    };
-    if (wait > 0) setTimeout(go, wait); else go();
+    if (ms > 900000 || current.closed || current.socket.readyState !== WebSocket.OPEN) throw new Error('LIVE_CLOSED');
+    const packet = new ArrayBuffer(12 + jpeg.byteLength);
+    const view = new DataView(packet);
+    current.seq += 1;
+    view.setUint32(0, current.seq);
+    view.setBigUint64(4, BigInt(ms));
+    new Uint8Array(packet, 12).set(new Uint8Array(jpeg));
+    current.lastMs = ms; current.lastSentAt = performance.now(); current.lastJpeg = jpeg;
+    current.pending = keepAlive ? null : { frameId: meta.frame_id, timestamp: meta.timestamp, generation: meta.generation };
+    current.socket.send(packet);
   }
 
   const hold = setInterval(() => {
-    const current = inner;
-    if (!current || !current.ready || current.closed || current.finishing || current.pending || !current.lastJpeg) return;
+    const stream = config;
+    const current = stream?.inner;
+    if (!stream || stream.frames || !current?.lastJpeg || current.closed || current.onFrame) return;
     if (performance.now() - current.lastSentAt < HOLD_MS) return;
-    send(current, current.lastJpeg, { frame_id: 0, timestamp: (current.lastMs + 100) / 1000, generation: 0 }, 'video', true);
+    stream.chain = processFrame(current, current.lastJpeg!, { frame_id: 0, timestamp: (current.lastMs + 1) / 1000, generation: 0 }, 'video', true)
+      .catch(() => abort(stream, 'Phiên tạm dừng đã mất kết nối.'));
   }, 2000);
 
-  // Re-send the last picture a few times (the same way the pause keep-alive does) so the engine can confirm a rep that
-  // ended just before the practice was closed. It adds no movement of its own; it only gives the cutter time to settle.
-  async function drainTail(current: Inner) {
-    if (!current.lastJpeg || current.closed) return;
-    const deadline = performance.now() + TAIL_BUDGET_MS;
-    for (let i = 0; i < TAIL_FRAMES && performance.now() < deadline && !current.closed; i++) {
-      await new Promise<void>(resolve => {
-        const timer = setTimeout(resolve, Math.min(2000, Math.max(0, deadline - performance.now())));
-        current.onFrame = () => { clearTimeout(timer); resolve(); };
-        send(current, current.lastJpeg!, { frame_id: 0, timestamp: (current.lastMs + TAIL_STEP_MS) / 1000, generation: 0 }, 'video', true);
-      });
-    }
-    current.onFrame = null;
+  function endSession(save: boolean): Promise<string | null> {
+    const stream = config;
+    if (!save) { cancel(); return Promise.resolve(null); }
+    if (!stream) return saving ?? Promise.resolve(null);
+    config = null;
+    const task = finish(stream).finally(() => { if (saving === task) saving = null; });
+    saving = task;
+    return task;
   }
 
-  async function endSession(save: boolean): Promise<string | null> {
-    const current = inner;
-    inner = null;
-    if (!current || current.closed) return null;
-    if (!save || !current.ready) { drop(current); return null; }
-    await drainTail(current);
-    if (current.closed) return null;
+  async function finish(stream: Stream): Promise<string | null> {
+    await stream.chain;
+    const current = stream.inner;
+    if (!current?.lastJpeg || current.closed || stream.stopped) return null;
+    // Flush only after all original frames. Stop on the first confirmed completion.
+    const count = current.count;
+    try {
+      for (let i = 0; i < TAIL_FRAMES && current.count === count; i++) {
+        await processFrame(current, current.lastJpeg!, { frame_id: 0, timestamp: (current.lastMs + TAIL_STEP_MS) / 1000, generation: 0 }, 'video', true);
+      }
+    } catch { drop(current); return null; }
     current.finishing = true; current.pending = null;
     return new Promise<string | null>(resolve => {
       const timer = setTimeout(() => { resolve(null); drop(current); }, FINISH_WAIT_MS);

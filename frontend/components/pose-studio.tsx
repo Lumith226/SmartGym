@@ -239,6 +239,9 @@ export function PoseStudio({
   const [roundtripMs, setRoundtripMs] = React.useState('—');
 
   const [viewScope, setViewScope] = React.useState<'live' | 'whole'>('live');
+  const [liveResultId, setLiveResultId] = React.useState<string>();
+  const [finishing, setFinishing] = React.useState(false);
+  const finishingRef = React.useRef(0);
   const [liveResult, setLiveResult] = React.useState<InferencePayload | null>(null);
   const [wholeResultId, setWholeResultId] = React.useState<string>();
   const [wholeResult, setWholeResult] = React.useState<InferencePayload | null>(null);
@@ -262,7 +265,6 @@ export function PoseStudio({
   // Seeking starts a new tracker on the server: the counter carries on from here, and a stretch
   // already analysed is shown again without being saved twice.
   const countOffsetRef = React.useRef(0);
-  const analyzedUpToRef = React.useRef(0);
   // Opened for one exercise of a workout session: its result belongs to that exercise only.
   const [fromWorkout, setFromWorkout] = React.useState(false);
   React.useEffect(() => { setFromWorkout(Boolean(new URLSearchParams(window.location.search).get('handoff'))); }, []);
@@ -377,8 +379,8 @@ export function PoseStudio({
     aiFlushRef.current();
     aiBaselineRef.current = 0;
     countOffsetRef.current = 0;
-    analyzedUpToRef.current = 0;
     setLiveResult(null);
+    setLiveResultId(undefined);
     pointsRef.current = [];
     poseReceivedAtRef.current = 0;
     analysisTimesRef.current = [];
@@ -655,25 +657,26 @@ export function PoseStudio({
             const pending = pendingRef.current;
             inFlightRef.current = false;
             pendingRef.current = null;
-            if (!pending || pending.frameId !== message.frame_id || !runningRef.current) return;
+            if (!runningRef.current || (poseConfigurationRef.current.source === 'camera' && pending?.frameId !== message.frame_id)) return;
             const now = performance.now();
-            pointsRef.current = message.keypoints || [];
+            const lag = (videoRef.current?.currentTime ?? 0) - Number(message.timestamp);
+            pointsRef.current = poseConfigurationRef.current.source === 'video' && lag > 0.25 ? [] : message.keypoints || [];
             poseReceivedAtRef.current = now;
             setLiveResult(message.result || null);
             cameraStartRef.current ||= now;
             rememberFrame(now, message.keypoints || []);
-            const repTime = poseConfigurationRef.current.source === 'video' && videoRef.current ? videoRef.current.currentTime : (now - cameraStartRef.current) / 1000;
+            const repTime = poseConfigurationRef.current.source === 'video' ? Number(message.timestamp) : (now - cameraStartRef.current) / 1000;
             const completed: any[] = Array.isArray(message.completed_rep_results) ? message.completed_rep_results : [];
             if (completed.length) addRepsRef.current(completed, () => repTime);
             analysisTimesRef.current.push(now);
             analysisTimesRef.current = analysisTimesRef.current.filter(t => now - t < 2000);
-            setRoundtripMs(`${Math.round(now - pending.captureAt)} ms`);
+            setRoundtripMs(poseConfigurationRef.current.source === 'video'
+              ? `trễ ${Math.max(0, lag).toFixed(1)} s` : `${Math.round(now - (pending?.captureAt ?? now))} ms`);
             setRepCount(countOffsetRef.current + (Number(message.rep_count) || 0));
             setMeasuredRepCount(Number.isInteger(message.rep_count) && message.rep_count >= 0 ? message.rep_count : null);
             if (Number.isInteger(message.rep_count) && message.rep_count >= 0) {
               const count = message.rep_count as number;
               if (count < aiBaselineRef.current) aiBaselineRef.current = 0;
-              if (poseConfigurationRef.current.source === 'video' && repTime <= analyzedUpToRef.current) aiBaselineRef.current = count;
               let session = aiSessionRef.current;
               if (!session && count > aiBaselineRef.current) {
                 session = aiSessionRef.current = { key: crypto.randomUUID(), startedAt: Date.now(), baseline: aiBaselineRef.current, reps: 0, labels: new Map(), details: [], images: [], usable: false };
@@ -819,6 +822,15 @@ export function PoseStudio({
     let rafId = 0;
     let lastMetricUpdate = 0;
     let lastMediaTime = -1;
+    const video = videoRef.current;
+    const usePresentationClock = source === 'video' && typeof video?.requestVideoFrameCallback === 'function';
+    let videoCallback: number | undefined;
+    // Read the presentation timestamp of the decoded picture, not the display refresh clock.
+    function presented(now: number, metadata: VideoFrameCallbackMetadata) {
+      if (!video) return;
+      videoCallback = video.requestVideoFrameCallback(presented);
+      maybeSendFrame(now, metadata.mediaTime);
+    }
 
     function rate(times: number[], now: number) {
       const recent = times.filter(t => now - t < 2000);
@@ -843,8 +855,9 @@ export function PoseStudio({
         return;
       }
       if (!ws || ws.readyState !== OPEN || ws.bufferedAmount > 256 * 1024) return;
-      if (now - lastSentAtRef.current < 40 || mediaTime <= lastSentMediaRef.current) return;
+      if (mediaTime <= lastSentMediaRef.current || (source === 'camera' && now - lastSentAtRef.current < 40)) return;
 
+      if (source === 'video' && mediaTime - lastSentMediaRef.current < 1 / 30 - 0.001) return;
       const gen = generationRef.current;
       inFlightRef.current = true;
       lastSentAtRef.current = now;
@@ -857,36 +870,26 @@ export function PoseStudio({
       const frameId = ++frameIdRef.current;
       pendingRef.current = { frameId, captureAt: now };
 
-      captureCanvas.toBlob(
-        async blob => {
+      const meta = new TextEncoder().encode(JSON.stringify({ frame_id: frameId, timestamp: mediaTime, generation: gen }));
+      const header = new ArrayBuffer(4);
+      new DataView(header).setUint32(0, meta.length, true);
+      if (source === 'video') {
+        // Capture the current picture synchronously so "ended" cannot overtake the final JPEG.
+        try {
+          const jpeg = atob(captureCanvas.toDataURL('image/jpeg', 0.82).split(',')[1]);
+          ws.send(new Blob([header, meta, Uint8Array.from(jpeg, c => c.charCodeAt(0))]));
+        } catch {
+          void ws.endSession(false);
+          endAnalysis();
+          setNotice('Không đọc được khung hình. Phiên phân tích chưa được lưu.', 'error');
+        } finally { inFlightRef.current = false; }
+      } else {
+        captureCanvas.toBlob(blob => {
           if (gen !== generationRef.current || ws !== socketRef.current) return;
-          if (!blob || !runningRef.current || ws.readyState !== OPEN) {
-            inFlightRef.current = false;
-            pendingRef.current = null;
-            return;
-          }
-          try {
-            const imgBuf = await blob.arrayBuffer();
-            if (gen !== generationRef.current || ws !== socketRef.current) return;
-            if (!runningRef.current) {
-              inFlightRef.current = false;
-              pendingRef.current = null;
-              return;
-            }
-            const metaBytes = new TextEncoder().encode(
-              JSON.stringify({ frame_id: frameId, timestamp: mediaTime, generation: gen }),
-            );
-            const header = new ArrayBuffer(4);
-            new DataView(header).setUint32(0, metaBytes.length, true);
-            ws.send(new Blob([header, metaBytes, imgBuf]));
-          } catch {
-            inFlightRef.current = false;
-            pendingRef.current = null;
-          }
-        },
-        'image/jpeg',
-        0.82,
-      );
+          if (!blob || !runningRef.current || ws.readyState !== OPEN) { inFlightRef.current = false; return; }
+          ws.send(new Blob([header, meta, blob]));
+        }, 'image/jpeg', 0.82);
+      }
     }
 
     function tick(now: number) {
@@ -897,7 +900,7 @@ export function PoseStudio({
           lastMediaTime = v.currentTime;
           displayTimesRef.current.push(now);
           displayTimesRef.current = displayTimesRef.current.filter(t => now - t < 1500);
-          maybeSendFrame(now, source === 'camera' ? now / 1000 : v.currentTime);
+          if (!usePresentationClock) maybeSendFrame(now, source === 'camera' ? now / 1000 : v.currentTime);
         }
       }
 
@@ -965,7 +968,11 @@ export function PoseStudio({
     }
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    if (usePresentationClock && video) videoCallback = video.requestVideoFrameCallback(presented);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (videoCallback !== undefined) video?.cancelVideoFrameCallback(videoCallback);
+    };
   }, [source]);
 
   async function handleOpenCamera(customDeviceId?: string) {
@@ -1097,14 +1104,17 @@ export function PoseStudio({
       setNotice('AI chưa kết nối. Hãy chờ kết nối lại rồi bấm Phân tích.', 'error');
       return;
     }
+    if (finishingRef.current) { notify.info('Hãy chờ lưu xong phiên trước.'); return; }
     const attempt = ++analysisAttemptRef.current;
+    const continuing = heldRef.current && socketRef.current?.hasSession();
     heldRef.current = false;
     setHeld(false);
     runningRef.current = true;
     setRunning(true);
 
-    const resumeVideo = configuredRef.current && !v.ended && (source === 'camera'
-      ? heldRef.current : source === 'video' && v.currentTime >= lastSentMediaRef.current);
+    // A presented frame's mediaTime may be ahead of currentTime when paused.
+    // onSeeking already invalidates the session for a change of position.
+    const resumeVideo = continuing && configuredRef.current && !v.ended;
     if (source === 'video') {
       if (!resumeVideo) configuredRef.current = false;
       if (v.ended) v.currentTime = 0;
@@ -1188,7 +1198,7 @@ export function PoseStudio({
     }
     const details = rows.slice(0, 100).map(row => repDetail(row, Number(row.rep_interval?.end) || 0, selectedId, labels));
     saveAiLog(crypto.randomUUID(), selectedId, 'VIDEO', rows.length, Date.now() - Math.round(videoDuration * 1000), {
-      poseResultId, usable: rows.some(row => row.quality?.usable !== false), labels: [...labels.values()], reps: details,
+      poseResultId, usable: rows.some(row => row.quality?.usable !== false), labels: [...labels.values()], reps: details.slice(0, 100),
       images: keepImagesRef.current ? () => framesFromFile(file, rows.slice(0, 100)
         .map((row, i) => ({ rep: i + 1, seconds: (Number(row.rep_interval?.start ?? row.rep_interval?.end) + Number(row.rep_interval?.end)) / 2 || 0, wrong: details[i].usable && details[i].errors.length > 0 }))
         .filter(item => item.wrong)) : undefined,
@@ -1350,19 +1360,23 @@ export function PoseStudio({
       }
       if (keepalive) return;
       if (response.status === 401) { notify.info('Đăng nhập để lưu buổi tập AI vào nhật ký.'); return; }
+      if (response.status === 409 && (await response.clone().json().catch(() => null))?.code === 'POSE_ALREADY_LOGGED') {
+        notify.info('Kết quả này đã được ghi nhật ký. Nếu đã xóa, hãy khôi phục bản ghi cũ.');
+        return;
+      }
       if (!response.ok) throw new Error('save failed');
       const log = await response.json().catch(() => null);
       notify.success('Đã lưu kết quả vào Kết quả tập.', log?.id ? 'Bạn có thể xem lại ở mục Tiến độ.' : undefined);
-    }).catch(() => { extra.onFail?.(); if (!keepalive) notify.error('Chưa lưu được buổi tập AI. Kiểm tra kết nối rồi tập tiếp, lượt sau sẽ được lưu.'); });
+    }).catch(() => { extra.onFail?.(); if (!keepalive) notify.error('Pose đã xử lý xong nhưng chưa ghi được nhật ký. Vui lòng kiểm tra kết nối.'); });
   }, [catalogIds, libraryExercises, onResult, notify]);
 
   const targetToastRef = React.useRef(false);
   React.useEffect(() => {
-    if (target && repCount >= target) {
-      aiFlushRef.current();
+    if (target && repCount >= target && !targetToastRef.current) {
+      endAnalysis();
       if (!targetToastRef.current) { targetToastRef.current = true; notify.success(`Đạt mục tiêu ${target} lần.`, 'Kết quả đang được lưu.'); }
     } else if (repCount === 0) targetToastRef.current = false;
-  }, [repCount, target]);
+  }, [repCount, target, endAnalysis]);
 
   const wasRunningRef = React.useRef(false);
   React.useEffect(() => {
@@ -1375,30 +1389,37 @@ export function PoseStudio({
 
   React.useEffect(() => {
     aiFlushRef.current = (keepalive = false) => {
-      const session = aiSessionRef.current;
+      const session = aiSessionRef.current ?? { key: crypto.randomUUID(), startedAt: Date.now(), images: [] };
       aiSessionRef.current = null;
       const link = socketRef.current;
-      if (!session || session.reps < 1) { void link?.endSession(false); return; }
-      aiBaselineRef.current = session.baseline + session.reps;
+      if (!link?.hasSession()) return;
+      const generation = generationRef.current;
+      aiBaselineRef.current = 0;
       const file = videoFileRef.current;
       const { exerciseId, source: mediaSource } = poseConfigurationRef.current;
       const fromFile = mediaSource === 'video';
-      // The server's live session turns into a stored result with a code; if it cannot, the summary is still saved.
-      const commit = (poseResultId?: string) => saveAiLog(session.key, exerciseId, fromFile ? 'VIDEO' : 'LIVE', session.reps, session.startedAt, { poseResultId, notes: fromFile ? 'Tập theo video' : undefined, usable: session.usable, labels: [...session.labels.values()], reps: session.details,
-        images: !keepImagesRef.current ? undefined : mediaSource === 'video' && file
-          ? () => framesFromFile(file, session.details.map((item, i) => ({
-              rep: i + 1, wrong: item.usable && item.errors.length > 0,
-              seconds: Math.max(((session.details[i - 1]?.atSeconds ?? item.atSeconds - 3) + item.atSeconds) / 2, item.atSeconds - 1.5),
-            })).filter(item => item.wrong))
-          : session.images }, keepalive);
-      if (link?.hasSession() && !keepalive) {
-        // The saved numbers are Pose's own, read back by the result code. Without that code nothing is saved.
-        void link.endSession(true).then(async id => {
-          if (!id) { commit(); return; }
+      finishingRef.current++;
+      setFinishing(true);
+      if (!keepalive) notify.info('Đang xử lý các khung hình còn lại. Vui lòng giữ trang mở.');
+      void link.endSession(true).then(async id => {
+          if (!id) { notify.error('Phiên phân tích chưa được lưu. Kiểm tra kết nối và dữ liệu hình ảnh.'); return; }
           try {
+            const summary = await pose<{ repCount: number | null }>('/results/' + id);
+            if (!summary.repCount) { notify.info('Chưa ghi nhận được lượt tập hoàn chỉnh.'); return; }
             const display = await pose<{ rep_results?: any[] }>('/results/' + id + '/video');
-            const rows = Array.isArray(display.rep_results) ? display.rep_results.slice(0, 100) : [];
-            if (!rows.length) { commit(id); return; }
+            const rows = Array.isArray(display.rep_results) ? display.rep_results : [];
+            if (!rows.length || summary.repCount !== rows.length) {
+              notify.info('Chưa đủ dữ liệu để lưu chính xác số lượt. Hãy kiểm tra lại kết quả Pose.');
+              return;
+            }
+            if (generation === generationRef.current && !runningRef.current) {
+              setLiveResultId(id);
+              setLogSource('live');
+              setRepLog(rows.map((row, i) => toRepEntry(row, i + 1, Number(row.rep_interval?.end) || 0)));
+              setRepCount(rows.length);
+              setMeasuredRepCount(rows.length);
+              setPoseStatusText('ĐÃ PHÂN TÍCH');
+            }
             const exercise = exercisesRef.current.find(item => item.id === exerciseId);
             const labels = new Map<string, SavedLabel>();
             for (const result of rows.flatMap(row => (row.label_results ?? []) as LabelResultRow[])) {
@@ -1408,22 +1429,30 @@ export function PoseStudio({
             }
             const details = rows.map(row => repDetailOf(row, Number(row.rep_interval?.end) || 0, exercise, labels));
             saveAiLog(session.key, exerciseId, 'LIVE', rows.length, session.startedAt, { poseResultId: id, notes: fromFile ? 'Tập theo video' : undefined,
-              usable: rows.some(row => row.quality?.usable !== false), labels: [...labels.values()], reps: details,
+              usable: rows.some(row => row.quality?.usable !== false), labels: [...labels.values()], reps: details.slice(0, 100),
               images: !keepImagesRef.current ? undefined : fromFile && file
                 ? () => framesFromFile(file, details.map((item, i) => ({ rep: i + 1, wrong: item.usable && item.errors.length > 0,
                     seconds: Math.max(((details[i - 1]?.atSeconds ?? item.atSeconds - 3) + item.atSeconds) / 2, item.atSeconds - 1.5) })).filter(item => item.wrong))
                 : session.images }, false);
-          } catch { commit(id); }
+          } catch { notify.error('Pose đã lưu kết quả nhưng chưa đọc được để ghi nhật ký.'); }
+        }).finally(() => {
+          finishingRef.current--;
+          if (!finishingRef.current) setFinishing(false);
         });
-      }
-      else { void link?.endSession(false); commit(); }
     };
-  }, [saveAiLog]);
+  });
 
   React.useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (finishingRef.current || socketRef.current?.hasSession()) {
+        event.preventDefault();
+        event.returnValue = true;
+      }
+    };
+    window.addEventListener('beforeunload', warn);
     const flush = () => aiFlushRef.current(true);
     window.addEventListener('pagehide', flush);
-    return () => { window.removeEventListener('pagehide', flush); aiFlushRef.current(true); };
+    return () => { window.removeEventListener('beforeunload', warn); window.removeEventListener('pagehide', flush); aiFlushRef.current(true); };
   }, []);
 
   // Tóm tắt kết quả quan sát
@@ -1470,12 +1499,12 @@ export function PoseStudio({
   addRepsRef.current = (rows, timeOf) => {
     const last = toRepEntry(rows[rows.length - 1], 0, timeOf(rows[rows.length - 1]));
     const added = rows.map(row => toRepEntry(row, 0, timeOf(row)));
-    // Replaying a stretch of video replaces its earlier rows instead of listing the same rep twice.
+    // Replays start a fresh session. Consecutive reps can be less than one second apart.
     // Live rows never mix with the rows of a whole-video run: the two read the video differently.
     const fresh = logSourceRef.current === 'whole';
     logSourceRef.current = 'live';
     setLogSource('live');
-    setRepLog(previous => [...(fresh ? [] : previous).filter(old => !added.some(entry => Math.abs(entry.time - old.time) < 1)), ...added]
+    setRepLog(previous => [...(fresh ? [] : previous), ...added]
       .sort((a, b) => a.time - b.time).map((entry, i) => ({ ...entry, n: i + 1 })));
     setFlash(last);
   };
@@ -1819,6 +1848,7 @@ export function PoseStudio({
     >
       {/* ===== NỀN: VIDEO TOÀN MÀN HÌNH + KHUNG XƯƠNG PHÂN TÍCH TRỰC TIẾP ===== */}
       <div className={cn('absolute inset-0', hasMedia && 'bg-black', split && 'right-[var(--pose-column)]')}>
+      {finishing && <p role="status" className="absolute top-16 left-1/2 z-30 -translate-x-1/2 rounded bg-black/85 px-3 py-2 text-sm text-white">Đang xử lý các khung hình còn lại. Hãy giữ trang mở.</p>}
       <video
         ref={videoRef}
         muted={videoMuted}
@@ -1859,13 +1889,11 @@ export function PoseStudio({
           pointsRef.current = [];
           const sent = lastSentMediaRef.current;
           const time = video.currentTime;
-          if (!runningRef.current || video.srcObject || sent < 0 || (time >= sent && time - sent <= 2)) return;
-          aiFlushRef.current();
-          aiBaselineRef.current = 0;
-          analyzedUpToRef.current = Math.max(analyzedUpToRef.current, sent);
-          countOffsetRef.current = time > sent ? repCount : repLog.filter(entry => entry.time < time).length;
-          setRepCount(countOffsetRef.current);
-          sendConfigure(poseConfigurationRef.current.exerciseId, 'video', false, true);
+          if (!socketRef.current?.hasSession() || video.srcObject || sent < 0 || Math.abs(time - sent) < 0.12) return;
+          void socketRef.current?.endSession(false);
+          aiSessionRef.current = null;
+          sendConfigure(poseConfigurationRef.current.exerciseId, 'video', true);
+          notify.info('Đã tua video. Phân tích lại từ vị trí mới, không cộng dồn đoạn trước.');
         }}
         onPause={event => {
           if (!event.currentTarget.paused) return;
@@ -2221,7 +2249,7 @@ export function PoseStudio({
                 </button>
 
                 {(running || held) && (
-                  <button type="button" onClick={() => { endAnalysis(); setNotice(repCount >= 1 ? 'Đã kết thúc. Đang lưu kết quả vào Kết quả tập…' : 'Đã kết thúc. Chưa đếm được lần nào nên chưa có gì để lưu.'); }}
+                  <button type="button" onClick={() => { endAnalysis(); }}
                     className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] border border-foreground/20 px-3 text-xs font-semibold text-foreground hover:bg-foreground/10">
                     <Square size={13} /><span>Kết thúc &amp; lưu</span>
                   </button>
@@ -2251,6 +2279,8 @@ export function PoseStudio({
                     <div className="absolute bottom-full right-0 mb-2 w-56 border border-border bg-card text-sm shadow-lg">
                       <button type="button" disabled={busyWhole} className="flex min-h-10 w-full cursor-pointer items-center gap-3 px-3 text-left text-foreground hover:bg-muted disabled:opacity-50"
                         onClick={() => {
+                          void socketRef.current?.endSession(false);
+                          aiSessionRef.current = null;
                           sendConfigure(selectedId, source, false);
                           if (source === 'video') {
                             if (videoRef.current) videoRef.current.currentTime = 0;
@@ -2315,14 +2345,14 @@ export function PoseStudio({
       {!dockMinimized && (
         <div className={cn('pointer-events-auto absolute right-3 bottom-[6.5rem] z-30 w-[min(440px,calc(100%-1.5rem))] sm:right-4 transition-all duration-300', split && '!right-[calc(var(--pose-column)+16px)]')}>
           <RagDock key={viewScope === 'whole' ? wholeResultId : selectedId}
-            session={activeResult && activeExercise ? (() => {
+            session={(activeResult || (viewScope === 'live' && liveResultId)) && activeExercise ? (() => {
               // The running or just-saved set (all reps), else what is on screen.
               const open = aiSessionRef.current;
               const set = open && open.reps >= 1
                 ? { reps: open.reps, errors: [...open.labels.values()].filter(label => label.kind === 'error').map(label => label.nameVi) }
                 : loggedRef.current?.poseExerciseId === activeExercise.id ? loggedRef.current
                 : { reps: repCount, errors: detectedErrors.map(label => label.name_vi) };
-              return { exercise: activeExercise.name, reps: set.reps, errors: set.errors, resultId: viewScope === 'whole' ? wholeResultId : undefined };
+              return { exercise: activeExercise.name, reps: set.reps, errors: set.errors, resultId: viewScope === 'whole' ? wholeResultId : liveResultId };
             })() : undefined}
             minimized={false}
             onToggleMinimize={() => setDockMinimized(true)}

@@ -319,7 +319,7 @@ export function createProgressMetricsModule(db: Database, OwnerGuard: Type<CanAc
       const row = (await db.query<Record<string, string>>(`
         SELECT
           count(*) FILTER (WHERE deleted_at IS NULL)::text AS total_logs,
-          count(*) FILTER (WHERE deleted_at IS NULL AND source_type='POSE')::text AS pose_logs,
+          count(*) FILTER (WHERE deleted_at IS NULL AND source_type IN ('POSE','AI'))::text AS pose_logs,
           count(*) FILTER (WHERE deleted_at IS NULL AND source_type='OCCURRENCE')::text AS scheduled_logs,
           count(*) FILTER (WHERE deleted_at IS NULL AND source_type='MANUAL')::text AS manual_logs,
           count(DISTINCT owner_user_id) FILTER (WHERE deleted_at IS NULL)::text AS active_users,

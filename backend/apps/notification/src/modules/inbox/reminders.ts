@@ -3,7 +3,7 @@ import {Database,SqlClient} from '../../database.js';
 import {InvalidEvent,NotificationContact,PreferencesInput,parsePreferences,parseWorkoutEvent,type SessionEvent} from '../../contracts.js';
 import {backoffs,canonical,DeliveryError,Job,Outcome} from '../delivery/jobs.js';
 
-type Projection=Record<string,unknown>&{occurrence_id:string;owner_user_id:string;version:number;status:string;starts_at:Date;ends_at:Date;time_zone:string};
+type Projection=Record<string,unknown>&{occurrence_id:string;owner_user_id:string;version:number;status:string;starts_at:Date;ends_at:Date;updated_at:Date;time_zone:string};
 type Preferences=Record<string,unknown>&{user_id:string;reminder_in_app_enabled:boolean;reminder_email_enabled:boolean;lead_minutes:number;version:number};
 type ReminderJob=Job&{owner_user_id:string;channel:'IN_APP'|'EMAIL';source_version:number;status:string;due_at:Date};
 const CONSUMER='notification.workout.v1';
@@ -19,11 +19,12 @@ async function completed(client:SqlClient,occurrenceId:string){
   return (await client.query('SELECT 1 FROM occurrence_completions WHERE occurrence_id=$1',[occurrenceId])).rows.length>0;
 }
 /** A session set to start within this time was just moved or created by the user to train now: no reminder. */
+// updated_at records this occurrence version, not worker claim or retry time.
 const IMMINENT_MS=5*60000;
 function cancellation(projection:Projection,pref:Preferences,channel:string,now:Date,done=false):string|null{
   const start=new Date(projection.starts_at).getTime();
   return projection.status!=='SCHEDULED'?'OCCURRENCE_CANCELED':done?'OCCURRENCE_COMPLETED':start<=now.getTime()?'OCCURRENCE_STARTED':
-    start-now.getTime()<IMMINENT_MS?'OCCURRENCE_IMMINENT':!enabled(pref,channel)?'PREFERENCE_DISABLED':null;
+    start-new Date(projection.updated_at).getTime()<IMMINENT_MS?'OCCURRENCE_IMMINENT':!enabled(pref,channel)?'PREFERENCE_DISABLED':null;
 }
 async function schedule(client:SqlClient,p:Projection,pref:Preferences,now:Date){
   // Never revoke SENDING: SMTP may already have accepted it. A CLAIMED worker loses its token.
@@ -69,7 +70,7 @@ export class ReminderInbox{
         VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(occurrence_id) DO UPDATE SET version=EXCLUDED.version,status=EXCLUDED.status,
         starts_at=EXCLUDED.starts_at,ends_at=EXCLUDED.ends_at,time_zone=EXCLUDED.time_zone,updated_at=EXCLUDED.updated_at
         WHERE occurrence_projection.owner_user_id=EXCLUDED.owner_user_id AND occurrence_projection.version<EXCLUDED.version RETURNING *`,
-      [d.occurrenceId,d.userId,event.aggregateVersion,d.status,new Date(d.startAt),new Date(d.endAt),d.timeZone,now])).rows[0];
+      [d.occurrenceId,d.userId,event.aggregateVersion,d.status,new Date(d.startAt),new Date(d.endAt),d.timeZone,new Date(event.occurredAt)])).rows[0];
       if(!p)throw new InvalidEvent('Conflicting occurrence owner or version');
       await schedule(client,p,await preferences(client,d.userId),now);
     });

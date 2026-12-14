@@ -55,7 +55,7 @@ class SixExercisesTests(unittest.TestCase):
     def setUp(self):
         self.catalog=json.loads((ROOT/'label_catalog_v4.json').read_text(encoding='utf-8'))
         self.snap={'label_catalog':self.catalog}
-    def model_request(self,code,active,scope='window'):
+    def model_request(self,code,active,scope='rep'):
         spec=self.catalog['exercises'][code]
         return ModelChatRequest(model_result={'exercise':spec['model_exercise'],'schema_version':spec['schema_version'],
             'model_provenance':{'model_sha256':spec['model_sha256']},'scope':scope,'quality':{'usable':True},
@@ -65,17 +65,21 @@ class SixExercisesTests(unittest.TestCase):
         self.assertEqual(detect_exercises('Bài gót chạm mông'),['BUTT_KICKERS'])
         self.assertEqual(detect_exercises('chạy tại chỗ'),[])
         self.assertEqual(detect_exercises('high knees so với butt kickers'),['HIGH_KNEES','BUTT_KICKERS'])
-    def test_new_window_labels_are_supported_but_video_context_is_not(self):
+    def test_rep_errors_are_distinct_from_context_and_window_is_unsupported(self):
         for code,key in [('HIGH_KNEES','not_straight'),('BUTT_KICKERS','bringing_knees_forward')]:
             observation=adapt_model_request(self.model_request(code,[key,'early_stopping']),self.snap).observation
-            self.assertEqual(observation.labels,[key])
-            self.assertEqual(explain_labels(observation,self.snap)[0]['key'],key)
-            rep=adapt_model_request(self.model_request(code,[key],scope='rep'),self.snap)
-            self.assertEqual(rep.observation.labels,[])
+            self.assertCountEqual(observation.labels,[key,'early_stopping'])
+            rows=explain_labels(observation,self.snap)
+            self.assertEqual([r['key'] for r in rows if r['kind']=='error'],[key])
+            context=next(r for r in rows if r['key']=='early_stopping')
+            self.assertEqual(context['kind'],'context')
+            self.assertEqual(context['criterion_ids'],[])
+            window=adapt_model_request(self.model_request(code,[key],scope='window'),self.snap)
+            self.assertEqual(window.observation.labels,[])
     def test_stepping_and_occlusion_remain_attributes(self):
         obs=adapt_model_request(self.model_request('BUTT_KICKERS',['stepping','feet_disappear_behind_knees']),self.snap).observation
         rows=explain_labels(obs,self.snap)
-        self.assertTrue(rows)
+        self.assertCountEqual([r['key'] for r in rows],['stepping','feet_disappear_behind_knees'])
         self.assertTrue(all(x['kind']=='attribute' for x in rows))
     def test_complete_schema_and_hash_are_required(self):
         req=self.model_request('HIGH_KNEES',['arms_down'])

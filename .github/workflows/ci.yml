@@ -2,9 +2,9 @@ name: SmartGym Web CI
 
 on:
   push:
-    branches: [main, develop, SmartGym_Integrated, SmartGym_Web]
+    branches: [main, develop, SmartGym_Integrated, SmartGym_Web, SmartGym_Final]
   pull_request:
-    branches: [main, SmartGym_Integrated]
+    branches: [main, SmartGym_Integrated, SmartGym_Final]
   workflow_dispatch:
 
 concurrency:
@@ -99,6 +99,7 @@ jobs:
           pnpm run test:workout
           pnpm run test:progress
           pnpm run test:gateway
+          node --test tests/contracts/live-link.test.mjs tests/contracts/pose-chat-models.test.mjs tests/integration/progress-pose.test.mjs
 
       - name: Run Web BFF tests
         run: |
@@ -156,6 +157,8 @@ jobs:
         run: |
           pnpm --filter @smartgym/common build
           pnpm --filter @smartgym/identity build
+          pnpm --filter @smartgym/progress build
+          pnpm --filter @smartgym/catalog build
           pnpm --filter @smartgym/workout build
           pnpm --filter @smartgym/notification build
 

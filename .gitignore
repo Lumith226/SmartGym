@@ -38,8 +38,14 @@ __pycache__/
 *.vpp.lck
 *.vpp.bak_*
 
-# Local-only tests (not tracked)
-/tests/
+# Keep test sources in version control, never local runs.
+/tests/**
+!/tests/
+!/tests/*/
+!/tests/*/*.mjs
+!/tests/browser/live_pause.py
+/tests/load/
+/tests/ai/
 
 # Pose: older v3 weights stay local; v4 classifiers and the detector/pose models are tracked
 backend/apps/pose/engine/source/**/*_v3.onnx

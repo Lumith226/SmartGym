@@ -39,7 +39,7 @@ export function AdminStatsCards({ groups, equipment, overview = false }: { group
 
   const poseFailRate = sys?.pose && sys.pose.totalJobs > 0
     ? `${Math.round((sys.pose.failedJobs / sys.pose.totalJobs) * 100)}%`
-    : '0%';
+    : '—';
   const mediaAlerts = (data?.pendingMediaRights ?? sys?.catalog?.pendingMediaRights ?? 0) + (data?.failedMediaUploads ?? sys?.catalog?.failedMediaUploads ?? 0);
 
   return (
@@ -49,7 +49,8 @@ export function AdminStatsCards({ groups, equipment, overview = false }: { group
           <CmsStat label="Tổng người dùng" value={sys?.identity?.totalUsers ?? '—'} icon={<Users />} href="/admin/nguoi-dung" />
           <CmsStat label="Tài khoản bị khóa" value={sys?.identity?.disabledUsers ?? '—'} icon={<AlertTriangle />} tone="amber" href="/admin/nguoi-dung" />
           <CmsStat label="Nhật ký tập luyện" value={sys?.progress?.totalLogs ?? '—'} icon={<Activity />} tone="purple" />
-          <CmsStat label="Phiên Phòng tập AI (Lỗi)" value={sys?.pose ? `${sys.pose.totalJobs + sys.pose.totalLiveSessions} (${poseFailRate})` : '—'} icon={<Camera />} tone="amber" href="/admin/phong-tap" />
+          <CmsStat label="VIDEO (tỷ lệ lỗi)" value={sys?.pose ? `${sys.pose.totalJobs} (${poseFailRate})` : '—'} icon={<Camera />} tone="amber" href="/admin/phong-tap" />
+          <CmsStat label="Phiên LIVE" value={sys?.pose?.totalLiveSessions ?? '—'} icon={<Camera />} href="/admin/phong-tap" />
           <CmsStat label="Media chờ duyệt / lỗi" value={mediaAlerts} icon={<AlertTriangle />} tone={mediaAlerts > 0 ? 'amber' : 'green'} href="/admin/noi-dung/media" />
           <CmsStat label="Trợ lý AI RAG" value={sys?.rag ? (sys.rag.ready ? `Sẵn sàng (${sys.rag.sourceCount})` : 'Gián đoạn') : '—'} icon={<BookOpen />} tone={sys?.rag?.ready ? 'green' : 'amber'} href="/admin/tri-thuc" />
         </div>

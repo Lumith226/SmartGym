@@ -94,6 +94,9 @@ export class Logs{
       if(input.sets.length===1)out.sets=[{...input.sets[0]!,repetitions:out.aiSummary.repCount}];
     }
     if(input.aiResults?.length){
+      // The summary may mirror a set. Two distinct sets cannot claim the same observation.
+      const ids=input.aiResults.map(item=>item.summary.poseResultId).filter(Boolean);
+      if(new Set(ids).size!==ids.length)reject(422,'DUPLICATE_POSE_RESULT');
       const sets=[...(out.sets??input.sets)];
       out.aiResults=await Promise.all(input.aiResults.map(async item=>{
         const summary=await take(item.summary);
@@ -137,7 +140,12 @@ export class Logs{
       await saveSets(db,id,input.sets,names);const result=document(await owned(db,owner,id));
       await db.query("DELETE FROM progress_idempotency WHERE owner_user_id=$1 AND operation='log:create' AND key=$2 AND expires_at<=now()",[owner,key]);
       await db.query('INSERT INTO progress_idempotency(owner_user_id,key,fingerprint,log_id,response) VALUES($1,$2,$3,$4,$5)',[owner,key,digest,id,JSON.stringify(result)]);return result;
-    });}catch(error){if((error as {constraint?:string}).constraint==='progress_occurrence_once')reject(409,'OCCURRENCE_ALREADY_LOGGED');throw error;}
+    });}catch(error){
+      const constraint=(error as {constraint?:string}).constraint;
+      if(constraint==='progress_occurrence_once')reject(409,'OCCURRENCE_ALREADY_LOGGED');
+      if(constraint==='progress_pose_once'||constraint==='progress_pose_claims_pkey')reject(409,'POSE_ALREADY_LOGGED');
+      throw error;
+    }
   }
   async update(owner:string,id:string,version:number,input:LogInput){
     const previous=await owned(this.db,owner,id);if(previous.version!==version)reject(412,'VERSION_MISMATCH');

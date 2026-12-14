@@ -102,12 +102,19 @@ export async function importSnapshot(database: Database, snapshot: unknown, allo
         throw new Error('Revision already exists with different content');
       }
       await client.query('UPDATE catalog_imports SET checksum=$2 WHERE source_revision=$1', [snapshot.revision, checksum]);
+      await client.query('SELECT catalog_link_seed_revisions()');
       return;
     }
     // Bootstrap can append identical shared taxonomy and new exercises, never replace existing content.
     for (const group of snapshot.muscleGroups) await importTaxonomy(client, group, group.svgRegions);
     for (const item of snapshot.equipment) await importTaxonomy(client, item);
+    await client.query('SELECT catalog_link_seed_revisions()');
     for (const row of snapshot.exercises) {
+      // 023 deliberately retired the duplicate created by 021. Never resurrect it on bootstrap.
+      if (row.id === 'mountain_climbers' && row.slug === 'mountain-climbers' &&
+          (await client.query(`SELECT 1 FROM exercises e JOIN exercise_revisions r ON r.exercise_id=e.id
+            WHERE e.id=$1 AND e.lifecycle='ARCHIVED' AND e.deleted_at IS NOT NULL AND e.current_published_version IS NULL
+            AND r.version=1 AND r.document->>'slug'='leo-nui-mountain-climbers'`, [row.id])).rows.length) continue;
       const existing = (await client.query<{ lifecycle: string; document: Exercise | null }>(
         `SELECT e.lifecycle,r.document FROM exercises e LEFT JOIN exercise_revisions r
          ON r.exercise_id=e.id AND r.version=e.current_published_version WHERE e.id=$1`, [row.id],
