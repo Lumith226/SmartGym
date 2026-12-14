@@ -111,8 +111,7 @@ export class Identity {
   async register(body: Record<string, string>) {
     const email = body.email.toLowerCase(), key = canonicalEmail(email), encoded = await hashPassword(body.password), now = this.now();
     await this.database.transaction(async client => {
-      // Soft email verification: new account starts PENDING (email_verified_at = NULL) so it respects
-      // the DB CHECK constraint, while login/session allow both PENDING and ACTIVE accounts.
+      // A new account starts PENDING (email_verified_at = NULL) and cannot log in until the email is verified.
       const inserted = await client.query<User>(`INSERT INTO users(id,email,email_normalized,display_name,created_at,updated_at)
         VALUES($1,$2,$5,$3,$4,$4) ON CONFLICT(email_normalized) DO NOTHING RETURNING *`, [randomUUID(), email, body.displayName.trim(), now, key]);
       const user = inserted.rows[0];
@@ -169,6 +168,8 @@ export class Identity {
       const user = (await client.query<User>('SELECT * FROM users WHERE id=$1 FOR UPDATE', [row.id])).rows[0];
       const current = (await client.query<{ credential_version: number }>('SELECT credential_version FROM credentials WHERE user_id=$1', [row.id])).rows[0];
       if (current.credential_version !== row.credential_version || user.status === 'DISABLED') denied('INVALID_CREDENTIALS', 401);
+      // Only after the password is proven, so the answer does not reveal which emails exist.
+      if (!user.email_verified_at) denied('EMAIL_UNVERIFIED', 403);
       if (upgradedHash) await client.query('UPDATE credentials SET password_hash=$2 WHERE user_id=$1 AND password_hash=$3', [row.id, upgradedHash, row.password_hash]);
       return this.openSession(client, user, current.credential_version, 'LOGIN', previous);
     });

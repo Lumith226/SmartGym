@@ -128,8 +128,9 @@ test('Identity lifecycle, mTLS and HTTP contracts', { timeout: 120000 }, async t
     assert.equal(await verifyPassword('wrong',saved),false);
     await error('/api/v1/auth/login',{method:'POST',body:{email:'a@example.test',password:'wrong'}},401,'INVALID_CREDENTIALS');
     await error('/api/v1/auth/login',{method:'POST',body:{email:'unknown@example.test',password}},401,'INVALID_CREDENTIALS');
-    // Soft email verification: an account that has not confirmed its email can still sign in.
-    await success('/api/v1/auth/login',{method:'POST',body:{email:'a@example.test',password}},200,'Profile');
+    // Unverified email: correct password is refused with 403 and no session is issued.
+    await error('/api/v1/auth/login',{method:'POST',body:{email:'a@example.test',password}},403,'EMAIL_UNVERIFIED');
+    assert.equal((await database.query('SELECT count(*)::int AS n FROM sessions')).rows[0].n,0);
   });
   await t.test('resend supersedes old link; concurrent verification consumes exactly once',async () => {
     const old=await action('a@example.test');
