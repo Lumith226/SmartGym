@@ -138,15 +138,15 @@
   {
     "catalogId": "push_up",
     "poseId": "push_up",
-    "sha256": "4c48197245c4fddd035a7c6a6864c364aa9713fdb7c5e70b1217b16fa8bbb10e",
-    "schemaVersion": "qualcomm-pushup-21-128frames-context32-v1-rep-no-context-v1",
+    "sha256": "0af90fad5aa993c4d651a5f85d02b20afb79c5350f951c72a948e021b6647a96",
+    "schemaVersion": "pushup-original-comparison-v1",
     "modelFile": "best_stgcnpp_pushup_v4_multihead.onnx",
     "labels": [
       {
         "key": "depth_90",
         "kind": "attribute",
         "raw_label": "pushups - 90 degrees",
-        "threshold": 0.2,
+        "threshold": 0.5,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -155,7 +155,7 @@
         "key": "too_deep",
         "kind": "error",
         "raw_label": "pushups - deep",
-        "threshold": 0.2,
+        "threshold": 0.375,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -164,7 +164,7 @@
         "key": "shallow",
         "kind": "error",
         "raw_label": "pushups - shallow",
-        "threshold": 0.35,
+        "threshold": 0.475,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -173,7 +173,7 @@
         "key": "insufficient",
         "kind": "error",
         "raw_label": "pushups - insufficient",
-        "threshold": 0.42500000000000004,
+        "threshold": 0.625,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -182,7 +182,7 @@
         "key": "shoulder_width",
         "kind": "attribute",
         "raw_label": "pushups - shoulder-width",
-        "threshold": 0.30000000000000004,
+        "threshold": 0.15000000000000002,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -191,7 +191,7 @@
         "key": "wide",
         "kind": "attribute",
         "raw_label": "pushups - wide",
-        "threshold": 0.42500000000000004,
+        "threshold": 0.375,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -200,7 +200,7 @@
         "key": "very_wide",
         "kind": "error",
         "raw_label": "pushups - very wide",
-        "threshold": 0.25,
+        "threshold": 0.55,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -209,7 +209,7 @@
         "key": "narrow",
         "kind": "error",
         "raw_label": "pushups - narrow",
-        "threshold": 0.9,
+        "threshold": 0.625,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -218,7 +218,7 @@
         "key": "elevated_hips",
         "kind": "error",
         "raw_label": "pushups - elevated hips",
-        "threshold": 0.42500000000000004,
+        "threshold": 0.525,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -227,7 +227,7 @@
         "key": "butt_sinking",
         "kind": "error",
         "raw_label": "pushups - butt sinking",
-        "threshold": 0.775,
+        "threshold": 0.275,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -236,7 +236,7 @@
         "key": "legs_on_floor",
         "kind": "error",
         "raw_label": "pushups - legs on the floor",
-        "threshold": 0.42500000000000004,
+        "threshold": 0.5,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -245,7 +245,7 @@
         "key": "side_to_side",
         "kind": "error",
         "raw_label": "pushups - side to side",
-        "threshold": 0.17500000000000002,
+        "threshold": 0.475,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -254,7 +254,7 @@
         "key": "child_pose_cheat",
         "kind": "error",
         "raw_label": "pushups - child pose cheat",
-        "threshold": 0.6,
+        "threshold": 0.4,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -263,7 +263,7 @@
         "key": "sloppy",
         "kind": "error",
         "raw_label": "pushups - sloppy",
-        "threshold": 0.65,
+        "threshold": 0.9,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -272,7 +272,7 @@
         "key": "moving_head",
         "kind": "attribute",
         "raw_label": "pushups - moving head",
-        "threshold": 0.675,
+        "threshold": 0.85,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -281,7 +281,7 @@
         "key": "head_down",
         "kind": "attribute",
         "raw_label": "pushups - head down",
-        "threshold": 0.8250000000000001,
+        "threshold": 0.275,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -308,7 +308,7 @@
         "key": "early_stopping",
         "kind": "context",
         "raw_label": "pushups - early stopping",
-        "threshold": 0.325,
+        "threshold": 0.2,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -317,7 +317,7 @@
         "key": "fast",
         "kind": "attribute",
         "raw_label": "pushups - fast",
-        "threshold": 0.375,
+        "threshold": 0.1,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false
@@ -326,7 +326,7 @@
         "key": "not_visible",
         "kind": "visibility",
         "raw_label": "pushups - not visible",
-        "threshold": 0.775,
+        "threshold": 0.45000000000000007,
         "calibrated": true,
         "rep_supported": true,
         "window_supported": false

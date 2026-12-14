@@ -890,8 +890,8 @@
     {
       "catalogId": "push_up",
       "exercise": "push_up",
-      "schemaVersion": "qualcomm-pushup-21-128frames-context32-v1-rep-no-context-v1",
-      "sha256": "4c48197245c4fddd035a7c6a6864c364aa9713fdb7c5e70b1217b16fa8bbb10e"
+      "schemaVersion": "pushup-original-comparison-v1",
+      "sha256": "0af90fad5aa993c4d651a5f85d02b20afb79c5350f951c72a948e021b6647a96"
     },
     {
       "catalogId": "jumping_jacks",
