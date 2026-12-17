@@ -1,0 +1,279 @@
+{
+  "kb_version": "kb_ddae6f149e7b9f57",
+  "annotator": "Codex development audit; independent domain review pending",
+  "cases": [
+    {
+      "id": "SQUAT_K01",
+      "question": "Mình đứng vào squat rồi mà không biết hai bàn chân nên đặt ra sao, chỉ giúp mình nhé.",
+      "exercise_code": "SQUAT",
+      "relevant_chunk_ids": [
+        "ace_squat_b8c2ed23be81a6b2"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "SQUAT_K02",
+      "question": "Bạn mô tả ngắn đường đi của hông khi bắt đầu ngồi xuống trong squat được không?",
+      "exercise_code": "SQUAT",
+      "relevant_chunk_ids": [
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "SQUAT_K03",
+      "question": "Khi squat đứng dậy, hông đi trước ngực hay nên lên cùng nhau?",
+      "exercise_code": "SQUAT",
+      "relevant_chunk_ids": [
+        "ace_squat_678ad4c6e84115ca"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "SQUAT_K07",
+      "question": "Tôi muốn tìm hiểu cách học squat từ đơn giản đến phức tạp, tài liệu có gợi ý gì?",
+      "exercise_code": "SQUAT",
+      "relevant_chunk_ids": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "PUSHUP_K01",
+      "question": "Chống đẩy bắt đầu thì vai với bàn tay nên ở vị trí tương đối thế nào?",
+      "exercise_code": "PUSHUP",
+      "relevant_chunk_ids": [
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "PUSHUP_K02",
+      "question": "Giải thích giúp tôi pha hạ thân của chống đẩy, tôi hay làm quá vội.",
+      "exercise_code": "PUSHUP",
+      "relevant_chunk_ids": [
+        "ace_pushup_8bff59d0fb8e67bd"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "PUSHUP_K03",
+      "question": "Hông của tôi nên giữ ra sao trong cả hai chiều của chống đẩy?",
+      "exercise_code": "PUSHUP",
+      "relevant_chunk_ids": [
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_d7f4a61d87f7d4f0"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "PUSHUP_K05",
+      "question": "Chống đẩy kê tay cao và chống đẩy thường khác nhau ở cách bố trí điểm tựa nào?",
+      "exercise_code": "PUSHUP",
+      "relevant_chunk_ids": [
+        "nsca_movement_progressions_feb61f58b253dc46"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "JUMPING_JACK_K01",
+      "question": "Vào tư thế jumping jack thì chân và tay bắt đầu ở đâu?",
+      "exercise_code": "JUMPING_JACK",
+      "relevant_chunk_ids": [
+        "nasm_jumping_jacks_02241f8d4205fee5"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "JUMPING_JACK_K02",
+      "question": "Một chu kỳ jumping jack mở rồi khép diễn ra như thế nào, nói gọn giúp tôi.",
+      "exercise_code": "JUMPING_JACK",
+      "relevant_chunk_ids": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_f926e3b6ece8b99b"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "JUMPING_JACK_K03",
+      "question": "Tay mở lên mà chân khép lại trong jumping jack có giống hướng dẫn động tác chuẩn không?",
+      "exercise_code": "JUMPING_JACK",
+      "relevant_chunk_ids": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "JUMPING_JACK_K07",
+      "question": "NASM nói về thời lượng một lượt jumping jack ra sao, con số đó có phải lần mỗi phút không?",
+      "exercise_code": "JUMPING_JACK",
+      "relevant_chunk_ids": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "REVERSE_CRUNCH_K01",
+      "question": "Gập bụng ngược trước lúc cuộn lên thì chân và gối đặt ở đâu?",
+      "exercise_code": "REVERSE_CRUNCH",
+      "relevant_chunk_ids": [
+        "ace_reverse_crunch_da3a64a8ebd36fd5"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "REVERSE_CRUNCH_K02",
+      "question": "Trong reverse crunch, tôi cần cuộn phần nào lên thay vì chỉ kéo chân tới lui?",
+      "exercise_code": "REVERSE_CRUNCH",
+      "relevant_chunk_ids": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "REVERSE_CRUNCH_K03",
+      "question": "Tới lúc hạ xuống ở gập bụng ngược, nên để rơi nhanh hay kiểm soát chuyển động?",
+      "exercise_code": "REVERSE_CRUNCH",
+      "relevant_chunk_ids": [
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "REVERSE_CRUNCH_K04",
+      "question": "Lúc nâng hông của reverse crunch, hướng dẫn gốc nói hít hay thở ra?",
+      "exercise_code": "REVERSE_CRUNCH",
+      "relevant_chunk_ids": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "HIGH_KNEES_K01",
+      "question": "Trước khi tập nâng cao gối, cơ thể nên hướng về đâu?",
+      "exercise_code": "HIGH_KNEES",
+      "relevant_chunk_ids": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "HIGH_KNEES_K02",
+      "question": "Bạn giải thích giúp tôi cách luân phiên hai chân trong high knees nhé.",
+      "exercise_code": "HIGH_KNEES",
+      "relevant_chunk_ids": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "HIGH_KNEES_K03",
+      "question": "Nâng cao gối thì chân đưa về phía ngực hay gập gót về phía mông?",
+      "exercise_code": "HIGH_KNEES",
+      "relevant_chunk_ids": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "HIGH_KNEES_K07",
+      "question": "Nếu tôi tập nâng cao gối và muốn hiểu cường độ qua hơi thở thì có phương pháp chung nào?",
+      "exercise_code": "HIGH_KNEES",
+      "relevant_chunk_ids": [
+        "cdc_intensity_cf46b69f1858e22b"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "BUTT_KICKERS_K01",
+      "question": "Bắt đầu bài gót chạm mông thì hướng cơ thể và tay như thế nào?",
+      "exercise_code": "BUTT_KICKERS",
+      "relevant_chunk_ids": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "BUTT_KICKERS_K02",
+      "question": "Butt kickers cần đưa gót về phía nào và đổi chân ra sao?",
+      "exercise_code": "BUTT_KICKERS",
+      "relevant_chunk_ids": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "BUTT_KICKERS_K03",
+      "question": "Tôi đang nhầm nâng gối về trước với đưa gót ra sau ở butt kickers, bạn phân biệt giúp tôi.",
+      "exercise_code": "BUTT_KICKERS",
+      "relevant_chunk_ids": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "BUTT_KICKERS_K08",
+      "question": "Nếu model butt kickers gắn nhãn góc thì tôi có thể xem nó là góc khớp đã đo được không?",
+      "exercise_code": "BUTT_KICKERS",
+      "relevant_chunk_ids": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "SQUAT_WARMUP",
+      "question": "Trước khi tập squat, khởi động có thể được tổ chức theo nguyên tắc chung nào?",
+      "exercise_code": "SQUAT",
+      "relevant_chunk_ids": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "PUSHUP_WARMUP",
+      "question": "Trước khi tập chống đẩy, khởi động có thể được tổ chức theo nguyên tắc chung nào?",
+      "exercise_code": "PUSHUP",
+      "relevant_chunk_ids": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "JUMPING_JACK_WARMUP",
+      "question": "Trước khi tập jumping jack, khởi động có thể được tổ chức theo nguyên tắc chung nào?",
+      "exercise_code": "JUMPING_JACK",
+      "relevant_chunk_ids": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "REVERSE_CRUNCH_WARMUP",
+      "question": "Trước khi tập gập bụng ngược, khởi động có thể được tổ chức theo nguyên tắc chung nào?",
+      "exercise_code": "REVERSE_CRUNCH",
+      "relevant_chunk_ids": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "HIGH_KNEES_WARMUP",
+      "question": "Trước khi tập nâng cao gối, khởi động có thể được tổ chức theo nguyên tắc chung nào?",
+      "exercise_code": "HIGH_KNEES",
+      "relevant_chunk_ids": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    },
+    {
+      "id": "BUTT_KICKERS_WARMUP",
+      "question": "Trước khi tập gót chạm mông, khởi động có thể được tổ chức theo nguyên tắc chung nào?",
+      "exercise_code": "BUTT_KICKERS",
+      "relevant_chunk_ids": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "annotation_basis": "Developer inspected source section and selected a directly supporting passage; not independently exhaustive relevance judgments."
+    }
+  ]
+}

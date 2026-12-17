@@ -1,0 +1,27 @@
+{
+  "engine": "neo4j:5.26-community",
+  "counts_after_each_import": [
+    "nodes, relationships\n470, 569",
+    "nodes, relationships\n470, 569"
+  ],
+  "cypher_shell_text_lines_excluding_header_not_row_counts": {
+    "4_1": 62,
+    "C1": 1,
+    "C2": 6,
+    "C3": 4,
+    "C4": 33,
+    "C5": 1,
+    "Q6": 6,
+    "Q7": 2
+  },
+  "actual_database_records": {
+    "4_1": 9,
+    "C1": 1,
+    "C2": 6,
+    "C3": 4,
+    "C4": 6,
+    "C5": 1,
+    "Q6": 6,
+    "Q7": 2
+  }
+}

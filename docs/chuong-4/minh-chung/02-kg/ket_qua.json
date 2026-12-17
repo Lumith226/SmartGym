@@ -1,0 +1,289 @@
+{
+  "4_1": {
+    "records": 9,
+    "nodes": 20,
+    "edges": 26,
+    "data": [
+      {
+        "e": "SQUAT",
+        "a": "HAS_CRITERION",
+        "t": "squat_range",
+        "b": "SUPPORTED_BY",
+        "c": "ace_squat_295f00400eae2e3d",
+        "d": "HAS_CHUNK",
+        "s": "ace_squat"
+      },
+      {
+        "e": "SQUAT",
+        "a": "HAS_CRITERION",
+        "t": "squat_start_feet",
+        "b": "SUPPORTED_BY",
+        "c": "ace_squat_b8c2ed23be81a6b2",
+        "d": "HAS_CHUNK",
+        "s": "ace_squat"
+      },
+      {
+        "e": "SQUAT",
+        "a": "HAS_CRITERION",
+        "t": "squat_rise_together",
+        "b": "SUPPORTED_BY",
+        "c": "ace_squat_678ad4c6e84115ca",
+        "d": "HAS_CHUNK",
+        "s": "ace_squat"
+      },
+      {
+        "e": "SQUAT",
+        "a": "HAS_CRITERION",
+        "t": "squat_knee_tracking",
+        "b": "SUPPORTED_BY",
+        "c": "ace_squat_295f00400eae2e3d",
+        "d": "HAS_CHUNK",
+        "s": "ace_squat"
+      },
+      {
+        "e": "SQUAT",
+        "a": "HAS_CRITERION",
+        "t": "squat_back_flat",
+        "b": "SUPPORTED_BY",
+        "c": "ace_squat_d8fdaffb3bf82853",
+        "d": "HAS_CHUNK",
+        "s": "ace_squat"
+      },
+      {
+        "e": "SQUAT",
+        "a": "HAS_CRITERION",
+        "t": "squat_progression_example",
+        "b": "SUPPORTED_BY",
+        "c": "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "d": "HAS_CHUNK",
+        "s": "nsca_movement_progressions"
+      },
+      {
+        "e": "SQUAT",
+        "a": "HAS_CRITERION",
+        "t": "squat_target_regions",
+        "b": "SUPPORTED_BY",
+        "c": "ace_squat_b2363ff0981ee51c",
+        "d": "HAS_CHUNK",
+        "s": "ace_squat"
+      },
+      {
+        "e": "SQUAT",
+        "a": "HAS_CRITERION",
+        "t": "squat_bracing",
+        "b": "SUPPORTED_BY",
+        "c": "ace_squat_e6a53915e54bd223",
+        "d": "HAS_CHUNK",
+        "s": "ace_squat"
+      },
+      {
+        "e": "SQUAT",
+        "a": "HAS_CRITERION",
+        "t": "squat_teaching_progression",
+        "b": "SUPPORTED_BY",
+        "c": "nsca_movement_progressions_3f3a91f4ffc173b5",
+        "d": "HAS_CHUNK",
+        "s": "nsca_movement_progressions"
+      }
+    ]
+  },
+  "C1": {
+    "records": 1,
+    "nodes": 0,
+    "edges": 0,
+    "data": [
+      {
+        "nodes": 470,
+        "relationships": 569
+      }
+    ]
+  },
+  "C2": {
+    "records": 6,
+    "nodes": 0,
+    "edges": 0,
+    "data": [
+      {
+        "bai_tap": "BUTT_KICKERS"
+      },
+      {
+        "bai_tap": "HIGH_KNEES"
+      },
+      {
+        "bai_tap": "JUMPING_JACK"
+      },
+      {
+        "bai_tap": "PUSHUP"
+      },
+      {
+        "bai_tap": "REVERSE_CRUNCH"
+      },
+      {
+        "bai_tap": "SQUAT"
+      }
+    ]
+  },
+  "C3": {
+    "records": 4,
+    "nodes": 9,
+    "edges": 11,
+    "data": [
+      {
+        "e": "SQUAT",
+        "h": "HAS_CRITERION",
+        "t": "squat_range",
+        "r": "SUPPORTED_BY",
+        "c": "ace_squat_295f00400eae2e3d",
+        "d": "HAS_CHUNK",
+        "s": "ace_squat"
+      },
+      {
+        "e": "SQUAT",
+        "h": "HAS_CRITERION",
+        "t": "squat_start_feet",
+        "r": "SUPPORTED_BY",
+        "c": "ace_squat_b8c2ed23be81a6b2",
+        "d": "HAS_CHUNK",
+        "s": "ace_squat"
+      },
+      {
+        "e": "SQUAT",
+        "h": "HAS_CRITERION",
+        "t": "squat_knee_tracking",
+        "r": "SUPPORTED_BY",
+        "c": "ace_squat_295f00400eae2e3d",
+        "d": "HAS_CHUNK",
+        "s": "ace_squat"
+      },
+      {
+        "e": "SQUAT",
+        "h": "HAS_CRITERION",
+        "t": "squat_bracing",
+        "r": "SUPPORTED_BY",
+        "c": "ace_squat_e6a53915e54bd223",
+        "d": "HAS_CHUNK",
+        "s": "ace_squat"
+      }
+    ]
+  },
+  "C4": {
+    "records": 6,
+    "nodes": 9,
+    "edges": 6,
+    "data": [
+      {
+        "s": "ace_pushup",
+        "r": "HAS_CHUNK",
+        "c": "ace_pushup_780ac9ef30ade53f",
+        "cited": true
+      },
+      {
+        "s": "nsca_movement_progressions",
+        "r": "HAS_CHUNK",
+        "c": "nsca_movement_progressions_feb61f58b253dc46",
+        "cited": false
+      },
+      {
+        "s": "ace_knee_pushup",
+        "r": "HAS_CHUNK",
+        "c": "ace_knee_pushup_1110308771f13921",
+        "cited": false
+      },
+      {
+        "s": "ace_pushup",
+        "r": "HAS_CHUNK",
+        "c": "ace_pushup_d7f4a61d87f7d4f0",
+        "cited": false
+      },
+      {
+        "s": "ace_knee_pushup",
+        "r": "HAS_CHUNK",
+        "c": "ace_knee_pushup_b752762ac9dbf276",
+        "cited": false
+      },
+      {
+        "s": "ace_pushup",
+        "r": "HAS_CHUNK",
+        "c": "ace_pushup_8bff59d0fb8e67bd",
+        "cited": false
+      }
+    ]
+  },
+  "C5": {
+    "records": 1,
+    "nodes": 0,
+    "edges": 0,
+    "data": [
+      {
+        "example": "PUSHUP_K08",
+        "question": "Trong thư viện bài tập, chống đẩy được xếp tác động tới những vùng cơ thể nào?",
+        "reply": "Chống đẩy được xếp tác động tới các vùng cơ thể gồm cánh tay, ngực và vai. [ace_pushup_780ac9ef30ade53f]",
+        "source": "Push-up",
+        "section": "Exercise metadata",
+        "cited": "ace_pushup_780ac9ef30ade53f"
+      }
+    ]
+  },
+  "Q6": {
+    "records": 6,
+    "nodes": 0,
+    "edges": 0,
+    "data": [
+      {
+        "exercise": "BUTT_KICKERS",
+        "labels": 14,
+        "model": [
+          "ae1a42f96109a70490d9440a39caaee9f411babf5a33c3f46806d6d86f39bb23"
+        ]
+      },
+      {
+        "exercise": "HIGH_KNEES",
+        "labels": 31,
+        "model": [
+          "9e9fc4b7b0fae31c2622c59cef7e43859b731c6b5e717f0f4740fb66280d9132"
+        ]
+      },
+      {
+        "exercise": "JUMPING_JACK",
+        "labels": 29,
+        "model": [
+          "04c10f7d3f82112675dfa1ead50e7ab36c63b1d6751366776e4a66b48425ceac"
+        ]
+      },
+      {
+        "exercise": "PUSHUP",
+        "labels": 21,
+        "model": [
+          "0af90fad5aa993c4d651a5f85d02b20afb79c5350f951c72a948e021b6647a96"
+        ]
+      },
+      {
+        "exercise": "REVERSE_CRUNCH",
+        "labels": 19,
+        "model": [
+          "159dd566e3108a015872a98fd4853de73c031e7cd64f8e8d23fc3087312d2b3b"
+        ]
+      },
+      {
+        "exercise": "SQUAT",
+        "labels": 14,
+        "model": [
+          "3d614cf1b7a3f6f6fa4d57248d705095b350eacf4228ade762431397b4a6faf3"
+        ]
+      }
+    ]
+  },
+  "Q7": {
+    "records": 2,
+    "nodes": 0,
+    "edges": 0,
+    "data": [
+      {
+        "label": "JUMPING_JACK.puppet_dance"
+      },
+      {
+        "label": "PUSHUP.child_pose_cheat"
+      }
+    ]
+  }
+}

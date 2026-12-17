@@ -1,0 +1,70 @@
+{
+  "kb_version": "kb_ddae6f149e7b9f57",
+  "gemini_run": "run_20261201T124952Z",
+  "qwen_run": "run_20261118T065753Z",
+  "cases": 119,
+  "not_run": 0,
+  "gemini_mechanical_pass": 112,
+  "qwen_mechanical_pass": 113,
+  "gemini_development_review": {
+    "đạt": 78,
+    "cần sửa": 28,
+    "giới hạn hợp lệ": 13
+  },
+  "qwen_development_review": {
+    "cần sửa": 26,
+    "giới hạn hợp lệ": 10,
+    "đạt": 83
+  },
+  "gemini_latency_seconds": {
+    "median": 6.679,
+    "p95": 51.492,
+    "max": 94.307
+  },
+  "qwen_latency_seconds": {
+    "median": 19.195,
+    "p95": 43.405,
+    "max": 67.272
+  },
+  "gemini_request_count": 404,
+  "gemini_requests_by_http_status": {
+    "200": 395,
+    "503": 5,
+    "429": 4
+  },
+  "gemini_requests_per_turn": {
+    "0": 6,
+    "1": 32,
+    "2": 11,
+    "3": 3,
+    "4": 41,
+    "5": 5,
+    "6": 10,
+    "7": 5,
+    "8": 2,
+    "9": 1,
+    "10": 1,
+    "11": 2
+  },
+  "gemini_call_latency_seconds": {
+    "median": 1.438,
+    "p95": 1.984
+  },
+  "input_tokens": 684972,
+  "output_tokens": 34665,
+  "thinking_tokens": 0,
+  "estimated_usd": 0.29215409999999997,
+  "by_exercise": {
+    "SQUAT": 4,
+    "PUSHUP": 4,
+    "JUMPING_JACK": 3,
+    "REVERSE_CRUNCH": 3,
+    "HIGH_KNEES": 5,
+    "BUTT_KICKERS": 4,
+    "SQUAT,JUMPING_JACK": 1,
+    "PUSHUP,JUMPING_JACK": 1,
+    "PUSHUP,REVERSE_CRUNCH": 1,
+    "JUMPING_JACK,REVERSE_CRUNCH": 1,
+    "GENERAL": 1
+  }
+}

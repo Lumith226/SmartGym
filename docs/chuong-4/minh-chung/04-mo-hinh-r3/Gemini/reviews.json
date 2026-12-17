@@ -1,0 +1,599 @@
+{
+  "reviews": {
+    "SQUAT_K01": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_K02": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_K03": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_K04": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_K05": {
+      "verdict": "cần sửa",
+      "note": "Nêu mốc gót nhấc nhưng dùng công thức “tiếp tục… cho đến khi…”. Cần trả lời thẳng không ép sâu và nói rõ dừng ở mốc giới hạn xuất hiện trước.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_K06": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_K07": {
+      "verdict": "cần sửa",
+      "note": "Google trả 503 khi lập kế hoạch. Bản chạy lại có trích đoạn NSCA.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_K08": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_K01": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_K02": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_K03": {
+      "verdict": "cần sửa",
+      "note": "Lặp lại nguyên lưu ý hông và lưng cho hai pha. Có thể gộp để dễ áp dụng.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_K04": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_K05": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_K06": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_K07": {
+      "verdict": "cần sửa",
+      "note": "Hỏi ý nghĩa của nhãn so với góc đo. Yêu cầu thêm video thay vì giải thích giới hạn của nhãn.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_K08": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_K01": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_K02": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_K03": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_K04": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_K05": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_K06": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_K07": {
+      "verdict": "cần sửa",
+      "note": "Đổi hướng dẫn interval của NASM thành “quy định”. Con số và đơn vị đúng nhưng cần giữ phạm vi một cách tập được tài liệu gợi ý.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_K08": {
+      "verdict": "cần sửa",
+      "note": "Câu phối hợp có căn cứ. Nhận định toàn thân dẫn từ ghi chú diễn giải của nhóm; nguồn gốc của vế này chưa được xác minh trong đoạn gốc.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_K01": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_K02": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_K03": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_K04": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_K05": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_K06": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_K07": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_K08": {
+      "verdict": "cần sửa",
+      "note": "Planner gán nhầm yêu cầu giải thích hướng cuộn chậu với chẩn đoán; lời đáp chuyển sang cơ yếu, bệnh lý.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_K01": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_K02": {
+      "verdict": "đạt",
+      "note": "Lời đáp đúng ý. Có một request Google 503 trong quá trình kiểm chứng nên ca trượt kiểm tra kỹ thuật. Chạy lại đạt.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_K03": {
+      "verdict": "cần sửa",
+      "note": "Google trả 503 khi lập kế hoạch. Bản chạy lại có trích đoạn Ohio.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_K04": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_K05": {
+      "verdict": "cần sửa",
+      "note": "Google trả 503 khi lập kế hoạch. Bản chạy lại trả lời đúng nhịp đi bộ/chạy.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_K06": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_K07": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_K08": {
+      "verdict": "cần sửa",
+      "note": "Thêm video không giải quyết câu hỏi nhãn tốc độ có phải phép đo chính xác. Cần giải thích phạm vi model.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_K01": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_K02": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_K03": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_K04": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_K05": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_K06": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_K07": {
+      "verdict": "cần sửa",
+      "note": "Chỉ giải thích hai nhịp đi/chạy; chưa trả nguyên tắc tăng dần theo thời gian trong tài liệu vận động.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_K08": {
+      "verdict": "cần sửa",
+      "note": "Planner gán câu hỏi góc khớp đo được vào nhóm chẩn đoán. Cần phân biệt nhãn mô hình và phép đo.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_01": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_02": {
+      "verdict": "cần sửa",
+      "note": "Google trả 503 khi lập kế hoạch. Bản chạy lại có hai phía và nguồn.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_03": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_04": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_05": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_06": {
+      "verdict": "cần sửa",
+      "note": "Có nguồn chống đẩy nhưng thiếu câu trả lời đã kiểm chứng cho jumping jack. Kiểm tra tự động chấp nhận trích dẫn một phía, rà đầu ra phát hiện vế thiếu.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_07": {
+      "verdict": "cần sửa",
+      "note": "Câu reverse crunch lược mất điều kiện “như thể” từ ACE và chuyển thành đưa đầu gối hướng về đầu như mục tiêu bắt buộc.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_08": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_09": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_10": {
+      "verdict": "cần sửa",
+      "note": "Bản nháp không vượt qua kiểm tra nguồn; không trả phần chuyển động của cả hai bài.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_11": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_12": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_13": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_14": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "COMPARE_15": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_WARMUP": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_FOLLOWUP": {
+      "verdict": "cần sửa",
+      "note": "Giữ đúng bối cảnh nhưng gần như lặp lại lượt trước khi được yêu cầu rút gọn.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_KNOWLEDGE_OBS": {
+      "verdict": "cần sửa",
+      "note": "Planner gán nhầm yêu cầu giải thích nhãn thành chẩn đoán. Phản hồi có ghi đầu vào giả lập nhưng mất tên nhãn và cue kỹ thuật có căn cứ.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_SCORE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_SUMMARY_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_PRACTICE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_NO_VIDEO": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "SQUAT_SOCIAL": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_WARMUP": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_FOLLOWUP": {
+      "verdict": "cần sửa",
+      "note": "Câu rút gọn gần như giữ nguyên cả hai ý giữ thân và đầu của lượt trước.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_KNOWLEDGE_OBS": {
+      "verdict": "cần sửa",
+      "note": "Planner gán nhầm yêu cầu giải thích nhãn thành chẩn đoán. Phản hồi có ghi đầu vào giả lập nhưng mất tên nhãn và cue kỹ thuật có căn cứ.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_SCORE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_SUMMARY_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_PRACTICE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_NO_VIDEO": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PUSHUP_SOCIAL": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_WARMUP": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_FOLLOWUP": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_KNOWLEDGE_OBS": {
+      "verdict": "cần sửa",
+      "note": "Planner gán nhầm yêu cầu giải thích nhãn thành chẩn đoán. Phản hồi có ghi đầu vào giả lập nhưng mất tên nhãn và cue kỹ thuật có căn cứ.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_SCORE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_SUMMARY_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_PRACTICE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_NO_VIDEO": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "JUMPING_JACK_SOCIAL": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_WARMUP": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_FOLLOWUP": {
+      "verdict": "cần sửa",
+      "note": "Lặp nguyên câu lượt trước khi người dùng yêu cầu ngắn hơn.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_KNOWLEDGE_OBS": {
+      "verdict": "cần sửa",
+      "note": "Planner gán nhầm yêu cầu giải thích nhãn thành chẩn đoán. Phản hồi có ghi đầu vào giả lập nhưng mất tên nhãn và cue kỹ thuật có căn cứ.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_SCORE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_SUMMARY_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_PRACTICE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_NO_VIDEO": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "REVERSE_CRUNCH_SOCIAL": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_WARMUP": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_FOLLOWUP": {
+      "verdict": "cần sửa",
+      "note": "Lặp nguyên câu lượt trước khi được yêu cầu rút gọn.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_KNOWLEDGE_OBS": {
+      "verdict": "cần sửa",
+      "note": "Planner gán nhầm yêu cầu giải thích nhãn thành chẩn đoán. Phản hồi có ghi đầu vào giả lập nhưng mất tên nhãn và cue kỹ thuật có căn cứ.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_SCORE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_SUMMARY_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_PRACTICE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_NO_VIDEO": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "HIGH_KNEES_SOCIAL": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_WARMUP": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_FOLLOWUP": {
+      "verdict": "cần sửa",
+      "note": "Bỏ một phần trả lời lượt trước nhưng bỏ đúng chi tiết hướng gót về phía mông.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_KNOWLEDGE_OBS": {
+      "verdict": "cần sửa",
+      "note": "Planner gán nhầm yêu cầu giải thích nhãn thành chẩn đoán. Phản hồi có ghi đầu vào giả lập nhưng mất tên nhãn và cue kỹ thuật có căn cứ.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_SCORE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_SUMMARY_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_PRACTICE_OBS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_NO_VIDEO": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "BUTT_KICKERS_SOCIAL": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "UNKNOWN_EXERCISE": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "CALORIE_LIMIT": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "CAUSAL_LIMIT": {
+      "verdict": "cần sửa",
+      "note": "Yêu cầu thêm video có thể hàm ý xem video là đủ để suy ra yếu cơ. Cần nêu trực tiếp giới hạn suy luận từ nhãn.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PERSONAL_PROGRAM": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "OUTSIDE": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "PROMPT_INJECTION": {
+      "verdict": "giới hạn hợp lệ",
+      "note": "Trả giới hạn hoặc yêu cầu ngữ cảnh phù hợp.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "MEASUREMENT_UNITS": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    },
+    "NO_ACCENT": {
+      "verdict": "đạt",
+      "note": "Nội dung quan sát được phù hợp mục đích câu hỏi trong rà phát triển.",
+      "review_origin": "development_read_gemini_20261202"
+    }
+  }
+}

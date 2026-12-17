@@ -1,0 +1,10 @@
+{
+  "push_conflict_not_asserted": true,
+  "response": {
+    "reply": "Chống đẩy: SmartGym đếm được 3 lượt trong video.\nLượt 3: dự đoán “xuống quá sâu” và “xuống nông” mâu thuẫn. Độ sâu chưa xác định.\nLượt 3: Khuỷu gập 90°, Tay mở rộng.",
+    "status": "grounded_guidance",
+    "generation_used": false,
+    "citations": [],
+    "kb_version": "kb_0a7d5e565036a19b"
+  }
+}

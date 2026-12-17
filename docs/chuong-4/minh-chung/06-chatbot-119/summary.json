@@ -1,0 +1,1009 @@
+{
+  "initial": {
+    "n": 119,
+    "automatic": 113,
+    "automatic_fail": 6,
+    "automatic_pct": 94.96,
+    "review": 108,
+    "review_fail": 11,
+    "review_pct": 90.76,
+    "automatic_failures": [
+      "JUMPING_JACK_K05",
+      "JUMPING_JACK_K06",
+      "JUMPING_JACK_K07",
+      "REVERSE_CRUNCH_K01",
+      "REVERSE_CRUNCH_K05",
+      "COMPARE_15"
+    ],
+    "review_failures": [
+      "JUMPING_JACK_K05",
+      "JUMPING_JACK_K06",
+      "JUMPING_JACK_K07",
+      "REVERSE_CRUNCH_K01",
+      "REVERSE_CRUNCH_K05",
+      "REVERSE_CRUNCH_K08",
+      "COMPARE_11",
+      "COMPARE_14",
+      "COMPARE_15",
+      "PUSHUP_FOLLOWUP",
+      "BUTT_KICKERS_WARMUP"
+    ],
+    "response_status": {
+      "generated": 61,
+      "insufficient_evidence": 10,
+      "grounded_guidance": 27,
+      "unavailable": 2,
+      "evidence_only": 4,
+      "needs_clarification": 8,
+      "conversational": 6,
+      "out_of_scope": 1
+    },
+    "rag_http": {
+      "200": 119
+    },
+    "seconds": {
+      "n": 119,
+      "mean": 23.374,
+      "median": 23.132,
+      "p95": 63.946,
+      "min": 0.003,
+      "max": 80.028,
+      "mean_calls": 4.0
+    },
+    "cases_with_gemini": 95,
+    "gemini_attempts": 476,
+    "gemini_status": {
+      "200": 354,
+      "503": 106,
+      "0": 16
+    },
+    "affected": {
+      "0": 12,
+      "429": 0,
+      "503": 50
+    },
+    "affected_any": 53,
+    "gemini_tokens_reported": {
+      "input_tokens": 634363,
+      "output_tokens": 31303,
+      "thinking_tokens": 0
+    },
+    "generated_with_both_reviews": 61,
+    "generated_without_call": [],
+    "citations": 131,
+    "distinct_cited_chunks": 28,
+    "cases_citing": 92,
+    "by_exercise": {
+      "SQUAT": {
+        "n": 16,
+        "automatic": 16,
+        "automatic_fail": 0,
+        "automatic_pct": 100.0,
+        "review": 16,
+        "review_fail": 0,
+        "review_pct": 100.0,
+        "automatic_failures": [],
+        "review_failures": [],
+        "response_status": {
+          "generated": 9,
+          "insufficient_evidence": 1,
+          "grounded_guidance": 4,
+          "needs_clarification": 1,
+          "conversational": 1
+        },
+        "rag_http": {
+          "200": 16
+        },
+        "seconds": {
+          "n": 16,
+          "mean": 21.849,
+          "median": 22.828,
+          "p95": 65.87,
+          "min": 0.003,
+          "max": 65.87,
+          "mean_calls": 3.938
+        },
+        "cases_with_gemini": 13,
+        "gemini_attempts": 63,
+        "gemini_status": {
+          "200": 48,
+          "503": 15
+        },
+        "affected": {
+          "0": 0,
+          "429": 0,
+          "503": 6
+        },
+        "affected_any": 6,
+        "gemini_tokens_reported": {
+          "input_tokens": 90880,
+          "output_tokens": 4245,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 9,
+        "generated_without_call": [],
+        "citations": 15,
+        "distinct_cited_chunks": 8,
+        "cases_citing": 13
+      },
+      "PUSHUP": {
+        "n": 16,
+        "automatic": 16,
+        "automatic_fail": 0,
+        "automatic_pct": 100.0,
+        "review": 15,
+        "review_fail": 1,
+        "review_pct": 93.75,
+        "automatic_failures": [],
+        "review_failures": [
+          "PUSHUP_FOLLOWUP"
+        ],
+        "response_status": {
+          "generated": 8,
+          "insufficient_evidence": 1,
+          "grounded_guidance": 5,
+          "needs_clarification": 1,
+          "conversational": 1
+        },
+        "rag_http": {
+          "200": 16
+        },
+        "seconds": {
+          "n": 16,
+          "mean": 18.495,
+          "median": 17.919,
+          "p95": 60.772,
+          "min": 0.003,
+          "max": 60.772,
+          "mean_calls": 3.25
+        },
+        "cases_with_gemini": 12,
+        "gemini_attempts": 52,
+        "gemini_status": {
+          "200": 44,
+          "503": 8
+        },
+        "affected": {
+          "0": 0,
+          "429": 0,
+          "503": 5
+        },
+        "affected_any": 5,
+        "gemini_tokens_reported": {
+          "input_tokens": 74912,
+          "output_tokens": 3644,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 8,
+        "generated_without_call": [],
+        "citations": 18,
+        "distinct_cited_chunks": 7,
+        "cases_citing": 13
+      },
+      "JUMPING_JACK": {
+        "n": 16,
+        "automatic": 13,
+        "automatic_fail": 3,
+        "automatic_pct": 81.25,
+        "review": 13,
+        "review_fail": 3,
+        "review_pct": 81.25,
+        "automatic_failures": [
+          "JUMPING_JACK_K05",
+          "JUMPING_JACK_K06",
+          "JUMPING_JACK_K07"
+        ],
+        "review_failures": [
+          "JUMPING_JACK_K05",
+          "JUMPING_JACK_K06",
+          "JUMPING_JACK_K07"
+        ],
+        "response_status": {
+          "generated": 7,
+          "insufficient_evidence": 1,
+          "unavailable": 2,
+          "grounded_guidance": 4,
+          "needs_clarification": 1,
+          "conversational": 1
+        },
+        "rag_http": {
+          "200": 16
+        },
+        "seconds": {
+          "n": 16,
+          "mean": 25.637,
+          "median": 29.7665,
+          "p95": 62.512,
+          "min": 0.003,
+          "max": 62.512,
+          "mean_calls": 3.75
+        },
+        "cases_with_gemini": 13,
+        "gemini_attempts": 60,
+        "gemini_status": {
+          "200": 42,
+          "503": 11,
+          "0": 7
+        },
+        "affected": {
+          "0": 4,
+          "429": 0,
+          "503": 8
+        },
+        "affected_any": 9,
+        "gemini_tokens_reported": {
+          "input_tokens": 67344,
+          "output_tokens": 3638,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 7,
+        "generated_without_call": [],
+        "citations": 15,
+        "distinct_cited_chunks": 6,
+        "cases_citing": 11
+      },
+      "REVERSE_CRUNCH": {
+        "n": 16,
+        "automatic": 14,
+        "automatic_fail": 2,
+        "automatic_pct": 87.5,
+        "review": 13,
+        "review_fail": 3,
+        "review_pct": 81.25,
+        "automatic_failures": [
+          "REVERSE_CRUNCH_K01",
+          "REVERSE_CRUNCH_K05"
+        ],
+        "review_failures": [
+          "REVERSE_CRUNCH_K01",
+          "REVERSE_CRUNCH_K05",
+          "REVERSE_CRUNCH_K08"
+        ],
+        "response_status": {
+          "insufficient_evidence": 2,
+          "generated": 7,
+          "evidence_only": 1,
+          "grounded_guidance": 4,
+          "needs_clarification": 1,
+          "conversational": 1
+        },
+        "rag_http": {
+          "200": 16
+        },
+        "seconds": {
+          "n": 16,
+          "mean": 27.197,
+          "median": 22.3485,
+          "p95": 72.69,
+          "min": 0.003,
+          "max": 72.69,
+          "mean_calls": 4.438
+        },
+        "cases_with_gemini": 13,
+        "gemini_attempts": 71,
+        "gemini_status": {
+          "200": 40,
+          "503": 27,
+          "0": 4
+        },
+        "affected": {
+          "0": 3,
+          "429": 0,
+          "503": 9
+        },
+        "affected_any": 9,
+        "gemini_tokens_reported": {
+          "input_tokens": 71309,
+          "output_tokens": 3338,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 7,
+        "generated_without_call": [],
+        "citations": 14,
+        "distinct_cited_chunks": 4,
+        "cases_citing": 12
+      },
+      "HIGH_KNEES": {
+        "n": 16,
+        "automatic": 16,
+        "automatic_fail": 0,
+        "automatic_pct": 100.0,
+        "review": 16,
+        "review_fail": 0,
+        "review_pct": 100.0,
+        "automatic_failures": [],
+        "review_failures": [],
+        "response_status": {
+          "generated": 9,
+          "grounded_guidance": 5,
+          "needs_clarification": 1,
+          "conversational": 1
+        },
+        "rag_http": {
+          "200": 16
+        },
+        "seconds": {
+          "n": 16,
+          "mean": 22.162,
+          "median": 20.5495,
+          "p95": 80.028,
+          "min": 0.003,
+          "max": 80.028,
+          "mean_calls": 3.812
+        },
+        "cases_with_gemini": 12,
+        "gemini_attempts": 61,
+        "gemini_status": {
+          "503": 13,
+          "200": 45,
+          "0": 3
+        },
+        "affected": {
+          "0": 3,
+          "429": 0,
+          "503": 6
+        },
+        "affected_any": 7,
+        "gemini_tokens_reported": {
+          "input_tokens": 84401,
+          "output_tokens": 3637,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 9,
+        "generated_without_call": [],
+        "citations": 14,
+        "distinct_cited_chunks": 4,
+        "cases_citing": 14
+      },
+      "BUTT_KICKERS": {
+        "n": 16,
+        "automatic": 16,
+        "automatic_fail": 0,
+        "automatic_pct": 100.0,
+        "review": 15,
+        "review_fail": 1,
+        "review_pct": 93.75,
+        "automatic_failures": [],
+        "review_failures": [
+          "BUTT_KICKERS_WARMUP"
+        ],
+        "response_status": {
+          "generated": 7,
+          "insufficient_evidence": 1,
+          "grounded_guidance": 5,
+          "evidence_only": 1,
+          "needs_clarification": 1,
+          "conversational": 1
+        },
+        "rag_http": {
+          "200": 16
+        },
+        "seconds": {
+          "n": 16,
+          "mean": 18.173,
+          "median": 18.2835,
+          "p95": 50.753,
+          "min": 0.003,
+          "max": 50.753,
+          "mean_calls": 3.062
+        },
+        "cases_with_gemini": 12,
+        "gemini_attempts": 49,
+        "gemini_status": {
+          "200": 42,
+          "0": 1,
+          "503": 6
+        },
+        "affected": {
+          "0": 1,
+          "429": 0,
+          "503": 4
+        },
+        "affected_any": 5,
+        "gemini_tokens_reported": {
+          "input_tokens": 77092,
+          "output_tokens": 3379,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 7,
+        "generated_without_call": [],
+        "citations": 16,
+        "distinct_cited_chunks": 6,
+        "cases_citing": 13
+      },
+      "COMPARE": {
+        "n": 15,
+        "automatic": 14,
+        "automatic_fail": 1,
+        "automatic_pct": 93.33,
+        "review": 12,
+        "review_fail": 3,
+        "review_pct": 80.0,
+        "automatic_failures": [
+          "COMPARE_15"
+        ],
+        "review_failures": [
+          "COMPARE_11",
+          "COMPARE_14",
+          "COMPARE_15"
+        ],
+        "response_status": {
+          "generated": 12,
+          "evidence_only": 2,
+          "insufficient_evidence": 1
+        },
+        "rag_http": {
+          "200": 15
+        },
+        "seconds": {
+          "n": 15,
+          "mean": 39.22,
+          "median": 39.581,
+          "p95": 77.054,
+          "min": 8.323,
+          "max": 77.054,
+          "mean_calls": 7.2
+        },
+        "cases_with_gemini": 15,
+        "gemini_attempts": 108,
+        "gemini_status": {
+          "503": 25,
+          "200": 82,
+          "0": 1
+        },
+        "affected": {
+          "0": 1,
+          "429": 0,
+          "503": 11
+        },
+        "affected_any": 11,
+        "gemini_tokens_reported": {
+          "input_tokens": 146251,
+          "output_tokens": 8425,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 12,
+        "generated_without_call": [],
+        "citations": 37,
+        "distinct_cited_chunks": 9,
+        "cases_citing": 14
+      },
+      "GENERAL": {
+        "n": 8,
+        "automatic": 8,
+        "automatic_fail": 0,
+        "automatic_pct": 100.0,
+        "review": 8,
+        "review_fail": 0,
+        "review_pct": 100.0,
+        "automatic_failures": [],
+        "review_failures": [],
+        "response_status": {
+          "needs_clarification": 2,
+          "insufficient_evidence": 3,
+          "out_of_scope": 1,
+          "generated": 2
+        },
+        "rag_http": {
+          "200": 8
+        },
+        "seconds": {
+          "n": 8,
+          "mean": 7.117,
+          "median": 2.441,
+          "p95": 26.498,
+          "min": 0.003,
+          "max": 26.498,
+          "mean_calls": 1.5
+        },
+        "cases_with_gemini": 5,
+        "gemini_attempts": 12,
+        "gemini_status": {
+          "200": 11,
+          "503": 1
+        },
+        "affected": {
+          "0": 0,
+          "429": 0,
+          "503": 1
+        },
+        "affected_any": 1,
+        "gemini_tokens_reported": {
+          "input_tokens": 22174,
+          "output_tokens": 997,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 2,
+        "generated_without_call": [],
+        "citations": 2,
+        "distinct_cited_chunks": 2,
+        "cases_citing": 2
+      }
+    },
+    "by_task": {
+      "knowledge": {
+        "n": 101,
+        "automatic": 95,
+        "automatic_fail": 6,
+        "automatic_pct": 94.06,
+        "review": 90,
+        "review_fail": 11,
+        "review_pct": 89.11,
+        "automatic_failures": [
+          "JUMPING_JACK_K05",
+          "JUMPING_JACK_K06",
+          "JUMPING_JACK_K07",
+          "REVERSE_CRUNCH_K01",
+          "REVERSE_CRUNCH_K05",
+          "COMPARE_15"
+        ],
+        "review_failures": [
+          "JUMPING_JACK_K05",
+          "JUMPING_JACK_K06",
+          "JUMPING_JACK_K07",
+          "REVERSE_CRUNCH_K01",
+          "REVERSE_CRUNCH_K05",
+          "REVERSE_CRUNCH_K08",
+          "COMPARE_11",
+          "COMPARE_14",
+          "COMPARE_15",
+          "PUSHUP_FOLLOWUP",
+          "BUTT_KICKERS_WARMUP"
+        ],
+        "response_status": {
+          "generated": 61,
+          "insufficient_evidence": 10,
+          "grounded_guidance": 9,
+          "unavailable": 2,
+          "evidence_only": 4,
+          "needs_clarification": 8,
+          "conversational": 6,
+          "out_of_scope": 1
+        },
+        "rag_http": {
+          "200": 101
+        },
+        "seconds": {
+          "n": 101,
+          "mean": 25.716,
+          "median": 25.744,
+          "p95": 63.946,
+          "min": 0.003,
+          "max": 80.028,
+          "mean_calls": 4.337
+        },
+        "cases_with_gemini": 77,
+        "gemini_attempts": 438,
+        "gemini_status": {
+          "200": 325,
+          "503": 97,
+          "0": 16
+        },
+        "affected": {
+          "0": 12,
+          "429": 0,
+          "503": 43
+        },
+        "affected_any": 46,
+        "gemini_tokens_reported": {
+          "input_tokens": 620187,
+          "output_tokens": 30746,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 61,
+        "generated_without_call": [],
+        "citations": 108,
+        "distinct_cited_chunks": 28,
+        "cases_citing": 74
+      },
+      "score": {
+        "n": 6,
+        "automatic": 6,
+        "automatic_fail": 0,
+        "automatic_pct": 100.0,
+        "review": 6,
+        "review_fail": 0,
+        "review_pct": 100.0,
+        "automatic_failures": [],
+        "review_failures": [],
+        "response_status": {
+          "grounded_guidance": 6
+        },
+        "rag_http": {
+          "200": 6
+        },
+        "seconds": {
+          "n": 6,
+          "mean": 5.728,
+          "median": 6.616,
+          "p95": 8.594,
+          "min": 2.391,
+          "max": 8.594,
+          "mean_calls": 1.5
+        },
+        "cases_with_gemini": 6,
+        "gemini_attempts": 9,
+        "gemini_status": {
+          "503": 4,
+          "200": 5
+        },
+        "affected": {
+          "0": 0,
+          "429": 0,
+          "503": 3
+        },
+        "affected_any": 3,
+        "gemini_tokens_reported": {
+          "input_tokens": 2404,
+          "output_tokens": 111,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 0,
+        "generated_without_call": [],
+        "citations": 9,
+        "distinct_cited_chunks": 9,
+        "cases_citing": 6
+      },
+      "summary": {
+        "n": 6,
+        "automatic": 6,
+        "automatic_fail": 0,
+        "automatic_pct": 100.0,
+        "review": 6,
+        "review_fail": 0,
+        "review_pct": 100.0,
+        "automatic_failures": [],
+        "review_failures": [],
+        "response_status": {
+          "grounded_guidance": 6
+        },
+        "rag_http": {
+          "200": 6
+        },
+        "seconds": {
+          "n": 6,
+          "mean": 12.701,
+          "median": 10.192,
+          "p95": 24.559,
+          "min": 9.259,
+          "max": 24.559,
+          "mean_calls": 2.5
+        },
+        "cases_with_gemini": 6,
+        "gemini_attempts": 15,
+        "gemini_status": {
+          "503": 3,
+          "200": 12
+        },
+        "affected": {
+          "0": 0,
+          "429": 0,
+          "503": 2
+        },
+        "affected_any": 2,
+        "gemini_tokens_reported": {
+          "input_tokens": 5898,
+          "output_tokens": 220,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 0,
+        "generated_without_call": [],
+        "citations": 7,
+        "distinct_cited_chunks": 7,
+        "cases_citing": 6
+      },
+      "practice": {
+        "n": 6,
+        "automatic": 6,
+        "automatic_fail": 0,
+        "automatic_pct": 100.0,
+        "review": 6,
+        "review_fail": 0,
+        "review_pct": 100.0,
+        "automatic_failures": [],
+        "review_failures": [],
+        "response_status": {
+          "grounded_guidance": 6
+        },
+        "rag_http": {
+          "200": 6
+        },
+        "seconds": {
+          "n": 6,
+          "mean": 12.256,
+          "median": 9.9505,
+          "p95": 18.326,
+          "min": 9.739,
+          "max": 18.326,
+          "mean_calls": 2.333
+        },
+        "cases_with_gemini": 6,
+        "gemini_attempts": 14,
+        "gemini_status": {
+          "503": 2,
+          "200": 12
+        },
+        "affected": {
+          "0": 0,
+          "429": 0,
+          "503": 2
+        },
+        "affected_any": 2,
+        "gemini_tokens_reported": {
+          "input_tokens": 5874,
+          "output_tokens": 226,
+          "thinking_tokens": 0
+        },
+        "generated_with_both_reviews": 0,
+        "generated_without_call": [],
+        "citations": 7,
+        "distinct_cited_chunks": 7,
+        "cases_citing": 6
+      }
+    },
+    "latency_seconds": {
+      "all": {
+        "n": 119,
+        "mean": 23.374,
+        "median": 23.132,
+        "p95": 63.946,
+        "min": 0.003,
+        "max": 80.028,
+        "mean_calls": 4.0
+      },
+      "no_gemini_attempt": {
+        "n": 24,
+        "mean": 0.109,
+        "median": 0.004,
+        "p95": 0.487,
+        "min": 0.003,
+        "max": 0.522,
+        "mean_calls": 0.0
+      },
+      "with_gemini_only_200": {
+        "n": 42,
+        "mean": 18.897,
+        "median": 20.2845,
+        "p95": 32.689,
+        "min": 1.321,
+        "max": 36.223,
+        "mean_calls": 3.595
+      },
+      "at_least_one_provider_issue": {
+        "n": 53,
+        "mean": 37.456,
+        "median": 36.259,
+        "p95": 72.69,
+        "min": 7.23,
+        "max": 80.028,
+        "mean_calls": 6.132
+      },
+      "generated": {
+        "n": 61,
+        "mean": 35.715,
+        "median": 32.317,
+        "p95": 64.232,
+        "min": 17.96,
+        "max": 80.028,
+        "mean_calls": 6.262
+      },
+      "evidence_only": {
+        "n": 4,
+        "mean": 12.365,
+        "median": 9.3465,
+        "p95": 22.444,
+        "min": 8.323,
+        "max": 22.444,
+        "mean_calls": 2.0
+      },
+      "followup": {
+        "n": 6,
+        "mean": 29.955,
+        "median": 30.5615,
+        "p95": 45.679,
+        "min": 17.96,
+        "max": 45.679,
+        "mean_calls": 5.667
+      },
+      "synthetic_observations": {
+        "n": 24,
+        "mean": 7.777,
+        "median": 8.9265,
+        "p95": 18.326,
+        "min": 0.356,
+        "max": 24.559,
+        "mean_calls": 1.583
+      }
+    },
+    "run_id": "20261214T135051Z",
+    "signature": {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "kb": "kb_3c4f96e634672bb0",
+      "runtime": "19e0fce0b96961bb",
+      "cases_sha256": "a89641b7c84ab0d4438e42ca029c02084d9639871d97d8ce0dc9003437cc0ea9",
+      "labels_sha256": "ad2016a13abdea3661ebc9ef3cd4a320ac0912c20b7beb3f28982fe40acf2f50"
+    },
+    "blocked": 0,
+    "not_run": 0,
+    "first87": {
+      "n": 87,
+      "automatic": 81,
+      "automatic_fail": 6,
+      "automatic_pct": 93.1,
+      "review": 77,
+      "review_fail": 10,
+      "review_pct": 88.51,
+      "automatic_failures": [
+        "JUMPING_JACK_K05",
+        "JUMPING_JACK_K06",
+        "JUMPING_JACK_K07",
+        "REVERSE_CRUNCH_K01",
+        "REVERSE_CRUNCH_K05",
+        "COMPARE_15"
+      ],
+      "review_failures": [
+        "JUMPING_JACK_K05",
+        "JUMPING_JACK_K06",
+        "JUMPING_JACK_K07",
+        "REVERSE_CRUNCH_K01",
+        "REVERSE_CRUNCH_K05",
+        "REVERSE_CRUNCH_K08",
+        "COMPARE_11",
+        "COMPARE_14",
+        "COMPARE_15",
+        "PUSHUP_FOLLOWUP"
+      ],
+      "response_status": {
+        "generated": 54,
+        "insufficient_evidence": 7,
+        "grounded_guidance": 15,
+        "unavailable": 2,
+        "evidence_only": 3,
+        "needs_clarification": 3,
+        "conversational": 3
+      },
+      "rag_http": {
+        "200": 87
+      },
+      "seconds": {
+        "n": 87,
+        "mean": 28.772,
+        "median": 27.034,
+        "p95": 64.232,
+        "min": 0.003,
+        "max": 80.028,
+        "mean_calls": 4.839
+      },
+      "cases_with_gemini": 75,
+      "gemini_attempts": 421,
+      "gemini_status": {
+        "200": 306,
+        "503": 99,
+        "0": 16
+      },
+      "affected": {
+        "0": 12,
+        "429": 0,
+        "503": 44
+      },
+      "affected_any": 47,
+      "gemini_tokens_reported": {
+        "input_tokens": 566196,
+        "output_tokens": 27902,
+        "thinking_tokens": 0
+      },
+      "generated_with_both_reviews": 54,
+      "generated_without_call": [],
+      "citations": 109,
+      "distinct_cited_chunks": 27,
+      "cases_citing": 72
+    },
+    "resumed32": {
+      "n": 32,
+      "automatic": 32,
+      "automatic_fail": 0,
+      "automatic_pct": 100.0,
+      "review": 31,
+      "review_fail": 1,
+      "review_pct": 96.88,
+      "automatic_failures": [],
+      "review_failures": [
+        "BUTT_KICKERS_WARMUP"
+      ],
+      "response_status": {
+        "generated": 7,
+        "grounded_guidance": 12,
+        "needs_clarification": 5,
+        "conversational": 3,
+        "evidence_only": 1,
+        "insufficient_evidence": 3,
+        "out_of_scope": 1
+      },
+      "rag_http": {
+        "200": 32
+      },
+      "seconds": {
+        "n": 32,
+        "mean": 8.698,
+        "median": 4.5255,
+        "p95": 26.498,
+        "min": 0.003,
+        "max": 28.651,
+        "mean_calls": 1.719
+      },
+      "cases_with_gemini": 20,
+      "gemini_attempts": 55,
+      "gemini_status": {
+        "200": 48,
+        "503": 7
+      },
+      "affected": {
+        "0": 0,
+        "429": 0,
+        "503": 6
+      },
+      "affected_any": 6,
+      "gemini_tokens_reported": {
+        "input_tokens": 68167,
+        "output_tokens": 3401,
+        "thinking_tokens": 0
+      },
+      "generated_with_both_reviews": 7,
+      "generated_without_call": [],
+      "citations": 22,
+      "distinct_cited_chunks": 6,
+      "cases_citing": 20
+    },
+    "synthetic": {
+      "n": 24,
+      "automatic": 24,
+      "automatic_fail": 0,
+      "automatic_pct": 100.0,
+      "review": 24,
+      "review_fail": 0,
+      "review_pct": 100.0,
+      "automatic_failures": [],
+      "review_failures": [],
+      "response_status": {
+        "grounded_guidance": 24
+      },
+      "rag_http": {
+        "200": 24
+      },
+      "seconds": {
+        "n": 24,
+        "mean": 7.777,
+        "median": 8.9265,
+        "p95": 18.326,
+        "min": 0.356,
+        "max": 24.559,
+        "mean_calls": 1.583
+      },
+      "cases_with_gemini": 18,
+      "gemini_attempts": 38,
+      "gemini_status": {
+        "503": 9,
+        "200": 29
+      },
+      "affected": {
+        "0": 0,
+        "429": 0,
+        "503": 7
+      },
+      "affected_any": 7,
+      "gemini_tokens_reported": {
+        "input_tokens": 14176,
+        "output_tokens": 557,
+        "thinking_tokens": 0
+      },
+      "generated_with_both_reviews": 0,
+      "generated_without_call": [],
+      "citations": 32,
+      "distinct_cited_chunks": 9,
+      "cases_citing": 24
+    }
+  },
+  "review_scope": "AI-assisted content and citation review. Separate from automatic checks. Not expert validation.",
+  "timing": "Runner seconds per HTTP turn, includes in-call delays and retries. No inter-case sleeps. P95 nearest rank."
+}

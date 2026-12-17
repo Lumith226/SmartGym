@@ -1,0 +1,3306 @@
+{
+  "kb_version": "kb_ddae6f149e7b9f57",
+  "top_k": 5,
+  "level": "annotated_chunk",
+  "n": 30,
+  "summaries": [
+    {
+      "variant": "FULL",
+      "mode": "lexical",
+      "n": 30,
+      "chunk_recall_at_5": 0.7,
+      "chunk_mrr_at_5": 0.3827777777777778
+    },
+    {
+      "variant": "FULL",
+      "mode": "dense",
+      "n": 30,
+      "chunk_recall_at_5": 0.8,
+      "chunk_mrr_at_5": 0.6438888888888888
+    },
+    {
+      "variant": "FULL",
+      "mode": "graph",
+      "n": 30,
+      "chunk_recall_at_5": 0.6833333333333333,
+      "chunk_mrr_at_5": 0.5805555555555556
+    },
+    {
+      "variant": "FULL",
+      "mode": "hybrid",
+      "n": 30,
+      "chunk_recall_at_5": 1.0,
+      "chunk_mrr_at_5": 0.7861111111111111
+    },
+    {
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "n": 30,
+      "chunk_recall_at_5": 0.3333333333333333,
+      "chunk_mrr_at_5": 0.22333333333333333
+    },
+    {
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "n": 30,
+      "chunk_recall_at_5": 0.65,
+      "chunk_mrr_at_5": 0.5316666666666666
+    }
+  ],
+  "details": [
+    {
+      "id": "SQUAT_K01",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ace_squat_b8c2ed23be81a6b2"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "ace_squat_b2363ff0981ee51c",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "ace_squat_295f00400eae2e3d"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K02",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_e6a53915e54bd223",
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K03",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ace_squat_678ad4c6e84115ca"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_d8fdaffb3bf82853",
+        "ace_squat_b2363ff0981ee51c"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K07",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "ranked": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "nsca_movement_progressions_1d469252768357b2",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "ace_squat_295f00400eae2e3d"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K01",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "ranked": [
+        "ace_knee_pushup_cf47a101dad5df54",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "smartgym_model_protocol_a5d101171c61cd1a"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K02",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "hhs_physical_activity_2018_f421e6df622f6ff2",
+        "ace_knee_pushup_cf47a101dad5df54"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K03",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_d7f4a61d87f7d4f0"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_knee_pushup_1110308771f13921"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K05",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "nsca_movement_progressions_feb61f58b253dc46"
+      ],
+      "ranked": [
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "ace_pushup_89b8ab165616d35b",
+        "ace_knee_pushup_cf47a101dad5df54",
+        "ace_pushup_780ac9ef30ade53f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K01",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "nasm_jumping_jacks_02241f8d4205fee5"
+      ],
+      "ranked": [
+        "qld_jumping_jacks_77824e2cb655902d",
+        "ohio_movement_library_f9cc6490c619cdc5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_f926e3b6ece8b99b",
+        "nasm_jumping_jacks_652d7b25a2277546"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K02",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_f926e3b6ece8b99b"
+      ],
+      "ranked": [
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_652d7b25a2277546",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "nasm_jumping_jacks_487f60a770c4042b"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K03",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1"
+      ],
+      "ranked": [
+        "qld_jumping_jacks_77824e2cb655902d",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "ohio_movement_library_f9cc6490c619cdc5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.2,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K07",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_652d7b25a2277546",
+        "nasm_jumping_jacks_487f60a770c4042b"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K01",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ace_reverse_crunch_da3a64a8ebd36fd5"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc",
+        "smartgym_model_protocol_a5d101171c61cd1a"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K02",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_c46ac92e54857dcc",
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.2,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K03",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc",
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K04",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "smartgym_model_protocol_2689e58d6d3eeb6e"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K01",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "openstax_anatomy_7e80eff5a93ab897"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K02",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "ohio_movement_library_938c499ed5feded3",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "openstax_anatomy_f996c92c775bbf5c"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K03",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "ohio_movement_library_938c499ed5feded3",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "openstax_anatomy_5ee204ceac7324ce"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K07",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "cdc_intensity_cf46b69f1858e22b"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "hhs_physical_activity_2018_7c560e30e9de0217",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "cdc_intensity_cf46b69f1858e22b",
+        "hhs_physical_activity_2018_39c1fcd3e5240028"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.25,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K01",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "nsca_movement_progressions_0ec71e0a9f094e4f",
+        "openstax_anatomy_ef585f92627beb12",
+        "openstax_anatomy_5f8bfff3b25d8918"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K02",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "openstax_anatomy_64976ad497c81074",
+        "openstax_anatomy_380c4326ccee893e"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K03",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "openstax_anatomy_64976ad497c81074"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K08",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "openstax_anatomy_41160702e873182d",
+        "hhs_physical_activity_2018_bb72ba86b30f2d5a"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_WARMUP",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "ace_squat_e6a53915e54bd223",
+        "ace_squat_678ad4c6e84115ca"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_WARMUP",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "hhs_physical_activity_2018_374ccbdeb9af916f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_WARMUP",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "qld_jumping_jacks_77824e2cb655902d",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "nasm_jumping_jacks_652d7b25a2277546",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "ohio_movement_library_f9cc6490c619cdc5"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_WARMUP",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "ace_reverse_crunch_c46ac92e54857dcc",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_WARMUP",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "ohio_movement_library_938c499ed5feded3",
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "hhs_physical_activity_2018_374ccbdeb9af916f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.25,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_WARMUP",
+      "variant": "FULL",
+      "mode": "lexical",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "hhs_physical_activity_2018_374ccbdeb9af916f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.25,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K01",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ace_squat_b8c2ed23be81a6b2"
+      ],
+      "ranked": [
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_c6b73ed79fa95521",
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_d8fdaffb3bf82853",
+        "ace_squat_678ad4c6e84115ca"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K02",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "ranked": [
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_c6b73ed79fa95521",
+        "ace_squat_d8fdaffb3bf82853",
+        "ace_squat_b8c2ed23be81a6b2"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.25,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K03",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ace_squat_678ad4c6e84115ca"
+      ],
+      "ranked": [
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_c6b73ed79fa95521",
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K07",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "ranked": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "nsca_movement_progressions_3f3a91f4ffc173b5",
+        "nsca_movement_progressions_39a2c9fa18358c40",
+        "ace_squat_295f00400eae2e3d",
+        "nsca_movement_progressions_1d469252768357b2"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K01",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_knee_pushup_cf47a101dad5df54",
+        "ace_knee_pushup_cd317ab32f1f7148"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K02",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_knee_pushup_cf47a101dad5df54",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K03",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_d7f4a61d87f7d4f0"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_knee_pushup_cf47a101dad5df54",
+        "ace_knee_pushup_1110308771f13921",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "recall_at_5": 0.5,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K05",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "nsca_movement_progressions_feb61f58b253dc46"
+      ],
+      "ranked": [
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_knee_pushup_cf47a101dad5df54",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K01",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "nasm_jumping_jacks_02241f8d4205fee5"
+      ],
+      "ranked": [
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "ohio_movement_library_f9cc6490c619cdc5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_487f60a770c4042b"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K02",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_f926e3b6ece8b99b"
+      ],
+      "ranked": [
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "nasm_jumping_jacks_5bac341d9b34d0ac",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1"
+      ],
+      "recall_at_5": 0.5,
+      "reciprocal_rank_at_5": 0.2,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K03",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1"
+      ],
+      "ranked": [
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "ohio_movement_library_f9cc6490c619cdc5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.2,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K07",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac",
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "nasm_jumping_jacks_652d7b25a2277546",
+        "nasm_jumping_jacks_02241f8d4205fee5"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K01",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ace_reverse_crunch_da3a64a8ebd36fd5"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "openstax_anatomy_de5e02295eb0b535",
+        "openstax_anatomy_131d0e8797d5f1a9"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K02",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "openstax_anatomy_4fb95392268f7dd2",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K03",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "openstax_anatomy_67c94c4cdd1944bb",
+        "nsca_movement_progressions_39a2c9fa18358c40"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K04",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "openstax_anatomy_67c94c4cdd1944bb"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K01",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3",
+        "openstax_anatomy_de5e02295eb0b535",
+        "openstax_anatomy_c55b331281f535e9",
+        "openstax_anatomy_64976ad497c81074",
+        "openstax_anatomy_9995bc8aebaa2006"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K02",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3",
+        "openstax_anatomy_5ee204ceac7324ce",
+        "openstax_anatomy_380c4326ccee893e",
+        "openstax_anatomy_f996c92c775bbf5c",
+        "openstax_anatomy_9995bc8aebaa2006"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K03",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3",
+        "openstax_anatomy_c4bc6e3f8eed6377",
+        "openstax_anatomy_f996c92c775bbf5c",
+        "openstax_anatomy_c55b331281f535e9",
+        "openstax_anatomy_380c4326ccee893e"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K07",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "cdc_intensity_cf46b69f1858e22b"
+      ],
+      "ranked": [
+        "hhs_physical_activity_2018_39c1fcd3e5240028",
+        "cdc_intensity_cf46b69f1858e22b",
+        "hhs_physical_activity_2018_7c560e30e9de0217",
+        "hhs_physical_activity_2018_da1b68fa5bf2c808",
+        "cdc_intensity_d102f22ec7c50d5a"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K01",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "nsca_movement_progressions_d022b77edab56629",
+        "nsca_movement_progressions_165ab88b67ea7f2c",
+        "nsca_movement_progressions_fcc7c26b9220bebf"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K02",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "openstax_anatomy_380c4326ccee893e",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "openstax_anatomy_4fb95392268f7dd2",
+        "nsca_movement_progressions_165ab88b67ea7f2c"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K03",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "openstax_anatomy_eaa2f891d957c778",
+        "openstax_anatomy_380c4326ccee893e",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "openstax_anatomy_5ee204ceac7324ce"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K08",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a"
+      ],
+      "ranked": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "nsca_movement_progressions_165ab88b67ea7f2c",
+        "nsca_movement_progressions_d022b77edab56629",
+        "nsca_movement_progressions_fcc7c26b9220bebf"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_WARMUP",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "nsca_movement_progressions_3f3a91f4ffc173b5",
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_678ad4c6e84115ca"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_WARMUP",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_knee_pushup_cd317ab32f1f7148"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_WARMUP",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "ohio_movement_library_f9cc6490c619cdc5",
+        "nasm_jumping_jacks_652d7b25a2277546"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_WARMUP",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "nsca_movement_progressions_39a2c9fa18358c40",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "hhs_physical_activity_2018_374ccbdeb9af916f"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_WARMUP",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3",
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "hhs_physical_activity_2018_374ccbdeb9af916f",
+        "hhs_physical_activity_2018_067e291c03d5d007",
+        "hhs_physical_activity_2018_e57c7bb3db3924d0"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_WARMUP",
+      "variant": "FULL",
+      "mode": "dense",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "hhs_physical_activity_2018_374ccbdeb9af916f",
+        "nsca_movement_progressions_fcc7c26b9220bebf"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K01",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ace_squat_b8c2ed23be81a6b2"
+      ],
+      "ranked": [
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_678ad4c6e84115ca",
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K02",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "ranked": [
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_678ad4c6e84115ca",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "ace_squat_b8c2ed23be81a6b2"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K03",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ace_squat_678ad4c6e84115ca"
+      ],
+      "ranked": [
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_b8c2ed23be81a6b2",
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K07",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "ranked": [
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_678ad4c6e84115ca",
+        "nsca_movement_progressions_3f3a91f4ffc173b5",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "ace_squat_b2363ff0981ee51c"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.25,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K01",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "ranked": [
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_780ac9ef30ade53f",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_pushup_8bff59d0fb8e67bd"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K02",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd"
+      ],
+      "ranked": [
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_knee_pushup_1110308771f13921"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K03",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_d7f4a61d87f7d4f0"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_knee_pushup_1110308771f13921"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K05",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "nsca_movement_progressions_feb61f58b253dc46"
+      ],
+      "ranked": [
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_pushup_780ac9ef30ade53f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K01",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "nasm_jumping_jacks_02241f8d4205fee5"
+      ],
+      "ranked": [
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "nasm_jumping_jacks_8eace4661f3b838d"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K02",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_f926e3b6ece8b99b"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_ab920babff531cbd",
+        "nasm_jumping_jacks_487f60a770c4042b"
+      ],
+      "recall_at_5": 0.5,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K03",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1"
+      ],
+      "ranked": [
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_f926e3b6ece8b99b",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_487f60a770c4042b"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K07",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac",
+        "nasm_jumping_jacks_ab920babff531cbd",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_487f60a770c4042b"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K01",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ace_reverse_crunch_da3a64a8ebd36fd5"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K02",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K03",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_da3a64a8ebd36fd5"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K04",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K01",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K02",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K03",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K07",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "cdc_intensity_cf46b69f1858e22b"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K01",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K02",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K03",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K08",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_WARMUP",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_WARMUP",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_knee_pushup_1110308771f13921",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_pushup_780ac9ef30ade53f"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_WARMUP",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_5bac341d9b34d0ac",
+        "nasm_jumping_jacks_8eace4661f3b838d",
+        "nasm_jumping_jacks_ab920babff531cbd"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_WARMUP",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_WARMUP",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_WARMUP",
+      "variant": "FULL",
+      "mode": "graph",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K01",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ace_squat_b8c2ed23be81a6b2"
+      ],
+      "ranked": [
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_678ad4c6e84115ca",
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K02",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "ranked": [
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_295f00400eae2e3d",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "ace_squat_d8fdaffb3bf82853",
+        "ace_squat_e6a53915e54bd223"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.25,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K03",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ace_squat_678ad4c6e84115ca"
+      ],
+      "ranked": [
+        "ace_squat_678ad4c6e84115ca",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "ace_squat_d8fdaffb3bf82853",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_e6a53915e54bd223"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K07",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "ranked": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "ace_squat_295f00400eae2e3d",
+        "nsca_movement_progressions_3f3a91f4ffc173b5",
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K01",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_knee_pushup_1110308771f13921",
+        "nsca_movement_progressions_feb61f58b253dc46"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K02",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd"
+      ],
+      "ranked": [
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.3333333333333333,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K03",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_d7f4a61d87f7d4f0"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_knee_pushup_1110308771f13921",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K05",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "nsca_movement_progressions_feb61f58b253dc46"
+      ],
+      "ranked": [
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_pushup_780ac9ef30ade53f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K01",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_02241f8d4205fee5"
+      ],
+      "ranked": [
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_f926e3b6ece8b99b",
+        "nasm_jumping_jacks_487f60a770c4042b"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K02",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_f926e3b6ece8b99b"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac",
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_f926e3b6ece8b99b"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.25,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K03",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1"
+      ],
+      "ranked": [
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_f926e3b6ece8b99b",
+        "nasm_jumping_jacks_487f60a770c4042b"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K07",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac",
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_ab920babff531cbd"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K01",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_da3a64a8ebd36fd5"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc",
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K02",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc",
+        "smartgym_model_protocol_2689e58d6d3eeb6e"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K03",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K04",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc",
+        "openstax_anatomy_96990e0498c1d032"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K01",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3",
+        "openstax_anatomy_9995bc8aebaa2006",
+        "openstax_anatomy_c55b331281f535e9",
+        "openstax_anatomy_eaa2f891d957c778",
+        "openstax_anatomy_5ee204ceac7324ce"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K02",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3",
+        "openstax_anatomy_f996c92c775bbf5c",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "openstax_anatomy_5ee204ceac7324ce"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K03",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3",
+        "openstax_anatomy_f996c92c775bbf5c",
+        "openstax_anatomy_5ee204ceac7324ce",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "openstax_anatomy_c55b331281f535e9"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K07",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "cdc_intensity_cf46b69f1858e22b"
+      ],
+      "ranked": [
+        "hhs_physical_activity_2018_7c560e30e9de0217",
+        "hhs_physical_activity_2018_39c1fcd3e5240028",
+        "ohio_movement_library_938c499ed5feded3",
+        "cdc_intensity_cf46b69f1858e22b",
+        "hhs_physical_activity_2018_725661b5b8ccfcdf"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.25,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K01",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "nsca_movement_progressions_d022b77edab56629",
+        "openstax_anatomy_4fb95392268f7dd2",
+        "openstax_anatomy_380c4326ccee893e",
+        "smartgym_model_protocol_2689e58d6d3eeb6e"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K02",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "openstax_anatomy_380c4326ccee893e",
+        "openstax_anatomy_4fb95392268f7dd2",
+        "openstax_anatomy_64976ad497c81074",
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K03",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "openstax_anatomy_380c4326ccee893e",
+        "openstax_anatomy_64976ad497c81074",
+        "openstax_anatomy_4fb95392268f7dd2"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K08",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "nsca_movement_progressions_165ab88b67ea7f2c",
+        "nsca_movement_progressions_d022b77edab56629"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_WARMUP",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "hhs_physical_activity_2018_374ccbdeb9af916f",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "ace_squat_678ad4c6e84115ca",
+        "nsca_movement_progressions_3f3a91f4ffc173b5"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_WARMUP",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "hhs_physical_activity_2018_374ccbdeb9af916f",
+        "nsca_movement_progressions_feb61f58b253dc46",
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_knee_pushup_1110308771f13921"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_WARMUP",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "hhs_physical_activity_2018_374ccbdeb9af916f",
+        "qld_jumping_jacks_77824e2cb655902d",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_487f60a770c4042b"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_WARMUP",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "hhs_physical_activity_2018_374ccbdeb9af916f",
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_WARMUP",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "hhs_physical_activity_2018_374ccbdeb9af916f",
+        "ohio_movement_library_938c499ed5feded3",
+        "nsca_movement_progressions_66fc0c7a95dd62dc",
+        "smartgym_model_protocol_a5d101171c61cd1a"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_WARMUP",
+      "variant": "FULL",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2",
+        "hhs_physical_activity_2018_374ccbdeb9af916f",
+        "ohio_movement_library_a851ca4da9b8f0cf",
+        "smartgym_model_protocol_a5d101171c61cd1a",
+        "smartgym_model_protocol_2689e58d6d3eeb6e"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K01",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ace_squat_b8c2ed23be81a6b2"
+      ],
+      "ranked": [
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K02",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "ranked": [
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_e6a53915e54bd223",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.2,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K03",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ace_squat_678ad4c6e84115ca"
+      ],
+      "ranked": [
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K07",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "ranked": [
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_d8fdaffb3bf82853",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_b8c2ed23be81a6b2"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K01",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_780ac9ef30ade53f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K02",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_pushup_780ac9ef30ade53f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K03",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_d7f4a61d87f7d4f0"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_pushup_780ac9ef30ade53f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K05",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "nsca_movement_progressions_feb61f58b253dc46"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_pushup_780ac9ef30ade53f",
+        "ace_pushup_8bff59d0fb8e67bd"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K01",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_02241f8d4205fee5"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K02",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_f926e3b6ece8b99b"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K03",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K07",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K01",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_da3a64a8ebd36fd5"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K02",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K03",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K04",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K01",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K02",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K03",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K07",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "cdc_intensity_cf46b69f1858e22b"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K01",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K02",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K03",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K08",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_WARMUP",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_e6a53915e54bd223",
+        "ace_squat_b2363ff0981ee51c"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_WARMUP",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_780ac9ef30ade53f",
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_WARMUP",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_WARMUP",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_WARMUP",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_WARMUP",
+      "variant": "KB1_ACE",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K01",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ace_squat_b8c2ed23be81a6b2"
+      ],
+      "ranked": [
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K02",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "ranked": [
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_e6a53915e54bd223",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.2,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K03",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ace_squat_678ad4c6e84115ca"
+      ],
+      "ranked": [
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_d8fdaffb3bf82853"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_K07",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "nsca_movement_progressions_66fc0c7a95dd62dc"
+      ],
+      "ranked": [
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_d8fdaffb3bf82853",
+        "ace_squat_b2363ff0981ee51c",
+        "ace_squat_b8c2ed23be81a6b2"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K01",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_780ac9ef30ade53f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K02",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_pushup_780ac9ef30ade53f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K03",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_d7f4a61d87f7d4f0"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_pushup_780ac9ef30ade53f"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_K05",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "nsca_movement_progressions_feb61f58b253dc46"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_cf9c0a05d75ffc4a",
+        "ace_pushup_780ac9ef30ade53f",
+        "ace_pushup_8bff59d0fb8e67bd"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K01",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_02241f8d4205fee5"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_f926e3b6ece8b99b",
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "nasm_jumping_jacks_8eace4661f3b838d"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K02",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_f926e3b6ece8b99b"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac",
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_8eace4661f3b838d"
+      ],
+      "recall_at_5": 0.5,
+      "reciprocal_rank_at_5": 0.25,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K03",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_f926e3b6ece8b99b",
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "nasm_jumping_jacks_5bac341d9b34d0ac"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_K07",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_5bac341d9b34d0ac",
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_ab920babff531cbd",
+        "nasm_jumping_jacks_17014f3ec5bda5c1"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K01",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_da3a64a8ebd36fd5"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K02",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K03",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_1c7dfad963e7bc30"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 0.5,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_K04",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ace_reverse_crunch_f5e40f92abac94fd"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K01",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K02",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K03",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_K07",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "cdc_intensity_cf46b69f1858e22b"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K01",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K02",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K03",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank_at_5": 1.0,
+      "eligible_gold_fraction": 1.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_K08",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "smartgym_model_protocol_2689e58d6d3eeb6e",
+        "smartgym_model_protocol_a5d101171c61cd1a"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "SQUAT_WARMUP",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ace_squat_678ad4c6e84115ca",
+        "ace_squat_b8c2ed23be81a6b2",
+        "ace_squat_295f00400eae2e3d",
+        "ace_squat_e6a53915e54bd223",
+        "ace_squat_b2363ff0981ee51c"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "PUSHUP_WARMUP",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ace_pushup_d7f4a61d87f7d4f0",
+        "ace_knee_pushup_1110308771f13921",
+        "ace_pushup_8bff59d0fb8e67bd",
+        "ace_pushup_780ac9ef30ade53f",
+        "ace_pushup_cf9c0a05d75ffc4a"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "JUMPING_JACK_WARMUP",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "nasm_jumping_jacks_02241f8d4205fee5",
+        "nasm_jumping_jacks_487f60a770c4042b",
+        "nasm_jumping_jacks_5bac341d9b34d0ac",
+        "nasm_jumping_jacks_17014f3ec5bda5c1",
+        "nasm_jumping_jacks_8eace4661f3b838d"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "REVERSE_CRUNCH_WARMUP",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ace_reverse_crunch_f5e40f92abac94fd",
+        "ace_reverse_crunch_da3a64a8ebd36fd5",
+        "ace_reverse_crunch_1c7dfad963e7bc30",
+        "ace_reverse_crunch_c46ac92e54857dcc"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "HIGH_KNEES_WARMUP",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ohio_movement_library_938c499ed5feded3"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    },
+    {
+      "id": "BUTT_KICKERS_WARMUP",
+      "variant": "KB1_PLUS_KB2_ACE_NASM_OHIO",
+      "mode": "hybrid",
+      "gold": [
+        "hhs_physical_activity_2018_1101d43aabcc53b2"
+      ],
+      "ranked": [
+        "ohio_movement_library_a851ca4da9b8f0cf"
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank_at_5": 0,
+      "eligible_gold_fraction": 0.0,
+      "dense_status": "ready"
+    }
+  ],
+  "limits": [
+    "Developer-authored relevance set; no independent expert or blind holdout.",
+    "Six warm-up phrasings use the same general HHS passage; questions are not statistically independent.",
+    "Retrieval metrics do not measure factual answer accuracy or LLM naturalness.",
+    "Source ablations use identical original questions and cached full-corpus document vectors; no generator changes."
+  ]
+}

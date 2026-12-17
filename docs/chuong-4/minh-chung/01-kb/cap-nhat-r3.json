@@ -1,0 +1,39 @@
+{
+  "kb_version": "kb_ddae6f149e7b9f57",
+  "isolated_update_tests": [
+    {
+      "test": "deterministic_repeat",
+      "pass": true
+    },
+    {
+      "test": "metadata_change_versions_release",
+      "pass": true
+    },
+    {
+      "test": "add_source_isolated",
+      "pass": true
+    },
+    {
+      "test": "edited_content_replaces_chunk_ids",
+      "pass": true
+    },
+    {
+      "test": "withdraw_source_removes_chunks_and_graph",
+      "pass": true
+    },
+    {
+      "test": "stale_vectors_rejected",
+      "pass": true
+    },
+    {
+      "test": "rebuild_old_manifest_restores_version",
+      "pass": true
+    }
+  ],
+  "limits": [
+    "Anchor existence does not prove a paraphrase is scientifically correct.",
+    "No independent domain expert has approved the current claims.",
+    "Update fixtures are synthetic; not observations of real source disagreements.",
+    "No automatic contradiction detector or fuzzy inference system is claimed."
+  ]
+}

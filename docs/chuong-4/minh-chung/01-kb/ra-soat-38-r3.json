@@ -1,0 +1,1011 @@
+{
+  "kb_version": "kb_ddae6f149e7b9f57",
+  "snapshot_sha256": "a0d627e1d26acecccad12bf9c6a5bd85b778cbd806e4c548f5ccae9875657476",
+  "reviewer": "Codex development review of all 38 claim/excerpt pairs; not domain expert approval",
+  "method": "Read every claim and surrounding original excerpt. Categorize source instruction, combined application limits, legacy provenance, and wording needing refinement. No binary clinical accuracy score.",
+  "counts": {
+    "instruction": 20,
+    "mixed_scope": 15,
+    "legacy": 2,
+    "refine_wording": 1
+  },
+  "rows": [
+    {
+      "claim_id": "squat_bracing",
+      "exercise_code": "SQUAT",
+      "category": "instruction",
+      "development_note": "Siết cơ lõi để ổn định cột sống khớp Step 2; không suy ra cơ người dùng yếu.",
+      "claim_text_vi": "Siết cơ lõi để hỗ trợ ổn định cột sống khi thực hiện squat.",
+      "source_id": "ace_squat",
+      "anchor": "stabilize your spine",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_squat_e6a53915e54bd223",
+          "source_id": "ace_squat",
+          "title": "Bodyweight Squat",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/",
+          "pdf_page": null,
+          "section": "Step 2",
+          "text": "Stiffen your core and abdominal muscles (“bracing”) to stabilize your spine. Hold your chest up and out, tilt your head slightly up, shift your weight back into your heels while pushing your hips towards the wall behind you.",
+          "exercise_codes": [
+            "SQUAT"
+          ],
+          "content_sha256": "4a73b77dbf75d2dc5543cf2f16a92c115c1bc264d46a3d5352a6fad10042fde4"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "squat_knee_tracking",
+      "exercise_code": "SQUAT",
+      "category": "instruction",
+      "development_note": "Giữ gối theo ngón thứ hai khớp Step 4; chỉ áp trong hướng dẫn/biến thể này.",
+      "claim_text_vi": "Trong hướng dẫn squat này, theo dõi đầu gối thẳng hướng với ngón chân thứ hai.",
+      "source_id": "ace_squat",
+      "anchor": "knees remain aligned",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_squat_295f00400eae2e3d",
+          "source_id": "ace_squat",
+          "title": "Bodyweight Squat",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/",
+          "pdf_page": null,
+          "section": "Step 4",
+          "text": "Continue to lower yourself until your thighs are parallel or almost parallel with the floor, until your heels begin to lift off the floor, or until your torso begins to round or flex forward. Monitor your feet, ankles and knees, ensuring that the feet don't move, the ankles do not collapse in or out and the knees remain aligned over the second toe.",
+          "exercise_codes": [
+            "SQUAT"
+          ],
+          "content_sha256": "19367ab4dbcf2832f70902605202de75102f7b05402c5912860e4a056961a541"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "squat_range",
+      "exercise_code": "SQUAT",
+      "category": "mixed_scope",
+      "development_note": "Mốc gót/thân có trong nguồn. Phần không suy ra góc chung là giới hạn ứng dụng, không phải một ngưỡng do ACE công bố.",
+      "claim_text_vi": "Giới hạn hạ người cần xét cùng khả năng giữ gót và tư thế thân; không suy ra một góc gối cố định phù hợp cho mọi người.",
+      "source_id": "ace_squat",
+      "anchor": "heels begin to lift",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_squat_295f00400eae2e3d",
+          "source_id": "ace_squat",
+          "title": "Bodyweight Squat",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/",
+          "pdf_page": null,
+          "section": "Step 4",
+          "text": "Continue to lower yourself until your thighs are parallel or almost parallel with the floor, until your heels begin to lift off the floor, or until your torso begins to round or flex forward. Monitor your feet, ankles and knees, ensuring that the feet don't move, the ankles do not collapse in or out and the knees remain aligned over the second toe.",
+          "exercise_codes": [
+            "SQUAT"
+          ],
+          "content_sha256": "19367ab4dbcf2832f70902605202de75102f7b05402c5912860e4a056961a541"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "pushup_hip_control",
+      "exercise_code": "PUSHUP",
+      "category": "instruction",
+      "development_note": "Hai đoạn Step 3/4 đều nêu không võng lưng hay nhô hông; phạm vi hai pha có chứng cứ riêng.",
+      "claim_text_vi": "Khi chống đẩy, giữ thân ổn định và tránh để lưng dưới võng hoặc hông nhô lên trong pha hạ và đẩy lên.",
+      "source_id": "ace_pushup",
+      "anchor": "hips to hike upwards",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_pushup_8bff59d0fb8e67bd",
+          "source_id": "ace_pushup",
+          "title": "Push-up",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+          "pdf_page": null,
+          "section": "Step 3",
+          "text": "Downward Phase: Slowly lower your body towards the floor while maintaining a rigid torso and head aligned with your spine. Do not allow your low back to sag or your hips to hike upwards during this downward phase. Continue to lower yourself until your chest or chin touch the mat/floor. Allow your elbows to flare outwards during the lowering phase.",
+          "exercise_codes": [
+            "PUSHUP"
+          ],
+          "content_sha256": "6e51adab0023f9e82f40b90f77915be0395b4dd3c74c4329d4166efb9af89a38"
+        },
+        {
+          "chunk_id": "ace_pushup_d7f4a61d87f7d4f0",
+          "source_id": "ace_pushup",
+          "title": "Push-up",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+          "pdf_page": null,
+          "section": "Step 4",
+          "text": "Upward Phase: Press upwards through your arms while maintaining a rigid torso and head aligned with your spine. For extra strength think about pushing the floor away from you. Do not allow your low back to sag or your hips to hike upwards. Continue pressing until the arms are fully extended at the elbows.",
+          "exercise_codes": [
+            "PUSHUP"
+          ],
+          "content_sha256": "d61cc161ed99a5956fd90ac434a4b2ef6907f7eae58a062d7cef743360d5becb"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "pushup_hands",
+      "exercise_code": "PUSHUP",
+      "category": "instruction",
+      "development_note": "Rộng bằng vai, điều chỉnh duỗi thân và đầu thẳng cột sống có trong Step 2; giữ thứ tự chuẩn bị.",
+      "claim_text_vi": "Hướng dẫn bắt đầu bằng hai bàn tay rộng bằng vai, điều chỉnh để duỗi thân và giữ đầu thẳng với cột sống.",
+      "source_id": "ace_pushup",
+      "anchor": "hands shoulder-width apart",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_pushup_cf9c0a05d75ffc4a",
+          "source_id": "ace_pushup",
+          "title": "Push-up",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+          "pdf_page": null,
+          "section": "Step 2",
+          "text": "Slowly bend forward to place your palms flat on the mat, positioning your hands shoulder-width apart with your fingers facing forward or turned slightly inward. Slowly shift your weight forward until your shoulders are positioned directly over your hands. Reposition your hands as needed to allow full extension of your body without any bend at the hips or knees. Stiffen your torso by contracting your core/abdominal muscles (\"bracing\"), your glute and quadriceps muscles and align your head with your spine. Place your feet together with your ankles dorsiflexed (toes pointed towards your shins).",
+          "exercise_codes": [
+            "PUSHUP"
+          ],
+          "content_sha256": "0822e9609332925713c7660e35300f22ecc4c5d1b5543eb74af016dc9b11d649"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "crunch_pelvis",
+      "exercise_code": "REVERSE_CRUNCH",
+      "category": "instruction",
+      "development_note": "Step 2 mô tả nâng hông khỏi thảm, cuộn cột sống và hông/chậu về lồng ngực; không đổi thành xoay trục.",
+      "claim_text_vi": "Pha nâng của gập bụng ngược có chuyển động nâng hông khỏi thảm và cuộn xương chậu về phía lồng ngực.",
+      "source_id": "ace_reverse_crunch",
+      "anchor": "raise your hips off",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_reverse_crunch_f5e40f92abac94fd",
+          "source_id": "ace_reverse_crunch",
+          "title": "Reverse Ab Crunch",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/76/reverse-crunch/",
+          "pdf_page": null,
+          "section": "Step 2",
+          "text": "Upward Phase: Exhale, contract your abdominal, core and hip flexor muscles and slowly raise your hips off the mat, rolling your spine up as if trying to bring your knees towards your head (your hips and pelvis should move towards your rib cage). Avoid any change in the angle of your knees during the roll-up. Use your arms and hands to assist with maintaining your balance and continue to curl-up until your spine cannot roll any further. Hold this position briefly.",
+          "exercise_codes": [
+            "REVERSE_CRUNCH"
+          ],
+          "content_sha256": "76ffff934e32f8b7fe42b5da211cbd910c06748d4ae6dc991b7222485051a2b1"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "crunch_control",
+      "exercise_code": "REVERSE_CRUNCH",
+      "category": "instruction",
+      "development_note": "Step 3 hạ cột sống có kiểm soát, đùi/gối trở về trên hông. Không biến câu này thành phép đo video.",
+      "claim_text_vi": "Hạ cột sống về thảm có kiểm soát và theo dõi vị trí gối so với hông khi trở lại tư thế ban đầu.",
+      "source_id": "ace_reverse_crunch",
+      "anchor": "in a controlled fashion",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_reverse_crunch_1c7dfad963e7bc30",
+          "source_id": "ace_reverse_crunch",
+          "title": "Reverse Ab Crunch",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/76/reverse-crunch/",
+          "pdf_page": null,
+          "section": "Step 3",
+          "text": "Downward Phase: Gently inhale and lower your spine back towards the mat in a controlled fashion, moving your upper thighs backwards until they are positioned directly over your hips. Continue rolling out until your spine and pelvis (hips) contact the mat and your knees are positioned directly over the your hips with a 90 degree bend with your lower leg.\nProper form is important when performing this exercise to prevent excessive stresses on your low back. When returning to your starting position during the repetitions, control your leg movement ensuring that your knees don't move past your hips, but instead return to a position directly above your hips. Since the abdominals connect the rib cage to the pelvis, the emphasis of the movement should be on pulling your pelvis upwards towards your rib cage.\nShare:",
+          "exercise_codes": [
+            "REVERSE_CRUNCH"
+          ],
+          "content_sha256": "a9c15c67bdc9b28a79b67e10817c6072a3944c3f2cb2945cbd2571c744b5f7e1"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "jack_coordination",
+      "exercise_code": "JUMPING_JACK",
+      "category": "legacy",
+      "development_note": "Bản ghi chú hiện có chứa mở chân/nâng tay/trở về, nhưng không phải HTML gốc Queensland. Cần thu lại nguồn gốc hoặc chuyển tiêu chí sang nguồn gốc tương đương đã rà.",
+      "claim_text_vi": "Bật hai chân sang hai bên đồng thời nâng tay qua đầu, sau đó bật chân trở về tư thế bắt đầu.",
+      "source_id": "qld_jumping_jacks",
+      "anchor": "while raising your arms overhead",
+      "source_excerpts": [
+        {
+          "chunk_id": "qld_jumping_jacks_77824e2cb655902d",
+          "source_id": "qld_jumping_jacks",
+          "title": "Jumping jacks — source notes",
+          "publisher": "Health and Wellbeing Queensland (upstream source)",
+          "url": "https://hw.qld.gov.au/physical-activity/jumping-jacks/",
+          "pdf_page": null,
+          "section": "Jumping jacks — source notes",
+          "text": "Jumping jacks — ghi chú nguồn, chưa phải bản HTML gốc\nNguồn: Health and Wellbeing Queensland\nURL: https://hw.qld.gov.au/physical-activity/jumping-jacks/\nNgày đối chiếu: 04/11/2026\nNgười soạn: phần khởi tạo KB SmartGym; cần nhóm duyệt chuyên môn.\n\nTrích đoạn ngắn để kiểm chứng thuật ngữ:\n\"Jump your legs apart, landing with soft knees, while raising your arms overhead\"\n\nDiễn giải từ hướng dẫn của nguồn:\nBắt đầu với hai chân khép, gối hơi chùng và tay dọc hai bên thân. Khi bật nhảy, mở chân sang hai bên đồng thời đưa tay lên qua đầu. Tiếp đất với đầu gối mềm. Sau đó bật chân trở về vị trí ban đầu. Nguồn mô tả đây là vận động toàn thân và phối hợp động tác.\n\nGhi chú thu thập: công cụ đọc web truy cập được nội dung, nhưng yêu cầu tải HTML trực tiếp nhận HTTP 403. File này ghi rõ phần diễn giải và trích đoạn; không được trình bày thành bản tải nguyên trang hoặc nghiên cứu thực nghiệm.",
+          "exercise_codes": [
+            "JUMPING_JACK"
+          ],
+          "content_sha256": "829a30aadacfa95375caa434d280dde551172b5e9b8241a5618772ad81b9d480"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "jack_landing",
+      "exercise_code": "JUMPING_JACK",
+      "category": "legacy",
+      "development_note": "Cụm soft knees có trong ghi chú trích ngắn; chưa xác minh lại toàn văn Queensland. NASM có cảnh báo gối thẳng nhưng đó là nguồn khác, cần cập nhật provenance có version nếu đổi.",
+      "claim_text_vi": "Khi bật nhảy dang tay chân, tiếp đất với đầu gối mềm theo hướng dẫn của nguồn.",
+      "source_id": "qld_jumping_jacks",
+      "anchor": "landing with soft knees",
+      "source_excerpts": [
+        {
+          "chunk_id": "qld_jumping_jacks_77824e2cb655902d",
+          "source_id": "qld_jumping_jacks",
+          "title": "Jumping jacks — source notes",
+          "publisher": "Health and Wellbeing Queensland (upstream source)",
+          "url": "https://hw.qld.gov.au/physical-activity/jumping-jacks/",
+          "pdf_page": null,
+          "section": "Jumping jacks — source notes",
+          "text": "Jumping jacks — ghi chú nguồn, chưa phải bản HTML gốc\nNguồn: Health and Wellbeing Queensland\nURL: https://hw.qld.gov.au/physical-activity/jumping-jacks/\nNgày đối chiếu: 04/11/2026\nNgười soạn: phần khởi tạo KB SmartGym; cần nhóm duyệt chuyên môn.\n\nTrích đoạn ngắn để kiểm chứng thuật ngữ:\n\"Jump your legs apart, landing with soft knees, while raising your arms overhead\"\n\nDiễn giải từ hướng dẫn của nguồn:\nBắt đầu với hai chân khép, gối hơi chùng và tay dọc hai bên thân. Khi bật nhảy, mở chân sang hai bên đồng thời đưa tay lên qua đầu. Tiếp đất với đầu gối mềm. Sau đó bật chân trở về vị trí ban đầu. Nguồn mô tả đây là vận động toàn thân và phối hợp động tác.\n\nGhi chú thu thập: công cụ đọc web truy cập được nội dung, nhưng yêu cầu tải HTML trực tiếp nhận HTTP 403. File này ghi rõ phần diễn giải và trích đoạn; không được trình bày thành bản tải nguyên trang hoặc nghiên cứu thực nghiệm.",
+          "exercise_codes": [
+            "JUMPING_JACK"
+          ],
+          "content_sha256": "829a30aadacfa95375caa434d280dde551172b5e9b8241a5618772ad81b9d480"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "squat_start_feet",
+      "exercise_code": "SQUAT",
+      "category": "instruction",
+      "development_note": "Hơi rộng hơn hông và mũi chân xoay nhẹ ra ngoài có trong Step 1; không đổi thành rộng bằng vai.",
+      "claim_text_vi": "Đặt chân hơi rộng hơn hông và mũi chân xoay nhẹ ra ngoài theo hướng dẫn squat này.",
+      "source_id": "ace_squat",
+      "anchor": "feet slightly wider than hip-width",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_squat_b8c2ed23be81a6b2",
+          "source_id": "ace_squat",
+          "title": "Bodyweight Squat",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/",
+          "pdf_page": null,
+          "section": "Step 1",
+          "text": "Starting Position: Begin standing with your feet slightly wider than hip-width, with the toes turned slightly outwards with your hands by your sides so the palms facing inwards. Depress and retract your scapulae (pull the shoulders down and back).",
+          "exercise_codes": [
+            "SQUAT"
+          ],
+          "content_sha256": "42d76ef502c9347f3ceef71e40cc34e259eec3e73a27d6e5719d7c131ed7a64a"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "squat_back_flat",
+      "exercise_code": "SQUAT",
+      "category": "instruction",
+      "development_note": "Maintain tension/attempt to keep back flat khớp pha hạ; giữ tính hướng dẫn và từ attempt.",
+      "claim_text_vi": "Trong pha hạ squat, tiếp tục giữ căng cơ lõi và cố gắng giữ lưng phẳng theo hướng dẫn của nguồn.",
+      "source_id": "ace_squat",
+      "anchor": "attempt to keep your back flat",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_squat_d8fdaffb3bf82853",
+          "source_id": "ace_squat",
+          "title": "Bodyweight Squat",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/",
+          "pdf_page": null,
+          "section": "Step 3",
+          "text": "Downward Phase: Start the downward phase by first shifting your hips backwards then downwards to create a hinge-like movement at your hips and knees simultaneously. As you lower your hips the knees will then start to shift forward slowly, but try to control the amount of forward translation (movement) of the tibia (shinbone). Maintain tension in the core muscles (continue bracing) and attempt to keep your back flat.",
+          "exercise_codes": [
+            "SQUAT"
+          ],
+          "content_sha256": "fac6af0b4d2ddf9f1fc43960ce5b510105dd8700a023d7f1ce41e17108c6dce5"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "squat_rise_together",
+      "exercise_code": "SQUAT",
+      "category": "instruction",
+      "development_note": "Step 6 nêu hông/thân nâng cùng, gót trên sàn và gối theo ngón thứ hai; không thêm hông lên trước ngực.",
+      "claim_text_vi": "Khi đứng lên từ squat, hông và thân cùng nâng lên, gót giữ trên sàn và gối theo hướng ngón chân thứ hai.",
+      "source_id": "ace_squat",
+      "anchor": "hips and torso need to rise together",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_squat_678ad4c6e84115ca",
+          "source_id": "ace_squat",
+          "title": "Bodyweight Squat",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/",
+          "pdf_page": null,
+          "section": "Step 6",
+          "text": "Upward Phase: While maintaining your back, chest and head-up position, exhale and extend the hips and knees by pushing your feet into the floor through your heels. The hips and torso need to rise together while keeping the heels flat on the floor and knees aligned over the second toe. Continue extending until you reach your starting position.\nThink about inhaling on the way down and exhaling while exerting on the way back to the initial standing position.\nHip Hinge, Dumbell Front Squat, Barbell High Back Squat, Dumbbell Deadlift, Barbell Deadlift\nShare:",
+          "exercise_codes": [
+            "SQUAT"
+          ],
+          "content_sha256": "776ddca50cc3807713aec3f661d43b9b1d01c24db486b1720d9df4d4d7338d41"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "pushup_alignment",
+      "exercise_code": "PUSHUP",
+      "category": "instruction",
+      "development_note": "Step 2 nêu không gập hông/gối, siết thân và đầu thẳng cột sống; đây là chuẩn bị chống đẩy chuẩn.",
+      "claim_text_vi": "Với chống đẩy chuẩn trong nguồn, duỗi thân không gập ở hông hoặc gối, giữ thân ổn định và đầu thẳng với cột sống.",
+      "source_id": "ace_pushup",
+      "anchor": "without any bend at the hips or knees",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_pushup_cf9c0a05d75ffc4a",
+          "source_id": "ace_pushup",
+          "title": "Push-up",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+          "pdf_page": null,
+          "section": "Step 2",
+          "text": "Slowly bend forward to place your palms flat on the mat, positioning your hands shoulder-width apart with your fingers facing forward or turned slightly inward. Slowly shift your weight forward until your shoulders are positioned directly over your hands. Reposition your hands as needed to allow full extension of your body without any bend at the hips or knees. Stiffen your torso by contracting your core/abdominal muscles (\"bracing\"), your glute and quadriceps muscles and align your head with your spine. Place your feet together with your ankles dorsiflexed (toes pointed towards your shins).",
+          "exercise_codes": [
+            "PUSHUP"
+          ],
+          "content_sha256": "0822e9609332925713c7660e35300f22ecc4c5d1b5543eb74af016dc9b11d649"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "pushup_depth_control",
+      "exercise_code": "PUSHUP",
+      "category": "mixed_scope",
+      "development_note": "ACE có mốc ngực hoặc cằm chạm thảm/sàn. Giới hạn quá sâu/góc cá nhân là giới hạn của ứng dụng; không dùng mốc này để xác nhận too_deep hoặc bảo người đang bị gắn quá sâu hạ thêm.",
+      "claim_text_vi": "Ở biến thể chống đẩy trên sàn được ACE mô tả, pha hạ có kiểm soát, thân ổn định và dùng mốc ngực hoặc cằm chạm thảm/sàn. Đây là mốc của hướng dẫn, chưa đủ để xác định mức quá sâu hoặc ngưỡng góc 2D phù hợp cho từng người; không mặc định yêu cầu người có nhãn quá sâu phải hạ thêm.",
+      "source_id": "ace_pushup",
+      "anchor": "until your chest or chin touch the mat/floor",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_pushup_8bff59d0fb8e67bd",
+          "source_id": "ace_pushup",
+          "title": "Push-up",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+          "pdf_page": null,
+          "section": "Step 3",
+          "text": "Downward Phase: Slowly lower your body towards the floor while maintaining a rigid torso and head aligned with your spine. Do not allow your low back to sag or your hips to hike upwards during this downward phase. Continue to lower yourself until your chest or chin touch the mat/floor. Allow your elbows to flare outwards during the lowering phase.",
+          "exercise_codes": [
+            "PUSHUP"
+          ],
+          "content_sha256": "6e51adab0023f9e82f40b90f77915be0395b4dd3c74c4329d4166efb9af89a38"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "pushup_extension",
+      "exercise_code": "PUSHUP",
+      "category": "instruction",
+      "development_note": "Step 4 tiếp tục đẩy tới khi khuỷu duỗi hết, giữ thân; không dịch press thành nhấn mạnh.",
+      "claim_text_vi": "Pha đẩy lên tiếp tục đến khi tay duỗi hết ở khuỷu trong khi giữ thân ổn định.",
+      "source_id": "ace_pushup",
+      "anchor": "arms are fully extended at the elbows",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_pushup_d7f4a61d87f7d4f0",
+          "source_id": "ace_pushup",
+          "title": "Push-up",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+          "pdf_page": null,
+          "section": "Step 4",
+          "text": "Upward Phase: Press upwards through your arms while maintaining a rigid torso and head aligned with your spine. For extra strength think about pushing the floor away from you. Do not allow your low back to sag or your hips to hike upwards. Continue pressing until the arms are fully extended at the elbows.",
+          "exercise_codes": [
+            "PUSHUP"
+          ],
+          "content_sha256": "d61cc161ed99a5956fd90ac434a4b2ef6907f7eae58a062d7cef743360d5becb"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "pushup_knee_variant",
+      "exercise_code": "PUSHUP",
+      "category": "mixed_scope",
+      "development_note": "Duỗi thân từ gối và không gập hông có trong nguồn riêng bent-knee. Xác nhận biến thể trước khi diễn giải nhãn là quy tắc tích hợp, không chẩn đoán từ tài liệu.",
+      "claim_text_vi": "ACE cũng mô tả biến thể chống đẩy gối, duỗi thân từ gối và không gập hông; cần xác nhận biến thể trước khi diễn giải nhãn chân/gối chạm sàn.",
+      "source_id": "ace_knee_pushup",
+      "anchor": "full extension of your body from the knees",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_knee_pushup_1110308771f13921",
+          "source_id": "ace_knee_pushup",
+          "title": "Bent Knee Push-up",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/13/bent-knee-push-up/",
+          "pdf_page": null,
+          "section": "Step 2",
+          "text": "Slowly bend forward to place your palms flat on the mat, positioning your hands shoulder-width apart with your fingers facing forward. Slowly shift your weight forward until your shoulders are positioned directly over your hands. Reposition your hands as needed to allow full extension of your body from the knees without any bend at the hips. Stiffen your torso by contracting your core and abdominal muscles (\"bracing\").",
+          "exercise_codes": [
+            "PUSHUP"
+          ],
+          "content_sha256": "1c55dcf326d505c4ceb1652d27b83f353ec380d710fe4af2f830c5e3c48a06ec"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "crunch_start",
+      "exercise_code": "REVERSE_CRUNCH",
+      "category": "mixed_scope",
+      "development_note": "90 độ và gối trên hông thuộc Step 1. Phần không xác nhận góc 3D là giới hạn quan sát; không mở rộng tư thế chuẩn bị thành toàn bộ quá trình tập.",
+      "claim_text_vi": "Trong vị trí bắt đầu gập bụng ngược của nguồn, nâng gối ở trên hông và giữ gối gập 90 độ; đây là mô tả kỹ thuật của nguồn, không phải xác nhận góc 3D đo từ video.",
+      "source_id": "ace_reverse_crunch",
+      "anchor": "raising your knees directly above your hips",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_reverse_crunch_da3a64a8ebd36fd5",
+          "source_id": "ace_reverse_crunch",
+          "title": "Reverse Ab Crunch",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/76/reverse-crunch/",
+          "pdf_page": null,
+          "section": "Step 1",
+          "text": "Starting Position: Lie in a supine (on your back) position on a mat with your knees bent, feet flat on the floor and arms spread out to your sides with your palms facing down. Gently exhale, stiffen your torso by contracting your abdominal/core muscles (\"bracing\") and slowly lift your feet off the floor, raising your knees directly above your hips while maintaining a 90 degree bend in the knees. Hold this position and breathe normally. Use your arms as a balance support.",
+          "exercise_codes": [
+            "REVERSE_CRUNCH"
+          ],
+          "content_sha256": "89c3205c4be525ba02cb68243902211f0b817312435dd91711c2cc3ed171ba0d"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "crunch_knee_stability",
+      "exercise_code": "REVERSE_CRUNCH",
+      "category": "instruction",
+      "development_note": "Avoid any change in angle of knees đúng phạm vi roll-up; không tự đặt dung sai góc.",
+      "claim_text_vi": "Khi cuộn nâng hông, nguồn hướng dẫn tránh thay đổi góc gối trong pha nâng.",
+      "source_id": "ace_reverse_crunch",
+      "anchor": "Avoid any change in the angle of your knees",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_reverse_crunch_f5e40f92abac94fd",
+          "source_id": "ace_reverse_crunch",
+          "title": "Reverse Ab Crunch",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/76/reverse-crunch/",
+          "pdf_page": null,
+          "section": "Step 2",
+          "text": "Upward Phase: Exhale, contract your abdominal, core and hip flexor muscles and slowly raise your hips off the mat, rolling your spine up as if trying to bring your knees towards your head (your hips and pelvis should move towards your rib cage). Avoid any change in the angle of your knees during the roll-up. Use your arms and hands to assist with maintaining your balance and continue to curl-up until your spine cannot roll any further. Hold this position briefly.",
+          "exercise_codes": [
+            "REVERSE_CRUNCH"
+          ],
+          "content_sha256": "76ffff934e32f8b7fe42b5da211cbd910c06748d4ae6dc991b7222485051a2b1"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "jack_start",
+      "exercise_code": "JUMPING_JACK",
+      "category": "instruction",
+      "development_note": "NASM Step 1: feet together/arms at sides; không thay bằng tư thế đang mở.",
+      "claim_text_vi": "Bắt đầu jumping jack với hai chân khép và tay dọc hai bên thân theo nguồn NASM.",
+      "source_id": "nasm_jumping_jacks",
+      "anchor": "Stand with feet together",
+      "source_excerpts": [
+        {
+          "chunk_id": "nasm_jumping_jacks_02241f8d4205fee5",
+          "source_id": "nasm_jumping_jacks",
+          "title": "Jumping Jacks",
+          "publisher": "National Academy of Sports Medicine",
+          "url": "https://www.nasm.org/resource-center/exercise-library/jumping-jacks",
+          "pdf_page": null,
+          "section": "Step 1: Setup",
+          "text": "Stand with feet together and your arms at your sides. Ensure adequate space around you for safe jumping and arm movement.",
+          "exercise_codes": [
+            "JUMPING_JACK"
+          ],
+          "content_sha256": "5798d83c17b2cb54faa78cf846e67974cb0ce555ea8c563aec58ed3b3960c84e"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "jack_sync",
+      "exercise_code": "JUMPING_JACK",
+      "category": "instruction",
+      "development_note": "NASM Step 3 nêu đồng thời mở chân/nâng tay. Land ở pha này không có nghĩa trở về tư thế khởi đầu.",
+      "claim_text_vi": "Ở pha mở của jumping jack chuẩn, bật mở chân đồng thời đưa tay qua đầu, phối hợp chuyển động tay và chân.",
+      "source_id": "nasm_jumping_jacks",
+      "anchor": "Coordinate leg and arm movements",
+      "source_excerpts": [
+        {
+          "chunk_id": "nasm_jumping_jacks_17014f3ec5bda5c1",
+          "source_id": "nasm_jumping_jacks",
+          "title": "Jumping Jacks",
+          "publisher": "National Academy of Sports Medicine",
+          "url": "https://www.nasm.org/resource-center/exercise-library/jumping-jacks",
+          "pdf_page": null,
+          "section": "Step 3: Execute/Drive",
+          "text": "Explosively jump while simultaneously abducting your legs and raising your arms overhead. Coordinate leg and arm movements to land with feet hip-width apart and arms overhead.",
+          "exercise_codes": [
+            "JUMPING_JACK"
+          ],
+          "content_sha256": "74d40010d25ceef0301b58c9b324c8eefa6a706c8c8b51365309cd4fbccc4bbe"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "jack_return",
+      "exercise_code": "JUMPING_JACK",
+      "category": "instruction",
+      "development_note": "NASM Step 4 nêu khép chân và hạ tay khi tiếp đất; tách khỏi pha mở.",
+      "claim_text_vi": "Trở lại vị trí chân khép đồng thời hạ tay về hai bên thân theo hướng dẫn NASM.",
+      "source_id": "nasm_jumping_jacks",
+      "anchor": "while lowering your arms to your sides",
+      "source_excerpts": [
+        {
+          "chunk_id": "nasm_jumping_jacks_f926e3b6ece8b99b",
+          "source_id": "nasm_jumping_jacks",
+          "title": "Jumping Jacks",
+          "publisher": "National Academy of Sports Medicine",
+          "url": "https://www.nasm.org/resource-center/exercise-library/jumping-jacks",
+          "pdf_page": null,
+          "section": "Step 4: Return/Descent",
+          "text": "Return your legs to together position while lowering your arms to your sides as you land. Immediately prepare for the next repetition in continuous fashion.",
+          "exercise_codes": [
+            "JUMPING_JACK"
+          ],
+          "content_sha256": "43583e98710f5f8ee67725b7fc3ffcf655c0665c2a186e15ab82904265c1a783"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "jack_upright",
+      "exercise_code": "JUMPING_JACK",
+      "category": "instruction",
+      "development_note": "Upright posture/body awareness throughout exercise có trong Step 2; giữ thuật ngữ tư thế tự nhiên.",
+      "claim_text_vi": "Giữ thân thẳng và kiểm soát tư thế trong quá trình jumping jack theo nguồn.",
+      "source_id": "nasm_jumping_jacks",
+      "anchor": "Maintain upright posture",
+      "source_excerpts": [
+        {
+          "chunk_id": "nasm_jumping_jacks_8eace4661f3b838d",
+          "source_id": "nasm_jumping_jacks",
+          "title": "Jumping Jacks",
+          "publisher": "National Academy of Sports Medicine",
+          "url": "https://www.nasm.org/resource-center/exercise-library/jumping-jacks",
+          "pdf_page": null,
+          "section": "Step 2: Brace/Position",
+          "text": "Engage your core and prepare for explosive movement. Maintain upright posture and body awareness throughout the exercise.",
+          "exercise_codes": [
+            "JUMPING_JACK"
+          ],
+          "content_sha256": "9a64f75315d46277e563f584cbefa756b2571cc3833ec428bcf7ab02451ba5ce"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "jack_step_variant",
+      "exercise_code": "JUMPING_JACK",
+      "category": "mixed_scope",
+      "development_note": "Step-out thay nhảy là lựa chọn cho beginner trong FAQ; phải tách việc có biến thể với việc model đang chấm biến thể nào.",
+      "claim_text_vi": "NASM có mô tả biến thể step-out, bước chân thay cho bật nhảy; cần xác nhận biến thể trước khi áp tiêu chí không bật nhảy.",
+      "source_id": "nasm_jumping_jacks",
+      "anchor": "Beginners can perform step-out jacks",
+      "source_excerpts": [
+        {
+          "chunk_id": "nasm_jumping_jacks_487f60a770c4042b",
+          "source_id": "nasm_jumping_jacks",
+          "title": "Jumping Jacks",
+          "publisher": "National Academy of Sports Medicine",
+          "url": "https://www.nasm.org/resource-center/exercise-library/jumping-jacks",
+          "pdf_page": null,
+          "section": "Are jumping jacks appropriate for all fitness levels?",
+          "text": "Jumping jacks can be modified for all fitness levels. Beginners can perform step-out jacks (stepping instead of jumping) or reduced arm movements to lower impact while still developing cardiovascular fitness.",
+          "exercise_codes": [
+            "JUMPING_JACK"
+          ],
+          "content_sha256": "0ac3f5917522362ca3be79f02c0e70c8b36b418ab0b328b8c9dd54b2214b8f68"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "jack_speed_control",
+      "exercise_code": "JUMPING_JACK",
+      "category": "mixed_scope",
+      "development_note": "Không đánh đổi form để lấy tốc độ/số lần có trong Common Mistakes. Chưa có cadence chung trong phần đã thu thập không chứng minh không tồn tại khuyến nghị ở mọi tài liệu.",
+      "claim_text_vi": "Không đánh đổi kỹ thuật để tăng tốc độ hoặc số lượt khi jumping jack; nguồn không quy định một cadence chung.",
+      "source_id": "nasm_jumping_jacks",
+      "anchor": "Moving too quickly and sacrificing form for speed or total repetitions",
+      "source_excerpts": [
+        {
+          "chunk_id": "nasm_jumping_jacks_ab920babff531cbd",
+          "source_id": "nasm_jumping_jacks",
+          "title": "Jumping Jacks",
+          "publisher": "National Academy of Sports Medicine",
+          "url": "https://www.nasm.org/resource-center/exercise-library/jumping-jacks",
+          "pdf_page": null,
+          "section": "Common Mistakes",
+          "text": "Landing with straight knees or minimal knee bend, which increases joint stress\nJerky or uncontrolled landings, which increases impact stress and injury risk\nMoving too quickly and sacrificing form for speed or total repetitions\nExcessive upper body movement or momentum, which reduces lower body engagement\nPerforming continuous high-intensity jumping when fatigued, which compromises landing mechanics",
+          "exercise_codes": [
+            "JUMPING_JACK"
+          ],
+          "content_sha256": "a9f47b8f21db129c405d296267d6c5530178bdc0d113317ec4c4f6b70f6233b8"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "jack_interval_context",
+      "exercise_code": "JUMPING_JACK",
+      "category": "mixed_scope",
+      "development_note": "30–60 seconds là work interval rồi brief rest. Phân biệt giây/lượt với lần/phút là ngữ nghĩa đơn vị, không suy ra liều tập cá nhân.",
+      "claim_text_vi": "FAQ NASM mô tả lượt jumping jack 30–60 giây rồi nghỉ ngắn; đây là thời lượng lượt, không phải số lần mỗi phút hay đơn tập cá nhân.",
+      "source_id": "nasm_jumping_jacks",
+      "anchor": "30-60 seconds of work followed by brief rest periods",
+      "source_excerpts": [
+        {
+          "chunk_id": "nasm_jumping_jacks_5bac341d9b34d0ac",
+          "source_id": "nasm_jumping_jacks",
+          "title": "Jumping Jacks",
+          "publisher": "National Academy of Sports Medicine",
+          "url": "https://www.nasm.org/resource-center/exercise-library/jumping-jacks",
+          "pdf_page": null,
+          "section": "How many jumping jacks should be performed for cardiovascular benefits?",
+          "text": "Perform jumping jacks in intervals: 30-60 seconds of work followed by brief rest periods. Multiple intervals throughout a workout provide cardiovascular conditioning stimulus with recovery between sets.",
+          "exercise_codes": [
+            "JUMPING_JACK"
+          ],
+          "content_sha256": "d8941e236404ce6a931d48562e0b43fad9031b6adfab744166d8e44051e34eb1"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "highknees_forward",
+      "exercise_code": "HIGH_KNEES",
+      "category": "refine_wording",
+      "development_note": "Nguồn liệt kê toes, knees, hips, shoulders, nose hướng trước. Bản Việt khái quát từ bàn chân tới đầu; nên ghi đúng từng bộ phận, toes là ngón chân và nose là mũi, tránh biến thành mọi khớp phải duỗi thẳng.",
+      "claim_text_vi": "Ở hướng dẫn High Knees của Ohio, các bộ phận từ bàn chân tới đầu hướng về phía trước.",
+      "source_id": "ohio_movement_library",
+      "anchor": "Stand with toes, knees, hips, shoulders and nose all facing forward.",
+      "source_excerpts": [
+        {
+          "chunk_id": "ohio_movement_library_938c499ed5feded3",
+          "source_id": "ohio_movement_library",
+          "title": "Movement Library — High Knees, Butt Kickers and Jumping Jacks",
+          "publisher": "Ohio University WellWorks",
+          "url": "https://www.ohio.edu/wellworks/movement-library",
+          "pdf_page": null,
+          "section": "High Knees",
+          "text": "Stand with toes, knees, hips, shoulders and nose all facing forward.\nStaying light on the balls of your feet, alternate raising one leg up towards your chest and then back to the ground.\nYour arms can mimic the natural movement of arms when walking or running.\nThis can be done at a walking or running pace.",
+          "exercise_codes": [
+            "HIGH_KNEES"
+          ],
+          "content_sha256": "905a22528196c1bb5e32d18649d7657b2192c72eddea701f4a8ecbb387a2140a"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "highknees_alternate",
+      "exercise_code": "HIGH_KNEES",
+      "category": "mixed_scope",
+      "development_note": "Luân phiên nâng leg về phía ngực rồi hạ có trong Ohio. Không thu hẹp leg thành đùi hoặc bắt buộc chạm ngực; điều kiện biến thể là giới hạn tích hợp.",
+      "claim_text_vi": "Luân phiên nâng từng chân về phía ngực rồi hạ trở lại theo hướng dẫn High Knees; giữ đúng biến thể đang tập.",
+      "source_id": "ohio_movement_library",
+      "anchor": "alternate raising one leg up towards your chest and then back to the ground.",
+      "source_excerpts": [
+        {
+          "chunk_id": "ohio_movement_library_938c499ed5feded3",
+          "source_id": "ohio_movement_library",
+          "title": "Movement Library — High Knees, Butt Kickers and Jumping Jacks",
+          "publisher": "Ohio University WellWorks",
+          "url": "https://www.ohio.edu/wellworks/movement-library",
+          "pdf_page": null,
+          "section": "High Knees",
+          "text": "Stand with toes, knees, hips, shoulders and nose all facing forward.\nStaying light on the balls of your feet, alternate raising one leg up towards your chest and then back to the ground.\nYour arms can mimic the natural movement of arms when walking or running.\nThis can be done at a walking or running pace.",
+          "exercise_codes": [
+            "HIGH_KNEES"
+          ],
+          "content_sha256": "905a22528196c1bb5e32d18649d7657b2192c72eddea701f4a8ecbb387a2140a"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "highknees_arms",
+      "exercise_code": "HIGH_KNEES",
+      "category": "mixed_scope",
+      "development_note": "Nguồn nói tay có thể mimic chuyển động đi/chạy. Không có quy tắc mọi trường hợp tay hạ đều sai; đây là thiếu căn cứ cho kết luận phổ quát, không phải nguồn cho phép mọi kiểu tay.",
+      "claim_text_vi": "Tay có thể phối hợp theo chuyển động tự nhiên khi đi bộ hoặc chạy trong hướng dẫn High Knees của Ohio; nguồn không coi mọi trường hợp hạ tay là lỗi.",
+      "source_id": "ohio_movement_library",
+      "anchor": "Your arms can mimic the natural movement of arms when walking or running.",
+      "source_excerpts": [
+        {
+          "chunk_id": "ohio_movement_library_938c499ed5feded3",
+          "source_id": "ohio_movement_library",
+          "title": "Movement Library — High Knees, Butt Kickers and Jumping Jacks",
+          "publisher": "Ohio University WellWorks",
+          "url": "https://www.ohio.edu/wellworks/movement-library",
+          "pdf_page": null,
+          "section": "High Knees",
+          "text": "Stand with toes, knees, hips, shoulders and nose all facing forward.\nStaying light on the balls of your feet, alternate raising one leg up towards your chest and then back to the ground.\nYour arms can mimic the natural movement of arms when walking or running.\nThis can be done at a walking or running pace.",
+          "exercise_codes": [
+            "HIGH_KNEES"
+          ],
+          "content_sha256": "905a22528196c1bb5e32d18649d7657b2192c72eddea701f4a8ecbb387a2140a"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "highknees_variants",
+      "exercise_code": "HIGH_KNEES",
+      "category": "mixed_scope",
+      "development_note": "Walking/running pace là các biến thể được nêu. Nó không xác lập một cadence hay chứng minh mọi video bước chân đều đúng.",
+      "claim_text_vi": "Ohio mô tả High Knees có thể thực hiện ở nhịp đi bộ hoặc chạy; cần xác nhận biến thể trước khi diễn giải nhãn không bật nhảy.",
+      "source_id": "ohio_movement_library",
+      "anchor": "This can be done at a walking or running pace.",
+      "source_excerpts": [
+        {
+          "chunk_id": "ohio_movement_library_938c499ed5feded3",
+          "source_id": "ohio_movement_library",
+          "title": "Movement Library — High Knees, Butt Kickers and Jumping Jacks",
+          "publisher": "Ohio University WellWorks",
+          "url": "https://www.ohio.edu/wellworks/movement-library",
+          "pdf_page": null,
+          "section": "High Knees",
+          "text": "Stand with toes, knees, hips, shoulders and nose all facing forward.\nStaying light on the balls of your feet, alternate raising one leg up towards your chest and then back to the ground.\nYour arms can mimic the natural movement of arms when walking or running.\nThis can be done at a walking or running pace.",
+          "exercise_codes": [
+            "HIGH_KNEES"
+          ],
+          "content_sha256": "905a22528196c1bb5e32d18649d7657b2192c72eddea701f4a8ecbb387a2140a"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "buttkickers_forward",
+      "exercise_code": "BUTT_KICKERS",
+      "category": "instruction",
+      "development_note": "Danh sách bộ phận hướng trước và hands by sides khớp câu chuẩn bị Ohio; tách tùy chọn tay ở pha vận động.",
+      "claim_text_vi": "Ở hướng dẫn Butt Kickers của Ohio, giữ hướng cơ thể về phía trước và tay ở hai bên thân khi bắt đầu.",
+      "source_id": "ohio_movement_library",
+      "anchor": "Stand with toes, knees, hips, shoulders and nose all facing forward and hands by your sides.",
+      "source_excerpts": [
+        {
+          "chunk_id": "ohio_movement_library_a851ca4da9b8f0cf",
+          "source_id": "ohio_movement_library",
+          "title": "Movement Library — High Knees, Butt Kickers and Jumping Jacks",
+          "publisher": "Ohio University WellWorks",
+          "url": "https://www.ohio.edu/wellworks/movement-library",
+          "pdf_page": null,
+          "section": "Butt Kickers",
+          "text": "Stand with toes, knees, hips, shoulders and nose all facing forward and hands by your sides.\nStaying light on the balls of your feet, alternate bending one knee and raising the heel up towards your butt and then back to the ground.\nYour arms can stay by your side or mimic the natural movement of arms when walking or running.\nThis can be done at a walking or running pace.",
+          "exercise_codes": [
+            "BUTT_KICKERS"
+          ],
+          "content_sha256": "51ccb0ad07e65e33db51ae87a74e42868ba36cb606f83df61bb39fc036ba9b54"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "buttkickers_heel_back",
+      "exercise_code": "BUTT_KICKERS",
+      "category": "mixed_scope",
+      "development_note": "Bending knee, heel towards butt, back to ground có trong Ohio. towards không bắt buộc chạm; giới hạn góc cá nhân thuộc ứng dụng.",
+      "claim_text_vi": "Luân phiên gập một gối, đưa gót về phía mông rồi hạ chân trở lại theo hướng dẫn Butt Kickers; không tự suy ra ngưỡng góc hay biên độ cá nhân.",
+      "source_id": "ohio_movement_library",
+      "anchor": "alternate bending one knee and raising the heel up towards your butt and then back to the ground.",
+      "source_excerpts": [
+        {
+          "chunk_id": "ohio_movement_library_a851ca4da9b8f0cf",
+          "source_id": "ohio_movement_library",
+          "title": "Movement Library — High Knees, Butt Kickers and Jumping Jacks",
+          "publisher": "Ohio University WellWorks",
+          "url": "https://www.ohio.edu/wellworks/movement-library",
+          "pdf_page": null,
+          "section": "Butt Kickers",
+          "text": "Stand with toes, knees, hips, shoulders and nose all facing forward and hands by your sides.\nStaying light on the balls of your feet, alternate bending one knee and raising the heel up towards your butt and then back to the ground.\nYour arms can stay by your side or mimic the natural movement of arms when walking or running.\nThis can be done at a walking or running pace.",
+          "exercise_codes": [
+            "BUTT_KICKERS"
+          ],
+          "content_sha256": "51ccb0ad07e65e33db51ae87a74e42868ba36cb606f83df61bb39fc036ba9b54"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "buttkickers_arms",
+      "exercise_code": "BUTT_KICKERS",
+      "category": "mixed_scope",
+      "development_note": "Ohio cho arms stay by side hoặc mimic đi/chạy. Không coi tay hạ là lỗi tự động; vẫn cần đúng biến thể/dữ liệu quan sát.",
+      "claim_text_vi": "Với Butt Kickers theo Ohio, tay có thể để hai bên thân hoặc phối hợp như khi đi bộ/chạy; không tự coi tay hạ là lỗi.",
+      "source_id": "ohio_movement_library",
+      "anchor": "Your arms can stay by your side or mimic the natural movement of arms when walking or running.",
+      "source_excerpts": [
+        {
+          "chunk_id": "ohio_movement_library_a851ca4da9b8f0cf",
+          "source_id": "ohio_movement_library",
+          "title": "Movement Library — High Knees, Butt Kickers and Jumping Jacks",
+          "publisher": "Ohio University WellWorks",
+          "url": "https://www.ohio.edu/wellworks/movement-library",
+          "pdf_page": null,
+          "section": "Butt Kickers",
+          "text": "Stand with toes, knees, hips, shoulders and nose all facing forward and hands by your sides.\nStaying light on the balls of your feet, alternate bending one knee and raising the heel up towards your butt and then back to the ground.\nYour arms can stay by your side or mimic the natural movement of arms when walking or running.\nThis can be done at a walking or running pace.",
+          "exercise_codes": [
+            "BUTT_KICKERS"
+          ],
+          "content_sha256": "51ccb0ad07e65e33db51ae87a74e42868ba36cb606f83df61bb39fc036ba9b54"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "buttkickers_variants",
+      "exercise_code": "BUTT_KICKERS",
+      "category": "mixed_scope",
+      "development_note": "Có walking/running pace. Phần không tự kết luận sai là giới hạn suy luận, không phải chứng nhận video đúng.",
+      "claim_text_vi": "Ohio mô tả Butt Kickers có thể thực hiện ở nhịp đi bộ hoặc chạy; bước từng chân không tự động là sai kỹ thuật.",
+      "source_id": "ohio_movement_library",
+      "anchor": "This can be done at a walking or running pace.",
+      "source_excerpts": [
+        {
+          "chunk_id": "ohio_movement_library_a851ca4da9b8f0cf",
+          "source_id": "ohio_movement_library",
+          "title": "Movement Library — High Knees, Butt Kickers and Jumping Jacks",
+          "publisher": "Ohio University WellWorks",
+          "url": "https://www.ohio.edu/wellworks/movement-library",
+          "pdf_page": null,
+          "section": "Butt Kickers",
+          "text": "Stand with toes, knees, hips, shoulders and nose all facing forward and hands by your sides.\nStaying light on the balls of your feet, alternate bending one knee and raising the heel up towards your butt and then back to the ground.\nYour arms can stay by your side or mimic the natural movement of arms when walking or running.\nThis can be done at a walking or running pace.",
+          "exercise_codes": [
+            "BUTT_KICKERS"
+          ],
+          "content_sha256": "51ccb0ad07e65e33db51ae87a74e42868ba36cb606f83df61bb39fc036ba9b54"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "squat_teaching_progression",
+      "exercise_code": "SQUAT",
+      "category": "instruction",
+      "development_note": "NSCA nêu sample progressions không comprehensive/universally applicable và ví dụ người đã thạo có thể bỏ box/free squat; không áp cả chuỗi cho mọi người.",
+      "claim_text_vi": "NSCA trình bày ví dụ tiến trình học squat; lựa chọn biến thể cần xét khả năng, mục tiêu và điều kiện của người tập, không áp cả chuỗi cho mọi người.",
+      "source_id": "nsca_movement_progressions",
+      "anchor": "Sample progressions are not intended to be comprehensive, nor universally applicable to",
+      "source_excerpts": [
+        {
+          "chunk_id": "nsca_movement_progressions_3f3a91f4ffc173b5",
+          "source_id": "nsca_movement_progressions",
+          "title": "Progressive Strategies for Teaching Fundamental Resistance Training Movement Patterns",
+          "publisher": "National Strength and Conditioning Association",
+          "url": "https://www.nsca.com/contentassets/3d09f06f0b4c4f6fbd8cc382ed1f3d4a/ptq-10.2.1-progressive-strategies-for-teaching-fundamental-resistance-training-movement-patterns.pdf",
+          "pdf_page": 1,
+          "section": "Teaching progressions, instruction, cueing and feedback",
+          "text": "e exercise progressions for teaching the squat, hip hinge, \nupper body horizontal push, upper body horizontal pull, upper \nbody vertical push, and upper body vertical pull are shown in \nFigures 1 – 6. Although brief descriptions are provided, personal \ntrainers unfamiliar with basic exercise techniques are referred to \npublished resources (4,7,13,14,24,25,31). Sample progressions are \nnot intended to be comprehensive, nor universally applicable to \nall clients. The personal trainer is encouraged to individualize or \nmodify these exercise progressions to suit the needs of individual \nclients. For example, a client proficient in bodyweight squat \nperformance may not require the touch-and-go box squat (Figures \n1a and 1b) nor the free squat (Figures 1c and 1d). \nThis client might begin with the goblet squat (Figures 1e and 1f), \na variation recommended for initiating loaded squatting (4). A \nclient interested in Olympic-style weightlifting (i.e., clean and jerk, \nsnatch) may also require the front squat, overhead squat, split \nsquat, and Olympic-style lift derivatives to develop goal-specific \nmovement pattern proficiency. To help the personal trainer develop \nindividualized exercise progressions, basic principles of exercise \nselection, instruction, cueing, and feedback are discussed in the \nfollowing sections. \nEXERCISE SELECTION\nTo teach resistance training fundamentals, personal trainers \ncommonly use simplified exercise variations with progression over \ntime.",
+          "exercise_codes": [],
+          "content_sha256": "c83dcafcaeee5df4663d7c5f42cb142d49c72fa52748de1da92b99ef95a73be2"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "pushup_elevated_variant",
+      "exercise_code": "PUSHUP",
+      "category": "instruction",
+      "development_note": "Figure 3 có elevated surface, palms under shoulders và plank-like form; không nhầm nâng tay với chống đẩy gối.",
+      "claim_text_vi": "Trong ví dụ elevated push-up của NSCA, đặt tay trên bề mặt cao và giữ thân như plank khi hạ/nâng; đây là một biến thể cần lựa chọn phù hợp.",
+      "source_id": "nsca_movement_progressions",
+      "anchor": "Elevated push-up (A and B):",
+      "source_excerpts": [
+        {
+          "chunk_id": "nsca_movement_progressions_feb61f58b253dc46",
+          "source_id": "nsca_movement_progressions",
+          "title": "Progressive Strategies for Teaching Fundamental Resistance Training Movement Patterns",
+          "publisher": "National Strength and Conditioning Association",
+          "url": "https://www.nsca.com/contentassets/3d09f06f0b4c4f6fbd8cc382ed1f3d4a/ptq-10.2.1-progressive-strategies-for-teaching-fundamental-resistance-training-movement-patterns.pdf",
+          "pdf_page": 6,
+          "section": "Figure 3 — Horizontal push exercise progression",
+          "text": "NSCA.com\n PTQ 10.2 | NSCA.COM 11\nCopyright National Strength and Conditioning Association 2023\nFIGURE 3. HORIZONTAL PUSH EXERCISE PROGRESSION\nElevated push-up (A and B): With palms placed under shoulders and upon an elevated surface, the client maintains rigid, plank-like form \nwhile lowering the trunk toward the floor and returning to the start position.\nPush-up (C and D): Supported by the hands and front of the feet, the client uses the upper body to lower to the bottom position and \nreturn to the top position.\nBench press (E and F): Client lies supine on a bench and grasps the bar with a closed overhand grip. Client lowers bar toward the chest \nuntil bottom position is reached then pushes push bar back to the top position.\nFIGURE 3A. HORIZONTAL PUSH EXERCISE \nPROGRESSION - ELEVATED PUSH-UP\nFIGURE 3B. HORIZONTAL PUSH EXERCISE \nPROGRESSION - ELEVATED PUSH-UP\nFIGURE 3C. HORIZONTAL PUSH \nEXERCISE PROGRESSION - PUSH-UP\nFIGURE 3D. HORIZONTAL PUSH \nEXERCISE PROGRESSION - PUSH-UP\nFIGURE 3E. HORIZONTAL PUSH EXERCISE \nPROGRESSION - BENCH PRESS\nFIGURE 3F. HORIZONTAL PUSH EXERCISE \nPROGRESSION - BENCH PRESS\nPROGRESSIVE STRATEGIES FOR TEACHING FUNDAMENTAL \nRESISTANCE TRAINING MOVEMENT PATTERNS",
+          "exercise_codes": [],
+          "content_sha256": "a96b457a8c594f5901e2ea4f379aca0f95bd1c7e6af651e591a4cdb6de2541ca"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "squat_target_regions",
+      "exercise_code": "SQUAT",
+      "category": "mixed_scope",
+      "development_note": "Metadata ACE liệt kê Abs/Butt-Hips/Calves-Shins/Thighs. Không phải phép đo EMG hoặc chứng minh cơ yếu; phần giới hạn là ngữ nghĩa loại dữ liệu.",
+      "claim_text_vi": "Thư viện ACE xếp bodyweight squat vào vùng bụng, mông/hông, cẳng chân và đùi; đây là nhóm vùng cơ thể, không phải phép đo mức hoạt hóa từng cơ.",
+      "source_id": "ace_squat",
+      "anchor": "Abs, Butt/Hips, Legs - Calves and Shins, Legs - Thighs",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_squat_b2363ff0981ee51c",
+          "source_id": "ace_squat",
+          "title": "Bodyweight Squat",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/",
+          "pdf_page": null,
+          "section": "Exercise metadata",
+          "text": "Target Body Part: Abs, Butt/Hips, Legs - Calves and Shins, Legs - Thighs\nEquipment: No Equipment\nDifficulty: Beginner",
+          "exercise_codes": [
+            "SQUAT"
+          ],
+          "content_sha256": "7b4a1e39f844a611693969fd524420a7fdfbc50698d35775446d2cf89c28f32c"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "pushup_target_regions",
+      "exercise_code": "PUSHUP",
+      "category": "mixed_scope",
+      "development_note": "Metadata ACE Arms/Chest/Shoulders; không dùng danh mục vùng cơ thể như kết quả hoạt hóa cơ ở người dùng.",
+      "claim_text_vi": "Thư viện ACE xếp chống đẩy vào vùng cánh tay, ngực và vai; phân loại này không xác định mức hoạt hóa hay cơ yếu của người dùng.",
+      "source_id": "ace_pushup",
+      "anchor": "Arms, Chest, Shoulders",
+      "source_excerpts": [
+        {
+          "chunk_id": "ace_pushup_780ac9ef30ade53f",
+          "source_id": "ace_pushup",
+          "title": "Push-up",
+          "publisher": "American Council on Exercise",
+          "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+          "pdf_page": null,
+          "section": "Exercise metadata",
+          "text": "Target Body Part: Arms, Chest, Shoulders\nEquipment: No Equipment\nDifficulty: Intermediate",
+          "exercise_codes": [
+            "PUSHUP"
+          ],
+          "content_sha256": "12f90b4ad0e46149f02d9eabce95694f54449b33bcaf2231b7056b220988787a"
+        }
+      ],
+      "expert_approved": false
+    },
+    {
+      "claim_id": "squat_progression_example",
+      "exercise_code": "SQUAT",
+      "category": "instruction",
+      "development_note": "Figure 1 có touch-and-go box/free/goblet squat. Giới hạn không áp cho tất cả cần dẫn thêm đoạn sample progressions của cùng NSCA khi công bố lời đáp.",
+      "claim_text_vi": "Figure 1 của NSCA minh họa touch-and-go box squat, free squat và goblet squat như các ví dụ học động tác; không coi đây là chuỗi bắt buộc cho mọi người.",
+      "source_id": "nsca_movement_progressions",
+      "anchor": "FIGURE 1. SQUAT EXERCISE PROGRESSION",
+      "source_excerpts": [
+        {
+          "chunk_id": "nsca_movement_progressions_66fc0c7a95dd62dc",
+          "source_id": "nsca_movement_progressions",
+          "title": "Progressive Strategies for Teaching Fundamental Resistance Training Movement Patterns",
+          "publisher": "National Strength and Conditioning Association",
+          "url": "https://www.nsca.com/contentassets/3d09f06f0b4c4f6fbd8cc382ed1f3d4a/ptq-10.2.1-progressive-strategies-for-teaching-fundamental-resistance-training-movement-patterns.pdf",
+          "pdf_page": 4,
+          "section": "Figure 1 — Squat exercise progression",
+          "text": "NSCA.com\n PTQ 10.2 | NSCA.COM 9\nCopyright National Strength and Conditioning Association 2023\nPROGRESSIVE STRATEGIES FOR TEACHING FUNDAMENTAL \nRESISTANCE TRAINING MOVEMENT PATTERNS\nFIGURE 1. SQUAT EXERCISE PROGRESSION\nTouch-and-go box squat (A and B): Client stands slightly in front of the box with feet flat on the floor. The client flexes knees, hips, and \nankles to make contact with the box or bench at the bottom position then stands to return to the top position. \nFree squat (C and D): The client lowers by flexing knees, hips, and ankles, then returns to standing. \nGoblet squat (E and F): While holding a kettlebell or dumbbell with both hands under the jaw and tight \nto the chest, the client performs knee, hip, and ankle flexion, then returns to standing. \nFIGURE 1A. SQUAT EXERCISE \nPROGRESSION - TOUCH-\nAND-GO BOX SQUAT\nFIGURE 1B. SQUAT EXERCISE \nPROGRESSION - TOUCH-\nAND-GO BOX SQUAT\nFIGURE 1C. SQUAT EXERCISE \nPROGRESSION - FREE SQUAT\nFIGURE 1D. SQUAT EXERCISE \nPROGRESSION - FREE SQUAT\nFIGURE 1E. SQUAT EXERCISE \nPROGRESSION - GOBLET SQUAT\nFIGURE 1F. SQUAT EXERCISE \nPROGRESSION - GOBLET SQUAT",
+          "exercise_codes": [],
+          "content_sha256": "174de28f0ce01dd88ca122e3a73e694c49be1080285ab8d82ca4b1bd7beaced5"
+        }
+      ],
+      "expert_approved": false
+    }
+  ],
+  "snapshot_modified": false
+}

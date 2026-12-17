@@ -1,0 +1,200 @@
+{
+  "releases": [
+    {
+      "version": "kb_ddae6f149e7b9f57",
+      "release": "six_exercises_20261118_r3",
+      "snapshot_sha256": "a0d627e1d26acecccad12bf9c6a5bd85b778cbd806e4c548f5ccae9875657476",
+      "embedding_file_sha256": "f3095a2de7c4b7b491447c2aac62b97a566f60c7be84e1ea8637edacb52d55b0",
+      "embedding": "qwen3-embedding:0.6b",
+      "vectors": 284,
+      "dimension": 1024,
+      "nodes_by_type": {
+        "Source": 12,
+        "Exercise": 6,
+        "Chunk": 284,
+        "TechniqueCriterion": 38,
+        "ModelLabel": 128
+      },
+      "edges_by_type": {
+        "HAS_CHUNK": 284,
+        "MENTIONS": 35,
+        "HAS_CRITERION": 38,
+        "SUPPORTED_BY": 39,
+        "HAS_LABEL": 128,
+        "RETRIEVES_CRITERION": 43
+      }
+    },
+    {
+      "version": "kb_0a7d5e565036a19b",
+      "release": "six_exercises_20261202_r4",
+      "snapshot_sha256": "6a30c4f997eda0adedc726c8543c11cd651a8ee8b2f6aa7b18da6d36dc73eb37",
+      "embedding_file_sha256": "e549a962ac96b0dc55a76b0eaa205c00084cd4044ffea70e0c77b868af7220ed",
+      "embedding": "qwen3-embedding:0.6b",
+      "vectors": 285,
+      "dimension": 1024,
+      "nodes_by_type": {
+        "Source": 13,
+        "Exercise": 6,
+        "Chunk": 285,
+        "TechniqueCriterion": 38,
+        "ModelLabel": 128
+      },
+      "edges_by_type": {
+        "HAS_CHUNK": 285,
+        "MENTIONS": 36,
+        "HAS_CRITERION": 38,
+        "SUPPORTED_BY": 39,
+        "HAS_LABEL": 128,
+        "RETRIEVES_CRITERION": 43
+      }
+    },
+    {
+      "version": "kb_3c4f96e634672bb0",
+      "release": "six_exercises_20261214_r5",
+      "snapshot_sha256": "efc9c3156e04b039af8703f181453ec3bca42112dba90464bb5fca429ad28940",
+      "embedding_file_sha256": "908868c215dbed7617e0e38ea5952e64f34d1843bb1b88f612ece4ac76c3591c",
+      "embedding": "qwen3-embedding:0.6b",
+      "vectors": 285,
+      "dimension": 1024,
+      "nodes_by_type": {
+        "Source": 13,
+        "Exercise": 6,
+        "Chunk": 285,
+        "TechniqueCriterion": 38,
+        "ModelLabel": 128
+      },
+      "edges_by_type": {
+        "HAS_CHUNK": 285,
+        "MENTIONS": 36,
+        "HAS_CRITERION": 38,
+        "SUPPORTED_BY": 39,
+        "HAS_LABEL": 128,
+        "RETRIEVES_CRITERION": 43
+      }
+    }
+  ],
+  "model_checks": [
+    {
+      "exercise": "SQUAT",
+      "poseId": "squat",
+      "labels": 14,
+      "schema": "qualcomm-squat-14-clipbatch-v1-rep-no-context-v1",
+      "model_sha256": "3d614cf1b7a3f6f6fa4d57248d705095b350eacf4228ade762431397b4a6faf3",
+      "previous_model_sha256": "eb6f2cefefbdcba392c0f2eda3bbcf0f9df6f0c6d1877ee3fcd5ad801668eb04",
+      "contract": "model_contracts/squat_v4_contract.json",
+      "git_sha256": "9df932533b6e184579bad4a6d387ac8588a022f7fbb7751c3aab481f549acd11",
+      "snapshot_contract_sha256": "c5da0143256b42162fbeb941beecb68fe658ea96c16e3f15d1ef69ac1bb84fb3",
+      "matching_bytes": "CRLF",
+      "changed_fields": [
+        "schema_version",
+        "model_sha256",
+        "contract_sha256",
+        "context_size",
+        "labels"
+      ]
+    },
+    {
+      "exercise": "PUSHUP",
+      "poseId": "push_up",
+      "labels": 21,
+      "schema": "pushup-original-comparison-v1",
+      "model_sha256": "0af90fad5aa993c4d651a5f85d02b20afb79c5350f951c72a948e021b6647a96",
+      "previous_model_sha256": "a61e117cd9563881cf0b1654f2f2c0c7c3733dfe802496bc59405556dd29226c",
+      "contract": "model_contracts/pushup_v4_contract.json",
+      "git_sha256": "fcbea5988ad5aab33730d4ab5de05be967aad9580c29ac55a0fcce47106d45b4",
+      "snapshot_contract_sha256": "fcbea5988ad5aab33730d4ab5de05be967aad9580c29ac55a0fcce47106d45b4",
+      "matching_bytes": "LF",
+      "changed_fields": [
+        "schema_version",
+        "model_sha256",
+        "contract_sha256",
+        "frames",
+        "context_size",
+        "labels"
+      ]
+    },
+    {
+      "exercise": "JUMPING_JACK",
+      "poseId": "jump_jack",
+      "labels": 29,
+      "schema": "qualcomm-jumpjack-29-128frames-context32-v1-rep-no-context-v1",
+      "model_sha256": "04c10f7d3f82112675dfa1ead50e7ab36c63b1d6751366776e4a66b48425ceac",
+      "previous_model_sha256": "2af00a3ae132e3e684d44a04d49ed471e8e54f0d7ef71536aad0861535d7633f",
+      "contract": "model_contracts/jumpjack_v4_contract.json",
+      "git_sha256": "ce1be086625074e04d04c6280a776eab5cfee710043c2f451a753e5b3c0a9255",
+      "snapshot_contract_sha256": "664abe2af1b433682b05a18adc6ca6a8f0acf52b71e739c8e383fe67e4eede22",
+      "matching_bytes": "CRLF",
+      "changed_fields": [
+        "schema_version",
+        "model_sha256",
+        "contract_sha256",
+        "frames",
+        "context_size",
+        "labels"
+      ]
+    },
+    {
+      "exercise": "REVERSE_CRUNCH",
+      "poseId": "situp",
+      "labels": 19,
+      "schema": "qualcomm-reverse-crunch-19-128frames-context32-v1-rep-no-context-v1",
+      "model_sha256": "159dd566e3108a015872a98fd4853de73c031e7cd64f8e8d23fc3087312d2b3b",
+      "previous_model_sha256": "b6150a5b98884df6e0e73e9dd0a85e78d160ff5c6f8eeb055fa98b39850520c7",
+      "contract": "model_contracts/crunch_v4_contract.json",
+      "git_sha256": "912005e8ce25ebfad1bc45fdb57e38ae7aadef4721e063e419a6e53c5d560b28",
+      "snapshot_contract_sha256": "fd35c6ffbfa26ebfdbce5e73b379df1f52e1649cdcd77616897396a92a755b72",
+      "matching_bytes": "CRLF",
+      "changed_fields": [
+        "schema_version",
+        "model_sha256",
+        "contract_sha256",
+        "frames",
+        "context_size",
+        "labels"
+      ]
+    },
+    {
+      "exercise": "HIGH_KNEES",
+      "poseId": "high_knees",
+      "labels": 31,
+      "schema": "qualcomm-highknees-31-192frames-context48-v1-rep-no-context-v1",
+      "model_sha256": "9e9fc4b7b0fae31c2622c59cef7e43859b731c6b5e717f0f4740fb66280d9132",
+      "previous_model_sha256": "54737eee419c7cca0b60be7656745460b494b83550a33c24841ff96276740228",
+      "contract": "model_contracts/highknees_v4_contract.json",
+      "git_sha256": "70c9aceeb1dad18f8219fece0a81a752c0d3d8c8cbdbe5c81aa68a48dbe9bfd1",
+      "snapshot_contract_sha256": "052bb461490207a0cc68c51c34c72edab8742192b9fa3f3321ee44ce21754c20",
+      "matching_bytes": "CRLF",
+      "changed_fields": [
+        "schema_version",
+        "model_sha256",
+        "contract_sha256",
+        "frames",
+        "context_size",
+        "labels"
+      ]
+    },
+    {
+      "exercise": "BUTT_KICKERS",
+      "poseId": "butt_kickers",
+      "labels": 14,
+      "schema": "qualcomm-buttkickers-14-192frames-context48-v1-rep-no-context-v1",
+      "model_sha256": "ae1a42f96109a70490d9440a39caaee9f411babf5a33c3f46806d6d86f39bb23",
+      "previous_model_sha256": "96c123bb0438d7aa4dbb03f2cf3d34a060f95f1a8b0d293cec92359401bd43a2",
+      "contract": "model_contracts/buttkickers_v4_contract.json",
+      "git_sha256": "0f8d4c6ea63e8d80067539bf478eebb8ed7edeaecff5f6813409ea4450927631",
+      "snapshot_contract_sha256": "ed9d5a9e1e7f6ecb3f9daf42a9bfbe738b1924953ee6083ce18cb4aa39a9bd3b",
+      "matching_bytes": "CRLF",
+      "changed_fields": [
+        "schema_version",
+        "model_sha256",
+        "contract_sha256",
+        "frames",
+        "context_size",
+        "labels"
+      ]
+    }
+  ],
+  "changed_node_fields": [
+    "model_sha256"
+  ]
+}

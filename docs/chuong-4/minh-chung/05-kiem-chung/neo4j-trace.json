@@ -1,0 +1,64 @@
+{
+  "kb_version": "kb_0a7d5e565036a19b",
+  "base_counts": {
+    "nodes": 470,
+    "edges": 569
+  },
+  "case": "PUSHUP_K08",
+  "record_sha256": "143b6fbd96ce069fa4c74d03e8efe06be94c90a2a4129c37c26937f4fbff229a",
+  "original_kb_artifact_reused": true,
+  "saved_http_replayed": true,
+  "chat_inference_executed": false,
+  "database": "isolated local Neo4j container",
+  "captured_in_neo4j_browser": true,
+  "trace_relations": {
+    "trace": {
+      "nodes": 8,
+      "relationships": 8,
+      "edge_types": [
+        "CITES",
+        "PRODUCED",
+        "RETRIEVED"
+      ]
+    },
+    "squat": {
+      "nodes": 9,
+      "relationships": 11,
+      "edge_types": [
+        "HAS_CHUNK",
+        "HAS_CRITERION",
+        "SUPPORTED_BY"
+      ]
+    }
+  },
+  "table_rows": [
+    [
+      "Tình huống",
+      "PUSHUP_K08"
+    ],
+    [
+      "Câu hỏi",
+      "Trong thư viện bài tập, chống đẩy được xếp tác động tới những vùng cơ thể nào?"
+    ],
+    [
+      "Câu trả lời",
+      "Bài chống đẩy tác động tới các vùng cánh tay, ngực và vai."
+    ],
+    [
+      "Nguồn trích dẫn",
+      "Push-up | Exercise metadata"
+    ],
+    [
+      "Mã đoạn được trích",
+      "ace_pushup_780ac9ef30ade53f"
+    ],
+    [
+      "Số đoạn truy xuất",
+      "6"
+    ],
+    [
+      "Phiên bản KB",
+      "kb_0a7d5e565036a19b"
+    ]
+  ]
+}

@@ -1,0 +1,129 @@
+exercise	label	name	kind	coverage	criteria	chunk_ids	sources	threshold	calibrated	rep	window
+SQUAT	depth_90	Gập gối 90°	attribute	metadata_only				0.5	True	True	False
+SQUAT	depth_over_90	Gập gối vượt 90°	attribute	metadata_only				0.35	True	True	False
+SQUAT	shallow	Xuống nông	error	partial	squat_range	ace_squat_295f00400eae2e3d	ace_squat	0.5	True	True	False
+SQUAT	insufficient	Biên độ chưa đủ	error	partial	squat_range | squat_rise_together	ace_squat_295f00400eae2e3d | ace_squat_678ad4c6e84115ca	ace_squat	0.5750000000000001	True	True	False
+SQUAT	back_not_straight	Lưng không thẳng	error	direct	squat_bracing | squat_back_flat	ace_squat_e6a53915e54bd223 | ace_squat_d8fdaffb3bf82853	ace_squat	0.85	True	True	False
+SQUAT	shoulder_width	Chân rộng bằng vai	attribute	metadata_only				0.5750000000000001	True	True	False
+SQUAT	wide	Chân rộng	attribute	metadata_only				0.30000000000000004	True	True	False
+SQUAT	narrow	Chân hẹp	attribute	metadata_only				0.525	True	True	False
+SQUAT	plie	Kiểu đứng plié	attribute	metadata_only				0.30000000000000004	True	True	False
+SQUAT	knees_over_toes	Vị trí gối: nhãn gốc mâu thuẫn	attribute	ambiguous				0.325	True	True	False
+SQUAT	no_obvious_issue	Không thấy vấn đề rõ ràng	positive	metadata_only				0.375	True	True	False
+SQUAT	not_visible	Không nhìn thấy rõ	visibility	metadata_only				0.375	True	True	False
+SQUAT	hold	Giữ tư thế	context	metadata_only				1.01	False	True	False
+SQUAT	starting_late	Bắt đầu muộn	context	metadata_only				0.6	True	True	False
+PUSHUP	depth_90	Khuỷu gập 90°	attribute	metadata_only				0.5	True	True	False
+PUSHUP	too_deep	Xuống quá sâu	error	partial	pushup_depth_control	ace_pushup_8bff59d0fb8e67bd	ace_pushup	0.375	True	True	False
+PUSHUP	shallow	Xuống nông	error	partial	pushup_depth_control | pushup_extension	ace_pushup_8bff59d0fb8e67bd | ace_pushup_d7f4a61d87f7d4f0	ace_pushup	0.475	True	True	False
+PUSHUP	insufficient	Thực hiện chưa đầy đủ	error	partial	pushup_depth_control | pushup_extension	ace_pushup_8bff59d0fb8e67bd | ace_pushup_d7f4a61d87f7d4f0	ace_pushup	0.625	True	True	False
+PUSHUP	shoulder_width	Tay rộng bằng vai	attribute	metadata_only				0.15000000000000002	True	True	False
+PUSHUP	wide	Tay mở rộng	attribute	metadata_only				0.375	True	True	False
+PUSHUP	very_wide	Đặt tay quá rộng	error	partial	pushup_hands	ace_pushup_cf9c0a05d75ffc4a	ace_pushup	0.55	True	True	False
+PUSHUP	narrow	Đặt tay quá hẹp	error	partial	pushup_hands	ace_pushup_cf9c0a05d75ffc4a	ace_pushup	0.625	True	True	False
+PUSHUP	elevated_hips	Hông nâng quá cao	error	direct	pushup_hip_control	ace_pushup_8bff59d0fb8e67bd | ace_pushup_d7f4a61d87f7d4f0	ace_pushup	0.525	True	True	False
+PUSHUP	butt_sinking	Hông bị võng xuống	error	direct	pushup_hip_control	ace_pushup_8bff59d0fb8e67bd | ace_pushup_d7f4a61d87f7d4f0	ace_pushup	0.275	True	True	False
+PUSHUP	legs_on_floor	Chân nằm trên sàn	error	partial	pushup_alignment | pushup_knee_variant	ace_pushup_cf9c0a05d75ffc4a | ace_knee_pushup_1110308771f13921	ace_pushup | ace_knee_pushup	0.5	True	True	False
+PUSHUP	side_to_side	Người dịch chuyển sang hai bên	error	partial	pushup_alignment	ace_pushup_cf9c0a05d75ffc4a	ace_pushup	0.475	True	True	False
+PUSHUP	child_pose_cheat	Chuyển sang tư thế em bé	error	none				0.4	True	True	False
+PUSHUP	sloppy	Dáng tập thiếu ổn định	error	partial	pushup_alignment	ace_pushup_cf9c0a05d75ffc4a	ace_pushup	0.9	True	True	False
+PUSHUP	moving_head	Đầu chuyển động	attribute	metadata_only				0.85	True	True	False
+PUSHUP	head_down	Đầu cúi xuống	attribute	metadata_only				0.275	True	True	False
+PUSHUP	head_out_of_frame	Đầu ra vào khung hình	visibility	metadata_only				1.01	False	True	False
+PUSHUP	waiting_position	Tư thế chờ chống tay	context	metadata_only				0.5	True	True	False
+PUSHUP	early_stopping	Dừng sớm	context	metadata_only				0.2	True	True	False
+PUSHUP	fast	Thực hiện nhanh	attribute	metadata_only				0.1	True	True	False
+PUSHUP	not_visible	Không nhìn thấy rõ	visibility	metadata_only				0.45000000000000007	True	True	False
+JUMPING_JACK	only_arms	Chỉ chuyển động tay	error	direct	jack_sync | jack_return	nasm_jumping_jacks_17014f3ec5bda5c1 | nasm_jumping_jacks_f926e3b6ece8b99b	nasm_jumping_jacks	0.325	True	True	False
+JUMPING_JACK	only_legs	Chỉ chuyển động chân	error	direct	jack_sync | jack_return	nasm_jumping_jacks_17014f3ec5bda5c1 | nasm_jumping_jacks_f926e3b6ece8b99b	nasm_jumping_jacks	0.725	True	True	False
+JUMPING_JACK	not_jumping	Không bật nhảy	error	partial	jack_sync | jack_step_variant	nasm_jumping_jacks_17014f3ec5bda5c1 | nasm_jumping_jacks_487f60a770c4042b	nasm_jumping_jacks	0.75	True	True	False
+JUMPING_JACK	puppet_dance	Chuyển động kiểu múa rối	error	none				0.75	True	True	False
+JUMPING_JACK	opposite	Tay chân chuyển động ngược pha	error	direct	jack_sync | jack_return	nasm_jumping_jacks_17014f3ec5bda5c1 | nasm_jumping_jacks_f926e3b6ece8b99b	nasm_jumping_jacks	0.5	True	True	False
+JUMPING_JACK	not_synchronized	Tay chân không đồng bộ	error	direct	jack_sync | jack_return	nasm_jumping_jacks_17014f3ec5bda5c1 | nasm_jumping_jacks_f926e3b6ece8b99b	nasm_jumping_jacks	0.65	True	True	False
+JUMPING_JACK	single_repetition	Chỉ thực hiện một lần	context	metadata_only				0.775	True	True	False
+JUMPING_JACK	early_stopping	Dừng sớm	context	metadata_only				0.55	True	True	False
+JUMPING_JACK	arms_rom_1_0	Tay: mức biên độ 1	attribute	metadata_only				0.85	True	True	False
+JUMPING_JACK	arms_rom_1_5	Tay: mức biên độ 1.5	attribute	metadata_only				0.85	True	True	False
+JUMPING_JACK	arms_rom_2_0	Tay: mức biên độ 2	attribute	metadata_only				0.6	True	True	False
+JUMPING_JACK	arms_rom_2_5	Tay: mức biên độ 2.5	attribute	metadata_only				0.875	True	True	False
+JUMPING_JACK	arms_rom_3_0	Tay: mức biên độ 3	attribute	metadata_only				0.625	True	True	False
+JUMPING_JACK	arms_rom_3_5	Tay: mức biên độ 3.5	attribute	metadata_only				0.15000000000000002	True	True	False
+JUMPING_JACK	arms_rom_4_0	Tay: mức biên độ 4	attribute	metadata_only				0.42500000000000004	True	True	False
+JUMPING_JACK	legs_rom_1_0	Chân: mức biên độ 1	attribute	metadata_only				0.55	True	True	False
+JUMPING_JACK	legs_rom_1_5	Chân: mức biên độ 1.5	attribute	metadata_only				1.01	False	True	False
+JUMPING_JACK	legs_rom_2_0	Chân: mức biên độ 2	attribute	metadata_only				0.475	True	True	False
+JUMPING_JACK	legs_rom_2_5	Chân: mức biên độ 2.5	attribute	metadata_only				0.25	True	True	False
+JUMPING_JACK	legs_rom_3_0	Chân: mức biên độ 3	attribute	metadata_only				0.42500000000000004	True	True	False
+JUMPING_JACK	legs_rom_3_5	Chân: mức biên độ 3.5	attribute	metadata_only				1.01	False	True	False
+JUMPING_JACK	legs_rom_4_0	Chân: mức biên độ 4	attribute	metadata_only				0.525	True	True	False
+JUMPING_JACK	speed_0_25	Tốc độ 0.25 lần/giây	attribute	metadata_only				0.5	True	True	False
+JUMPING_JACK	speed_0_50	Tốc độ 0.5 lần/giây	attribute	metadata_only				0.5750000000000001	True	True	False
+JUMPING_JACK	speed_0_75	Tốc độ 0.75 lần/giây	attribute	metadata_only				0.35	True	True	False
+JUMPING_JACK	speed_1_00	Tốc độ 1 lần/giây	attribute	metadata_only				0.42500000000000004	True	True	False
+JUMPING_JACK	speed_1_25	Tốc độ 1.25 lần/giây	attribute	metadata_only				0.7000000000000001	True	True	False
+JUMPING_JACK	speed_1_50	Tốc độ 1.5 lần/giây	attribute	metadata_only				0.42500000000000004	True	True	False
+JUMPING_JACK	speed_1_75	Tốc độ 1.75 lần/giây	attribute	metadata_only				1.01	False	True	False
+REVERSE_CRUNCH	range_90	Co chân đến 90°	attribute	metadata_only				0.42500000000000004	True	True	False
+REVERSE_CRUNCH	range_over_90	Co chân vượt 90°	attribute	metadata_only				0.4	True	True	False
+REVERSE_CRUNCH	range_below_90	Co chân chưa đến 90°	error	partial	crunch_start | crunch_control	ace_reverse_crunch_da3a64a8ebd36fd5 | ace_reverse_crunch_1c7dfad963e7bc30	ace_reverse_crunch	0.35	True	True	False
+REVERSE_CRUNCH	not_raising_hips	Chưa nâng hông khỏi sàn	error	direct	crunch_pelvis	ace_reverse_crunch_f5e40f92abac94fd	ace_reverse_crunch	0.325	True	True	False
+REVERSE_CRUNCH	extending_legs	Duỗi chân	attribute	metadata_only				0.7000000000000001	True	True	False
+REVERSE_CRUNCH	feet_down	Bàn chân đặt trên sàn	attribute	metadata_only				0.325	True	True	False
+REVERSE_CRUNCH	thighs_not_moving	Đùi không chuyển động	error	partial	crunch_pelvis | crunch_control	ace_reverse_crunch_f5e40f92abac94fd | ace_reverse_crunch_1c7dfad963e7bc30	ace_reverse_crunch	0.55	True	True	False
+REVERSE_CRUNCH	head_up	Đầu nâng lên	attribute	metadata_only				0.375	True	True	False
+REVERSE_CRUNCH	frontal	Bàn chân hướng về camera	attribute	metadata_only				0.5	True	True	False
+REVERSE_CRUNCH	not_moving	Không chuyển động	context	metadata_only				1.01	False	True	False
+REVERSE_CRUNCH	getting_into_position	Đang vào tư thế	context	metadata_only				0.65	True	True	False
+REVERSE_CRUNCH	slow	Thực hiện chậm	attribute	metadata_only				0.375	True	True	False
+REVERSE_CRUNCH	fast	Thực hiện nhanh	attribute	metadata_only				0.375	True	True	False
+REVERSE_CRUNCH	not_visible	Không nhìn thấy rõ	visibility	metadata_only				0.8	True	True	False
+REVERSE_CRUNCH	height_1	Mức nâng 1	attribute	metadata_only				0.45000000000000007	True	True	False
+REVERSE_CRUNCH	height_2	Mức nâng 2	attribute	metadata_only				0.42500000000000004	True	True	False
+REVERSE_CRUNCH	height_3	Mức nâng 3	attribute	metadata_only				0.475	True	True	False
+REVERSE_CRUNCH	height_4	Mức nâng 4	attribute	metadata_only				0.375	True	True	False
+REVERSE_CRUNCH	height_5	Mức nâng 5	attribute	metadata_only				0.225	True	True	False
+HIGH_KNEES	not_straight	Gối không di chuyển thẳng lên xuống	error	partial	highknees_forward | highknees_alternate	ohio_movement_library_938c499ed5feded3	ohio_movement_library	0.85	True	True	False
+HIGH_KNEES	not_in_place	Di chuyển khỏi vị trí	error	partial	highknees_alternate	ohio_movement_library_938c499ed5feded3	ohio_movement_library	0.55	True	True	False
+HIGH_KNEES	arms_down	Hai tay hạ xuống	error	partial	highknees_arms	ohio_movement_library_938c499ed5feded3	ohio_movement_library	0.375	True	True	False
+HIGH_KNEES	not_jumping	Bước chân, không bật nhảy	error	partial	highknees_variants	ohio_movement_library_938c499ed5feded3	ohio_movement_library	0.65	True	True	False
+HIGH_KNEES	only_left_leg	Chỉ nâng chân trái	attribute	metadata_only				0.875	True	True	False
+HIGH_KNEES	only_right_leg	Chỉ nâng chân phải	attribute	metadata_only				0.7000000000000001	True	True	False
+HIGH_KNEES	single_repetition	Chỉ thực hiện một lượt	context	metadata_only				0.725	True	True	False
+HIGH_KNEES	early_stopping	Dừng bài sớm	context	metadata_only				0.45000000000000007	True	True	False
+HIGH_KNEES	angle_30_0	Góc: mức 30° theo nguồn	attribute	metadata_only				0.775	True	True	False
+HIGH_KNEES	angle_37_5	Góc: mức 37.5° theo nguồn	attribute	metadata_only				0.15000000000000002	True	True	False
+HIGH_KNEES	angle_45_0	Góc: mức 45° theo nguồn	attribute	metadata_only				0.42500000000000004	True	True	False
+HIGH_KNEES	angle_52_5	Góc: mức 52.5° theo nguồn	attribute	metadata_only				0.85	True	True	False
+HIGH_KNEES	angle_60_0	Góc: mức 60° theo nguồn	attribute	metadata_only				0.475	True	True	False
+HIGH_KNEES	angle_75_0	Góc: mức 75° theo nguồn	attribute	metadata_only				0.2	True	True	False
+HIGH_KNEES	angle_90_0	Góc: mức 90° theo nguồn	attribute	metadata_only				0.42500000000000004	True	True	False
+HIGH_KNEES	angle_97_5	Góc: mức 97.5° theo nguồn	attribute	metadata_only				0.42500000000000004	True	True	False
+HIGH_KNEES	angle_105_0	Góc: mức 105° theo nguồn	attribute	metadata_only				0.5750000000000001	True	True	False
+HIGH_KNEES	speed_0_50	Tốc độ: mức 0.5 rps	attribute	metadata_only				1.01	False	True	False
+HIGH_KNEES	speed_1_00	Tốc độ: mức 1 rps	attribute	metadata_only				0.6	True	True	False
+HIGH_KNEES	speed_1_25	Tốc độ: mức 1.25 rps	attribute	metadata_only				0.5	True	True	False
+HIGH_KNEES	speed_1_50	Tốc độ: mức 1.5 rps	attribute	metadata_only				0.725	True	True	False
+HIGH_KNEES	speed_1_75	Tốc độ: mức 1.75 rps	attribute	metadata_only				0.1	True	True	False
+HIGH_KNEES	speed_2_00	Tốc độ: mức 2 rps	attribute	metadata_only				0.45000000000000007	True	True	False
+HIGH_KNEES	speed_2_25	Tốc độ: mức 2.25 rps	attribute	metadata_only				0.35	True	True	False
+HIGH_KNEES	speed_2_50	Tốc độ: mức 2.5 rps	attribute	metadata_only				0.25	True	True	False
+HIGH_KNEES	speed_2_75	Tốc độ: mức 2.75 rps	attribute	metadata_only				0.55	True	True	False
+HIGH_KNEES	speed_3_00	Tốc độ: mức 3 rps	attribute	metadata_only				0.275	True	True	False
+HIGH_KNEES	speed_3_25	Tốc độ: mức 3.25 rps	attribute	metadata_only				0.9	True	True	False
+HIGH_KNEES	speed_3_50	Tốc độ: mức 3.5 rps	attribute	metadata_only				0.30000000000000004	True	True	False
+HIGH_KNEES	speed_3_75	Tốc độ: mức 3.75 rps	attribute	metadata_only				0.1	True	True	False
+HIGH_KNEES	speed_4_00	Tốc độ: mức 4 rps	attribute	metadata_only				0.25	True	True	False
+BUTT_KICKERS	bringing_knees_forward	Đưa gối ra trước thay vì bàn chân ra sau	error	partial	buttkickers_heel_back	ohio_movement_library_a851ca4da9b8f0cf	ohio_movement_library	0.45000000000000007	True	True	False
+BUTT_KICKERS	feet_stay_below_knees	Bàn chân nâng thấp, còn dưới gối	error	partial	buttkickers_heel_back	ohio_movement_library_a851ca4da9b8f0cf	ohio_movement_library	0.65	True	True	False
+BUTT_KICKERS	stepping	Bước từng chân một	attribute	metadata_only	buttkickers_variants	ohio_movement_library_a851ca4da9b8f0cf	ohio_movement_library	0.8	True	True	False
+BUTT_KICKERS	looking_at_feet	Nhìn xuống bàn chân	attribute	metadata_only	buttkickers_forward	ohio_movement_library_a851ca4da9b8f0cf	ohio_movement_library	0.85	True	True	False
+BUTT_KICKERS	not_in_place	Di chuyển khỏi vị trí	error	partial	buttkickers_heel_back	ohio_movement_library_a851ca4da9b8f0cf	ohio_movement_library	0.55	True	True	False
+BUTT_KICKERS	feet_disappear_behind_knees	Bàn chân khuất sau gối	attribute	metadata_only				0.4	True	True	False
+BUTT_KICKERS	not_visible	Không thấy đầy đủ người	context	metadata_only				0.9	True	True	False
+BUTT_KICKERS	early_stopping	Dừng bài sớm	context	metadata_only				0.525	True	True	False
+BUTT_KICKERS	speed_1_00	Tốc độ: mức 1 rps	attribute	metadata_only				0.5	True	True	False
+BUTT_KICKERS	speed_1_20	Tốc độ: mức 1.2 rps	attribute	metadata_only				0.55	True	True	False
+BUTT_KICKERS	speed_1_60	Tốc độ: mức 1.6 rps	attribute	metadata_only				0.475	True	True	False
+BUTT_KICKERS	speed_2_00	Tốc độ: mức 2 rps	attribute	metadata_only				0.275	True	True	False
+BUTT_KICKERS	speed_2_50	Tốc độ: mức 2.5 rps	attribute	metadata_only				0.17500000000000002	True	True	False
+BUTT_KICKERS	speed_3_00	Tốc độ: mức 3 rps	attribute	metadata_only				0.35	True	True	False

@@ -1,0 +1,45 @@
+{
+  "exercise": "push_up",
+  "rep_count": 3,
+  "sequence": 3,
+  "label_results": [
+    {
+      "key": "too_deep",
+      "kind": "error",
+      "status": "Có nhãn",
+      "suffix": "deep",
+      "name_vi": "Xuống quá sâu",
+      "detected": true,
+      "group_vi": "Độ sâu",
+      "raw_label": "pushups - deep",
+      "supported": true,
+      "threshold": 0.2,
+      "calibrated": true,
+      "probability": 0.336221843957901,
+      "rep_supported": true,
+      "weak_rep_label": true,
+      "window_supported": false,
+      "train_positive_samples": 1111,
+      "validation_positive_samples": 200
+    },
+    {
+      "key": "shallow",
+      "kind": "error",
+      "status": "Có nhãn",
+      "suffix": "shallow",
+      "name_vi": "Xuống nông",
+      "detected": true,
+      "group_vi": "Độ sâu",
+      "raw_label": "pushups - shallow",
+      "supported": true,
+      "threshold": 0.35,
+      "calibrated": true,
+      "probability": 0.40706315636634827,
+      "rep_supported": true,
+      "weak_rep_label": true,
+      "window_supported": false,
+      "train_positive_samples": 1019,
+      "validation_positive_samples": 172
+    }
+  ]
+}

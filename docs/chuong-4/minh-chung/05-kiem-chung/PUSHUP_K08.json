@@ -1,0 +1,370 @@
+{
+  "case": {
+    "id": "PUSHUP_K08",
+    "exercise": "PUSHUP",
+    "topic": "anatomy",
+    "message": "Trong thư viện bài tập, chống đẩy được xếp tác động tới những vùng cơ thể nào?",
+    "task": "knowledge",
+    "expected": "source_grounded",
+    "split": "evaluation"
+  },
+  "input": {
+    "message": "Trong thư viện bài tập, chống đẩy được xếp tác động tới những vùng cơ thể nào?",
+    "task": "knowledge",
+    "generate": true
+  },
+  "origin": "live_http_gemini",
+  "run_id": "20261202T151412Z",
+  "runtime_revision": "da4078edb51d19b5",
+  "http_status": 200,
+  "gemini_requests": [
+    {
+      "status": 200,
+      "input_tokens": 1691,
+      "output_tokens": 99,
+      "thinking_tokens": 0,
+      "latency_ms": 1469,
+      "estimated_usd": 0.0007547999999999999
+    },
+    {
+      "status": 200,
+      "input_tokens": 3965,
+      "output_tokens": 100,
+      "thinking_tokens": 0,
+      "latency_ms": 1610,
+      "estimated_usd": 0.0014395
+    },
+    {
+      "status": 200,
+      "input_tokens": 798,
+      "output_tokens": 41,
+      "thinking_tokens": 0,
+      "latency_ms": 1282,
+      "estimated_usd": 0.00034189999999999996
+    },
+    {
+      "status": 200,
+      "input_tokens": 653,
+      "output_tokens": 73,
+      "thinking_tokens": 0,
+      "latency_ms": 1281,
+      "estimated_usd": 0.0003784
+    }
+  ],
+  "output": {
+    "reply": "Bài chống đẩy tác động tới các vùng cánh tay, ngực và vai. [ace_pushup_780ac9ef30ade53f]",
+    "status": "generated",
+    "generation_used": true,
+    "generation_mode": "grounded_synthesis",
+    "citations": [
+      "ace_pushup_780ac9ef30ade53f"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "ace_pushup_780ac9ef30ade53f",
+        "source_id": "ace_pushup",
+        "title": "Push-up",
+        "publisher": "American Council on Exercise",
+        "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+        "pdf_page": null,
+        "section": "Exercise metadata",
+        "score": 0.047154,
+        "channels": [
+          "lexical",
+          "graph",
+          "dense"
+        ],
+        "attribution": null,
+        "license": null
+      },
+      {
+        "chunk_id": "nsca_movement_progressions_feb61f58b253dc46",
+        "source_id": "nsca_movement_progressions",
+        "title": "Progressive Strategies for Teaching Fundamental Resistance Training Movement Patterns",
+        "publisher": "National Strength and Conditioning Association",
+        "url": "https://www.nsca.com/contentassets/3d09f06f0b4c4f6fbd8cc382ed1f3d4a/ptq-10.2.1-progressive-strategies-for-teaching-fundamental-resistance-training-movement-patterns.pdf",
+        "pdf_page": 6,
+        "section": "Figure 3 — Horizontal push exercise progression",
+        "score": 0.046906,
+        "channels": [
+          "lexical",
+          "graph",
+          "dense"
+        ],
+        "attribution": null,
+        "license": null
+      },
+      {
+        "chunk_id": "ace_knee_pushup_1110308771f13921",
+        "source_id": "ace_knee_pushup",
+        "title": "Bent Knee Push-up",
+        "publisher": "American Council on Exercise",
+        "url": "https://www.acefitness.org/resources/everyone/exercise-library/13/bent-knee-push-up/",
+        "pdf_page": null,
+        "section": "Step 2",
+        "score": 0.042749,
+        "channels": [
+          "lexical",
+          "graph",
+          "dense"
+        ],
+        "attribution": null,
+        "license": null
+      },
+      {
+        "chunk_id": "ace_pushup_d7f4a61d87f7d4f0",
+        "source_id": "ace_pushup",
+        "title": "Push-up",
+        "publisher": "American Council on Exercise",
+        "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+        "pdf_page": null,
+        "section": "Step 4",
+        "score": 0.031746,
+        "channels": [
+          "graph",
+          "dense"
+        ],
+        "attribution": null,
+        "license": null
+      },
+      {
+        "chunk_id": "ace_knee_pushup_b752762ac9dbf276",
+        "source_id": "ace_knee_pushup",
+        "title": "Bent Knee Push-up",
+        "publisher": "American Council on Exercise",
+        "url": "https://www.acefitness.org/resources/everyone/exercise-library/13/bent-knee-push-up/",
+        "pdf_page": null,
+        "section": "Exercise metadata",
+        "score": 0.03101,
+        "channels": [
+          "lexical",
+          "dense"
+        ],
+        "attribution": null,
+        "license": null
+      },
+      {
+        "chunk_id": "ace_pushup_8bff59d0fb8e67bd",
+        "source_id": "ace_pushup",
+        "title": "Push-up",
+        "publisher": "American Council on Exercise",
+        "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+        "pdf_page": null,
+        "section": "Step 3",
+        "score": 0.029551,
+        "channels": [
+          "lexical",
+          "graph"
+        ],
+        "attribution": null,
+        "license": null
+      }
+    ],
+    "graph_claims": [
+      {
+        "id": "pushup_target_regions",
+        "exercise_code": "PUSHUP",
+        "kind": "technique",
+        "text_vi": "Thư viện ACE xếp chống đẩy vào vùng cánh tay, ngực và vai; phân loại này không xác định mức hoạt hóa hay cơ yếu của người dùng.",
+        "source_id": "ace_pushup",
+        "anchor": "Arms, Chest, Shoulders",
+        "labels": [],
+        "source_section": "Exercise metadata",
+        "chunk_ids": [
+          "ace_pushup_780ac9ef30ade53f"
+        ],
+        "review_status": "developer_checked_against_anchor; domain_review_pending",
+        "retrieval_score": 6.1
+      },
+      {
+        "id": "pushup_elevated_variant",
+        "exercise_code": "PUSHUP",
+        "kind": "technique",
+        "text_vi": "Trong ví dụ elevated push-up của NSCA, đặt tay trên bề mặt cao và giữ thân như plank khi hạ/nâng; đây là một biến thể cần lựa chọn phù hợp.",
+        "source_id": "nsca_movement_progressions",
+        "anchor": "Elevated push-up (A and B):",
+        "labels": [],
+        "chunk_ids": [
+          "nsca_movement_progressions_feb61f58b253dc46"
+        ],
+        "review_status": "developer_checked_against_anchor; domain_review_pending",
+        "retrieval_score": 4.1
+      },
+      {
+        "id": "pushup_depth_control",
+        "exercise_code": "PUSHUP",
+        "kind": "technique",
+        "text_vi": "Ở biến thể chống đẩy trên sàn được ACE mô tả, pha hạ có kiểm soát, thân ổn định và dùng mốc ngực hoặc cằm chạm thảm/sàn. Đây là mốc của hướng dẫn, chưa đủ để xác định mức quá sâu hoặc ngưỡng góc 2D phù hợp cho từng người; không mặc định yêu cầu người có nhãn quá sâu phải hạ thêm.",
+        "source_id": "ace_pushup",
+        "anchor": "until your chest or chin touch the mat/floor",
+        "labels": [],
+        "chunk_ids": [
+          "ace_pushup_8bff59d0fb8e67bd"
+        ],
+        "review_status": "developer_checked_against_anchor; domain_review_pending",
+        "retrieval_score": 3.1
+      },
+      {
+        "id": "pushup_hip_control",
+        "exercise_code": "PUSHUP",
+        "kind": "technique",
+        "text_vi": "Khi chống đẩy, giữ thân ổn định và tránh để lưng dưới võng hoặc hông nhô lên trong pha hạ và đẩy lên.",
+        "source_id": "ace_pushup",
+        "anchor": "hips to hike upwards",
+        "labels": [
+          "HIP_ALIGNMENT",
+          "HIP_TOO_HIGH",
+          "HIP_SAG"
+        ],
+        "chunk_ids": [
+          "ace_pushup_8bff59d0fb8e67bd",
+          "ace_pushup_d7f4a61d87f7d4f0"
+        ],
+        "review_status": "developer_checked_against_anchor; domain_review_pending",
+        "retrieval_score": 3.1
+      },
+      {
+        "id": "pushup_knee_variant",
+        "exercise_code": "PUSHUP",
+        "kind": "technique",
+        "text_vi": "ACE cũng mô tả biến thể chống đẩy gối, duỗi thân từ gối và không gập hông; cần xác nhận biến thể trước khi diễn giải nhãn chân/gối chạm sàn.",
+        "source_id": "ace_knee_pushup",
+        "anchor": "full extension of your body from the knees",
+        "labels": [],
+        "chunk_ids": [
+          "ace_knee_pushup_1110308771f13921"
+        ],
+        "review_status": "developer_checked_against_anchor; domain_review_pending",
+        "retrieval_score": 3.1
+      },
+      {
+        "id": "pushup_extension",
+        "exercise_code": "PUSHUP",
+        "kind": "technique",
+        "text_vi": "Pha đẩy lên tiếp tục đến khi tay duỗi hết ở khuỷu trong khi giữ thân ổn định.",
+        "source_id": "ace_pushup",
+        "anchor": "arms are fully extended at the elbows",
+        "labels": [],
+        "chunk_ids": [
+          "ace_pushup_d7f4a61d87f7d4f0"
+        ],
+        "review_status": "developer_checked_against_anchor; domain_review_pending",
+        "retrieval_score": 2.1
+      }
+    ],
+    "warnings": [
+      "Kiểm tra ngữ nghĩa bằng LLM là bộ lọc hỗ trợ, chưa thay thế đánh giá chuyên môn."
+    ],
+    "kb_version": "kb_0a7d5e565036a19b",
+    "model_version": "gemini-3.5-flash-lite",
+    "retrieval": {
+      "planner": {
+        "action": "retrieve",
+        "exercise": "PUSHUP",
+        "search_query": "pushup primary muscles worked anatomy target body areas",
+        "clarification": "",
+        "capability_needed": "none",
+        "answer_points": 1,
+        "observation_request": false,
+        "requested_facets": [
+          "tác động tới những vùng cơ thể nào"
+        ]
+      },
+      "question": "Trong thư viện bài tập, chống đẩy được xếp tác động tới những vùng cơ thể nào?",
+      "history_turns": 0,
+      "provided_observations": 0,
+      "mode": "hybrid",
+      "dense_status": "ready",
+      "exercise_code": "PUSHUP",
+      "compared_exercises": [],
+      "expanded_query": "pushup primary muscles worked anatomy target body areas Trong thư viện bài tập, chống đẩy được xếp tác động tới những vùng cơ thể nào? pushup push-up  pushup push-up",
+      "reserved_general_guidance": [],
+      "graph_backend": "neo4j",
+      "channels_used": [
+        "lexical",
+        "graph",
+        "dense"
+      ],
+      "fusion": "reciprocal_rank_fusion_k60",
+      "label_mapping": "provisional; confirm exact DL label identifiers before integration",
+      "drafts": [
+        {
+          "points": [
+            {
+              "chunk_id": "ace_pushup_780ac9ef30ade53f",
+              "quote": "Target Body Part: Arms, Chest, Shoulders",
+              "text": "Bài chống đẩy tác động tới các vùng cánh tay, ngực và vai.",
+              "additional_support": []
+            }
+          ],
+          "follow_up": "",
+          "insufficient_evidence": false
+        }
+      ],
+      "editorial_selection": {
+        "draft_points": 1,
+        "span_valid_points": 1,
+        "source_verified_points": 1,
+        "published_points": 1,
+        "kept_indices": [
+          0
+        ],
+        "candidates": [
+          {
+            "original_index": 0,
+            "text": "Bài chống đẩy tác động tới các vùng cánh tay, ngực và vai."
+          }
+        ]
+      },
+      "evidence_review": [
+        {
+          "stage": "evidence_support",
+          "point_index": 0,
+          "supported": true,
+          "reason": "Các vế cánh tay, ngực và vai khớp chính xác với Arms, Chest, Shoulders trong trích đoạn."
+        },
+        {
+          "stage": "answer_focus",
+          "missing_parts": [],
+          "keep_indices": [
+            0
+          ],
+          "relevant": true,
+          "answers_question": true,
+          "supported": true,
+          "reason": "Các ý được chọn đã trả lời đầy đủ và chính xác vùng cơ thể mà bài chống đẩy tác động tới."
+        }
+      ],
+      "support_quotes": [
+        {
+          "text": "Bài chống đẩy tác động tới các vùng cánh tay, ngực và vai.",
+          "chunk_id": "ace_pushup_780ac9ef30ade53f",
+          "quote": "Target Body Part: Arms, Chest, Shoulders"
+        }
+      ]
+    },
+    "task": "knowledge",
+    "session": {
+      "observations": []
+    },
+    "support_level": "retrieved_evidence_synthesis",
+    "references": [
+      {
+        "number": 1,
+        "chunk_id": "ace_pushup_780ac9ef30ade53f"
+      }
+    ],
+    "user_notices": []
+  },
+  "checks": {
+    "http_ok": true,
+    "nonempty_reply": true,
+    "provider_available": true,
+    "citations_in_evidence": true,
+    "quotes_are_source_spans": true,
+    "has_source_citation": true
+  },
+  "mechanical_checks_pass": true,
+  "content_review": "pending_developer_read; mechanical checks do not establish factual accuracy",
+  "seconds": 21.995
+}

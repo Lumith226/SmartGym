@@ -1,0 +1,328 @@
+{
+  "case": {
+    "id": "PUSHUP_K03",
+    "exercise": "PUSHUP",
+    "topic": "control",
+    "message": "Hông của tôi nên giữ ra sao trong cả hai chiều của chống đẩy?",
+    "task": "knowledge",
+    "expected": "source_grounded",
+    "split": "evaluation"
+  },
+  "input": {
+    "message": "Hông của tôi nên giữ ra sao trong cả hai chiều của chống đẩy?",
+    "task": "knowledge",
+    "generate": true
+  },
+  "origin": "live_http_gemini",
+  "run_id": "20261211T072921Z",
+  "runtime_revision": "19e0fce0b96961bb",
+  "http_status": 200,
+  "gemini_requests": [
+    {
+      "status": 200,
+      "input_tokens": 1687,
+      "output_tokens": 103,
+      "thinking_tokens": 0,
+      "latency_ms": 1019,
+      "estimated_usd": null
+    },
+    {
+      "status": 200,
+      "input_tokens": 2594,
+      "output_tokens": 257,
+      "thinking_tokens": 0,
+      "latency_ms": 1378,
+      "estimated_usd": null
+    },
+    {
+      "status": 200,
+      "input_tokens": 833,
+      "output_tokens": 37,
+      "thinking_tokens": 0,
+      "latency_ms": 578,
+      "estimated_usd": null
+    },
+    {
+      "status": 200,
+      "input_tokens": 741,
+      "output_tokens": 91,
+      "thinking_tokens": 0,
+      "latency_ms": 658,
+      "estimated_usd": null
+    },
+    {
+      "status": 200,
+      "input_tokens": 3554,
+      "output_tokens": 269,
+      "thinking_tokens": 0,
+      "latency_ms": 1295,
+      "estimated_usd": null
+    },
+    {
+      "status": 200,
+      "input_tokens": 833,
+      "output_tokens": 78,
+      "thinking_tokens": 0,
+      "latency_ms": 1006,
+      "estimated_usd": null
+    },
+    {
+      "status": 200,
+      "input_tokens": 840,
+      "output_tokens": 76,
+      "thinking_tokens": 0,
+      "latency_ms": 797,
+      "estimated_usd": null
+    },
+    {
+      "status": 200,
+      "input_tokens": 792,
+      "output_tokens": 81,
+      "thinking_tokens": 0,
+      "latency_ms": 978,
+      "estimated_usd": null
+    }
+  ],
+  "output": {
+    "reply": "Trong lúc hạ người, không để lưng dưới võng xuống hoặc hông nhô lên cao. [ace_pushup_8bff59d0fb8e67bd]\nTrong lúc đẩy lên, không để lưng dưới võng xuống hoặc hông nhô lên cao. [ace_pushup_d7f4a61d87f7d4f0]",
+    "status": "generated",
+    "generation_used": true,
+    "generation_mode": "grounded_synthesis",
+    "citations": [
+      "ace_pushup_8bff59d0fb8e67bd",
+      "ace_pushup_d7f4a61d87f7d4f0"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "ace_pushup_d7f4a61d87f7d4f0",
+        "source_id": "ace_pushup",
+        "title": "Push-up",
+        "publisher": "American Council on Exercise",
+        "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+        "pdf_page": null,
+        "section": "Step 4",
+        "score": 0.048412,
+        "channels": [
+          "lexical",
+          "graph",
+          "dense"
+        ],
+        "attribution": null,
+        "license": null
+      },
+      {
+        "chunk_id": "ace_pushup_8bff59d0fb8e67bd",
+        "source_id": "ace_pushup",
+        "title": "Push-up",
+        "publisher": "American Council on Exercise",
+        "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+        "pdf_page": null,
+        "section": "Step 3",
+        "score": 0.045547,
+        "channels": [
+          "lexical",
+          "graph",
+          "dense"
+        ],
+        "attribution": null,
+        "license": null
+      }
+    ],
+    "graph_claims": [],
+    "warnings": [
+      "Kiểm tra ngữ nghĩa bằng LLM là bộ lọc hỗ trợ, chưa thay thế đánh giá chuyên môn."
+    ],
+    "kb_version": "kb_0a7d5e565036a19b",
+    "model_version": "gemini-3.5-flash-lite",
+    "retrieval": {
+      "planner": {
+        "action": "retrieve",
+        "exercise": "PUSHUP",
+        "search_query": "hip position alignment pushup both directions",
+        "clarification": "",
+        "capability_needed": "none",
+        "answer_points": 3,
+        "observation_request": false,
+        "requested_facets": [
+          "Hông của tôi nên giữ ra sao trong cả hai chiều của chống đẩy"
+        ]
+      },
+      "question": "Hông của tôi nên giữ ra sao trong cả hai chiều của chống đẩy?",
+      "history_turns": 0,
+      "provided_observations": 0,
+      "mode": "hybrid",
+      "dense_status": "ready",
+      "exercise_code": "PUSHUP",
+      "compared_exercises": [],
+      "expanded_query": "hip position alignment pushup both directions Hông của tôi nên giữ ra sao trong cả hai chiều của chống đẩy? hips pelvis pushup push-up  pushup push-up",
+      "reserved_general_guidance": [],
+      "graph_backend": "neo4j",
+      "channels_used": [
+        "lexical",
+        "graph",
+        "dense"
+      ],
+      "fusion": "reciprocal_rank_fusion_k60",
+      "label_mapping": "provisional; confirm exact DL label identifiers before integration",
+      "drafts": [
+        {
+          "points": [
+            {
+              "chunk_id": "ace_pushup_8bff59d0fb8e67bd",
+              "quote": "Downward Phase: Slowly lower your body towards the floor while maintaining a rigid torso and head aligned with your spine. Do not allow your low back to sag or your hips to hike upwards during this downward phase.",
+              "text": "Trong lúc hạ người, không để lưng dưới võng xuống hoặc hông nhô lên cao.",
+              "additional_support": []
+            },
+            {
+              "chunk_id": "ace_pushup_d7f4a61d87f7d4f0",
+              "quote": "Upward Phase: Press upwards through your arms while maintaining a rigid torso and head aligned with your spine. Do not allow your low back to sag or your hips to hike upwards.",
+              "text": "Trong lúc đẩy lên, không để lưng dưới võng xuống hoặc hông nhô lên cao.",
+              "additional_support": []
+            }
+          ],
+          "follow_up": "Bạn có cần lưu ý thêm về vị trí đầu hoặc thân người trong bài tập này không?",
+          "insufficient_evidence": false
+        },
+        {
+          "points": [
+            {
+              "chunk_id": "ace_pushup_8bff59d0fb8e67bd",
+              "quote": "Downward Phase: Slowly lower your body towards the floor while maintaining a rigid torso and head aligned with your spine. Do not allow your low back to sag or your hips to hike upwards during this downward phase.",
+              "text": "Trong lúc hạ người, không để lưng dưới võng xuống hoặc hông nhô lên cao.",
+              "additional_support": []
+            },
+            {
+              "chunk_id": "ace_pushup_d7f4a61d87f7d4f0",
+              "quote": "Upward Phase: Press upwards through your arms while maintaining a rigid torso and head aligned with your spine. For extra strength think about pushing the floor away from you. Do not allow your low back to sag or your hips to hike upwards.",
+              "text": "Trong lúc đẩy lên, không để lưng dưới võng xuống hoặc hông nhô lên cao.",
+              "additional_support": []
+            }
+          ],
+          "follow_up": "Bạn có cần lưu ý thêm về vị trí đầu hoặc thân người trong bài tập này không?",
+          "insufficient_evidence": false
+        }
+      ],
+      "unpublished_span_failures": [
+        {
+          "stage": "source_span_validation",
+          "point_index": 1,
+          "error": "Support quote is not copied from the cited passage. Select an exact span from SOURCE_SPAN_OPTIONS; do not reconstruct a sentence from memory."
+        }
+      ],
+      "editorial_selection": {
+        "draft_points": 2,
+        "span_valid_points": 2,
+        "source_verified_points": 2,
+        "published_points": 2,
+        "kept_indices": [
+          0,
+          1
+        ],
+        "candidates": [
+          {
+            "original_index": 0,
+            "text": "Trong lúc hạ người, không để lưng dưới võng xuống hoặc hông nhô lên cao."
+          },
+          {
+            "original_index": 1,
+            "text": "Trong lúc đẩy lên, không để lưng dưới võng xuống hoặc hông nhô lên cao."
+          }
+        ]
+      },
+      "evidence_review": [
+        {
+          "stage": "source_span_validation",
+          "point_index": 1,
+          "error": "Support quote is not copied from the cited passage. Select an exact span from SOURCE_SPAN_OPTIONS; do not reconstruct a sentence from memory."
+        },
+        {
+          "stage": "evidence_support",
+          "point_index": 0,
+          "supported": true,
+          "reason": "Tất cả các vế trong diễn giải đều được chứng minh trực tiếp bởi trích đoạn nguồn."
+        },
+        {
+          "stage": "answer_focus",
+          "missing_parts": [
+            "lúc đẩy hoặc nâng lên"
+          ],
+          "keep_indices": [
+            0
+          ],
+          "relevant": true,
+          "answers_question": false,
+          "supported": true,
+          "reason": "Câu trả lời hiện tại chỉ nêu cách giữ hông lúc hạ người mà chưa nhắc đến lúc đẩy hoặc nâng lên."
+        },
+        {
+          "stage": "evidence_support",
+          "point_index": 0,
+          "supported": true,
+          "reason": "Vế 'Trong lúc hạ người' khớp với 'during this downward phase', vế 'không để lưng dưới võng xuống' khớp với 'Do not allow your low back to sag', và vế 'hoặc hông nhô lên cao' khớp với 'or your hips to hike upwards'."
+        },
+        {
+          "stage": "evidence_support",
+          "point_index": 1,
+          "supported": true,
+          "reason": "Vế 'Trong lúc đẩy lên' được chứng minh bởi 'Upward Phase: Press upwards', vế 'không để lưng dưới võng xuống hoặc hông nhô lên cao' được chứng minh trực tiếp bởi 'Do not allow your low back to sag or your hips to hike upwards'."
+        },
+        {
+          "stage": "answer_focus",
+          "missing_parts": [],
+          "keep_indices": [
+            0,
+            1
+          ],
+          "relevant": true,
+          "answers_question": true,
+          "supported": true,
+          "reason": "Các ý được giữ đã trả lời đầy đủ và chính xác cho cả hai pha hạ và đẩy của chống đẩy."
+        }
+      ],
+      "support_quotes": [
+        {
+          "text": "Trong lúc hạ người, không để lưng dưới võng xuống hoặc hông nhô lên cao.",
+          "chunk_id": "ace_pushup_8bff59d0fb8e67bd",
+          "quote": "Downward Phase: Slowly lower your body towards the floor while maintaining a rigid torso and head aligned with your spine. Do not allow your low back to sag or your hips to hike upwards during this downward phase."
+        },
+        {
+          "text": "Trong lúc đẩy lên, không để lưng dưới võng xuống hoặc hông nhô lên cao.",
+          "chunk_id": "ace_pushup_d7f4a61d87f7d4f0",
+          "quote": "Upward Phase: Press upwards through your arms while maintaining a rigid torso and head aligned with your spine. For extra strength think about pushing the floor away from you. Do not allow your low back to sag or your hips to hike upwards."
+        }
+      ]
+    },
+    "task": "knowledge",
+    "session": {
+      "observations": []
+    },
+    "support_level": "retrieved_evidence_synthesis",
+    "references": [
+      {
+        "number": 1,
+        "chunk_id": "ace_pushup_8bff59d0fb8e67bd"
+      },
+      {
+        "number": 2,
+        "chunk_id": "ace_pushup_d7f4a61d87f7d4f0"
+      }
+    ],
+    "user_notices": []
+  },
+  "checks": {
+    "http_ok": true,
+    "nonempty_reply": true,
+    "provider_available": true,
+    "citations_in_evidence": true,
+    "quotes_are_source_spans": true,
+    "has_source_citation": true
+  },
+  "mechanical_checks_pass": true,
+  "content_review": "pending_developer_read; mechanical checks do not establish factual accuracy",
+  "seconds": 39.302,
+  "acceptance": "PASS",
+  "content_assessment": {
+    "decision": "PASS",
+    "reason": "Hai mệnh đề riêng theo pha hạ và pha đẩy, mỗi pha có đúng đoạn ACE tương ứng."
+  }
+}

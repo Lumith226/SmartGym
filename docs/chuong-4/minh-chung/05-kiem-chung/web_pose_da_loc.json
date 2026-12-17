@@ -1,0 +1,95 @@
+[
+  {
+    "question": "Tôi đã tập sai ở đâu?",
+    "status": 200,
+    "api_seconds": 0.0567,
+    "web_seconds": 0.1148,
+    "gemini_requests": 0,
+    "task": "knowledge",
+    "co_ket_qua_pose_dinh_kem": true,
+    "response": {
+      "reply": "Chưa thấy lỗi vượt ngưỡng ở phần đủ quan sát. Kết quả này vẫn có thể bỏ sót lỗi.",
+      "status": "grounded_guidance",
+      "generation_used": false,
+      "generation_mode": "none",
+      "references": []
+    }
+  },
+  {
+    "question": "Tóm tắt kết quả tập luyện",
+    "status": 200,
+    "api_seconds": 0.0631,
+    "web_seconds": 0.1012,
+    "gemini_requests": 0,
+    "task": "summary",
+    "co_ket_qua_pose_dinh_kem": true,
+    "response": {
+      "reply": "Jumping jack: SmartGym đếm được 5 lượt trong video.\nChưa thấy lỗi vượt ngưỡng ở phần đủ quan sát. Kết quả này vẫn có thể bỏ sót lỗi.\n5/5 lượt đủ dữ liệu để đọc nhãn.",
+      "status": "grounded_guidance",
+      "generation_used": false,
+      "generation_mode": "none",
+      "references": []
+    }
+  },
+  {
+    "question": "Hướng dẫn tôi cải thiện động tác",
+    "status": 200,
+    "api_seconds": 0.0435,
+    "web_seconds": 0.0844,
+    "gemini_requests": 0,
+    "task": "practice",
+    "co_ket_qua_pose_dinh_kem": true,
+    "response": {
+      "reply": "Gợi ý kỹ thuật chung cho bài này:\n- Bật hai chân sang hai bên đồng thời nâng tay qua đầu, sau đó bật chân trở về tư thế bắt đầu. [qld_jumping_jacks_77824e2cb655902d]\n- Khi bật nhảy dang tay chân, tiếp đất với đầu gối mềm theo hướng dẫn của nguồn. [qld_jumping_jacks_77824e2cb655902d]",
+      "status": "grounded_guidance",
+      "generation_used": false,
+      "generation_mode": "none",
+      "references": [
+        {
+          "number": 1,
+          "namespace": "kb",
+          "chunk_id": "qld_jumping_jacks_77824e2cb655902d",
+          "source_id": "qld_jumping_jacks",
+          "title": "Jumping jacks — source notes",
+          "publisher": "Health and Wellbeing Queensland (upstream source)",
+          "url": "https://hw.qld.gov.au/physical-activity/jumping-jacks/",
+          "pdf_page": null,
+          "section": "Jumping jacks — source notes",
+          "excerpt": "Jumping jacks — ghi chú nguồn, chưa phải bản HTML gốc\nNguồn: Health and Wellbeing Queensland\nURL: https://hw.qld.gov.au/physical-activity/jumping-jacks/\nNgày đối chiếu: 04/11/2026\nNgười soạn: phần khởi tạo KB SmartGym; cần nhóm duyệt chuyên môn.\n\nTrích đoạn ngắn để kiểm chứng thuật ngữ:\n\"Jump your legs apart, landing with soft knees, while raising your arms overhead\"\n\nDiễn giải từ hướng dẫn của nguồn:\nBắt đầu với hai chân khép, gối hơi chùng và tay dọc hai bên thân. Khi bật nhảy, mở chân sang hai bên đồng thời đưa tay lên qua đầu. Tiếp đất với đầu gối mềm. Sau đó bật chân trở về vị trí ban đầu. Nguồn mô tả đây là vận động toàn thân và phối hợp động tác.\n\nGhi chú thu thập: công cụ đọc web truy cập được nội dung, nhưng yêu cầu tải HTML trực tiếp nhận HTTP 403. File này ghi rõ phần diễn giải "
+        }
+      ]
+    }
+  },
+  {
+    "question": "Lượt 2 của mình ghi nhận những gì?",
+    "status": 200,
+    "api_seconds": 0.0435,
+    "web_seconds": 0.086,
+    "gemini_requests": 0,
+    "task": "knowledge",
+    "co_ket_qua_pose_dinh_kem": true,
+    "response": {
+      "reply": "Jumping jack: SmartGym đếm được 5 lượt trong video.\nChưa thấy lỗi vượt ngưỡng ở phần đủ quan sát. Kết quả này vẫn có thể bỏ sót lỗi.\nLượt 2: Tay: mức biên độ 3, Tay: mức biên độ 3.5, Tay: mức biên độ 4, Chân: mức biên độ 2, Chân: mức biên độ 3, Tốc độ 1.25 lần/giây.",
+      "status": "grounded_guidance",
+      "generation_used": false,
+      "generation_mode": "none",
+      "references": []
+    }
+  },
+  {
+    "question": "Vậy lượt đó thế nào?",
+    "status": 200,
+    "api_seconds": 0.0414,
+    "web_seconds": 0.0835,
+    "gemini_requests": 0,
+    "task": "knowledge",
+    "co_ket_qua_pose_dinh_kem": true,
+    "response": {
+      "reply": "Jumping jack: SmartGym đếm được 5 lượt trong video.\nChưa thấy lỗi vượt ngưỡng ở phần đủ quan sát. Kết quả này vẫn có thể bỏ sót lỗi.\nLượt 2: Tay: mức biên độ 3, Tay: mức biên độ 3.5, Tay: mức biên độ 4, Chân: mức biên độ 2, Chân: mức biên độ 3, Tốc độ 1.25 lần/giây.",
+      "status": "grounded_guidance",
+      "generation_used": false,
+      "generation_mode": "none",
+      "references": []
+    }
+  }
+]
