@@ -104,7 +104,7 @@ export function WorkoutSetTracker({
               className={cn(
                 'flex cursor-pointer flex-col items-center justify-center rounded-[4px] px-2 py-1.5 text-center transition-all',
                 active
-                  ? 'bg-card text-foreground shadow-xs ring-1 ring-border dark:bg-[#242423] dark:text-primary'
+                  ? 'bg-card text-foreground shadow-xs ring-1 ring-border dark:bg-[#242423] dark:text-primary-ink'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -157,7 +157,7 @@ export function WorkoutSetTracker({
               <span
                 className={cn(
                   'mt-0.5 block font-display text-2xl font-black leading-none tabular-nums',
-                  timerRunning ? 'text-[#b58400] dark:text-primary' : 'text-foreground',
+                  timerRunning ? 'text-[#b58400] dark:text-primary-ink' : 'text-foreground',
                 )}
               >
                 {formatRestTime(timeLeft)}

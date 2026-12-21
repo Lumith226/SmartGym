@@ -440,7 +440,7 @@ export function AppleHeaderSearch({
                                     : 'text-foreground hover:bg-muted/70',
                                 )}
                               >
-                                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-amber-600 dark:text-primary">
+                                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-amber-600 dark:text-primary-ink">
                                   <CalendarDays size={16} aria-hidden="true" />
                                 </div>
                                 <div className="min-w-0 flex-1">
@@ -520,7 +520,7 @@ export function AppleHeaderSearch({
                           )}
                         >
                           <span>
-                            Tìm tất cả bài tập cho <span className="text-amber-600 dark:text-primary">“{query.trim()}”</span>
+                            Tìm tất cả bài tập cho <span className="text-amber-600 dark:text-primary-ink">“{query.trim()}”</span>
                           </span>
                           <ArrowRight
                             size={15}

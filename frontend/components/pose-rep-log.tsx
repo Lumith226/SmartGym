@@ -45,8 +45,8 @@ export function RepLog({ entries, sourceLabel, open, onOpenChange, onSeek, docke
   );
 
   return (
-    <aside aria-label="Nhật ký tập"
-      className={cn('flex flex-col overflow-hidden', docked ? 'min-h-0 flex-1' : 'absolute inset-x-3 bottom-[11rem] z-20 max-h-[45%] sm:inset-x-auto sm:bottom-auto sm:right-5 sm:top-[76px] sm:max-h-[calc(100%-13rem)] sm:w-72', className)}>
+    <aside aria-label="Nhật ký tập" data-pose-sheet={docked ? undefined : ''}
+      className={cn('flex flex-col overflow-hidden', docked ? 'min-h-0 flex-1' : 'absolute inset-x-3 bottom-[calc(var(--pose-bottom,11rem)_+_0.5rem)] z-20 max-h-[30%] sm:inset-x-auto sm:bottom-auto sm:right-5 sm:top-[76px] sm:max-h-[calc(100%-13rem)] sm:w-72', className)}>
       <div className="space-y-2 border-b border-white/10 px-3 py-2.5">
         <div className="flex items-center justify-between">
           <div><strong className="block font-display text-2xl font-bold uppercase leading-none">Nhật ký tập</strong><span className="text-[12px] text-muted-foreground">{sourceLabel}</span></div>

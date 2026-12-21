@@ -33,9 +33,11 @@ function Chart({ data, period }: { data: Summary; period: Period }) {
   const rows = buckets(data.series, period), peak = Math.max(1, ...rows.map(r => r.workouts));
   const unit = period === '365' ? 'tháng' : period === '90' ? 'tuần' : 'ngày';
   const every = rows.length > 16 ? Math.ceil(rows.length / 10) : 1;
+  // A phone has room for about five labels.
+  const everyPhone = rows.length > 8 ? Math.ceil(rows.length / 5) : 1;
   return (
     <figure className="m-0">
-      <div className="flex h-40 items-end gap-1" role="img" aria-label={`Số buổi tập theo ${unit}`}>
+      <div className="flex h-40 items-end gap-1 px-3 sm:px-0" role="img" aria-label={`Số buổi tập theo ${unit}`}>
         {rows.map(r => (
           <div key={r.key} className="group relative flex h-full flex-1 flex-col items-center justify-end">
             <span className="pointer-events-none absolute -top-1 z-10 hidden -translate-y-full whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-[12px] text-foreground shadow group-hover:block">
@@ -45,7 +47,8 @@ function Chart({ data, period }: { data: Summary; period: Period }) {
           </div>
         ))}
       </div>
-      <div className="mt-1.5 flex gap-1">{rows.map((r, i) => <span key={r.key} className="flex-1 text-center text-[12px] text-muted-foreground">{i % every === 0 ? r.label : ''}</span>)}</div>
+      {/* Labels are centred under their bar but may be wider than it, so they sit in an absolute box instead of widening the row. */}
+      <div className="mt-1.5 flex h-4 gap-1 px-3 sm:px-0">{rows.map((r, i) => <span key={r.key} className="relative min-w-0 flex-1 text-[12px] text-muted-foreground">{i % every === 0 && <span className={cn('absolute left-1/2 -translate-x-1/2 whitespace-nowrap', i % everyPhone !== 0 && 'max-sm:hidden')}>{r.label}</span>}</span>)}</div>
       <figcaption className="mt-2 text-xs text-muted-foreground">Số buổi theo {unit}; rê chuột lên cột để xem rep và khối lượng (rep × kg). Set chỉ có thời gian không cộng vào rep.</figcaption>
     </figure>
   );

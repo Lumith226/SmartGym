@@ -264,7 +264,7 @@ export function FitnessTools({
                     type="button"
                     onClick={() => setGender('male')}
                     className={cn(
-                      'cursor-pointer rounded-[4px] px-4 py-1.5 transition-colors',
+                      'cursor-pointer rounded-[4px] px-4 py-3.5 transition-colors sm:py-1.5',
                       gender === 'male'
                         ? 'bg-primary font-bold text-primary-foreground'
                         : 'text-muted-foreground hover:text-foreground',
@@ -276,7 +276,7 @@ export function FitnessTools({
                     type="button"
                     onClick={() => setGender('female')}
                     className={cn(
-                      'cursor-pointer rounded-[4px] px-4 py-1.5 transition-colors',
+                      'cursor-pointer rounded-[4px] px-4 py-3.5 transition-colors sm:py-1.5',
                       gender === 'female'
                         ? 'bg-primary font-bold text-primary-foreground'
                         : 'text-muted-foreground hover:text-foreground',
@@ -309,6 +309,7 @@ export function FitnessTools({
                 </div>
                 <input
                   type="range"
+                  aria-label="Chiều cao (cm)"
                   min={135}
                   max={205}
                   value={heightCm}
@@ -328,7 +329,7 @@ export function FitnessTools({
                       onChange={e => setWeightKg(Number(e.target.value) || 0)} className="h-10 w-28 rounded-[6px] border border-border bg-background px-3 text-right tabular-nums" />
                   )}
                 </div>
-                {savedGoalAt && <Link href="/app/tien-do" className="mt-1 inline-block text-xs font-semibold text-primary-ink hover:underline dark:text-primary">Ghi lần cân mới ở Tiến độ</Link>}
+                {savedGoalAt && <Link href="/app/tien-do" className="mt-1 inline-block text-xs font-semibold text-primary-ink hover:underline dark:text-primary-ink">Ghi lần cân mới ở Tiến độ</Link>}
               </div>
 
               <div className="flex items-center justify-between gap-3 py-5">
@@ -439,7 +440,7 @@ export function FitnessTools({
                 </strong>
               </div>
               <div className="rounded-[8px] border border-primary/45 bg-primary/10 p-4">
-                <span className="block text-xs font-semibold text-primary-ink dark:text-primary">
+                <span className="block text-xs font-semibold text-primary-ink dark:text-primary-ink">
                   Năng lượng duy trì (TDEE)
                 </span>
                 <strong className="mt-1 block font-display text-xl font-extrabold tracking-tight tabular-nums text-foreground">
@@ -470,7 +471,7 @@ export function FitnessTools({
               ) : (
                 <p className="text-muted-foreground">Bạn chưa lưu hồ sơ nên đang dùng mức mẫu 2.000 kcal.</p>
               )}
-              <button type="button" onClick={() => setActiveTool('bmi')} className="cursor-pointer font-semibold text-primary-ink hover:underline dark:text-primary">Sửa ở Hồ sơ của tôi</button>
+              <button type="button" onClick={() => setActiveTool('bmi')} className="cursor-pointer font-semibold text-primary-ink hover:underline dark:text-primary-ink">Sửa ở Hồ sơ của tôi</button>
             </div>
           }
         />
@@ -551,7 +552,7 @@ export function FitnessTools({
                         className={cn(
                           'h-9 cursor-pointer rounded-lg border px-3 text-xs font-semibold transition-colors',
                           rmFormula === f.id
-                            ? 'border-primary bg-primary/15 text-primary-ink dark:text-primary'
+                            ? 'border-primary bg-primary/15 text-primary-ink dark:text-primary-ink'
                             : 'border-border bg-background text-muted-foreground hover:text-foreground',
                         )}
                       >
@@ -566,7 +567,7 @@ export function FitnessTools({
             <div className="space-y-5 rounded-[10px] border border-border bg-card p-5 sm:p-6 md:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                 <div>
-                  <span className="font-mono text-[12px] font-bold uppercase tracking-wider text-primary-ink dark:text-primary">
+                  <span className="font-mono text-[12px] font-bold uppercase tracking-wider text-primary-ink dark:text-primary-ink">
                     SỨC MẠNH TỐI ĐA ƯỚC TÍNH (1RM)
                   </span>
                   <p className="mt-1 font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
@@ -596,7 +597,7 @@ export function FitnessTools({
                             <p className="text-[12px] text-muted-foreground">{z.reps}</p>
                           </div>
                         </div>
-                        <span className="font-mono text-sm font-bold text-primary-ink dark:text-primary">
+                        <span className="font-mono text-sm font-bold text-primary-ink dark:text-primary-ink">
                           {vn(load)} kg
                         </span>
                       </div>
@@ -731,14 +732,14 @@ export function FitnessTools({
             <div className="space-y-5 rounded-[10px] border border-border bg-card p-5 sm:p-6 md:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                 <div>
-                  <span className="font-mono text-[12px] font-bold uppercase tracking-wider text-primary-ink dark:text-primary">
+                  <span className="font-mono text-[12px] font-bold uppercase tracking-wider text-primary-ink dark:text-primary-ink">
                     TỶ LỆ MỠ CƠ THỂ ƯỚC TÍNH
                   </span>
                   <p className="mt-1 font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
                     {vn(bf)}<span className="text-xl font-semibold text-muted-foreground">%</span>
                   </p>
                 </div>
-                <span className="rounded-[4px] border border-primary/45 bg-primary/15 px-3 py-1 text-xs font-bold text-primary-ink dark:text-primary">
+                <span className="rounded-[4px] border border-primary/45 bg-primary/15 px-3 py-1 text-xs font-bold text-primary-ink dark:text-primary-ink">
                   {bfCategory}
                 </span>
               </div>

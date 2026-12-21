@@ -64,6 +64,8 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
   const exercise = exerciseFromLink ?? firstEnabled ?? exercises[0];
 
   return (
+    <>
+    <h1 className="sr-only">Phòng tập AI</h1>
     <PoseStudio
       ownerId={profile.id}
       isAdmin={profile.roles.includes('ADMIN')}
@@ -76,5 +78,6 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
       catalogNames={Object.fromEntries((linksRes?.items ?? []).filter((link: any) => link.poseId && link.nameVi).map((link: any) => [link.poseId as string, link.nameVi as string]))}
       catalogIds={Object.fromEntries((linksRes?.items ?? []).filter((link: any) => link.poseId && link.exerciseId).map((link: any) => [link.poseId as string, link.exerciseId as string]))}
     />
+    </>
   );
 }

@@ -11,6 +11,7 @@ export default async function ProgressPage() {
   const zone = validZone(profile.timeZone) ? profile.timeZone : 'Asia/Bangkok';
   return (
     <div className="w-full pb-6">
+      <h1 className="sr-only">Tiến độ tập luyện</h1>
       <ProgressTabs current="/app/tien-do" />
       <div className="p-3"><ProgressOverview zone={zone} /></div>
     </div>

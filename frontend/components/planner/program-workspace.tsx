@@ -529,10 +529,10 @@ export function ProgramWorkspace({ mode, templates, catalogExercises, poseLinks 
       ) : <>
       <ProgramHeader back={back} badges={mode.kind === 'new' ? undefined : badges}
         title={mode.kind === 'new' ? 'Tạo kế hoạch tập' : state.name.trim() || 'Kế hoạch'}
-        subtitle={source ? <>Tạo từ kế hoạch mẫu <a href={`/ke-hoach-tap/${source.id}`} className="font-semibold text-primary-ink dark:text-primary">{source.title}</a>. </> : undefined}
+        subtitle={source ? <>Tạo từ kế hoạch mẫu <a href={`/ke-hoach-tap/${source.id}`} className="font-semibold text-primary-ink dark:text-primary-ink">{source.title}</a>. </> : undefined}
         stats={stats} progress={applied ? { done: weekStats.completed.size, total: weekStats.planned } : undefined} actions={actions} />
 
-      <div className="w-full  space-y-6 pt-4">
+      <div className="w-full space-y-6 px-2.5 pt-4">
         {notices}
 
         {quickAdd && editable && (

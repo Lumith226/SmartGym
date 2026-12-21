@@ -568,7 +568,7 @@ export function ActiveWorkoutSession({
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="rounded bg-primary/20 px-2 py-0.5 font-mono text-[12px] font-bold uppercase text-primary-ink dark:text-primary">
+              <span className="rounded bg-primary/20 px-2 py-0.5 font-mono text-[12px] font-bold uppercase text-primary-ink dark:text-primary-ink">
                 Buổi tập
               </span>
               <span className="font-mono text-xs text-muted-foreground">{dayLabel}</span>
@@ -649,7 +649,7 @@ export function ActiveWorkoutSession({
               </div>
 
               {restLeft > 0 ? (
-                <div className="flex items-center gap-2 rounded-[4px] bg-primary/15 px-3 py-1 font-mono text-xs font-bold text-primary-ink dark:text-primary">
+                <div className="flex items-center gap-2 rounded-[4px] bg-primary/15 px-3 py-1 font-mono text-xs font-bold text-primary-ink dark:text-primary-ink">
                   <Timer size={14} className="animate-pulse" />
                   <span>Nghỉ: {formatClock(restLeft)}</span>
                   <button
@@ -755,7 +755,7 @@ export function ActiveWorkoutSession({
                             href={'/app/tap-ai?exercise=' + encodeURIComponent(poseLinks[ex.exerciseId]) + '&handoff=' + encodeURIComponent(handoffKey)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-8 items-center gap-1 rounded-[4px] border border-primary/50 bg-primary/10 px-2.5 text-[12px] font-semibold text-primary-ink no-underline hover:bg-primary/20 dark:text-primary"
+                            className="inline-flex h-8 items-center gap-1 rounded-[4px] border border-primary/50 bg-primary/10 px-2.5 text-[12px] font-semibold text-primary-ink no-underline hover:bg-primary/20 dark:text-primary-ink"
                           >
                             <Camera size={12} />
                             <span>Đếm bằng Phòng tập AI</span>
@@ -901,7 +901,7 @@ export function ActiveWorkoutSession({
           {(phase === 'summary' || phase === 'saved') && (
             <section className="space-y-6 rounded-[4px] border border-border bg-card p-6">
               <div className="space-y-1 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 text-primary-ink dark:text-primary">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 text-primary-ink dark:text-primary-ink">
                   <Trophy size={24} />
                 </div>
                 <h2 className="text-2xl font-bold text-foreground">
@@ -948,7 +948,7 @@ export function ActiveWorkoutSession({
               {/* PERSONAL RECORDS (PR) */}
               {totals.prList.length > 0 && (
                 <div className="rounded-[4px] border border-primary/50 bg-primary/10 p-4">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-primary-ink dark:text-primary">
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-primary-ink dark:text-primary-ink">
                     <Trophy size={15} />
                     <span>Chúc mừng! Bạn đạt {totals.prList.length} kỷ lục cá nhân mới (PR)</span>
                   </h3>

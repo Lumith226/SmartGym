@@ -48,7 +48,7 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
     <section aria-label="Lịch tập trong tuần" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-bold text-foreground"><CalendarDays size={18} aria-hidden="true" /> Lịch tập trong tuần</h2>
-        {editor && <ButtonLink href="#thu-vien-bai-tap" className="h-8 text-xs lg:hidden">Thêm bài tập</ButtonLink>}
+        {editor && <ButtonLink href="#thu-vien-bai-tap" className="h-11 text-xs lg:hidden">Thêm bài tập</ButtonLink>}
       </div>
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <div role="group" aria-label="Chọn ngày trong tuần" className="grid grid-cols-4 divide-x divide-y divide-border sm:grid-cols-7 sm:divide-y-0">
@@ -67,7 +67,7 @@ export function WeekView({ days, todayDayIndex, focused, onFocus, editor, byId, 
                 </span>
                 {!rest && d.title.trim() && <span className="line-clamp-1 w-full break-words text-[12px] font-semibold text-foreground/80">{d.title}</span>}
                 <span className="text-[12px] text-muted-foreground">{rest ? 'Nghỉ' : `${d.exercises.length} bài`}</span>
-                {today && <span className="text-[12px] font-medium text-primary-ink dark:text-primary">Hôm nay</span>}
+                {today && <span className="text-[12px] font-medium text-primary-ink dark:text-primary-ink">Hôm nay</span>}
               </button>
             );
           })}
@@ -150,7 +150,7 @@ function DayLabel({ when, label }: { when: string | null; label: string }) {
   return (
     <span className="inline-flex items-center gap-2">
       {when && <span className={cn('rounded-md px-2 py-0.5 text-[12px] font-semibold', when === 'Hôm nay' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground')}>{when}</span>}
-      <span className="tabular-nums text-xs font-semibold text-primary-ink dark:text-primary">{label}</span>
+      <span className="tabular-nums text-xs font-semibold text-primary-ink dark:text-primary-ink">{label}</span>
     </span>
   );
 }

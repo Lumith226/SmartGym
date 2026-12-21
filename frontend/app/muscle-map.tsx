@@ -353,7 +353,7 @@ export function MuscleMap({
                     type="button"
                     onClick={() => setMobileSide('front')}
                     className={cn(
-                      'cursor-pointer rounded-[4px] py-1.5 transition-all',
+                      'cursor-pointer rounded-[4px] py-3.5 transition-all',
                       mobileSide === 'front'
                         ? 'bg-card font-semibold text-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground',
@@ -365,7 +365,7 @@ export function MuscleMap({
                     type="button"
                     onClick={() => setMobileSide('back')}
                     className={cn(
-                      'cursor-pointer rounded-[4px] py-1.5 transition-all',
+                      'cursor-pointer rounded-[4px] py-3.5 transition-all',
                       mobileSide === 'back'
                         ? 'bg-card font-semibold text-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground',
@@ -411,7 +411,7 @@ export function MuscleMap({
                 aria-selected={viewMode === '2d'}
                 onClick={() => setViewMode('2d')}
                 className={cn(
-                  'cursor-pointer rounded-[3px] px-2.5 py-1 transition-colors',
+                  'cursor-pointer rounded-[3px] px-3.5 py-3 transition-colors sm:px-2.5 sm:py-1',
                   viewMode === '2d'
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground',
@@ -425,7 +425,7 @@ export function MuscleMap({
                 aria-selected={viewMode === '3d'}
                 onClick={() => setViewMode('3d')}
                 className={cn(
-                  'cursor-pointer rounded-[3px] px-2.5 py-1 transition-colors',
+                  'cursor-pointer rounded-[3px] px-3.5 py-3 transition-colors sm:px-2.5 sm:py-1',
                   viewMode === '3d'
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground',
@@ -455,7 +455,7 @@ export function MuscleMap({
                     'disabled:cursor-not-allowed disabled:opacity-35',
                     'group flex cursor-pointer items-center gap-2 rounded-[6px] border px-2.5 py-2 text-left text-[13px] transition-colors',
                     checked
-                      ? 'border-primary bg-primary/15 font-semibold text-primary-ink dark:text-primary'
+                      ? 'border-primary bg-primary/15 font-semibold text-primary-ink dark:text-primary-ink'
                       : 'border-transparent font-medium text-foreground/85 hover:bg-muted/70 hover:text-foreground',
                   )}
                 >
@@ -463,7 +463,7 @@ export function MuscleMap({
                     size={14}
                     className={cn(
                       'shrink-0 transition-colors',
-                      checked ? 'text-primary-ink dark:text-primary' : 'text-muted-foreground group-hover:text-foreground',
+                      checked ? 'text-primary-ink dark:text-primary-ink' : 'text-muted-foreground group-hover:text-foreground',
                     )}
                   />
                   <span className="truncate">{item.label}</span>
@@ -490,7 +490,7 @@ export function MuscleMap({
                     <span className="truncate">{liveGroup.labelVi}</span>
                   </span>
                   {liveCount !== undefined && (
-                    <span className="shrink-0 font-mono text-[12px] font-semibold tabular-nums text-primary-ink dark:text-primary">
+                    <span className="shrink-0 font-mono text-[12px] font-semibold tabular-nums text-primary-ink dark:text-primary-ink">
                       {liveCount} bài
                     </span>
                   )}

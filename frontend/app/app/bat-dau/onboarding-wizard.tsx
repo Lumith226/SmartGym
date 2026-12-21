@@ -309,7 +309,7 @@ export function OnboardingWizard({
           {step === 1 && (
             <div className="space-y-6">
               <div className="space-y-2 text-center">
-                <span className="inline-flex items-center gap-1.5 bg-primary/15 px-3 py-1 text-xs font-semibold text-primary-ink dark:text-primary">
+                <span className="inline-flex items-center gap-1.5 bg-primary/15 px-3 py-1 text-xs font-semibold text-primary-ink dark:text-primary-ink">
                   <Target size={12} /> Xin chào, {displayName}
                 </span>
                 <h1 tabIndex={-1} className="outline-none focus:outline-none font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
@@ -378,7 +378,7 @@ export function OnboardingWizard({
           {step === 2 && (
             <div className="space-y-6">
               <div className="space-y-2 text-center">
-                <span className="inline-flex items-center gap-1.5 bg-primary/15 px-3 py-1 text-xs font-semibold text-primary-ink dark:text-primary">
+                <span className="inline-flex items-center gap-1.5 bg-primary/15 px-3 py-1 text-xs font-semibold text-primary-ink dark:text-primary-ink">
                   <Scale size={12} /> Chỉ số cơ thể
                 </span>
                 <h1 tabIndex={-1} className="outline-none focus:outline-none font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
@@ -483,7 +483,7 @@ export function OnboardingWizard({
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-none border border-border/80 bg-muted/40 px-4 py-3 text-xs">
                   <span className="text-muted-foreground">Chỉ số BMI ước tính:</span>
                   <span className="tabular-nums text-sm font-bold text-foreground">
-                    {heightCm >= 100 && weightKg >= 25 ? liveBmi : '—'} · <span className="text-primary-ink dark:text-primary">{heightCm >= 100 && weightKg >= 25 ? liveBmiLabel : 'Nhập thông số hợp lệ'}</span>
+                    {heightCm >= 100 && weightKg >= 25 ? liveBmi : '—'} · <span className="text-primary-ink dark:text-primary-ink">{heightCm >= 100 && weightKg >= 25 ? liveBmiLabel : 'Nhập thông số hợp lệ'}</span>
                   </span>
                 </div>
               </div>
@@ -513,7 +513,7 @@ export function OnboardingWizard({
           {step === 3 && (
             <div className="space-y-6">
               <div className="space-y-2 text-center">
-                <span className="inline-flex items-center gap-1.5 bg-primary/15 px-3 py-1 text-xs font-semibold text-primary-ink dark:text-primary">
+                <span className="inline-flex items-center gap-1.5 bg-primary/15 px-3 py-1 text-xs font-semibold text-primary-ink dark:text-primary-ink">
                   <Dumbbell size={12} /> Tần suất luyện tập
                 </span>
                 <h1 tabIndex={-1} className="outline-none focus:outline-none font-display text-3xl font-black tracking-[-0.02em] text-balance sm:text-4xl">
@@ -545,7 +545,7 @@ export function OnboardingWizard({
                       <div className="space-y-1">
                         <p className="text-sm font-bold text-foreground">{item.title}</p>
                         <p className="text-xs text-muted-foreground">{item.subtitle}</p>
-                        <p className="tabular-nums text-[12px] font-semibold text-primary-ink dark:text-primary">
+                        <p className="tabular-nums text-[12px] font-semibold text-primary-ink dark:text-primary-ink">
                           {item.recLabel}
                         </p>
                       </div>
@@ -642,7 +642,7 @@ export function OnboardingWizard({
                 {result.advisory !== 'MINOR' && <><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="rounded-none border border-border bg-background p-3.5 text-center">
                     <span className="block text-xs text-muted-foreground">Calo mục tiêu</span>
-                    <span className="mt-1 block font-display tabular-nums text-2xl font-black text-primary-ink dark:text-primary">
+                    <span className="mt-1 block font-display tabular-nums text-2xl font-black text-primary-ink dark:text-primary-ink">
                       {result.targetCalories}
                     </span>
                     <span className="text-[12px] text-muted-foreground">kcal / ngày</span>

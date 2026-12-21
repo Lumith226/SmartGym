@@ -170,6 +170,8 @@ export function PoseStudio({
   const [videoMuted, setVideoMuted] = React.useState(true);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const studioContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const bottomStackRef = React.useRef<HTMLDivElement | null>(null);
+  const topStackRef = React.useRef<HTMLDivElement | null>(null);
   // A still of each wrong rep goes with the saved result, only as an illustration. For a video file it is
   // read from the file after the analysis, so nothing extra runs while reps are being detected.
   const [keepImages, setKeepImages] = React.useState(true);
@@ -1564,6 +1566,29 @@ export function PoseStudio({
 
   // Side-by-side layout: video on the left, everything about the session in a column on the right.
   const split = hasMedia && wide && !isFullscreen && (logOpen ?? (sideRoom && !(source === 'camera' && running)));
+  // The controls at the bottom change height (counter, scrubber, buttons); panels above them follow it.
+  React.useEffect(() => {
+    const stack = bottomStackRef.current, root = studioContainerRef.current;
+    if (!stack || !root) return;
+    let frame = 0;
+    const update = () => {
+      const controls = Math.max(0, stack.offsetHeight - 56);
+      root.style.setProperty('--pose-bottom', `${controls}px`);
+      // On a phone an open sheet sits over the bottom of the video, so the picture moves up under the top bar instead of staying centred.
+      const sheet = root.querySelector<HTMLElement>('[data-pose-sheet]');
+      const phone = window.matchMedia('(max-width: 639px)').matches;
+      root.style.setProperty('--pose-top', sheet && phone ? `${topStackRef.current?.offsetHeight ?? 0}px` : '0px');
+      root.style.setProperty('--pose-pos', sheet && phone ? 'top' : 'center');
+    };
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
+    update();
+    const resize = new ResizeObserver(schedule);
+    resize.observe(stack);
+    const mutation = new MutationObserver(schedule);
+    mutation.observe(root, { childList: true, subtree: true });
+    window.addEventListener('resize', schedule);
+    return () => { cancelAnimationFrame(frame); resize.disconnect(); mutation.disconnect(); window.removeEventListener('resize', schedule); };
+  }, [hasMedia, split]);
   const logProps = {
     entries: repLog,
     emptyText: source === 'video' ? 'Chưa có lượt nào. Bấm "Phân tích" hoặc "Chấm cả video".' : 'Chưa có lượt nào. Bấm "Phân tích" rồi bắt đầu tập.',
@@ -1719,14 +1744,14 @@ export function PoseStudio({
           </div>
 
           <div className={cn('pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2', split && 'contents')}>
-            <div className={cn('flex h-10 items-center gap-1 rounded-[4px] p-1', split && 'pointer-events-auto order-3 flex-1 [&>button]:flex-1 [&>button]:justify-center', glass, (!hasMedia || running || busyWhole) && 'hidden')}>
+            <div className={cn('flex h-12 items-center gap-1 rounded-[4px] p-1 sm:h-10', split && 'pointer-events-auto order-3 flex-1 [&>button]:flex-1 [&>button]:justify-center', glass, (!hasMedia || running || busyWhole) && 'hidden')}>
               <button
                 type="button"
                 onClick={() => void handleOpenCamera()}
                 aria-label="Dùng camera"
                 aria-pressed={source === 'camera'}
                 className={cn(
-                  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-3 text-xs font-semibold transition-all',
+                  'inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] px-3.5 text-xs font-semibold transition-all sm:h-8 sm:px-3',
                   source === 'camera'
                     ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1741,7 +1766,7 @@ export function PoseStudio({
                 aria-label="Dùng video"
                 aria-pressed={source === 'video'}
                 className={cn(
-                  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-3 text-xs font-semibold transition-all',
+                  'inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] px-3.5 text-xs font-semibold transition-all sm:h-8 sm:px-3',
                   source === 'video'
                     ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1856,8 +1881,8 @@ export function PoseStudio({
       )}
     >
       {/* ===== NỀN: VIDEO TOÀN MÀN HÌNH + KHUNG XƯƠNG PHÂN TÍCH TRỰC TIẾP ===== */}
-      <div className={cn('absolute inset-0', hasMedia && 'bg-black', split && 'right-[var(--pose-column)]')}>
-      {finishing && <p role="status" className="absolute top-16 left-1/2 z-30 -translate-x-1/2 rounded bg-black/85 px-3 py-2 text-sm text-white">Đang xử lý các khung hình còn lại. Hãy giữ trang mở.</p>}
+      <div className={cn('absolute inset-0 max-sm:top-[var(--pose-top,0px)]', hasMedia && 'bg-black', split && 'right-[var(--pose-column)]')}>
+      {finishing && <p role="status" className="absolute top-16 left-1/2 z-30 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded bg-black/85 px-3 py-2 text-center text-sm text-white max-sm:top-[13.75rem]">Đang xử lý các khung hình còn lại. Hãy giữ trang mở.</p>}
       <video
         ref={videoRef}
         muted={videoMuted}
@@ -1915,7 +1940,7 @@ export function PoseStudio({
           endAnalysis();
           setPoseStatusText('HẾT VIDEO');
         }}
-        className={cn('absolute inset-0 h-full w-full object-contain', mirrored && 'scale-x-[-1]')}
+        className={cn('absolute inset-0 h-full w-full object-contain max-sm:[object-position:center_var(--pose-pos,center)]', mirrored && 'scale-x-[-1]')}
       />
       <canvas
         ref={overlayRef}
@@ -1998,15 +2023,17 @@ export function PoseStudio({
         </div>
       )}
 
-      {!split && <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 sm:p-5">{topBar}</div>}
+      {!split && <div ref={topStackRef} className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 sm:p-5">{topBar}</div>}
 
       {/* ===== BẢNG KẾT QUẢ NỔI (BÊN PHẢI) ===== */}
       {panelOpen && hasMedia && (
         <aside
+          data-pose-sheet
           aria-label="Kết quả quan sát"
           className={cn(
             split && '!right-[calc(var(--pose-column)+16px)]',
-            'absolute right-3 top-16 z-10 flex max-h-[calc(100%-15rem)] w-[min(300px,calc(100%-1.5rem))] flex-col overflow-hidden rounded-[10px] sm:right-5 sm:top-[76px]',
+            // Phone: a sheet above the controls. Wider screens: floats at the top right.
+            'absolute inset-x-3 bottom-[calc(var(--pose-bottom,11rem)_+_0.5rem)] z-10 flex max-h-[30%] flex-col overflow-hidden rounded-[10px] sm:inset-x-auto sm:right-5 sm:bottom-auto sm:top-[76px] sm:max-h-[calc(100%-15rem)] sm:w-[min(300px,calc(100%-1.5rem))]',
             glass,
           )}
         >
@@ -2122,7 +2149,7 @@ export function PoseStudio({
       {/* ===== NHÁY KẾT QUẢ 2 GIÂY SAU MỖI LẦN LẶP, ĐỦ TO ĐỂ ĐỨNG XA VẪN THẤY ===== */}
       {running && flash && flash.usable && (
         <div role="status" className={cn(
-          'pointer-events-none absolute left-1/2 top-[4.5rem] z-30 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 px-5 py-3 text-center font-display text-2xl uppercase leading-none text-white shadow-lg sm:top-[76px]',
+          'pointer-events-none absolute left-1/2 top-[4.5rem] z-30 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 max-sm:top-[14rem] px-5 py-3 text-center font-display text-2xl uppercase leading-none text-white shadow-lg sm:top-[76px]',
           flash.errors.length ? 'bg-rose-600' : 'bg-emerald-600',
           split && '!left-[calc(50%-var(--pose-column)/2)]',
         )}>
@@ -2168,7 +2195,7 @@ export function PoseStudio({
 
       {/* ===== ĐIỀU KHIỂN PHIÊN (CHÍNH GIỮA ĐÁY MÀN HÌNH - ALL-IN-ONE STUDIO ISLAND) ===== */}
       {hasMedia && (
-        <div className={cn(
+        <div ref={bottomStackRef} className={cn(
           'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col justify-end bg-[linear-gradient(to_top,rgba(0,0,0,0.88),rgba(0,0,0,0.45)_60%,transparent)] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-16',
           split && 'right-[var(--pose-column)]',
         )}>
@@ -2185,10 +2212,10 @@ export function PoseStudio({
             {/* Tầng 1: Timeline Scrubber (chỉ hiện khi là nguồn video) */}
             {source === 'video' && videoDuration > 0 && (
               <div className="flex items-center gap-2.5 px-1">
-                <span className="shrink-0 tabular-nums text-[12px] font-semibold text-[#b58400] dark:text-primary">
+                <span className="shrink-0 tabular-nums text-[12px] font-semibold text-[#b58400] dark:text-primary-ink">
                   {formatSeconds(videoCurrentTime)}
                 </span>
-                <div className="group relative flex min-w-0 flex-1 items-center py-0.5 sm:min-w-[240px]">
+                <div className="group relative flex min-w-0 flex-1 items-center py-2.5 sm:min-w-[240px] sm:py-0.5">
                   <input
                     type="range"
                     min={0}
@@ -2233,7 +2260,7 @@ export function PoseStudio({
                     }}
                     aria-label={videoMuted ? 'Bật âm thanh video' : 'Tắt tiếng video'}
                     title={videoMuted ? 'Bật âm thanh video' : 'Tắt tiếng video'}
-                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] hover:bg-foreground/15 text-foreground transition-colors"
+                    className="inline-flex size-10 cursor-pointer items-center justify-center rounded-[4px] hover:bg-foreground/15 text-foreground transition-colors sm:size-8"
                   >
                     {videoMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                   </button>
@@ -2343,7 +2370,9 @@ export function PoseStudio({
           role="status"
           aria-live="polite"
           className={cn(
-            'pointer-events-none absolute bottom-[6.5rem] left-1/2 z-30 w-[min(36rem,calc(100%-1.5rem))] -translate-x-1/2 px-4 py-3 text-sm font-medium text-white shadow-lg',
+            'pointer-events-none absolute bottom-[calc(var(--pose-bottom,6.5rem)_+_0.5rem)] left-1/2 z-30 w-[min(36rem,calc(100%-1.5rem))] -translate-x-1/2 px-4 py-3 text-sm font-medium text-white shadow-lg',
+            // On a phone the bottom is crowded (counter, scrubber, buttons), so the message goes under the top bar instead.
+            'max-sm:top-[13.75rem] max-sm:bottom-auto',
             noticeKind === 'error' ? 'bg-rose-600' : noticeKind === 'success' ? 'bg-emerald-600' : 'bg-zinc-800',
           )}
         >
@@ -2353,7 +2382,7 @@ export function PoseStudio({
 
       {/* ===== KHUNG CHAT TRỢ LÝ SMARTGYM (CÙNG ĐƯỜNG CƠ SỞ VỚI THANH ĐIỀU KHIỂN ĐÁY) ===== */}
       {!dockMinimized && (
-        <div className={cn('pointer-events-auto absolute right-3 bottom-[6.5rem] z-30 w-[min(440px,calc(100%-1.5rem))] sm:right-4 transition-all duration-300', split && '!right-[calc(var(--pose-column)+16px)]')}>
+        <div className={cn('pointer-events-auto absolute right-3 bottom-[6.5rem] z-30 w-[min(440px,calc(100%-1.5rem))] max-sm:bottom-[calc(var(--pose-bottom,6.5rem)_+_0.5rem)] sm:right-4 transition-all duration-300', split && '!right-[calc(var(--pose-column)+16px)]')}>
           <RagDock key={viewScope === 'whole' ? wholeResultId : selectedId}
             session={(activeResult || (viewScope === 'live' && liveResultId)) && activeExercise ? (() => {
               // The running or just-saved set (all reps), else what is on screen.

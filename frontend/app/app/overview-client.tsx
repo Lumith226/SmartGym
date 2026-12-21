@@ -185,7 +185,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
   ] : [];
 
   const laterSessions = upcoming.slice(next ? 1 : 0, 5);
-  const linkCls = 'inline-flex min-h-11 items-center text-sm font-semibold text-primary-ink underline-offset-4 hover:underline dark:text-primary sm:min-h-0';
+  const linkCls = 'inline-flex min-h-11 items-center text-sm font-semibold text-primary-ink underline-offset-4 hover:underline dark:text-primary-ink sm:min-h-0';
 
   return (
     <div className="space-y-6">
@@ -243,7 +243,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
               <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-muted-foreground">
                 <span className="font-semibold text-foreground">Buổi tiếp theo</span>
                 <span>{nextWhen}, {localTime(next.startAt)}{nextMinutes > 0 ? `, ${nextMinutes} phút` : ''}</span>
-                {countdown && <span className="bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary-ink dark:text-primary">{countdown}</span>}
+                {countdown && <span className="bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary-ink dark:text-primary-ink">{countdown}</span>}
               </p>
               <h2 id="next-session-title" className="mt-3 font-display text-4xl leading-tight font-bold text-foreground uppercase text-balance sm:text-5xl">
                 {nextName.day.replace(/^(T[2-7]|CN): /, '')}
@@ -253,7 +253,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
                 <ol className="mt-6 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
                   {next.plannedExercises.slice(0, 6).map((ex, i) => (
                     <li key={ex.exerciseId + i} className="flex items-baseline gap-3 text-sm">
-                      <span className="w-5 shrink-0 font-display text-base font-black tabular-nums text-primary-ink dark:text-primary">{i + 1}</span>
+                      <span className="w-5 shrink-0 font-display text-base font-black tabular-nums text-primary-ink dark:text-primary-ink">{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate font-medium text-foreground">{ex.exerciseNameVi}</span>
                       {Object.hasOwn(poseLinks, ex.exerciseId) && <PoseBadge />}
                       <span className="shrink-0 tabular-nums text-muted-foreground">
@@ -323,7 +323,7 @@ export function OverviewClient({ zone, today, now, isAdmin, poseLinks }: Overvie
                       className={
                         'flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[12px] font-bold ' +
                         (state === 'done' ? 'bg-primary text-primary-foreground'
-                          : state === 'planned' ? 'border-2 border-dashed border-primary text-primary-ink dark:text-primary'
+                          : state === 'planned' ? 'border-2 border-dashed border-primary text-primary-ink dark:text-primary-ink'
                           : 'text-transparent')
                       }
                     >

@@ -46,7 +46,7 @@ const statusTone = (item: Occurrence) => item.status === 'CANCELED' ? 'bg-muted 
   : ['COMPLETED', 'PARTIALLY_COMPLETED'].includes(item.session?.status ?? '') ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
   : ['STARTED', 'PAUSED'].includes(item.session?.status ?? '') ? 'bg-sky-500/15 text-sky-700 dark:text-sky-400'
   : missed(item) ? 'bg-destructive/10 text-destructive'
-  : 'bg-primary/15 text-primary-ink dark:text-primary';
+  : 'bg-primary/15 text-primary-ink dark:text-primary-ink';
 
 const WEEKDAYS_SHORT = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const WEEKDAYS_FULL = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
@@ -233,7 +233,7 @@ function RuleForm({
             {plans.data && !plans.data.items.length && (
               <span className="block pt-1 text-[12px] font-normal text-muted-foreground">
                 Bạn cần một buổi tập đã lưu.{' '}
-                <Link href="/ke-hoach-tap/tu-tao" className="font-semibold text-primary-ink underline dark:text-primary">
+                <Link href="/ke-hoach-tap/tu-tao" className="font-semibold text-primary-ink underline dark:text-primary-ink">
                   Tạo kế hoạch tập
                 </Link>
               </span>
@@ -302,7 +302,7 @@ function RuleForm({
           <button
             type="button"
             onClick={() => setCursor(plans.data!.nextCursor!)}
-            className="text-xs font-semibold text-primary-ink underline dark:text-primary"
+            className="text-xs font-semibold text-primary-ink underline dark:text-primary-ink"
           >
             Tải thêm buổi tập...
           </button>
@@ -408,7 +408,7 @@ function EditRule({ id, zone, date, onSaved }: { id: string; zone: string; date:
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <Link href="/app/lich" className="text-xs font-semibold text-primary-ink underline dark:text-primary">
+        <Link href="/app/lich" className="text-xs font-semibold text-primary-ink underline dark:text-primary-ink">
           ← Quay lại lịch
         </Link>
         <Confirm
@@ -473,7 +473,7 @@ function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; on
               <span className="flex items-center gap-3 text-[12px] text-muted-foreground">
                 {rules.length} buổi mỗi tuần
                 {rules.some(r => splitPlanName(r.planName).program) && (
-                  <Link href="/ke-hoach-tap/cua-toi" className="font-semibold text-primary-ink no-underline hover:underline dark:text-primary">Sửa trong kế hoạch</Link>
+                  <Link href="/ke-hoach-tap/cua-toi" className="font-semibold text-primary-ink no-underline hover:underline dark:text-primary-ink">Sửa trong kế hoạch</Link>
                 )}
               </span>
             </header>
@@ -481,7 +481,7 @@ function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; on
               {[...rules].sort((a, b) => order(a) - order(b)).map(rule => (
                 <li key={rule.id} className="space-y-2 px-4 py-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-primary/15 px-1.5 py-0.5 tabular-nums text-[12px] font-bold text-primary-ink dark:text-primary">
+                    <span className="rounded bg-primary/15 px-1.5 py-0.5 tabular-nums text-[12px] font-bold text-primary-ink dark:text-primary-ink">
                       {rule.recurrence === 'WEEKLY' ? (rule.weekdays ?? []).map(w => WEEKDAYS_SHORT[w - 1] ?? w).join(', ') : 'Một lần'}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{splitPlanName(rule.planName).day.replace(/^(T[2-7]|CN): /, '')}</span>
@@ -498,7 +498,7 @@ function RuleList({ zone, cursor, onSaved }: { zone: string; cursor?: string; on
                     })()}</span>
                     <span className="flex items-center gap-3 font-semibold">
                       {!splitPlanName(rule.planName).program && (
-                        <Link href={'/app/lich?' + new URLSearchParams({ scheduleId: rule.id })} className="text-primary-ink no-underline hover:underline dark:text-primary">Chỉnh sửa</Link>
+                        <Link href={'/app/lich?' + new URLSearchParams({ scheduleId: rule.id })} className="text-primary-ink no-underline hover:underline dark:text-primary-ink">Chỉnh sửa</Link>
                       )}
                       <Link href={'/ke-hoach-tap/buoi/' + rule.planId} className="text-muted-foreground no-underline hover:text-foreground">Xem bài</Link>
                       {!splitPlanName(rule.planName).program && (

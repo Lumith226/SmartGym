@@ -247,7 +247,7 @@ export function SessionFocus({ held, onCamera, storageKey, exercises, current, o
       ) : started && step ? (
         <div className="space-y-1" role="timer">
           <p className="text-sm font-semibold text-muted-foreground">{step.ready ? 'Chuẩn bị' : set?.isDuration ? 'Giữ thêm (giây)' : 'Còn lại (lần)'}</p>
-          <p className={cn('text-8xl font-black tabular-nums', step.ready ? 'text-[#b58900] dark:text-primary' : 'text-foreground')}>{Math.max(0, count)}</p>
+          <p className={cn('text-8xl font-black tabular-nums', step.ready ? 'text-[#b58900] dark:text-primary-ink' : 'text-foreground')}>{Math.max(0, count)}</p>
         </div>
       ) : null}
 

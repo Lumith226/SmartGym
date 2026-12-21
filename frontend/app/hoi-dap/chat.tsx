@@ -954,7 +954,7 @@ export function Chat({
                                 ...{ [index]: !prev[index] },
                               }))
                             }
-                            className="flex items-center gap-1.5 text-xs font-medium text-[#856000] hover:underline dark:text-primary h-8 px-2"
+                            className="flex items-center gap-1.5 text-xs font-medium text-[#856000] hover:underline dark:text-primary-ink h-8 px-2"
                           >
                             <BookOpen className="h-3.5 w-3.5" />
                             <span>Nguồn tài liệu khoa học ({turn.answer!.references.length})</span>
@@ -979,7 +979,7 @@ export function Chat({
                                         href={ref.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-[#856000] dark:text-primary hover:underline flex items-center gap-1"
+                                        className="text-[#856000] dark:text-primary-ink hover:underline flex items-center gap-1"
                                       >
                                         Mở nguồn gốc <ExternalLink className="h-3 w-3" />
                                       </a>

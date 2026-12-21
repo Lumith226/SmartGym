@@ -100,7 +100,7 @@ function Inbox({close,smart}:{close:()=>void;smart:SmartNotice[]}){
     return()=>c.abort();},[]);
   const when=(value:string)=>{const d=new Date(value),t=new Date(),tm=new Date(t.getTime()+86400000),hm=new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit'}).format(d);
     const day=d.toDateString()===t.toDateString()?'Hôm nay':d.toDateString()===tm.toDateString()?'Ngày mai':new Intl.DateTimeFormat('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit'}).format(d);return day+' · '+hm;};
-  const link='text-xs font-semibold text-primary-ink hover:underline dark:text-primary';
+  const link='text-xs font-semibold text-primary-ink hover:underline dark:text-primary-ink';
   return <div role="dialog" aria-label="Thông báo" className="fixed inset-x-3 top-[70px] z-50 flex max-h-[calc(100dvh-80px)] flex-col overflow-hidden border border-border bg-card text-left shadow-lg sm:inset-x-auto sm:right-[max(0.75rem,calc((100%-var(--content-max))/2))] sm:w-96">
     <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
       <h2 className="m-0 text-sm font-bold text-foreground">Thông báo</h2>
@@ -117,13 +117,13 @@ function Inbox({close,smart}:{close:()=>void;smart:SmartNotice[]}){
           <button type="button" aria-label="Bỏ qua thông báo này" onClick={()=>dismissSmart([n.id])} className="cursor-pointer px-3 text-muted-foreground hover:text-foreground">×</button></li>)}</ul></section>}
       {!!upcoming?.length&&<section aria-label="Buổi tập sắp tới"><h3 className="m-0 bg-muted px-4 py-2 font-display text-base text-muted-foreground uppercase">Buổi tập sắp tới</h3>
         <ul className="m-0 list-none divide-y divide-border p-0">{upcoming.map(o=><li key={o.id}><Link href={'/app/lich/buoi/'+o.id} onClick={close} className="flex gap-3 px-4 py-3 no-underline transition-colors hover:bg-muted">
-          <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-primary/15 text-primary-ink dark:text-primary"><CalendarClock size={16} aria-hidden="true"/></span>
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-primary/15 text-primary-ink dark:text-primary-ink"><CalendarClock size={16} aria-hidden="true"/></span>
           <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-foreground">{o.planName??'Buổi tập'}</span><span className="block text-xs text-muted-foreground">{when(o.startAt)}</span></span></Link></li>)}</ul></section>}
       {data&&!items.length&&!smart.length&&upcoming&&!upcoming.length&&<p className="m-0 px-4 py-6 text-center text-sm text-muted-foreground">Chưa có buổi tập nào sắp tới trong 3 ngày. Thêm lịch ở mục Lịch tập để nhận nhắc.</p>}
       {data&&!items.length&&!!upcoming?.length&&<p className="m-0 px-4 py-3 text-center text-xs text-muted-foreground">Nhắc trước giờ tập sẽ xuất hiện ở đây.</p>}
       {items.length>0&&<ul className="m-0 list-none divide-y divide-border p-0" aria-label="Danh sách thông báo">{items.map(item=>{const seen=isRead(item);return <li key={item.id}>
         <Link href={'/app/lich/buoi/'+item.occurrenceId} onClick={()=>{if(!seen)void mark([item.id]);close();}} className={cn('flex gap-3 px-4 py-3 no-underline transition-colors hover:bg-muted',!seen&&'bg-primary/5')}>
-          <span className={cn('mt-0.5 grid size-8 shrink-0 place-items-center rounded-none',seen?'bg-muted text-muted-foreground':'bg-primary/20 text-primary-ink dark:text-primary')}><CalendarClock size={16} aria-hidden="true"/></span>
+          <span className={cn('mt-0.5 grid size-8 shrink-0 place-items-center rounded-none',seen?'bg-muted text-muted-foreground':'bg-primary/20 text-primary-ink dark:text-primary-ink')}><CalendarClock size={16} aria-hidden="true"/></span>
           <span className="min-w-0 flex-1 space-y-0.5">
             <span className="block text-sm font-bold text-foreground">{!seen&&<span className="mr-1.5 inline-block size-2 rounded-full bg-[#e0183a] align-middle" role="img" aria-label="Chưa đọc"/>}{item.title}</span>
             <span className="block text-xs text-muted-foreground">{item.message}</span>
