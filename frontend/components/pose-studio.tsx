@@ -438,6 +438,7 @@ export function PoseStudio({
     const video = videoRef.current;
     if (video && !video.srcObject) {
       video.pause();
+      video.playbackRate = 1;
       setVideoPaused(true);
     }
   }, []);
@@ -661,6 +662,14 @@ export function PoseStudio({
             const now = performance.now();
             const lag = (videoRef.current?.currentTime ?? 0) - Number(message.timestamp);
             pointsRef.current = poseConfigurationRef.current.source === 'video' && lag > 0.25 ? [] : message.keypoints || [];
+            // A video does not wait for the analysis by itself. Slow it down while results fall behind, so the
+            // skeleton stays on the person and the count appears in time; a pause would end the session instead.
+            const playing = videoRef.current;
+            if (playing && poseConfigurationRef.current.source === 'video' && !playing.srcObject) {
+              // Full speed below 0.05 s, nearly still at 0.24 s: the balance stays under the 0.25 s drawing limit above.
+              const target = Math.min(1, Math.max(0.0625, 1 - (lag - 0.05) / 0.2));
+              if (Math.abs(playing.playbackRate - target) > 0.05) playing.playbackRate = target;
+            }
             poseReceivedAtRef.current = now;
             setLiveResult(message.result || null);
             cameraStartRef.current ||= now;
@@ -1887,6 +1896,7 @@ export function PoseStudio({
         }}
         onSeeking={({ currentTarget: video }) => {
           pointsRef.current = [];
+          video.playbackRate = 1;
           const sent = lastSentMediaRef.current;
           const time = video.currentTime;
           if (!socketRef.current?.hasSession() || video.srcObject || sent < 0 || Math.abs(time - sent) < 0.12) return;

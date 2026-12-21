@@ -15,7 +15,9 @@ const MEDIA_GAP_MS = 1; // the media clock only has to move forward
 const HOLD_MS = 8000; // while paused, one frame now and then stops the server closing the idle session
 const SETUP_WAIT_MS = 8000;
 const FINISH_WAIT_MS = 8000;
-const TAIL_FRAMES = 5; // the engine confirms a rep a moment after it ends, so the last one needs a short still tail
+// The engine confirms a rep only after it has seen some time past it, so a video ends with a still tail:
+// up to 8 s, stopping once the count has not changed for 3 s.
+const TAIL_FRAMES = 54, TAIL_QUIET_FRAMES = 20;
 const TAIL_STEP_MS = 150;
 const FRAME_TIMEOUT_MS = 16500;
 
@@ -228,11 +230,12 @@ export function openPoseLink(targets: Record<string, string>): PoseLink {
     await stream.chain;
     const current = stream.inner;
     if (!current?.lastJpeg || current.closed || stream.stopped) return null;
-    // Flush only after all original frames. Stop on the first confirmed completion.
-    const count = current.count;
+    // Flush only after all original frames.
+    let count = current.count, quiet = 0;
     try {
-      for (let i = 0; i < TAIL_FRAMES && current.count === count; i++) {
+      for (let i = 0; i < TAIL_FRAMES && quiet < TAIL_QUIET_FRAMES; i++) {
         await processFrame(current, current.lastJpeg!, { frame_id: 0, timestamp: (current.lastMs + TAIL_STEP_MS) / 1000, generation: 0 }, 'video', true);
+        if (current.count === count) quiet++; else { count = current.count; quiet = 0; }
       }
     } catch { drop(current); return null; }
     current.finishing = true; current.pending = null;
