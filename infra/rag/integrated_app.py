@@ -110,6 +110,54 @@ def install_speedups():
 install_speedups()
 
 
+def install_key_rotation():
+    """The key file may hold one key per line. When a key is out of quota or rejected, use the next one.
+
+    Each extra key has its own ledger label, so its daily count is separate; kb_service stays unchanged."""
+    global gemini_labels
+    import threading
+    from pathlib import Path
+    from types import SimpleNamespace
+    from kb_service import gemini
+    key_file = _os.getenv('SMARTGYM_GEMINI_KEY_FILE', '/run/secrets/gemini-api-key')
+    if settings.llm_provider != 'gemini' or not Path(key_file).is_file():
+        return
+    keys = list(dict.fromkeys(line.strip() for line in Path(key_file).read_text(encoding='utf-8-sig').splitlines() if line.strip()))
+    if len(keys) < 2:
+        return
+    current = threading.local()
+
+    def path(value):
+        if str(value) != key_file:
+            return Path(value)
+        return SimpleNamespace(read_text=lambda **_: keys[getattr(current, 'slot', 0)])
+
+    def label(model, slot):
+        return f'{model}#key{slot + 1}' if slot else model
+
+    reserve, inner = gemini.reserve, gemini.structured
+    gemini.Path = path
+    gemini.reserve = lambda model, estimate: reserve(label(model, getattr(current, 'slot', 0)), estimate)
+
+    def structured(model, system, payload, schema, max_tokens, timeout):
+        for slot in range(len(keys)):
+            current.slot = slot
+            try:
+                return inner(model, system, payload, schema, max_tokens, timeout)
+            except gemini.Limited:
+                if slot == len(keys) - 1:
+                    raise
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code not in (401, 403) or slot == len(keys) - 1:
+                    raise
+    gemini.structured = structured
+    gemini_labels = [label(settings.chat_model, slot) for slot in range(len(keys))]
+    print(f'Gemini key rotation: {len(keys)} keys', flush=True)
+
+
+install_key_rotation()
+
+
 def faithful_rewrite(draft, candidate):
     """Allow layout and whitespace changes only. Evidence, negation, order and scope stay literal."""
     import re
