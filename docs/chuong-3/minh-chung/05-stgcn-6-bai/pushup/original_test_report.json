@@ -1,0 +1,678 @@
+{
+  "variant": "original",
+  "best_epoch": 27,
+  "threshold_source": "validation_only",
+  "target_semantics": "All parent-video labels inherited by each rep; weak supervision.",
+  "test": {
+    "samples": 422,
+    "macro_f1": 0.373054689486407,
+    "micro_f1": 0.49759384023099135,
+    "exact_match": 0.15876777251184834,
+    "hamming_loss": 0.11780636425186188,
+    "macro_ap_present": 0.5136420341367299,
+    "ap_supported_labels": 18,
+    "per_label": {
+      "depth_90": {
+        "raw_label": "pushups - 90 degrees",
+        "name_vi": "Khuỷu gập 90°",
+        "precision": 0.42105263157894735,
+        "recall": 0.37209302325581395,
+        "f1": 0.3950617283950617,
+        "support": 86,
+        "threshold": 0.5
+      },
+      "too_deep": {
+        "raw_label": "pushups - deep",
+        "name_vi": "Xuống quá sâu",
+        "precision": 0.7450980392156863,
+        "recall": 0.5757575757575758,
+        "f1": 0.6495726495726496,
+        "support": 132,
+        "threshold": 0.375
+      },
+      "shallow": {
+        "raw_label": "pushups - shallow",
+        "name_vi": "Xuống nông",
+        "precision": 0.3140495867768595,
+        "recall": 0.5507246376811594,
+        "f1": 0.4,
+        "support": 69,
+        "threshold": 0.475
+      },
+      "insufficient": {
+        "raw_label": "pushups - insufficient",
+        "name_vi": "Thực hiện chưa đầy đủ",
+        "precision": 0.39655172413793105,
+        "recall": 0.6764705882352942,
+        "f1": 0.5,
+        "support": 34,
+        "threshold": 0.625
+      },
+      "shoulder_width": {
+        "raw_label": "pushups - shoulder-width",
+        "name_vi": "Tay rộng bằng vai",
+        "precision": 0.4351145038167939,
+        "recall": 0.6785714285714286,
+        "f1": 0.5302325581395348,
+        "support": 84,
+        "threshold": 0.15000000000000002
+      },
+      "wide": {
+        "raw_label": "pushups - wide",
+        "name_vi": "Tay mở rộng",
+        "precision": 0.5186915887850467,
+        "recall": 0.7115384615384616,
+        "f1": 0.6,
+        "support": 156,
+        "threshold": 0.375
+      },
+      "very_wide": {
+        "raw_label": "pushups - very wide",
+        "name_vi": "Đặt tay quá rộng",
+        "precision": 0.6721311475409836,
+        "recall": 0.5774647887323944,
+        "f1": 0.6212121212121212,
+        "support": 71,
+        "threshold": 0.55
+      },
+      "narrow": {
+        "raw_label": "pushups - narrow",
+        "name_vi": "Đặt tay quá hẹp",
+        "precision": 0.7777777777777778,
+        "recall": 0.9130434782608695,
+        "f1": 0.84,
+        "support": 23,
+        "threshold": 0.625
+      },
+      "elevated_hips": {
+        "raw_label": "pushups - elevated hips",
+        "name_vi": "Hông nâng quá cao",
+        "precision": 0.25,
+        "recall": 0.7333333333333333,
+        "f1": 0.3728813559322034,
+        "support": 15,
+        "threshold": 0.525
+      },
+      "butt_sinking": {
+        "raw_label": "pushups - butt sinking",
+        "name_vi": "Hông bị võng xuống",
+        "precision": 0.32142857142857145,
+        "recall": 0.19148936170212766,
+        "f1": 0.24,
+        "support": 47,
+        "threshold": 0.275
+      },
+      "legs_on_floor": {
+        "raw_label": "pushups - legs on the floor",
+        "name_vi": "Chân nằm trên sàn",
+        "precision": 0.6666666666666666,
+        "recall": 0.9333333333333333,
+        "f1": 0.7777777777777778,
+        "support": 15,
+        "threshold": 0.5
+      },
+      "side_to_side": {
+        "raw_label": "pushups - side to side",
+        "name_vi": "Người dịch chuyển sang hai bên",
+        "precision": 0.8043478260869565,
+        "recall": 0.8043478260869565,
+        "f1": 0.8043478260869565,
+        "support": 46,
+        "threshold": 0.475
+      },
+      "child_pose_cheat": {
+        "raw_label": "pushups - child pose cheat",
+        "name_vi": "Chuyển sang tư thế em bé",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.4
+      },
+      "sloppy": {
+        "raw_label": "pushups - sloppy",
+        "name_vi": "Dáng tập thiếu ổn định",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.9
+      },
+      "moving_head": {
+        "raw_label": "pushups - moving head",
+        "name_vi": "Đầu chuyển động",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 19,
+        "threshold": 0.85
+      },
+      "head_down": {
+        "raw_label": "pushups - head down",
+        "name_vi": "Đầu cúi xuống",
+        "precision": 0.125,
+        "recall": 0.1875,
+        "f1": 0.15,
+        "support": 16,
+        "threshold": 0.275
+      },
+      "head_out_of_frame": {
+        "raw_label": "pushups - head moving in an out of frame",
+        "name_vi": "Đầu ra vào khung hình",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1,
+        "threshold": 1.01
+      },
+      "waiting_position": {
+        "raw_label": "pushups - waiting position",
+        "name_vi": "Tư thế chờ chống tay",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.5
+      },
+      "early_stopping": {
+        "raw_label": "pushups - early stopping",
+        "name_vi": "Dừng sớm",
+        "precision": 0.047619047619047616,
+        "recall": 0.3076923076923077,
+        "f1": 0.08247422680412371,
+        "support": 13,
+        "threshold": 0.2
+      },
+      "fast": {
+        "raw_label": "pushups - fast",
+        "name_vi": "Thực hiện nhanh",
+        "precision": 0.26666666666666666,
+        "recall": 0.8,
+        "f1": 0.4,
+        "support": 45,
+        "threshold": 0.1
+      },
+      "not_visible": {
+        "raw_label": "pushups - not visible",
+        "name_vi": "Không nhìn thấy rõ",
+        "precision": 0.3333333333333333,
+        "recall": 0.8,
+        "f1": 0.47058823529411764,
+        "support": 5,
+        "threshold": 0.45000000000000007
+      }
+    }
+  },
+  "parent_video_test": {
+    "samples": 261,
+    "macro_f1": 0.33654746915409733,
+    "micro_f1": 0.4371205550737207,
+    "exact_match": 0.08812260536398467,
+    "hamming_loss": 0.1184090494435322,
+    "macro_ap_present": 0.4090270150960686,
+    "ap_supported_labels": 20,
+    "per_label": {
+      "depth_90": {
+        "raw_label": "pushups - 90 degrees",
+        "name_vi": "Khuỷu gập 90°",
+        "precision": 0.3541666666666667,
+        "recall": 0.4473684210526316,
+        "f1": 0.3953488372093023,
+        "support": 38,
+        "threshold": 0.5
+      },
+      "too_deep": {
+        "raw_label": "pushups - deep",
+        "name_vi": "Xuống quá sâu",
+        "precision": 0.7166666666666667,
+        "recall": 0.5,
+        "f1": 0.589041095890411,
+        "support": 86,
+        "threshold": 0.375
+      },
+      "shallow": {
+        "raw_label": "pushups - shallow",
+        "name_vi": "Xuống nông",
+        "precision": 0.2878787878787879,
+        "recall": 0.6333333333333333,
+        "f1": 0.3958333333333333,
+        "support": 30,
+        "threshold": 0.475
+      },
+      "insufficient": {
+        "raw_label": "pushups - insufficient",
+        "name_vi": "Thực hiện chưa đầy đủ",
+        "precision": 0.32142857142857145,
+        "recall": 0.75,
+        "f1": 0.45,
+        "support": 12,
+        "threshold": 0.625
+      },
+      "shoulder_width": {
+        "raw_label": "pushups - shoulder-width",
+        "name_vi": "Tay rộng bằng vai",
+        "precision": 0.375,
+        "recall": 0.6923076923076923,
+        "f1": 0.4864864864864865,
+        "support": 39,
+        "threshold": 0.15000000000000002
+      },
+      "wide": {
+        "raw_label": "pushups - wide",
+        "name_vi": "Tay mở rộng",
+        "precision": 0.5048543689320388,
+        "recall": 0.6341463414634146,
+        "f1": 0.5621621621621622,
+        "support": 82,
+        "threshold": 0.375
+      },
+      "very_wide": {
+        "raw_label": "pushups - very wide",
+        "name_vi": "Đặt tay quá rộng",
+        "precision": 0.5555555555555556,
+        "recall": 0.5555555555555556,
+        "f1": 0.5555555555555556,
+        "support": 36,
+        "threshold": 0.55
+      },
+      "narrow": {
+        "raw_label": "pushups - narrow",
+        "name_vi": "Đặt tay quá hẹp",
+        "precision": 0.6666666666666666,
+        "recall": 0.5882352941176471,
+        "f1": 0.625,
+        "support": 17,
+        "threshold": 0.625
+      },
+      "elevated_hips": {
+        "raw_label": "pushups - elevated hips",
+        "name_vi": "Hông nâng quá cao",
+        "precision": 0.23076923076923078,
+        "recall": 0.75,
+        "f1": 0.35294117647058826,
+        "support": 8,
+        "threshold": 0.525
+      },
+      "butt_sinking": {
+        "raw_label": "pushups - butt sinking",
+        "name_vi": "Hông bị võng xuống",
+        "precision": 0.25,
+        "recall": 0.2631578947368421,
+        "f1": 0.2564102564102564,
+        "support": 19,
+        "threshold": 0.275
+      },
+      "legs_on_floor": {
+        "raw_label": "pushups - legs on the floor",
+        "name_vi": "Chân nằm trên sàn",
+        "precision": 0.6,
+        "recall": 0.8181818181818182,
+        "f1": 0.6923076923076923,
+        "support": 11,
+        "threshold": 0.5
+      },
+      "side_to_side": {
+        "raw_label": "pushups - side to side",
+        "name_vi": "Người dịch chuyển sang hai bên",
+        "precision": 0.6521739130434783,
+        "recall": 0.8333333333333334,
+        "f1": 0.7317073170731707,
+        "support": 18,
+        "threshold": 0.475
+      },
+      "child_pose_cheat": {
+        "raw_label": "pushups - child pose cheat",
+        "name_vi": "Chuyển sang tư thế em bé",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 10,
+        "threshold": 0.4
+      },
+      "sloppy": {
+        "raw_label": "pushups - sloppy",
+        "name_vi": "Dáng tập thiếu ổn định",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.9
+      },
+      "moving_head": {
+        "raw_label": "pushups - moving head",
+        "name_vi": "Đầu chuyển động",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 7,
+        "threshold": 0.85
+      },
+      "head_down": {
+        "raw_label": "pushups - head down",
+        "name_vi": "Đầu cúi xuống",
+        "precision": 0.1875,
+        "recall": 0.375,
+        "f1": 0.25,
+        "support": 8,
+        "threshold": 0.275
+      },
+      "head_out_of_frame": {
+        "raw_label": "pushups - head moving in an out of frame",
+        "name_vi": "Đầu ra vào khung hình",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 4,
+        "threshold": 1.01
+      },
+      "waiting_position": {
+        "raw_label": "pushups - waiting position",
+        "name_vi": "Tư thế chờ chống tay",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 27,
+        "threshold": 0.5
+      },
+      "early_stopping": {
+        "raw_label": "pushups - early stopping",
+        "name_vi": "Dừng sớm",
+        "precision": 0.08163265306122448,
+        "recall": 0.25,
+        "f1": 0.12307692307692308,
+        "support": 16,
+        "threshold": 0.2
+      },
+      "fast": {
+        "raw_label": "pushups - fast",
+        "name_vi": "Thực hiện nhanh",
+        "precision": 0.15942028985507245,
+        "recall": 0.8461538461538461,
+        "f1": 0.2682926829268293,
+        "support": 13,
+        "threshold": 0.1
+      },
+      "not_visible": {
+        "raw_label": "pushups - not visible",
+        "name_vi": "Không nhìn thấy rõ",
+        "precision": 0.2,
+        "recall": 1.0,
+        "f1": 0.3333333333333333,
+        "support": 2,
+        "threshold": 0.45000000000000007
+      }
+    }
+  },
+  "split_counts": {
+    "train": [
+      841,
+      1111,
+      1019,
+      369,
+      661,
+      1562,
+      880,
+      327,
+      331,
+      165,
+      278,
+      717,
+      115,
+      86,
+      101,
+      86,
+      9,
+      3,
+      209,
+      526,
+      84
+    ],
+    "validation": [
+      165,
+      200,
+      172,
+      66,
+      117,
+      278,
+      152,
+      64,
+      66,
+      29,
+      51,
+      149,
+      16,
+      16,
+      20,
+      18,
+      0,
+      1,
+      36,
+      96,
+      11
+    ],
+    "test": [
+      86,
+      132,
+      69,
+      34,
+      84,
+      156,
+      71,
+      23,
+      15,
+      47,
+      15,
+      46,
+      0,
+      0,
+      19,
+      16,
+      1,
+      0,
+      13,
+      45,
+      5
+    ]
+  },
+  "validation": {
+    "samples": 866,
+    "macro_f1": 0.5156515724670986,
+    "micro_f1": 0.5947289905519642,
+    "exact_match": 0.2540415704387991,
+    "hamming_loss": 0.08962938524139448,
+    "macro_ap_present": 0.506916562680064,
+    "ap_supported_labels": 20,
+    "per_label": {
+      "depth_90": {
+        "raw_label": "pushups - 90 degrees",
+        "name_vi": "Khuỷu gập 90°",
+        "precision": 0.5460526315789473,
+        "recall": 0.503030303030303,
+        "f1": 0.5236593059936908,
+        "support": 165,
+        "threshold": 0.5
+      },
+      "too_deep": {
+        "raw_label": "pushups - deep",
+        "name_vi": "Xuống quá sâu",
+        "precision": 0.6341463414634146,
+        "recall": 0.78,
+        "f1": 0.6995515695067265,
+        "support": 200,
+        "threshold": 0.375
+      },
+      "shallow": {
+        "raw_label": "pushups - shallow",
+        "name_vi": "Xuống nông",
+        "precision": 0.5103092783505154,
+        "recall": 0.5755813953488372,
+        "f1": 0.5409836065573771,
+        "support": 172,
+        "threshold": 0.475
+      },
+      "insufficient": {
+        "raw_label": "pushups - insufficient",
+        "name_vi": "Thực hiện chưa đầy đủ",
+        "precision": 0.375,
+        "recall": 0.6363636363636364,
+        "f1": 0.47191011235955055,
+        "support": 66,
+        "threshold": 0.625
+      },
+      "shoulder_width": {
+        "raw_label": "pushups - shoulder-width",
+        "name_vi": "Tay rộng bằng vai",
+        "precision": 0.4669811320754717,
+        "recall": 0.8461538461538461,
+        "f1": 0.601823708206687,
+        "support": 117,
+        "threshold": 0.15000000000000002
+      },
+      "wide": {
+        "raw_label": "pushups - wide",
+        "name_vi": "Tay mở rộng",
+        "precision": 0.6124260355029586,
+        "recall": 0.7446043165467626,
+        "f1": 0.672077922077922,
+        "support": 278,
+        "threshold": 0.375
+      },
+      "very_wide": {
+        "raw_label": "pushups - very wide",
+        "name_vi": "Đặt tay quá rộng",
+        "precision": 0.6064516129032258,
+        "recall": 0.618421052631579,
+        "f1": 0.6123778501628665,
+        "support": 152,
+        "threshold": 0.55
+      },
+      "narrow": {
+        "raw_label": "pushups - narrow",
+        "name_vi": "Đặt tay quá hẹp",
+        "precision": 0.8695652173913043,
+        "recall": 0.9375,
+        "f1": 0.9022556390977443,
+        "support": 64,
+        "threshold": 0.625
+      },
+      "elevated_hips": {
+        "raw_label": "pushups - elevated hips",
+        "name_vi": "Hông nâng quá cao",
+        "precision": 0.6027397260273972,
+        "recall": 0.6666666666666666,
+        "f1": 0.6330935251798561,
+        "support": 66,
+        "threshold": 0.525
+      },
+      "butt_sinking": {
+        "raw_label": "pushups - butt sinking",
+        "name_vi": "Hông bị võng xuống",
+        "precision": 0.3076923076923077,
+        "recall": 0.5517241379310345,
+        "f1": 0.3950617283950617,
+        "support": 29,
+        "threshold": 0.275
+      },
+      "legs_on_floor": {
+        "raw_label": "pushups - legs on the floor",
+        "name_vi": "Chân nằm trên sàn",
+        "precision": 0.7166666666666667,
+        "recall": 0.8431372549019608,
+        "f1": 0.7747747747747747,
+        "support": 51,
+        "threshold": 0.5
+      },
+      "side_to_side": {
+        "raw_label": "pushups - side to side",
+        "name_vi": "Người dịch chuyển sang hai bên",
+        "precision": 0.9448818897637795,
+        "recall": 0.8053691275167785,
+        "f1": 0.8695652173913043,
+        "support": 149,
+        "threshold": 0.475
+      },
+      "child_pose_cheat": {
+        "raw_label": "pushups - child pose cheat",
+        "name_vi": "Chuyển sang tư thế em bé",
+        "precision": 0.8823529411764706,
+        "recall": 0.9375,
+        "f1": 0.9090909090909091,
+        "support": 16,
+        "threshold": 0.4
+      },
+      "sloppy": {
+        "raw_label": "pushups - sloppy",
+        "name_vi": "Dáng tập thiếu ổn định",
+        "precision": 0.5714285714285714,
+        "recall": 0.25,
+        "f1": 0.34782608695652173,
+        "support": 16,
+        "threshold": 0.9
+      },
+      "moving_head": {
+        "raw_label": "pushups - moving head",
+        "name_vi": "Đầu chuyển động",
+        "precision": 0.35,
+        "recall": 0.35,
+        "f1": 0.35,
+        "support": 20,
+        "threshold": 0.85
+      },
+      "head_down": {
+        "raw_label": "pushups - head down",
+        "name_vi": "Đầu cúi xuống",
+        "precision": 0.21428571428571427,
+        "recall": 0.5,
+        "f1": 0.3,
+        "support": 18,
+        "threshold": 0.275
+      },
+      "head_out_of_frame": {
+        "raw_label": "pushups - head moving in an out of frame",
+        "name_vi": "Đầu ra vào khung hình",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "waiting_position": {
+        "raw_label": "pushups - waiting position",
+        "name_vi": "Tư thế chờ chống tay",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1,
+        "threshold": 0.5
+      },
+      "early_stopping": {
+        "raw_label": "pushups - early stopping",
+        "name_vi": "Dừng sớm",
+        "precision": 0.11242603550295859,
+        "recall": 0.5277777777777778,
+        "f1": 0.18536585365853658,
+        "support": 36,
+        "threshold": 0.2
+      },
+      "fast": {
+        "raw_label": "pushups - fast",
+        "name_vi": "Thực hiện nhanh",
+        "precision": 0.29707112970711297,
+        "recall": 0.7395833333333334,
+        "f1": 0.42388059701492536,
+        "support": 96,
+        "threshold": 0.1
+      },
+      "not_visible": {
+        "raw_label": "pushups - not visible",
+        "name_vi": "Không nhìn thấy rõ",
+        "precision": 0.5333333333333333,
+        "recall": 0.7272727272727273,
+        "f1": 0.6153846153846154,
+        "support": 11,
+        "threshold": 0.45000000000000007
+      }
+    }
+  },
+  "cpu_onnx_probability_max_error": 1.4603137969970703e-06
+}

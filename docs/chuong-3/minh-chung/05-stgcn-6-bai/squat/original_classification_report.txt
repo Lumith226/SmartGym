@@ -1,0 +1,25 @@
+Precision: độ chuẩn xác; Recall: độ bao phủ; F1: điểm cân bằng; support: số lượt có nhãn kế thừa.
+micro avg: gộp các quyết định; macro avg: trung bình đều các nhãn;
+weighted avg: trung bình theo số mẫu; samples avg: trung bình theo lượt.
+
+                                precision    recall  f1-score   support
+
+                   Gập gối 90°     0.6543    0.8217    0.7285       129
+              Gập gối vượt 90°     0.6491    0.6066    0.6271        61
+                    Xuống nông     0.5000    0.5333    0.5161        60
+               Biên độ chưa đủ     0.4400    0.6875    0.5366        16
+              Lưng không thẳng     0.6296    0.7083    0.6667        48
+            Chân rộng bằng vai     0.7554    0.8688    0.8081       160
+                     Chân rộng     0.7742    0.7742    0.7742        31
+                      Chân hẹp     0.7397    0.7397    0.7397        73
+                Kiểu đứng plié     0.6316    0.6545    0.6429        55
+Vị trí gối: nhãn gốc mâu thuẫn     0.3765    0.5818    0.4571        55
+     Không thấy vấn đề rõ ràng     0.6467    0.8504    0.7347       127
+            Không nhìn thấy rõ     0.0000    0.0000    0.0000         0
+                    Giữ tư thế     0.0000    0.0000    0.0000         2
+                  Bắt đầu muộn     0.2703    0.5556    0.3636        18
+
+                     micro avg     0.6249    0.7461    0.6801       835
+                     macro avg     0.5048    0.5987    0.5425       835
+                  weighted avg     0.6378    0.7461    0.6844       835
+                   samples avg     0.6349    0.7441    0.6745       835

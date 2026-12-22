@@ -1,0 +1,24 @@
+{
+  "seed": 42,
+  "runs_per_original": 1,
+  "order": [
+    "pushup",
+    "jumpjack",
+    "crunch",
+    "highknees",
+    "buttkickers"
+  ],
+  "squat_reused": true,
+  "improved_models_retrained": false,
+  "only_original_training": true,
+  "normalization_original": false,
+  "train_augmentation_original": false,
+  "default_data_loader_rng": true,
+  "source_dataset_write_allowed": false,
+  "production_deployment_allowed": false,
+  "checkpoint_selection": "validation macro AP",
+  "primary_metric": "all-label macro F1",
+  "test_already_observed": true,
+  "epochs_max": 70,
+  "patience": 16
+}

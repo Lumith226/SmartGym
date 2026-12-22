@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-02",
+  "path_base": "repository_root",
+  "selection_metric": "macro_f1_per_rep",
+  "comparison_report": "comparison_A_AB/six_exercises/reports/comparison.json",
+  "pushup_additional_comparison": "comparison_A_AB/six_exercises/pushup/runs/without_body_normalization/comparison.json",
+  "integration_status": "selected_artifacts",
+  "exercises": {
+    "squat": {
+      "name": "Squat",
+      "model": "Mô hình cải tiến",
+      "onnx": "stgcn_squat_project/models/v4/rep_no_context/squat/best_stgcnpp_squat_v4_multihead.onnx",
+      "pth": "stgcn_squat_project/models/v4/rep_no_context/squat/best_stgcnpp_squat_v4_multihead.pth",
+      "contract": "stgcn_squat_project/models/v4/rep_no_context/squat/squat_v4_contract.json",
+      "onnx_sha256": "3d614cf1b7a3f6f6fa4d57248d705095b350eacf4228ade762431397b4a6faf3",
+      "normalization": "sequence_median_pelvis_and_torso",
+      "preprocessor_reference": "smart_gym_test_rtmpose_v4/rep_skeleton.py::prepare_skeleton(raw)",
+      "input": {
+        "name": "skeleton",
+        "shape": [
+          "batch",
+          3,
+          64,
+          17
+        ]
+      },
+      "labels": 14,
+      "macro_f1_per_rep_percent": 57.75
+    },
+    "pushup": {
+      "name": "Chống đẩy",
+      "model": "Mô hình gốc",
+      "onnx": "comparison_A_AB/six_exercises/pushup/runs/original/best_stgcnpp_pushup_v4_multihead.onnx",
+      "pth": "comparison_A_AB/six_exercises/pushup/runs/original/best_stgcnpp_pushup_v4_multihead.pth",
+      "contract": "comparison_A_AB/six_exercises/pushup/runs/original/pushup_v4_contract.json",
+      "onnx_sha256": "0af90fad5aa993c4d651a5f85d02b20afb79c5350f951c72a948e021b6647a96",
+      "normalization": "image_height_only",
+      "preprocessor_reference": "comparison_A_AB/six_exercises/preprocess.py::prepare(raw, \"A\")",
+      "input": {
+        "name": "skeleton",
+        "shape": [
+          "batch",
+          3,
+          64,
+          17
+        ]
+      },
+      "labels": 21,
+      "macro_f1_per_rep_percent": 37.31
+    },
+    "jumpjack": {
+      "name": "Bật nhảy dang tay chân",
+      "model": "Mô hình cải tiến",
+      "onnx": "stgcn_squat_project/models/v4/rep_no_context/jumpjack/best_stgcnpp_jumpjack_v4_multihead.onnx",
+      "pth": "stgcn_squat_project/models/v4/rep_no_context/jumpjack/best_stgcnpp_jumpjack_v4_multihead.pth",
+      "contract": "stgcn_squat_project/models/v4/rep_no_context/jumpjack/jumpjack_v4_contract.json",
+      "onnx_sha256": "04c10f7d3f82112675dfa1ead50e7ab36c63b1d6751366776e4a66b48425ceac",
+      "normalization": "sequence_median_pelvis_and_torso",
+      "preprocessor_reference": "smart_gym_test_rtmpose_v4/rep_skeleton.py::prepare_skeleton(raw)",
+      "input": {
+        "name": "skeleton",
+        "shape": [
+          "batch",
+          3,
+          64,
+          17
+        ]
+      },
+      "labels": 29,
+      "macro_f1_per_rep_percent": 39.07
+    },
+    "crunch": {
+      "name": "Gập bụng ngược",
+      "model": "Mô hình cải tiến",
+      "onnx": "stgcn_squat_project/models/v4/rep_no_context/crunch/best_stgcnpp_crunch_v4_multihead.onnx",
+      "pth": "stgcn_squat_project/models/v4/rep_no_context/crunch/best_stgcnpp_crunch_v4_multihead.pth",
+      "contract": "stgcn_squat_project/models/v4/rep_no_context/crunch/crunch_v4_contract.json",
+      "onnx_sha256": "159dd566e3108a015872a98fd4853de73c031e7cd64f8e8d23fc3087312d2b3b",
+      "normalization": "sequence_median_pelvis_and_torso",
+      "preprocessor_reference": "smart_gym_test_rtmpose_v4/rep_skeleton.py::prepare_skeleton(raw)",
+      "input": {
+        "name": "skeleton",
+        "shape": [
+          "batch",
+          3,
+          64,
+          17
+        ]
+      },
+      "labels": 19,
+      "macro_f1_per_rep_percent": 45.52
+    },
+    "highknees": {
+      "name": "Nâng cao gối",
+      "model": "Mô hình cải tiến",
+      "onnx": "stgcn_squat_project/models/v4/rep_no_context/highknees/best_stgcnpp_highknees_v4_multihead.onnx",
+      "pth": "stgcn_squat_project/models/v4/rep_no_context/highknees/best_stgcnpp_highknees_v4_multihead.pth",
+      "contract": "stgcn_squat_project/models/v4/rep_no_context/highknees/highknees_v4_contract.json",
+      "onnx_sha256": "9e9fc4b7b0fae31c2622c59cef7e43859b731c6b5e717f0f4740fb66280d9132",
+      "normalization": "sequence_median_pelvis_and_torso",
+      "preprocessor_reference": "smart_gym_test_rtmpose_v4/rep_skeleton.py::prepare_skeleton(raw)",
+      "input": {
+        "name": "skeleton",
+        "shape": [
+          "batch",
+          3,
+          64,
+          17
+        ]
+      },
+      "labels": 31,
+      "macro_f1_per_rep_percent": 31.19
+    },
+    "buttkickers": {
+      "name": "Chạy gót chạm mông",
+      "model": "Mô hình cải tiến",
+      "onnx": "stgcn_squat_project/models/v4/rep_no_context/buttkickers/best_stgcnpp_buttkickers_v4_multihead.onnx",
+      "pth": "stgcn_squat_project/models/v4/rep_no_context/buttkickers/best_stgcnpp_buttkickers_v4_multihead.pth",
+      "contract": "stgcn_squat_project/models/v4/rep_no_context/buttkickers/buttkickers_v4_contract.json",
+      "onnx_sha256": "ae1a42f96109a70490d9440a39caaee9f411babf5a33c3f46806d6d86f39bb23",
+      "normalization": "sequence_median_pelvis_and_torso",
+      "preprocessor_reference": "smart_gym_test_rtmpose_v4/rep_skeleton.py::prepare_skeleton(raw)",
+      "input": {
+        "name": "skeleton",
+        "shape": [
+          "batch",
+          3,
+          64,
+          17
+        ]
+      },
+      "labels": 14,
+      "macro_f1_per_rep_percent": 46.59
+    }
+  },
+  "integration_note": "Đọc thứ tự nhãn và ngưỡng dự đoán từ contract của từng bài. Bộ chạy hiện gọi chuẩn hóa theo cơ thể ở nhánh phân tích theo lượt. Khi tích hợp bộ đã chốt, cần chọn bộ xử lý theo trường normalization, dùng tọa độ theo ảnh cho chống đẩy và giữ chuẩn hóa theo cơ thể cho năm bài còn lại."
+}

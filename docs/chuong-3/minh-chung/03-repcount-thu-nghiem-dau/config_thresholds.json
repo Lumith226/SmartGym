@@ -1,0 +1,20 @@
+{
+    "shallow_depth": {
+        "description": "Ngưỡng góc gối tại đáy squat. Nếu góc gối > ngưỡng này -> SHALLOW_DEPTH",
+        "correct_median": 53.91,
+        "shallow_median": 71.92,
+        "threshold_knee_angle": 62.91
+    },
+    "back_rounding_forward_lean": {
+        "description": "Ngưỡng độ nghiêng thân người (torso lean). Nếu > ngưỡng này -> BACK_ROUNDING",
+        "correct_median": 98.85,
+        "forward_median": 110.96,
+        "threshold_torso_lean": 104.91
+    },
+    "knee_valgus": {
+        "description": "Ngưỡng độ lệch ngang đầu gối (knee lateral deviation). Nếu > ngưỡng này -> KNEE_VALGUS",
+        "correct_median": 0.0824,
+        "valgus_median": 0.1191,
+        "threshold_knee_lateral": 0.1007
+    }
+}

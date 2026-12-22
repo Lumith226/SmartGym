@@ -1,0 +1,918 @@
+{
+  "variant": "original",
+  "best_epoch": 21,
+  "threshold_source": "validation_only",
+  "target_semantics": "All parent-video labels inherited by each rep; weak supervision.",
+  "test": {
+    "samples": 636,
+    "macro_f1": 0.3750368640947284,
+    "micro_f1": 0.6055540576974926,
+    "exact_match": 0.27358490566037735,
+    "hamming_loss": 0.07932118846237259,
+    "macro_ap_present": 0.548718767335171,
+    "ap_supported_labels": 24,
+    "per_label": {
+      "only_arms": {
+        "raw_label": "jumping jacks - only arms",
+        "name_vi": "Chỉ chuyển động tay",
+        "precision": 0.9880952380952381,
+        "recall": 1.0,
+        "f1": 0.9940119760479041,
+        "support": 83,
+        "threshold": 0.775
+      },
+      "only_legs": {
+        "raw_label": "jumping jacks - only legs",
+        "name_vi": "Chỉ chuyển động chân",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.85
+      },
+      "not_jumping": {
+        "raw_label": "jumping jacks - not jumping",
+        "name_vi": "Không bật nhảy",
+        "precision": 0.9074074074074074,
+        "recall": 1.0,
+        "f1": 0.9514563106796117,
+        "support": 49,
+        "threshold": 0.42500000000000004
+      },
+      "puppet_dance": {
+        "raw_label": "jumping jacks - puppet dance",
+        "name_vi": "Chuyển động kiểu múa rối",
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6666666666666666,
+        "support": 1,
+        "threshold": 0.7000000000000001
+      },
+      "opposite": {
+        "raw_label": "jumping jacks - opposite",
+        "name_vi": "Tay chân chuyển động ngược pha",
+        "precision": 0.875,
+        "recall": 0.8974358974358975,
+        "f1": 0.8860759493670886,
+        "support": 78,
+        "threshold": 0.725
+      },
+      "not_synchronized": {
+        "raw_label": "jumping jacks - not synchronized",
+        "name_vi": "Tay chân không đồng bộ",
+        "precision": 0.2,
+        "recall": 0.041666666666666664,
+        "f1": 0.06896551724137931,
+        "support": 24,
+        "threshold": 0.42500000000000004
+      },
+      "single_repetition": {
+        "raw_label": "jumping jacks - single repetition",
+        "name_vi": "Chỉ thực hiện một lần",
+        "precision": 0.4117647058823529,
+        "recall": 0.35,
+        "f1": 0.3783783783783784,
+        "support": 20,
+        "threshold": 0.7000000000000001
+      },
+      "early_stopping": {
+        "raw_label": "jumping jacks - early stopping",
+        "name_vi": "Dừng sớm",
+        "precision": 0.09826589595375723,
+        "recall": 0.7391304347826086,
+        "f1": 0.17346938775510204,
+        "support": 23,
+        "threshold": 0.2
+      },
+      "arms_rom_1_0": {
+        "raw_label": "jumping jacks - arms_rom=1.0",
+        "name_vi": "Tay: mức biên độ 1",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1,
+        "threshold": 0.9
+      },
+      "arms_rom_1_5": {
+        "raw_label": "jumping jacks - arms_rom=1.5",
+        "name_vi": "Tay: mức biên độ 1.5",
+        "precision": 0.5,
+        "recall": 0.2857142857142857,
+        "f1": 0.36363636363636365,
+        "support": 7,
+        "threshold": 0.45000000000000007
+      },
+      "arms_rom_2_0": {
+        "raw_label": "jumping jacks - arms_rom=2.0",
+        "name_vi": "Tay: mức biên độ 2",
+        "precision": 0.6708860759493671,
+        "recall": 0.9137931034482759,
+        "f1": 0.7737226277372263,
+        "support": 58,
+        "threshold": 0.325
+      },
+      "arms_rom_2_5": {
+        "raw_label": "jumping jacks - arms_rom=2.5",
+        "name_vi": "Tay: mức biên độ 2.5",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 3,
+        "threshold": 0.42500000000000004
+      },
+      "arms_rom_3_0": {
+        "raw_label": "jumping jacks - arms_rom=3.0",
+        "name_vi": "Tay: mức biên độ 3",
+        "precision": 0.36585365853658536,
+        "recall": 0.39473684210526316,
+        "f1": 0.379746835443038,
+        "support": 76,
+        "threshold": 0.42500000000000004
+      },
+      "arms_rom_3_5": {
+        "raw_label": "jumping jacks - arms_rom=3.5",
+        "name_vi": "Tay: mức biên độ 3.5",
+        "precision": 0.05263157894736842,
+        "recall": 0.09090909090909091,
+        "f1": 0.06666666666666667,
+        "support": 11,
+        "threshold": 0.15000000000000002
+      },
+      "arms_rom_4_0": {
+        "raw_label": "jumping jacks - arms_rom=4.0",
+        "name_vi": "Tay: mức biên độ 4",
+        "precision": 0.7146666666666667,
+        "recall": 0.8963210702341137,
+        "f1": 0.7952522255192879,
+        "support": 299,
+        "threshold": 0.42500000000000004
+      },
+      "legs_rom_1_0": {
+        "raw_label": "jumping jacks - legs_rom=1.0",
+        "name_vi": "Chân: mức biên độ 1",
+        "precision": 0.6896551724137931,
+        "recall": 0.8695652173913043,
+        "f1": 0.7692307692307693,
+        "support": 23,
+        "threshold": 0.525
+      },
+      "legs_rom_1_5": {
+        "raw_label": "jumping jacks - legs_rom=1.5",
+        "name_vi": "Chân: mức biên độ 1.5",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "legs_rom_2_0": {
+        "raw_label": "jumping jacks - legs_rom=2.0",
+        "name_vi": "Chân: mức biên độ 2",
+        "precision": 0.6979166666666666,
+        "recall": 0.5075757575757576,
+        "f1": 0.5877192982456141,
+        "support": 132,
+        "threshold": 0.42500000000000004
+      },
+      "legs_rom_2_5": {
+        "raw_label": "jumping jacks - legs_rom=2.5",
+        "name_vi": "Chân: mức biên độ 2.5",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 24,
+        "threshold": 0.8
+      },
+      "legs_rom_3_0": {
+        "raw_label": "jumping jacks - legs_rom=3.0",
+        "name_vi": "Chân: mức biên độ 3",
+        "precision": 0.5901639344262295,
+        "recall": 0.7627118644067796,
+        "f1": 0.6654343807763401,
+        "support": 236,
+        "threshold": 0.42500000000000004
+      },
+      "legs_rom_3_5": {
+        "raw_label": "jumping jacks - legs_rom=3.5",
+        "name_vi": "Chân: mức biên độ 3.5",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "legs_rom_4_0": {
+        "raw_label": "jumping jacks - legs_rom=4.0",
+        "name_vi": "Chân: mức biên độ 4",
+        "precision": 0.18032786885245902,
+        "recall": 0.2037037037037037,
+        "f1": 0.19130434782608696,
+        "support": 54,
+        "threshold": 0.725
+      },
+      "speed_0_25": {
+        "raw_label": "jumping jacks - speed=0.25 rps",
+        "name_vi": "Tốc độ 0.25 lần/giây",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.5
+      },
+      "speed_0_50": {
+        "raw_label": "jumping jacks - speed=0.50 rps",
+        "name_vi": "Tốc độ 0.5 lần/giây",
+        "precision": 0.4931506849315068,
+        "recall": 0.5806451612903226,
+        "f1": 0.5333333333333333,
+        "support": 124,
+        "threshold": 0.45000000000000007
+      },
+      "speed_0_75": {
+        "raw_label": "jumping jacks - speed=0.75 rps",
+        "name_vi": "Tốc độ 0.75 lần/giây",
+        "precision": 0.4674329501915709,
+        "recall": 0.6931818181818182,
+        "f1": 0.5583524027459954,
+        "support": 176,
+        "threshold": 0.5750000000000001
+      },
+      "speed_1_00": {
+        "raw_label": "jumping jacks - speed=1.00 rps",
+        "name_vi": "Tốc độ 1 lần/giây",
+        "precision": 0.3671875,
+        "recall": 0.47959183673469385,
+        "f1": 0.415929203539823,
+        "support": 98,
+        "threshold": 0.45000000000000007
+      },
+      "speed_1_25": {
+        "raw_label": "jumping jacks - speed=1.25 rps",
+        "name_vi": "Tốc độ 1.25 lần/giây",
+        "precision": 0.5945945945945946,
+        "recall": 0.7333333333333333,
+        "f1": 0.6567164179104478,
+        "support": 30,
+        "threshold": 0.42500000000000004
+      },
+      "speed_1_50": {
+        "raw_label": "jumping jacks - speed=1.50 rps",
+        "name_vi": "Tốc độ 1.5 lần/giây",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 3,
+        "threshold": 0.42500000000000004
+      },
+      "speed_1_75": {
+        "raw_label": "jumping jacks - speed=1.75 rps",
+        "name_vi": "Tốc độ 1.75 lần/giây",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      }
+    }
+  },
+  "parent_video_test": {
+    "samples": 306,
+    "macro_f1": 0.33592467121509495,
+    "micro_f1": 0.5480471171729696,
+    "exact_match": 0.19934640522875818,
+    "hamming_loss": 0.0821501014198783,
+    "macro_ap_present": 0.45130670727377054,
+    "ap_supported_labels": 25,
+    "per_label": {
+      "only_arms": {
+        "raw_label": "jumping jacks - only arms",
+        "name_vi": "Chỉ chuyển động tay",
+        "precision": 0.9666666666666667,
+        "recall": 0.9354838709677419,
+        "f1": 0.9508196721311475,
+        "support": 31,
+        "threshold": 0.775
+      },
+      "only_legs": {
+        "raw_label": "jumping jacks - only legs",
+        "name_vi": "Chỉ chuyển động chân",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 36,
+        "threshold": 0.85
+      },
+      "not_jumping": {
+        "raw_label": "jumping jacks - not jumping",
+        "name_vi": "Không bật nhảy",
+        "precision": 0.8518518518518519,
+        "recall": 0.92,
+        "f1": 0.8846153846153846,
+        "support": 25,
+        "threshold": 0.42500000000000004
+      },
+      "puppet_dance": {
+        "raw_label": "jumping jacks - puppet dance",
+        "name_vi": "Chuyển động kiểu múa rối",
+        "precision": 0.5,
+        "recall": 0.1,
+        "f1": 0.16666666666666666,
+        "support": 10,
+        "threshold": 0.7000000000000001
+      },
+      "opposite": {
+        "raw_label": "jumping jacks - opposite",
+        "name_vi": "Tay chân chuyển động ngược pha",
+        "precision": 0.8461538461538461,
+        "recall": 0.7333333333333333,
+        "f1": 0.7857142857142857,
+        "support": 30,
+        "threshold": 0.725
+      },
+      "not_synchronized": {
+        "raw_label": "jumping jacks - not synchronized",
+        "name_vi": "Tay chân không đồng bộ",
+        "precision": 0.2,
+        "recall": 0.125,
+        "f1": 0.15384615384615385,
+        "support": 8,
+        "threshold": 0.42500000000000004
+      },
+      "single_repetition": {
+        "raw_label": "jumping jacks - single repetition",
+        "name_vi": "Chỉ thực hiện một lần",
+        "precision": 0.4666666666666667,
+        "recall": 0.30434782608695654,
+        "f1": 0.3684210526315789,
+        "support": 23,
+        "threshold": 0.7000000000000001
+      },
+      "early_stopping": {
+        "raw_label": "jumping jacks - early stopping",
+        "name_vi": "Dừng sớm",
+        "precision": 0.12790697674418605,
+        "recall": 0.7857142857142857,
+        "f1": 0.22,
+        "support": 14,
+        "threshold": 0.2
+      },
+      "arms_rom_1_0": {
+        "raw_label": "jumping jacks - arms_rom=1.0",
+        "name_vi": "Tay: mức biên độ 1",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1,
+        "threshold": 0.9
+      },
+      "arms_rom_1_5": {
+        "raw_label": "jumping jacks - arms_rom=1.5",
+        "name_vi": "Tay: mức biên độ 1.5",
+        "precision": 0.5,
+        "recall": 0.2857142857142857,
+        "f1": 0.36363636363636365,
+        "support": 7,
+        "threshold": 0.45000000000000007
+      },
+      "arms_rom_2_0": {
+        "raw_label": "jumping jacks - arms_rom=2.0",
+        "name_vi": "Tay: mức biên độ 2",
+        "precision": 0.5581395348837209,
+        "recall": 0.8,
+        "f1": 0.6575342465753424,
+        "support": 30,
+        "threshold": 0.325
+      },
+      "arms_rom_2_5": {
+        "raw_label": "jumping jacks - arms_rom=2.5",
+        "name_vi": "Tay: mức biên độ 2.5",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 3,
+        "threshold": 0.42500000000000004
+      },
+      "arms_rom_3_0": {
+        "raw_label": "jumping jacks - arms_rom=3.0",
+        "name_vi": "Tay: mức biên độ 3",
+        "precision": 0.2682926829268293,
+        "recall": 0.4583333333333333,
+        "f1": 0.3384615384615385,
+        "support": 24,
+        "threshold": 0.42500000000000004
+      },
+      "arms_rom_3_5": {
+        "raw_label": "jumping jacks - arms_rom=3.5",
+        "name_vi": "Tay: mức biên độ 3.5",
+        "precision": 0.07692307692307693,
+        "recall": 0.3333333333333333,
+        "f1": 0.125,
+        "support": 3,
+        "threshold": 0.15000000000000002
+      },
+      "arms_rom_4_0": {
+        "raw_label": "jumping jacks - arms_rom=4.0",
+        "name_vi": "Tay: mức biên độ 4",
+        "precision": 0.6013986013986014,
+        "recall": 0.8686868686868687,
+        "f1": 0.7107438016528925,
+        "support": 99,
+        "threshold": 0.42500000000000004
+      },
+      "legs_rom_1_0": {
+        "raw_label": "jumping jacks - legs_rom=1.0",
+        "name_vi": "Chân: mức biên độ 1",
+        "precision": 0.5,
+        "recall": 0.6,
+        "f1": 0.5454545454545454,
+        "support": 10,
+        "threshold": 0.525
+      },
+      "legs_rom_1_5": {
+        "raw_label": "jumping jacks - legs_rom=1.5",
+        "name_vi": "Chân: mức biên độ 1.5",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "legs_rom_2_0": {
+        "raw_label": "jumping jacks - legs_rom=2.0",
+        "name_vi": "Chân: mức biên độ 2",
+        "precision": 0.68,
+        "recall": 0.6666666666666666,
+        "f1": 0.6732673267326733,
+        "support": 51,
+        "threshold": 0.42500000000000004
+      },
+      "legs_rom_2_5": {
+        "raw_label": "jumping jacks - legs_rom=2.5",
+        "name_vi": "Chân: mức biên độ 2.5",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 6,
+        "threshold": 0.8
+      },
+      "legs_rom_3_0": {
+        "raw_label": "jumping jacks - legs_rom=3.0",
+        "name_vi": "Chân: mức biên độ 3",
+        "precision": 0.5511811023622047,
+        "recall": 0.7608695652173914,
+        "f1": 0.639269406392694,
+        "support": 92,
+        "threshold": 0.42500000000000004
+      },
+      "legs_rom_3_5": {
+        "raw_label": "jumping jacks - legs_rom=3.5",
+        "name_vi": "Chân: mức biên độ 3.5",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "legs_rom_4_0": {
+        "raw_label": "jumping jacks - legs_rom=4.0",
+        "name_vi": "Chân: mức biên độ 4",
+        "precision": 0.13333333333333333,
+        "recall": 0.26666666666666666,
+        "f1": 0.17777777777777778,
+        "support": 15,
+        "threshold": 0.725
+      },
+      "speed_0_25": {
+        "raw_label": "jumping jacks - speed=0.25 rps",
+        "name_vi": "Tốc độ 0.25 lần/giây",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.5
+      },
+      "speed_0_50": {
+        "raw_label": "jumping jacks - speed=0.50 rps",
+        "name_vi": "Tốc độ 0.5 lần/giây",
+        "precision": 0.44047619047619047,
+        "recall": 0.7115384615384616,
+        "f1": 0.5441176470588235,
+        "support": 52,
+        "threshold": 0.45000000000000007
+      },
+      "speed_0_75": {
+        "raw_label": "jumping jacks - speed=0.75 rps",
+        "name_vi": "Tốc độ 0.75 lần/giây",
+        "precision": 0.4482758620689655,
+        "recall": 0.7647058823529411,
+        "f1": 0.5652173913043478,
+        "support": 68,
+        "threshold": 0.5750000000000001
+      },
+      "speed_1_00": {
+        "raw_label": "jumping jacks - speed=1.00 rps",
+        "name_vi": "Tốc độ 1 lần/giây",
+        "precision": 0.32,
+        "recall": 0.5161290322580645,
+        "f1": 0.3950617283950617,
+        "support": 31,
+        "threshold": 0.45000000000000007
+      },
+      "speed_1_25": {
+        "raw_label": "jumping jacks - speed=1.25 rps",
+        "name_vi": "Tốc độ 1.25 lần/giây",
+        "precision": 0.35714285714285715,
+        "recall": 0.7142857142857143,
+        "f1": 0.47619047619047616,
+        "support": 7,
+        "threshold": 0.42500000000000004
+      },
+      "speed_1_50": {
+        "raw_label": "jumping jacks - speed=1.50 rps",
+        "name_vi": "Tốc độ 1.5 lần/giây",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1,
+        "threshold": 0.42500000000000004
+      },
+      "speed_1_75": {
+        "raw_label": "jumping jacks - speed=1.75 rps",
+        "name_vi": "Tốc độ 1.75 lần/giây",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      }
+    }
+  },
+  "split_counts": {
+    "train": [
+      758,
+      44,
+      603,
+      48,
+      432,
+      125,
+      148,
+      192,
+      44,
+      49,
+      490,
+      53,
+      810,
+      54,
+      1609,
+      607,
+      4,
+      728,
+      92,
+      1395,
+      7,
+      270,
+      8,
+      725,
+      913,
+      561,
+      217,
+      53,
+      8
+    ],
+    "validation": [
+      129,
+      4,
+      109,
+      8,
+      73,
+      19,
+      28,
+      35,
+      8,
+      5,
+      101,
+      4,
+      119,
+      11,
+      255,
+      96,
+      0,
+      120,
+      17,
+      220,
+      0,
+      43,
+      1,
+      120,
+      143,
+      92,
+      39,
+      6,
+      0
+    ],
+    "test": [
+      83,
+      0,
+      49,
+      1,
+      78,
+      24,
+      20,
+      23,
+      1,
+      7,
+      58,
+      3,
+      76,
+      11,
+      299,
+      23,
+      0,
+      132,
+      24,
+      236,
+      0,
+      54,
+      0,
+      124,
+      176,
+      98,
+      30,
+      3,
+      0
+    ]
+  },
+  "validation": {
+    "samples": 820,
+    "macro_f1": 0.5174414381900067,
+    "micro_f1": 0.6774423579748039,
+    "exact_match": 0.3804878048780488,
+    "hamming_loss": 0.05706476030277544,
+    "macro_ap_present": 0.5430359692026965,
+    "ap_supported_labels": 26,
+    "per_label": {
+      "only_arms": {
+        "raw_label": "jumping jacks - only arms",
+        "name_vi": "Chỉ chuyển động tay",
+        "precision": 0.9389312977099237,
+        "recall": 0.9534883720930233,
+        "f1": 0.9461538461538461,
+        "support": 129,
+        "threshold": 0.775
+      },
+      "only_legs": {
+        "raw_label": "jumping jacks - only legs",
+        "name_vi": "Chỉ chuyển động chân",
+        "precision": 0.6666666666666666,
+        "recall": 0.5,
+        "f1": 0.5714285714285714,
+        "support": 4,
+        "threshold": 0.85
+      },
+      "not_jumping": {
+        "raw_label": "jumping jacks - not jumping",
+        "name_vi": "Không bật nhảy",
+        "precision": 0.9272727272727272,
+        "recall": 0.9357798165137615,
+        "f1": 0.9315068493150684,
+        "support": 109,
+        "threshold": 0.42500000000000004
+      },
+      "puppet_dance": {
+        "raw_label": "jumping jacks - puppet dance",
+        "name_vi": "Chuyển động kiểu múa rối",
+        "precision": 0.8333333333333334,
+        "recall": 0.625,
+        "f1": 0.7142857142857143,
+        "support": 8,
+        "threshold": 0.7000000000000001
+      },
+      "opposite": {
+        "raw_label": "jumping jacks - opposite",
+        "name_vi": "Tay chân chuyển động ngược pha",
+        "precision": 0.8767123287671232,
+        "recall": 0.8767123287671232,
+        "f1": 0.8767123287671232,
+        "support": 73,
+        "threshold": 0.725
+      },
+      "not_synchronized": {
+        "raw_label": "jumping jacks - not synchronized",
+        "name_vi": "Tay chân không đồng bộ",
+        "precision": 0.28,
+        "recall": 0.3684210526315789,
+        "f1": 0.3181818181818182,
+        "support": 19,
+        "threshold": 0.42500000000000004
+      },
+      "single_repetition": {
+        "raw_label": "jumping jacks - single repetition",
+        "name_vi": "Chỉ thực hiện một lần",
+        "precision": 0.37037037037037035,
+        "recall": 0.35714285714285715,
+        "f1": 0.36363636363636365,
+        "support": 28,
+        "threshold": 0.7000000000000001
+      },
+      "early_stopping": {
+        "raw_label": "jumping jacks - early stopping",
+        "name_vi": "Dừng sớm",
+        "precision": 0.14383561643835616,
+        "recall": 0.6,
+        "f1": 0.23204419889502761,
+        "support": 35,
+        "threshold": 0.2
+      },
+      "arms_rom_1_0": {
+        "raw_label": "jumping jacks - arms_rom=1.0",
+        "name_vi": "Tay: mức biên độ 1",
+        "precision": 0.5714285714285714,
+        "recall": 0.5,
+        "f1": 0.5333333333333333,
+        "support": 8,
+        "threshold": 0.9
+      },
+      "arms_rom_1_5": {
+        "raw_label": "jumping jacks - arms_rom=1.5",
+        "name_vi": "Tay: mức biên độ 1.5",
+        "precision": 0.2631578947368421,
+        "recall": 1.0,
+        "f1": 0.4166666666666667,
+        "support": 5,
+        "threshold": 0.45000000000000007
+      },
+      "arms_rom_2_0": {
+        "raw_label": "jumping jacks - arms_rom=2.0",
+        "name_vi": "Tay: mức biên độ 2",
+        "precision": 0.5748031496062992,
+        "recall": 0.7227722772277227,
+        "f1": 0.6403508771929824,
+        "support": 101,
+        "threshold": 0.325
+      },
+      "arms_rom_2_5": {
+        "raw_label": "jumping jacks - arms_rom=2.5",
+        "name_vi": "Tay: mức biên độ 2.5",
+        "precision": 0.09090909090909091,
+        "recall": 0.25,
+        "f1": 0.13333333333333333,
+        "support": 4,
+        "threshold": 0.42500000000000004
+      },
+      "arms_rom_3_0": {
+        "raw_label": "jumping jacks - arms_rom=3.0",
+        "name_vi": "Tay: mức biên độ 3",
+        "precision": 0.5294117647058824,
+        "recall": 0.7563025210084033,
+        "f1": 0.6228373702422145,
+        "support": 119,
+        "threshold": 0.42500000000000004
+      },
+      "arms_rom_3_5": {
+        "raw_label": "jumping jacks - arms_rom=3.5",
+        "name_vi": "Tay: mức biên độ 3.5",
+        "precision": 0.11904761904761904,
+        "recall": 0.45454545454545453,
+        "f1": 0.18867924528301888,
+        "support": 11,
+        "threshold": 0.15000000000000002
+      },
+      "arms_rom_4_0": {
+        "raw_label": "jumping jacks - arms_rom=4.0",
+        "name_vi": "Tay: mức biên độ 4",
+        "precision": 0.6536312849162011,
+        "recall": 0.9176470588235294,
+        "f1": 0.763458401305057,
+        "support": 255,
+        "threshold": 0.42500000000000004
+      },
+      "legs_rom_1_0": {
+        "raw_label": "jumping jacks - legs_rom=1.0",
+        "name_vi": "Chân: mức biên độ 1",
+        "precision": 0.9021739130434783,
+        "recall": 0.8645833333333334,
+        "f1": 0.8829787234042553,
+        "support": 96,
+        "threshold": 0.525
+      },
+      "legs_rom_1_5": {
+        "raw_label": "jumping jacks - legs_rom=1.5",
+        "name_vi": "Chân: mức biên độ 1.5",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "legs_rom_2_0": {
+        "raw_label": "jumping jacks - legs_rom=2.0",
+        "name_vi": "Chân: mức biên độ 2",
+        "precision": 0.5652173913043478,
+        "recall": 0.8666666666666667,
+        "f1": 0.6842105263157895,
+        "support": 120,
+        "threshold": 0.42500000000000004
+      },
+      "legs_rom_2_5": {
+        "raw_label": "jumping jacks - legs_rom=2.5",
+        "name_vi": "Chân: mức biên độ 2.5",
+        "precision": 0.631578947368421,
+        "recall": 0.7058823529411765,
+        "f1": 0.6666666666666666,
+        "support": 17,
+        "threshold": 0.8
+      },
+      "legs_rom_3_0": {
+        "raw_label": "jumping jacks - legs_rom=3.0",
+        "name_vi": "Chân: mức biên độ 3",
+        "precision": 0.6940298507462687,
+        "recall": 0.8454545454545455,
+        "f1": 0.7622950819672131,
+        "support": 220,
+        "threshold": 0.42500000000000004
+      },
+      "legs_rom_3_5": {
+        "raw_label": "jumping jacks - legs_rom=3.5",
+        "name_vi": "Chân: mức biên độ 3.5",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "legs_rom_4_0": {
+        "raw_label": "jumping jacks - legs_rom=4.0",
+        "name_vi": "Chân: mức biên độ 4",
+        "precision": 0.7083333333333334,
+        "recall": 0.7906976744186046,
+        "f1": 0.7472527472527473,
+        "support": 43,
+        "threshold": 0.725
+      },
+      "speed_0_25": {
+        "raw_label": "jumping jacks - speed=0.25 rps",
+        "name_vi": "Tốc độ 0.25 lần/giây",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1,
+        "threshold": 0.5
+      },
+      "speed_0_50": {
+        "raw_label": "jumping jacks - speed=0.50 rps",
+        "name_vi": "Tốc độ 0.5 lần/giây",
+        "precision": 0.5512820512820513,
+        "recall": 0.7166666666666667,
+        "f1": 0.6231884057971014,
+        "support": 120,
+        "threshold": 0.45000000000000007
+      },
+      "speed_0_75": {
+        "raw_label": "jumping jacks - speed=0.75 rps",
+        "name_vi": "Tốc độ 0.75 lần/giây",
+        "precision": 0.4682080924855491,
+        "recall": 0.5664335664335665,
+        "f1": 0.5126582278481012,
+        "support": 143,
+        "threshold": 0.5750000000000001
+      },
+      "speed_1_00": {
+        "raw_label": "jumping jacks - speed=1.00 rps",
+        "name_vi": "Tốc độ 1 lần/giây",
+        "precision": 0.42857142857142855,
+        "recall": 0.6521739130434783,
+        "f1": 0.5172413793103449,
+        "support": 92,
+        "threshold": 0.45000000000000007
+      },
+      "speed_1_25": {
+        "raw_label": "jumping jacks - speed=1.25 rps",
+        "name_vi": "Tốc độ 1.25 lần/giây",
+        "precision": 0.46551724137931033,
+        "recall": 0.6923076923076923,
+        "f1": 0.5567010309278351,
+        "support": 39,
+        "threshold": 0.42500000000000004
+      },
+      "speed_1_50": {
+        "raw_label": "jumping jacks - speed=1.50 rps",
+        "name_vi": "Tốc độ 1.5 lần/giây",
+        "precision": 0.6666666666666666,
+        "recall": 1.0,
+        "f1": 0.8,
+        "support": 6,
+        "threshold": 0.42500000000000004
+      },
+      "speed_1_75": {
+        "raw_label": "jumping jacks - speed=1.75 rps",
+        "name_vi": "Tốc độ 1.75 lần/giây",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      }
+    }
+  },
+  "cpu_onnx_probability_max_error": 3.2782554626464844e-06
+}

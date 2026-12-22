@@ -1,0 +1,481 @@
+{
+  "schema_version": "qualcomm-squat-14-clipbatch-v1-rep-no-context-v1",
+  "best_epoch": 16,
+  "architecture": "skeleton_only",
+  "threshold_source": "validation_only",
+  "target_semantics": "All parent-video labels inherited by each rep; weak supervision.",
+  "split_counts": {
+    "train": [
+      1950,
+      900,
+      870,
+      220,
+      608,
+      2777,
+      470,
+      724,
+      485,
+      777,
+      2240,
+      28,
+      3,
+      351
+    ],
+    "validation": [
+      319,
+      151,
+      186,
+      36,
+      90,
+      489,
+      78,
+      132,
+      90,
+      132,
+      414,
+      6,
+      0,
+      67
+    ],
+    "test": [
+      129,
+      61,
+      60,
+      16,
+      48,
+      160,
+      31,
+      73,
+      55,
+      55,
+      127,
+      0,
+      2,
+      18
+    ]
+  },
+  "validation": {
+    "samples": 767,
+    "micro_f1": 0.7305583756345178,
+    "macro_f1": 0.6334648845129324,
+    "exact_match": 0.30247718383311606,
+    "hamming_loss": 0.12357981002048798,
+    "per_label": {
+      "depth_90": {
+        "raw_label": "squats - 90 degrees",
+        "name_vi": "Gập gối 90°",
+        "precision": 0.6402877697841727,
+        "recall": 0.8369905956112853,
+        "f1": 0.7255434782608695,
+        "support": 319,
+        "threshold": 0.5
+      },
+      "depth_over_90": {
+        "raw_label": "squats - over 90 degrees",
+        "name_vi": "Gập gối vượt 90°",
+        "precision": 0.5238095238095238,
+        "recall": 0.7284768211920529,
+        "f1": 0.6094182825484764,
+        "support": 151,
+        "threshold": 0.35
+      },
+      "shallow": {
+        "raw_label": "squats - shallow",
+        "name_vi": "Xuống nông",
+        "precision": 0.6736401673640168,
+        "recall": 0.8655913978494624,
+        "f1": 0.7576470588235295,
+        "support": 186,
+        "threshold": 0.5
+      },
+      "insufficient": {
+        "raw_label": "squats - insufficient",
+        "name_vi": "Biên độ chưa đủ",
+        "precision": 0.43636363636363634,
+        "recall": 0.6666666666666666,
+        "f1": 0.5274725274725275,
+        "support": 36,
+        "threshold": 0.5750000000000001
+      },
+      "back_not_straight": {
+        "raw_label": "squats - back not straight",
+        "name_vi": "Lưng không thẳng",
+        "precision": 0.7380952380952381,
+        "recall": 0.6888888888888889,
+        "f1": 0.7126436781609196,
+        "support": 90,
+        "threshold": 0.85
+      },
+      "shoulder_width": {
+        "raw_label": "squats - shoulder-width",
+        "name_vi": "Chân rộng bằng vai",
+        "precision": 0.8476190476190476,
+        "recall": 0.9100204498977505,
+        "f1": 0.8777120315581854,
+        "support": 489,
+        "threshold": 0.5750000000000001
+      },
+      "wide": {
+        "raw_label": "squats - wide",
+        "name_vi": "Chân rộng",
+        "precision": 0.8666666666666667,
+        "recall": 0.8333333333333334,
+        "f1": 0.8496732026143791,
+        "support": 78,
+        "threshold": 0.30000000000000004
+      },
+      "narrow": {
+        "raw_label": "squats - narrow",
+        "name_vi": "Chân hẹp",
+        "precision": 0.7737226277372263,
+        "recall": 0.803030303030303,
+        "f1": 0.7881040892193308,
+        "support": 132,
+        "threshold": 0.525
+      },
+      "plie": {
+        "raw_label": "squats - plie",
+        "name_vi": "Kiểu đứng plié",
+        "precision": 0.4852941176470588,
+        "recall": 0.7333333333333333,
+        "f1": 0.584070796460177,
+        "support": 90,
+        "threshold": 0.30000000000000004
+      },
+      "knees_over_toes": {
+        "raw_label": "squats - knees over toes",
+        "name_vi": "Vị trí gối: nhãn gốc mâu thuẫn",
+        "precision": 0.32616487455197135,
+        "recall": 0.6893939393939394,
+        "f1": 0.44282238442822386,
+        "support": 132,
+        "threshold": 0.325
+      },
+      "no_obvious_issue": {
+        "raw_label": "squats - no obvious issue",
+        "name_vi": "Không thấy vấn đề rõ ràng",
+        "precision": 0.7041420118343196,
+        "recall": 0.8623188405797102,
+        "f1": 0.7752442996742671,
+        "support": 414,
+        "threshold": 0.375
+      },
+      "not_visible": {
+        "raw_label": "squats - not visible",
+        "name_vi": "Không nhìn thấy rõ",
+        "precision": 0.45454545454545453,
+        "recall": 0.8333333333333334,
+        "f1": 0.5882352941176471,
+        "support": 6,
+        "threshold": 0.375
+      },
+      "hold": {
+        "raw_label": "squats - hold",
+        "name_vi": "Giữ tư thế",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "starting_late": {
+        "raw_label": "squats - starting late",
+        "name_vi": "Bắt đầu muộn",
+        "precision": 0.6666666666666666,
+        "recall": 0.5970149253731343,
+        "f1": 0.6299212598425197,
+        "support": 67,
+        "threshold": 0.6
+      }
+    }
+  },
+  "test": {
+    "samples": 280,
+    "micro_f1": 0.7102371312897628,
+    "macro_f1": 0.577528817812847,
+    "exact_match": 0.32857142857142857,
+    "hamming_loss": 0.1278061224489796,
+    "per_label": {
+      "depth_90": {
+        "raw_label": "squats - 90 degrees",
+        "name_vi": "Gập gối 90°",
+        "precision": 0.673202614379085,
+        "recall": 0.7984496124031008,
+        "f1": 0.7304964539007093,
+        "support": 129,
+        "threshold": 0.5
+      },
+      "depth_over_90": {
+        "raw_label": "squats - over 90 degrees",
+        "name_vi": "Gập gối vượt 90°",
+        "precision": 0.5769230769230769,
+        "recall": 0.4918032786885246,
+        "f1": 0.5309734513274337,
+        "support": 61,
+        "threshold": 0.35
+      },
+      "shallow": {
+        "raw_label": "squats - shallow",
+        "name_vi": "Xuống nông",
+        "precision": 0.6133333333333333,
+        "recall": 0.7666666666666667,
+        "f1": 0.6814814814814815,
+        "support": 60,
+        "threshold": 0.5
+      },
+      "insufficient": {
+        "raw_label": "squats - insufficient",
+        "name_vi": "Biên độ chưa đủ",
+        "precision": 0.56,
+        "recall": 0.875,
+        "f1": 0.6829268292682927,
+        "support": 16,
+        "threshold": 0.5750000000000001
+      },
+      "back_not_straight": {
+        "raw_label": "squats - back not straight",
+        "name_vi": "Lưng không thẳng",
+        "precision": 0.8378378378378378,
+        "recall": 0.6458333333333334,
+        "f1": 0.7294117647058823,
+        "support": 48,
+        "threshold": 0.85
+      },
+      "shoulder_width": {
+        "raw_label": "squats - shoulder-width",
+        "name_vi": "Chân rộng bằng vai",
+        "precision": 0.8516129032258064,
+        "recall": 0.825,
+        "f1": 0.8380952380952381,
+        "support": 160,
+        "threshold": 0.5750000000000001
+      },
+      "wide": {
+        "raw_label": "squats - wide",
+        "name_vi": "Chân rộng",
+        "precision": 0.8275862068965517,
+        "recall": 0.7741935483870968,
+        "f1": 0.8,
+        "support": 31,
+        "threshold": 0.30000000000000004
+      },
+      "narrow": {
+        "raw_label": "squats - narrow",
+        "name_vi": "Chân hẹp",
+        "precision": 0.9310344827586207,
+        "recall": 0.7397260273972602,
+        "f1": 0.8244274809160306,
+        "support": 73,
+        "threshold": 0.525
+      },
+      "plie": {
+        "raw_label": "squats - plie",
+        "name_vi": "Kiểu đứng plié",
+        "precision": 0.7368421052631579,
+        "recall": 0.509090909090909,
+        "f1": 0.6021505376344086,
+        "support": 55,
+        "threshold": 0.30000000000000004
+      },
+      "knees_over_toes": {
+        "raw_label": "squats - knees over toes",
+        "name_vi": "Vị trí gối: nhãn gốc mâu thuẫn",
+        "precision": 0.4032258064516129,
+        "recall": 0.45454545454545453,
+        "f1": 0.42735042735042733,
+        "support": 55,
+        "threshold": 0.325
+      },
+      "no_obvious_issue": {
+        "raw_label": "squats - no obvious issue",
+        "name_vi": "Không thấy vấn đề rõ ràng",
+        "precision": 0.6686390532544378,
+        "recall": 0.889763779527559,
+        "f1": 0.7635135135135135,
+        "support": 127,
+        "threshold": 0.375
+      },
+      "not_visible": {
+        "raw_label": "squats - not visible",
+        "name_vi": "Không nhìn thấy rõ",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.375
+      },
+      "hold": {
+        "raw_label": "squats - hold",
+        "name_vi": "Giữ tư thế",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 2,
+        "threshold": 1.01
+      },
+      "starting_late": {
+        "raw_label": "squats - starting late",
+        "name_vi": "Bắt đầu muộn",
+        "precision": 0.34146341463414637,
+        "recall": 0.7777777777777778,
+        "f1": 0.4745762711864407,
+        "support": 18,
+        "threshold": 0.6
+      }
+    }
+  },
+  "parent_video_test": {
+    "samples": 215,
+    "micro_f1": 0.6682769726247987,
+    "macro_f1": 0.5491263144333802,
+    "exact_match": 0.23255813953488372,
+    "hamming_loss": 0.13687707641196012,
+    "per_label": {
+      "depth_90": {
+        "raw_label": "squats - 90 degrees",
+        "name_vi": "Gập gối 90°",
+        "precision": 0.6346153846153846,
+        "recall": 0.825,
+        "f1": 0.717391304347826,
+        "support": 80,
+        "threshold": 0.5
+      },
+      "depth_over_90": {
+        "raw_label": "squats - over 90 degrees",
+        "name_vi": "Gập gối vượt 90°",
+        "precision": 0.6046511627906976,
+        "recall": 0.6046511627906976,
+        "f1": 0.6046511627906976,
+        "support": 43,
+        "threshold": 0.35
+      },
+      "shallow": {
+        "raw_label": "squats - shallow",
+        "name_vi": "Xuống nông",
+        "precision": 0.5740740740740741,
+        "recall": 0.7560975609756098,
+        "f1": 0.6526315789473685,
+        "support": 41,
+        "threshold": 0.5
+      },
+      "insufficient": {
+        "raw_label": "squats - insufficient",
+        "name_vi": "Biên độ chưa đủ",
+        "precision": 0.47368421052631576,
+        "recall": 0.28125,
+        "f1": 0.35294117647058826,
+        "support": 32,
+        "threshold": 0.5750000000000001
+      },
+      "back_not_straight": {
+        "raw_label": "squats - back not straight",
+        "name_vi": "Lưng không thẳng",
+        "precision": 0.7931034482758621,
+        "recall": 0.575,
+        "f1": 0.6666666666666666,
+        "support": 40,
+        "threshold": 0.85
+      },
+      "shoulder_width": {
+        "raw_label": "squats - shoulder-width",
+        "name_vi": "Chân rộng bằng vai",
+        "precision": 0.8365384615384616,
+        "recall": 0.6904761904761905,
+        "f1": 0.7565217391304347,
+        "support": 126,
+        "threshold": 0.5750000000000001
+      },
+      "wide": {
+        "raw_label": "squats - wide",
+        "name_vi": "Chân rộng",
+        "precision": 0.8,
+        "recall": 0.8,
+        "f1": 0.8,
+        "support": 20,
+        "threshold": 0.30000000000000004
+      },
+      "narrow": {
+        "raw_label": "squats - narrow",
+        "name_vi": "Chân hẹp",
+        "precision": 0.9230769230769231,
+        "recall": 0.7346938775510204,
+        "f1": 0.8181818181818182,
+        "support": 49,
+        "threshold": 0.525
+      },
+      "plie": {
+        "raw_label": "squats - plie",
+        "name_vi": "Kiểu đứng plié",
+        "precision": 0.6785714285714286,
+        "recall": 0.4523809523809524,
+        "f1": 0.5428571428571428,
+        "support": 42,
+        "threshold": 0.30000000000000004
+      },
+      "knees_over_toes": {
+        "raw_label": "squats - knees over toes",
+        "name_vi": "Vị trí gối: nhãn gốc mâu thuẫn",
+        "precision": 0.4489795918367347,
+        "recall": 0.55,
+        "f1": 0.4943820224719101,
+        "support": 40,
+        "threshold": 0.325
+      },
+      "no_obvious_issue": {
+        "raw_label": "squats - no obvious issue",
+        "name_vi": "Không thấy vấn đề rõ ràng",
+        "precision": 0.6181818181818182,
+        "recall": 0.8717948717948718,
+        "f1": 0.723404255319149,
+        "support": 78,
+        "threshold": 0.375
+      },
+      "not_visible": {
+        "raw_label": "squats - not visible",
+        "name_vi": "Không nhìn thấy rõ",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.375
+      },
+      "hold": {
+        "raw_label": "squats - hold",
+        "name_vi": "Giữ tư thế",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 9,
+        "threshold": 1.01
+      },
+      "starting_late": {
+        "raw_label": "squats - starting late",
+        "name_vi": "Bắt đầu muộn",
+        "precision": 0.42857142857142855,
+        "recall": 0.8,
+        "f1": 0.5581395348837209,
+        "support": 15,
+        "threshold": 0.6
+      }
+    }
+  },
+  "coverage": {
+    "train": {
+      "videos": 3463,
+      "reps": 4319,
+      "videos_without_reps": 675
+    },
+    "validation": {
+      "videos": 610,
+      "reps": 767,
+      "videos_without_reps": 108
+    },
+    "test": {
+      "videos": 215,
+      "reps": 280,
+      "videos_without_reps": 33
+    }
+  },
+  "cpu_onnx_probability_max_error": 9.5367431640625e-07,
+  "warning": "Rep targets are inherited clip labels, not independently verified per-rep form labels."
+}

@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "actual_config_differences": {
+    "person_normalization": [
+      false,
+      true
+    ],
+    "source_hashes": [
+      {
+        "run.py": "6625e6c67c9f828602a9f2ca49f9541873bf7742d5aaed974d545b1e9c80b889",
+        "preprocess.py": "5b8d5370f75992314eca4408eaac5c4b0f3d9a78c01436b7d13d5947e254d29c",
+        "vendor\\stgcnpp_isolated\\__init__.py": "b261ac3a5c755cde479b2e26f885a8cf59748ec68dfb0d2da23ec3fcbdfd2239",
+        "vendor\\stgcnpp_isolated\\gcn_head.py": "568e917df3aa09008cb3897489974ec34e6f0f48c8c95f30b748a9f9d6594021",
+        "vendor\\stgcnpp_isolated\\gcn_utils.py": "50991d0b28b22540f92321b6b80613b14f86bc8aa8cc6d0288d3f8033b5aebf1",
+        "vendor\\stgcnpp_isolated\\graph.py": "ac305dec762a381d4bba159fcbc1333597a2c3ea7b5acb36d429078ff470c515",
+        "vendor\\stgcnpp_isolated\\model.py": "0bebef05d409c607b86c10eac5c0dc7c9e3a0cdfbd3d76d50dac3648bd7933a3",
+        "vendor\\stgcnpp_isolated\\multihead_model.py": "069b4acc15f1db2dc17463789a6b69e2330f015a7017f280fb3e33c7d51d29f0",
+        "vendor\\stgcnpp_isolated\\squat_no_context_model.py": "594bd30df01638a1feb085445a770e36aca2b3548f564e166d5495a1d1e3f5cf",
+        "vendor\\stgcnpp_isolated\\squat_v4_model.py": "40a153e02b72f036d75715af109e367907dcfa0feb8b2cb1fba03b2537aef91c",
+        "vendor\\stgcnpp_isolated\\stgcn_backbone.py": "e9bb9e39abb7ad885e8286b9a4f985aedf67a0a80d22b2bd7e94ff3d6fe7db2e"
+      },
+      {
+        "run.py": "9bb433c2f5c9ba2bcd1477e34f007f53eb9643cef0f5f5da065a5bbd2c27a85f",
+        "preprocess.py": "5b8d5370f75992314eca4408eaac5c4b0f3d9a78c01436b7d13d5947e254d29c",
+        "vendor\\stgcnpp_isolated\\__init__.py": "b261ac3a5c755cde479b2e26f885a8cf59748ec68dfb0d2da23ec3fcbdfd2239",
+        "vendor\\stgcnpp_isolated\\gcn_head.py": "568e917df3aa09008cb3897489974ec34e6f0f48c8c95f30b748a9f9d6594021",
+        "vendor\\stgcnpp_isolated\\gcn_utils.py": "50991d0b28b22540f92321b6b80613b14f86bc8aa8cc6d0288d3f8033b5aebf1",
+        "vendor\\stgcnpp_isolated\\graph.py": "ac305dec762a381d4bba159fcbc1333597a2c3ea7b5acb36d429078ff470c515",
+        "vendor\\stgcnpp_isolated\\model.py": "0bebef05d409c607b86c10eac5c0dc7c9e3a0cdfbd3d76d50dac3648bd7933a3",
+        "vendor\\stgcnpp_isolated\\multihead_model.py": "069b4acc15f1db2dc17463789a6b69e2330f015a7017f280fb3e33c7d51d29f0",
+        "vendor\\stgcnpp_isolated\\squat_no_context_model.py": "594bd30df01638a1feb085445a770e36aca2b3548f564e166d5495a1d1e3f5cf",
+        "vendor\\stgcnpp_isolated\\squat_v4_model.py": "40a153e02b72f036d75715af109e367907dcfa0feb8b2cb1fba03b2537aef91c",
+        "vendor\\stgcnpp_isolated\\stgcn_backbone.py": "e9bb9e39abb7ad885e8286b9a4f985aedf67a0a80d22b2bd7e94ff3d6fe7db2e"
+      }
+    ],
+    "variant": [
+      "A",
+      "AB"
+    ],
+    "noise_sigma": [
+      0.0,
+      0.008
+    ],
+    "mirror": [
+      false,
+      true
+    ]
+  },
+  "initial_states_identical": true,
+  "class_weights_identical": true,
+  "data_files_and_order_seeds_identical": true,
+  "varied_treatment": [
+    "person_normalization",
+    "mirror",
+    "noise_sigma"
+  ],
+  "baseline_reused_unchanged": true,
+  "baseline_train_branch_unchanged": true,
+  "AB_training_settings_match_V4": true,
+  "AB_augmentation_statements_AST_identical_to_V4": true,
+  "executed_runner_hash_verified": true,
+  "training_function_unchanged_since_start": true,
+  "source_hash_difference_reason": "New runner adds AB-only augmentation; original A artifacts retained without editing."
+}

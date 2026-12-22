@@ -1,0 +1,46 @@
+{
+  "exercise": "jumpjack",
+  "variant": "original",
+  "architecture": "ST-GCN++ skeleton-only multi-label",
+  "input_shape": [
+    "batch",
+    3,
+    64,
+    17
+  ],
+  "num_labels": 29,
+  "seed": 42,
+  "data_loader_rng": "PyTorch default CPU generator",
+  "epochs_max": 70,
+  "patience": 16,
+  "min_delta": 1e-05,
+  "batch_size": 32,
+  "lr": 0.001,
+  "weight_decay": 0.0002,
+  "dropout": 0.35,
+  "optimizer": "AdamW",
+  "scheduler": "CosineAnnealingLR eta_min=.00002",
+  "loss": "weighted BCEWithLogitsLoss",
+  "person_normalization": false,
+  "mirror": false,
+  "noise_sigma": 0.0,
+  "parameters": 1120581,
+  "initial_model_state_sha256": "3a4e761f99130de1c2d499c79ce95c1511cde9426e78161e7929d7df39912c5c",
+  "cpu_rng_after_model_init_sha256": "aaae89ac3c349f33451deaebf20bdaacbc30d7b8fa3d9bd9fa055cbaa627bf1a",
+  "checkpoint_selection": "validation macro AP on labels with positive support",
+  "primary_metric": "macro F1 over all labels",
+  "data_files_sha256": {
+    "train": "893ea0f05fc87394c0f5fc97ada1fc4dab95b571e4a9ffcd95297112aac8700e",
+    "validation": "6fc319a33db79514cc48933b69008ed6de36c1aadc94c7bd9c1fd8bf17bccdca",
+    "test": "074b4fa383142aade8f95e53ef28414be586cc5f4e77512a8f65b262ae933606"
+  },
+  "source_hashes": {
+    "runner": "d7c543848087b7f543d8c24a47cab2e48f360f5dc99fab602cb1e012d8dd9eff",
+    "preprocess": "5b8d5370f75992314eca4408eaac5c4b0f3d9a78c01436b7d13d5947e254d29c"
+  },
+  "device": "NVIDIA GeForce RTX 3080",
+  "torch_version": "2.5.1+cu121",
+  "numpy_version": "2.0.2",
+  "sample_weights": "inverse reps per parent video; batch-normalized",
+  "class_weights": "train-only sqrt weighted negative/positive clipped .75..8"
+}

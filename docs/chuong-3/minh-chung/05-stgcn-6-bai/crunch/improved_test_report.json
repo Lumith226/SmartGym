@@ -1,0 +1,631 @@
+{
+  "schema_version": "qualcomm-reverse-crunch-19-128frames-context32-v1-rep-no-context-v1",
+  "best_epoch": 35,
+  "architecture": "skeleton_only",
+  "threshold_source": "validation_only",
+  "target_semantics": "All parent-video labels inherited by each rep; weak supervision.",
+  "split_counts": {
+    "train": [
+      659,
+      571,
+      481,
+      194,
+      139,
+      156,
+      10,
+      467,
+      49,
+      4,
+      17,
+      93,
+      255,
+      5,
+      379,
+      377,
+      408,
+      294,
+      258
+    ],
+    "validation": [
+      112,
+      117,
+      87,
+      44,
+      24,
+      28,
+      2,
+      83,
+      9,
+      0,
+      6,
+      26,
+      46,
+      1,
+      70,
+      72,
+      67,
+      50,
+      57
+    ],
+    "test": [
+      67,
+      35,
+      45,
+      10,
+      10,
+      19,
+      0,
+      34,
+      5,
+      0,
+      0,
+      5,
+      29,
+      0,
+      15,
+      46,
+      38,
+      32,
+      14
+    ]
+  },
+  "validation": {
+    "samples": 402,
+    "micro_f1": 0.5804444444444444,
+    "macro_f1": 0.596017225166777,
+    "exact_match": 0.08706467661691543,
+    "hamming_loss": 0.12359256349829799,
+    "per_label": {
+      "range_90": {
+        "raw_label": "reverse crunches - 90 degrees",
+        "name_vi": "Co chân đến 90°",
+        "precision": 0.5414012738853503,
+        "recall": 0.7589285714285714,
+        "f1": 0.6319702602230484,
+        "support": 112,
+        "threshold": 0.42500000000000004
+      },
+      "range_over_90": {
+        "raw_label": "reverse crunches - over 90 degrees",
+        "name_vi": "Co chân vượt 90°",
+        "precision": 0.6893939393939394,
+        "recall": 0.7777777777777778,
+        "f1": 0.7309236947791165,
+        "support": 117,
+        "threshold": 0.4
+      },
+      "range_below_90": {
+        "raw_label": "reverse crunches - below 90 degrees",
+        "name_vi": "Co chân chưa đến 90°",
+        "precision": 0.6363636363636364,
+        "recall": 0.8045977011494253,
+        "f1": 0.7106598984771574,
+        "support": 87,
+        "threshold": 0.35
+      },
+      "not_raising_hips": {
+        "raw_label": "reverse crunches - not raising hips",
+        "name_vi": "Chưa nâng hông khỏi sàn",
+        "precision": 0.375,
+        "recall": 0.6136363636363636,
+        "f1": 0.46551724137931033,
+        "support": 44,
+        "threshold": 0.325
+      },
+      "extending_legs": {
+        "raw_label": "reverse crunches - extending legs",
+        "name_vi": "Duỗi chân",
+        "precision": 0.6538461538461539,
+        "recall": 0.7083333333333334,
+        "f1": 0.68,
+        "support": 24,
+        "threshold": 0.7000000000000001
+      },
+      "feet_down": {
+        "raw_label": "reverse crunches - feet down",
+        "name_vi": "Bàn chân đặt trên sàn",
+        "precision": 0.8260869565217391,
+        "recall": 0.6785714285714286,
+        "f1": 0.7450980392156863,
+        "support": 28,
+        "threshold": 0.325
+      },
+      "thighs_not_moving": {
+        "raw_label": "reverse crunches - thighs not moving",
+        "name_vi": "Đùi không chuyển động",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "threshold": 0.55
+      },
+      "head_up": {
+        "raw_label": "reverse crunches - head up",
+        "name_vi": "Đầu nâng lên",
+        "precision": 0.8690476190476191,
+        "recall": 0.8795180722891566,
+        "f1": 0.874251497005988,
+        "support": 83,
+        "threshold": 0.375
+      },
+      "frontal": {
+        "raw_label": "reverse crunches - frontal",
+        "name_vi": "Bàn chân hướng về camera",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 9,
+        "threshold": 0.5
+      },
+      "not_moving": {
+        "raw_label": "reverse crunches - not moving",
+        "name_vi": "Không chuyển động",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "getting_into_position": {
+        "raw_label": "reverse crunches - getting into position",
+        "name_vi": "Đang vào tư thế",
+        "precision": 1.0,
+        "recall": 0.16666666666666666,
+        "f1": 0.2857142857142857,
+        "support": 6,
+        "threshold": 0.65
+      },
+      "slow": {
+        "raw_label": "reverse crunches - slow",
+        "name_vi": "Thực hiện chậm",
+        "precision": 0.1506849315068493,
+        "recall": 0.4230769230769231,
+        "f1": 0.2222222222222222,
+        "support": 26,
+        "threshold": 0.375
+      },
+      "fast": {
+        "raw_label": "reverse crunches - fast",
+        "name_vi": "Thực hiện nhanh",
+        "precision": 0.3253012048192771,
+        "recall": 0.5869565217391305,
+        "f1": 0.4186046511627907,
+        "support": 46,
+        "threshold": 0.375
+      },
+      "not_visible": {
+        "raw_label": "reverse crunches - not visible",
+        "name_vi": "Không nhìn thấy rõ",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1,
+        "threshold": 0.8
+      },
+      "height_1": {
+        "raw_label": "reverse crunches - height=1",
+        "name_vi": "Mức nâng 1",
+        "precision": 0.4322033898305085,
+        "recall": 0.7285714285714285,
+        "f1": 0.5425531914893617,
+        "support": 70,
+        "threshold": 0.45000000000000007
+      },
+      "height_2": {
+        "raw_label": "reverse crunches - height=2",
+        "name_vi": "Mức nâng 2",
+        "precision": 0.30978260869565216,
+        "recall": 0.7916666666666666,
+        "f1": 0.4453125,
+        "support": 72,
+        "threshold": 0.42500000000000004
+      },
+      "height_3": {
+        "raw_label": "reverse crunches - height=3",
+        "name_vi": "Mức nâng 3",
+        "precision": 0.3333333333333333,
+        "recall": 0.7014925373134329,
+        "f1": 0.4519230769230769,
+        "support": 67,
+        "threshold": 0.475
+      },
+      "height_4": {
+        "raw_label": "reverse crunches - height=4",
+        "name_vi": "Mức nâng 4",
+        "precision": 0.32941176470588235,
+        "recall": 0.56,
+        "f1": 0.4148148148148148,
+        "support": 50,
+        "threshold": 0.375
+      },
+      "height_5": {
+        "raw_label": "reverse crunches - height=5",
+        "name_vi": "Mức nâng 5",
+        "precision": 0.7708333333333334,
+        "recall": 0.6491228070175439,
+        "f1": 0.7047619047619048,
+        "support": 57,
+        "threshold": 0.225
+      }
+    }
+  },
+  "test": {
+    "samples": 179,
+    "micro_f1": 0.6014127144298688,
+    "macro_f1": 0.455153200957274,
+    "exact_match": 0.11731843575418995,
+    "hamming_loss": 0.11614231108497501,
+    "per_label": {
+      "range_90": {
+        "raw_label": "reverse crunches - 90 degrees",
+        "name_vi": "Co chân đến 90°",
+        "precision": 0.6904761904761905,
+        "recall": 0.8656716417910447,
+        "f1": 0.7682119205298014,
+        "support": 67,
+        "threshold": 0.42500000000000004
+      },
+      "range_over_90": {
+        "raw_label": "reverse crunches - over 90 degrees",
+        "name_vi": "Co chân vượt 90°",
+        "precision": 0.7058823529411765,
+        "recall": 0.6857142857142857,
+        "f1": 0.6956521739130435,
+        "support": 35,
+        "threshold": 0.4
+      },
+      "range_below_90": {
+        "raw_label": "reverse crunches - below 90 degrees",
+        "name_vi": "Co chân chưa đến 90°",
+        "precision": 0.6851851851851852,
+        "recall": 0.8222222222222222,
+        "f1": 0.7474747474747475,
+        "support": 45,
+        "threshold": 0.35
+      },
+      "not_raising_hips": {
+        "raw_label": "reverse crunches - not raising hips",
+        "name_vi": "Chưa nâng hông khỏi sàn",
+        "precision": 0.2631578947368421,
+        "recall": 0.5,
+        "f1": 0.3448275862068966,
+        "support": 10,
+        "threshold": 0.325
+      },
+      "extending_legs": {
+        "raw_label": "reverse crunches - extending legs",
+        "name_vi": "Duỗi chân",
+        "precision": 0.8,
+        "recall": 0.4,
+        "f1": 0.5333333333333333,
+        "support": 10,
+        "threshold": 0.7000000000000001
+      },
+      "feet_down": {
+        "raw_label": "reverse crunches - feet down",
+        "name_vi": "Bàn chân đặt trên sàn",
+        "precision": 0.5,
+        "recall": 0.8421052631578947,
+        "f1": 0.6274509803921569,
+        "support": 19,
+        "threshold": 0.325
+      },
+      "thighs_not_moving": {
+        "raw_label": "reverse crunches - thighs not moving",
+        "name_vi": "Đùi không chuyển động",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.55
+      },
+      "head_up": {
+        "raw_label": "reverse crunches - head up",
+        "name_vi": "Đầu nâng lên",
+        "precision": 0.7906976744186046,
+        "recall": 1.0,
+        "f1": 0.8831168831168831,
+        "support": 34,
+        "threshold": 0.375
+      },
+      "frontal": {
+        "raw_label": "reverse crunches - frontal",
+        "name_vi": "Bàn chân hướng về camera",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5,
+        "threshold": 0.5
+      },
+      "not_moving": {
+        "raw_label": "reverse crunches - not moving",
+        "name_vi": "Không chuyển động",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "getting_into_position": {
+        "raw_label": "reverse crunches - getting into position",
+        "name_vi": "Đang vào tư thế",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.65
+      },
+      "slow": {
+        "raw_label": "reverse crunches - slow",
+        "name_vi": "Thực hiện chậm",
+        "precision": 0.2222222222222222,
+        "recall": 0.4,
+        "f1": 0.2857142857142857,
+        "support": 5,
+        "threshold": 0.375
+      },
+      "fast": {
+        "raw_label": "reverse crunches - fast",
+        "name_vi": "Thực hiện nhanh",
+        "precision": 0.4375,
+        "recall": 0.7241379310344828,
+        "f1": 0.5454545454545454,
+        "support": 29,
+        "threshold": 0.375
+      },
+      "not_visible": {
+        "raw_label": "reverse crunches - not visible",
+        "name_vi": "Không nhìn thấy rõ",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.8
+      },
+      "height_1": {
+        "raw_label": "reverse crunches - height=1",
+        "name_vi": "Mức nâng 1",
+        "precision": 0.22,
+        "recall": 0.7333333333333333,
+        "f1": 0.3384615384615385,
+        "support": 15,
+        "threshold": 0.45000000000000007
+      },
+      "height_2": {
+        "raw_label": "reverse crunches - height=2",
+        "name_vi": "Mức nâng 2",
+        "precision": 0.36633663366336633,
+        "recall": 0.8043478260869565,
+        "f1": 0.5034013605442177,
+        "support": 46,
+        "threshold": 0.42500000000000004
+      },
+      "height_3": {
+        "raw_label": "reverse crunches - height=3",
+        "name_vi": "Mức nâng 3",
+        "precision": 0.390625,
+        "recall": 0.6578947368421053,
+        "f1": 0.49019607843137253,
+        "support": 38,
+        "threshold": 0.475
+      },
+      "height_4": {
+        "raw_label": "reverse crunches - height=4",
+        "name_vi": "Mức nâng 4",
+        "precision": 0.5833333333333334,
+        "recall": 0.4375,
+        "f1": 0.5,
+        "support": 32,
+        "threshold": 0.375
+      },
+      "height_5": {
+        "raw_label": "reverse crunches - height=5",
+        "name_vi": "Mức nâng 5",
+        "precision": 0.4166666666666667,
+        "recall": 0.35714285714285715,
+        "f1": 0.38461538461538464,
+        "support": 14,
+        "threshold": 0.225
+      }
+    }
+  },
+  "parent_video_test": {
+    "samples": 199,
+    "micro_f1": 0.48757396449704143,
+    "macro_f1": 0.3642659669857659,
+    "exact_match": 0.05527638190954774,
+    "hamming_loss": 0.11451996826236445,
+    "per_label": {
+      "range_90": {
+        "raw_label": "reverse crunches - 90 degrees",
+        "name_vi": "Co chân đến 90°",
+        "precision": 0.6229508196721312,
+        "recall": 0.6666666666666666,
+        "f1": 0.6440677966101694,
+        "support": 57,
+        "threshold": 0.42500000000000004
+      },
+      "range_over_90": {
+        "raw_label": "reverse crunches - over 90 degrees",
+        "name_vi": "Co chân vượt 90°",
+        "precision": 0.7,
+        "recall": 0.5526315789473685,
+        "f1": 0.6176470588235294,
+        "support": 38,
+        "threshold": 0.4
+      },
+      "range_below_90": {
+        "raw_label": "reverse crunches - below 90 degrees",
+        "name_vi": "Co chân chưa đến 90°",
+        "precision": 0.6,
+        "recall": 0.525,
+        "f1": 0.56,
+        "support": 40,
+        "threshold": 0.35
+      },
+      "not_raising_hips": {
+        "raw_label": "reverse crunches - not raising hips",
+        "name_vi": "Chưa nâng hông khỏi sàn",
+        "precision": 0.29411764705882354,
+        "recall": 0.38461538461538464,
+        "f1": 0.3333333333333333,
+        "support": 13,
+        "threshold": 0.325
+      },
+      "extending_legs": {
+        "raw_label": "reverse crunches - extending legs",
+        "name_vi": "Duỗi chân",
+        "precision": 0.8,
+        "recall": 0.25,
+        "f1": 0.38095238095238093,
+        "support": 16,
+        "threshold": 0.7000000000000001
+      },
+      "feet_down": {
+        "raw_label": "reverse crunches - feet down",
+        "name_vi": "Bàn chân đặt trên sàn",
+        "precision": 0.47619047619047616,
+        "recall": 0.6666666666666666,
+        "f1": 0.5555555555555556,
+        "support": 15,
+        "threshold": 0.325
+      },
+      "thighs_not_moving": {
+        "raw_label": "reverse crunches - thighs not moving",
+        "name_vi": "Đùi không chuyển động",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1,
+        "threshold": 0.55
+      },
+      "head_up": {
+        "raw_label": "reverse crunches - head up",
+        "name_vi": "Đầu nâng lên",
+        "precision": 0.7741935483870968,
+        "recall": 0.8571428571428571,
+        "f1": 0.8135593220338984,
+        "support": 28,
+        "threshold": 0.375
+      },
+      "frontal": {
+        "raw_label": "reverse crunches - frontal",
+        "name_vi": "Bàn chân hướng về camera",
+        "precision": 1.0,
+        "recall": 0.23076923076923078,
+        "f1": 0.375,
+        "support": 13,
+        "threshold": 0.5
+      },
+      "not_moving": {
+        "raw_label": "reverse crunches - not moving",
+        "name_vi": "Không chuyển động",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 13,
+        "threshold": 1.01
+      },
+      "getting_into_position": {
+        "raw_label": "reverse crunches - getting into position",
+        "name_vi": "Đang vào tư thế",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 11,
+        "threshold": 0.65
+      },
+      "slow": {
+        "raw_label": "reverse crunches - slow",
+        "name_vi": "Thực hiện chậm",
+        "precision": 0.25,
+        "recall": 0.15384615384615385,
+        "f1": 0.19047619047619047,
+        "support": 13,
+        "threshold": 0.375
+      },
+      "fast": {
+        "raw_label": "reverse crunches - fast",
+        "name_vi": "Thực hiện nhanh",
+        "precision": 0.29411764705882354,
+        "recall": 0.7142857142857143,
+        "f1": 0.4166666666666667,
+        "support": 14,
+        "threshold": 0.375
+      },
+      "not_visible": {
+        "raw_label": "reverse crunches - not visible",
+        "name_vi": "Không nhìn thấy rõ",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.8
+      },
+      "height_1": {
+        "raw_label": "reverse crunches - height=1",
+        "name_vi": "Mức nâng 1",
+        "precision": 0.20512820512820512,
+        "recall": 0.42105263157894735,
+        "f1": 0.27586206896551724,
+        "support": 19,
+        "threshold": 0.45000000000000007
+      },
+      "height_2": {
+        "raw_label": "reverse crunches - height=2",
+        "name_vi": "Mức nâng 2",
+        "precision": 0.32857142857142857,
+        "recall": 0.6052631578947368,
+        "f1": 0.42592592592592593,
+        "support": 38,
+        "threshold": 0.42500000000000004
+      },
+      "height_3": {
+        "raw_label": "reverse crunches - height=3",
+        "name_vi": "Mức nâng 3",
+        "precision": 0.3958333333333333,
+        "recall": 0.6333333333333333,
+        "f1": 0.48717948717948717,
+        "support": 30,
+        "threshold": 0.475
+      },
+      "height_4": {
+        "raw_label": "reverse crunches - height=4",
+        "name_vi": "Mức nâng 4",
+        "precision": 0.5652173913043478,
+        "recall": 0.4482758620689655,
+        "f1": 0.5,
+        "support": 29,
+        "threshold": 0.375
+      },
+      "height_5": {
+        "raw_label": "reverse crunches - height=5",
+        "name_vi": "Mức nâng 5",
+        "precision": 0.4166666666666667,
+        "recall": 0.29411764705882354,
+        "f1": 0.3448275862068966,
+        "support": 17,
+        "threshold": 0.225
+      }
+    }
+  },
+  "coverage": {
+    "train": {
+      "videos": 2700,
+      "reps": 2136,
+      "videos_without_reps": 1190
+    },
+    "validation": {
+      "videos": 476,
+      "reps": 402,
+      "videos_without_reps": 194
+    },
+    "test": {
+      "videos": 199,
+      "reps": 179,
+      "videos_without_reps": 74
+    }
+  },
+  "cpu_onnx_probability_max_error": 5.662441253662109e-07,
+  "warning": "Rep targets are inherited clip labels, not independently verified per-rep form labels."
+}

@@ -1,0 +1,30 @@
+Precision: độ chuẩn xác; Recall: độ bao phủ; F1: điểm cân bằng; support: số lượt có nhãn kế thừa.
+micro avg: gộp các quyết định; macro avg: trung bình đều các nhãn;
+weighted avg: trung bình theo số mẫu; samples avg: trung bình theo lượt.
+
+                          precision    recall  f1-score   support
+
+         Co chân đến 90°     0.6056    0.6418    0.6232        67
+        Co chân vượt 90°     0.5789    0.6286    0.6027        35
+    Co chân chưa đến 90°     0.7222    0.5778    0.6420        45
+ Chưa nâng hông khỏi sàn     0.1875    0.3000    0.2308        10
+               Duỗi chân     0.5000    0.3000    0.3750        10
+   Bàn chân đặt trên sàn     0.4390    0.9474    0.6000        19
+   Đùi không chuyển động     0.0000    0.0000    0.0000         0
+            Đầu nâng lên     0.8205    0.9412    0.8767        34
+Bàn chân hướng về camera     1.0000    1.0000    1.0000         5
+       Không chuyển động     0.0000    0.0000    0.0000         0
+         Đang vào tư thế     0.0000    0.0000    0.0000         0
+          Thực hiện chậm     0.0000    0.0000    0.0000         5
+         Thực hiện nhanh     0.4615    0.6207    0.5294        29
+      Không nhìn thấy rõ     0.0000    0.0000    0.0000         0
+              Mức nâng 1     0.1111    0.5333    0.1839        15
+              Mức nâng 2     0.4286    0.3261    0.3704        46
+              Mức nâng 3     0.3571    0.3947    0.3750        38
+              Mức nâng 4     0.3774    0.6250    0.4706        32
+              Mức nâng 5     0.3529    0.4286    0.3871        14
+
+               micro avg     0.4483    0.5792    0.5054       404
+               macro avg     0.3654    0.4350    0.3825       404
+            weighted avg     0.5119    0.5792    0.5294       404
+             samples avg     0.4463    0.5875    0.4937       404

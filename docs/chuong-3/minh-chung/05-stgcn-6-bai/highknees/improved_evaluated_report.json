@@ -1,0 +1,688 @@
+{
+  "variant": "improved",
+  "best_epoch": 18,
+  "threshold_source": "validation_only",
+  "target_semantics": "All parent-video labels inherited by each rep; weak supervision.",
+  "test": {
+    "samples": 2249,
+    "macro_f1": 0.311922468903638,
+    "micro_f1": 0.4242620124973066,
+    "exact_match": 0.29390840373499333,
+    "hamming_loss": 0.07665055436824969,
+    "macro_ap_present": 0.3542540278696935,
+    "ap_supported_labels": 27,
+    "per_label": {
+      "not_straight": {
+        "raw_label": "high knees - not straight",
+        "name_vi": "Gối không di chuyển thẳng lên xuống",
+        "precision": 0.8590604026845637,
+        "recall": 0.9377289377289377,
+        "f1": 0.8966725043782837,
+        "support": 273,
+        "threshold": 0.85
+      },
+      "not_in_place": {
+        "raw_label": "high knees - not in place",
+        "name_vi": "Di chuyển khỏi vị trí",
+        "precision": 0.9621621621621622,
+        "recall": 0.6568265682656826,
+        "f1": 0.7807017543859649,
+        "support": 271,
+        "threshold": 0.55
+      },
+      "arms_down": {
+        "raw_label": "high knees - arms down",
+        "name_vi": "Hai tay hạ xuống",
+        "precision": 0.5968992248062015,
+        "recall": 0.9746835443037974,
+        "f1": 0.7403846153846154,
+        "support": 79,
+        "threshold": 0.375
+      },
+      "not_jumping": {
+        "raw_label": "high knees - not jumping",
+        "name_vi": "Bước chân, không bật nhảy",
+        "precision": 0.7894736842105263,
+        "recall": 0.8267716535433071,
+        "f1": 0.8076923076923077,
+        "support": 127,
+        "threshold": 0.65
+      },
+      "only_left_leg": {
+        "raw_label": "high knees - only left leg",
+        "name_vi": "Chỉ nâng chân trái",
+        "precision": 0.9047619047619048,
+        "recall": 0.6404494382022472,
+        "f1": 0.75,
+        "support": 89,
+        "threshold": 0.875
+      },
+      "only_right_leg": {
+        "raw_label": "high knees - only right leg",
+        "name_vi": "Chỉ nâng chân phải",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.7000000000000001
+      },
+      "single_repetition": {
+        "raw_label": "high knees - single repetition",
+        "name_vi": "Chỉ thực hiện một lượt",
+        "precision": 0.35185185185185186,
+        "recall": 0.2835820895522388,
+        "f1": 0.3140495867768595,
+        "support": 67,
+        "threshold": 0.725
+      },
+      "early_stopping": {
+        "raw_label": "high knees - early stopping",
+        "name_vi": "Dừng bài sớm",
+        "precision": 0.11984282907662082,
+        "recall": 0.44525547445255476,
+        "f1": 0.18885448916408668,
+        "support": 137,
+        "threshold": 0.45000000000000007
+      },
+      "angle_30_0": {
+        "raw_label": "high knees - angle=30.0 degrees",
+        "name_vi": "Góc: mức 30° theo nguồn",
+        "precision": 0.6875,
+        "recall": 0.7333333333333333,
+        "f1": 0.7096774193548387,
+        "support": 45,
+        "threshold": 0.775
+      },
+      "angle_37_5": {
+        "raw_label": "high knees - angle=37.5 degrees",
+        "name_vi": "Góc: mức 37.5° theo nguồn",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.15000000000000002
+      },
+      "angle_45_0": {
+        "raw_label": "high knees - angle=45.0 degrees",
+        "name_vi": "Góc: mức 45° theo nguồn",
+        "precision": 0.40948275862068967,
+        "recall": 0.6551724137931034,
+        "f1": 0.5039787798408488,
+        "support": 145,
+        "threshold": 0.42500000000000004
+      },
+      "angle_52_5": {
+        "raw_label": "high knees - angle=52.5 degrees",
+        "name_vi": "Góc: mức 52.5° theo nguồn",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 19,
+        "threshold": 0.85
+      },
+      "angle_60_0": {
+        "raw_label": "high knees - angle=60.0 degrees",
+        "name_vi": "Góc: mức 60° theo nguồn",
+        "precision": 0.22137404580152673,
+        "recall": 0.5829145728643216,
+        "f1": 0.32088520055325037,
+        "support": 199,
+        "threshold": 0.475
+      },
+      "angle_75_0": {
+        "raw_label": "high knees - angle=75.0 degrees",
+        "name_vi": "Góc: mức 75° theo nguồn",
+        "precision": 0.31066176470588236,
+        "recall": 0.65,
+        "f1": 0.42039800995024873,
+        "support": 260,
+        "threshold": 0.2
+      },
+      "angle_90_0": {
+        "raw_label": "high knees - angle=90.0 degrees",
+        "name_vi": "Góc: mức 90° theo nguồn",
+        "precision": 0.3730407523510972,
+        "recall": 0.5833333333333334,
+        "f1": 0.45506692160611856,
+        "support": 408,
+        "threshold": 0.42500000000000004
+      },
+      "angle_97_5": {
+        "raw_label": "high knees - angle=97.5 degrees",
+        "name_vi": "Góc: mức 97.5° theo nguồn",
+        "precision": 0.08333333333333333,
+        "recall": 0.041666666666666664,
+        "f1": 0.05555555555555555,
+        "support": 24,
+        "threshold": 0.42500000000000004
+      },
+      "angle_105_0": {
+        "raw_label": "high knees - angle=105.0 degrees",
+        "name_vi": "Góc: mức 105° theo nguồn",
+        "precision": 0.18085106382978725,
+        "recall": 0.3090909090909091,
+        "f1": 0.22818791946308725,
+        "support": 55,
+        "threshold": 0.5750000000000001
+      },
+      "speed_0_50": {
+        "raw_label": "high knees - speed=0.50 rps",
+        "name_vi": "Tốc độ: mức 0.5 rps",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "speed_1_00": {
+        "raw_label": "high knees - speed=1.00 rps",
+        "name_vi": "Tốc độ: mức 1 rps",
+        "precision": 0.8253968253968254,
+        "recall": 0.7222222222222222,
+        "f1": 0.7703703703703704,
+        "support": 144,
+        "threshold": 0.6
+      },
+      "speed_1_25": {
+        "raw_label": "high knees - speed=1.25 rps",
+        "name_vi": "Tốc độ: mức 1.25 rps",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 14,
+        "threshold": 0.5
+      },
+      "speed_1_50": {
+        "raw_label": "high knees - speed=1.50 rps",
+        "name_vi": "Tốc độ: mức 1.5 rps",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 19,
+        "threshold": 0.725
+      },
+      "speed_1_75": {
+        "raw_label": "high knees - speed=1.75 rps",
+        "name_vi": "Tốc độ: mức 1.75 rps",
+        "precision": 0.08235294117647059,
+        "recall": 0.20588235294117646,
+        "f1": 0.11764705882352941,
+        "support": 34,
+        "threshold": 0.1
+      },
+      "speed_2_00": {
+        "raw_label": "high knees - speed=2.00 rps",
+        "name_vi": "Tốc độ: mức 2 rps",
+        "precision": 0.15953307392996108,
+        "recall": 0.44565217391304346,
+        "f1": 0.2349570200573066,
+        "support": 92,
+        "threshold": 0.45000000000000007
+      },
+      "speed_2_25": {
+        "raw_label": "high knees - speed=2.25 rps",
+        "name_vi": "Tốc độ: mức 2.25 rps",
+        "precision": 0.06513409961685823,
+        "recall": 0.21518987341772153,
+        "f1": 0.1,
+        "support": 79,
+        "threshold": 0.35
+      },
+      "speed_2_50": {
+        "raw_label": "high knees - speed=2.50 rps",
+        "name_vi": "Tốc độ: mức 2.5 rps",
+        "precision": 0.25407608695652173,
+        "recall": 0.7601626016260162,
+        "f1": 0.38085539714867617,
+        "support": 246,
+        "threshold": 0.25
+      },
+      "speed_2_75": {
+        "raw_label": "high knees - speed=2.75 rps",
+        "name_vi": "Tốc độ: mức 2.75 rps",
+        "precision": 0.21641791044776118,
+        "recall": 0.26126126126126126,
+        "f1": 0.23673469387755103,
+        "support": 111,
+        "threshold": 0.55
+      },
+      "speed_3_00": {
+        "raw_label": "high knees - speed=3.00 rps",
+        "name_vi": "Tốc độ: mức 3 rps",
+        "precision": 0.2471655328798186,
+        "recall": 0.3879003558718861,
+        "f1": 0.30193905817174516,
+        "support": 281,
+        "threshold": 0.275
+      },
+      "speed_3_25": {
+        "raw_label": "high knees - speed=3.25 rps",
+        "name_vi": "Tốc độ: mức 3.25 rps",
+        "precision": 0.05263157894736842,
+        "recall": 0.058823529411764705,
+        "f1": 0.05555555555555555,
+        "support": 17,
+        "threshold": 0.9
+      },
+      "speed_3_50": {
+        "raw_label": "high knees - speed=3.50 rps",
+        "name_vi": "Tốc độ: mức 3.5 rps",
+        "precision": 0.25,
+        "recall": 0.2914285714285714,
+        "f1": 0.2691292875989446,
+        "support": 175,
+        "threshold": 0.30000000000000004
+      },
+      "speed_3_75": {
+        "raw_label": "high knees - speed=3.75 rps",
+        "name_vi": "Tốc độ: mức 3.75 rps",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.1
+      },
+      "speed_4_00": {
+        "raw_label": "high knees - speed=4.00 rps",
+        "name_vi": "Tốc độ: mức 4 rps",
+        "precision": 0.01694915254237288,
+        "recall": 0.14285714285714285,
+        "f1": 0.030303030303030304,
+        "support": 7,
+        "threshold": 0.25
+      }
+    }
+  },
+  "parent_video_test": {
+    "samples": 307,
+    "macro_f1": 0.28756036828595927,
+    "micro_f1": 0.3591363875724065,
+    "exact_match": 0.20521172638436483,
+    "hamming_loss": 0.12787643164862877,
+    "macro_ap_present": 0.36751377874567837,
+    "ap_supported_labels": 27,
+    "per_label": {
+      "not_straight": {
+        "raw_label": "high knees - not straight",
+        "name_vi": "Gối không di chuyển thẳng lên xuống",
+        "precision": 0.5869565217391305,
+        "recall": 0.9642857142857143,
+        "f1": 0.7297297297297297,
+        "support": 28,
+        "threshold": 0.85
+      },
+      "not_in_place": {
+        "raw_label": "high knees - not in place",
+        "name_vi": "Di chuyển khỏi vị trí",
+        "precision": 0.8484848484848485,
+        "recall": 0.9333333333333333,
+        "f1": 0.8888888888888888,
+        "support": 30,
+        "threshold": 0.55
+      },
+      "arms_down": {
+        "raw_label": "high knees - arms down",
+        "name_vi": "Hai tay hạ xuống",
+        "precision": 0.25,
+        "recall": 1.0,
+        "f1": 0.4,
+        "support": 7,
+        "threshold": 0.375
+      },
+      "not_jumping": {
+        "raw_label": "high knees - not jumping",
+        "name_vi": "Bước chân, không bật nhảy",
+        "precision": 0.6428571428571429,
+        "recall": 0.9642857142857143,
+        "f1": 0.7714285714285715,
+        "support": 28,
+        "threshold": 0.65
+      },
+      "only_left_leg": {
+        "raw_label": "high knees - only left leg",
+        "name_vi": "Chỉ nâng chân trái",
+        "precision": 0.7916666666666666,
+        "recall": 0.7916666666666666,
+        "f1": 0.7916666666666666,
+        "support": 24,
+        "threshold": 0.875
+      },
+      "only_right_leg": {
+        "raw_label": "high knees - only right leg",
+        "name_vi": "Chỉ nâng chân phải",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.7000000000000001
+      },
+      "single_repetition": {
+        "raw_label": "high knees - single repetition",
+        "name_vi": "Chỉ thực hiện một lượt",
+        "precision": 0.358974358974359,
+        "recall": 0.6086956521739131,
+        "f1": 0.45161290322580644,
+        "support": 23,
+        "threshold": 0.725
+      },
+      "early_stopping": {
+        "raw_label": "high knees - early stopping",
+        "name_vi": "Dừng bài sớm",
+        "precision": 0.152,
+        "recall": 0.7916666666666666,
+        "f1": 0.2550335570469799,
+        "support": 24,
+        "threshold": 0.45000000000000007
+      },
+      "angle_30_0": {
+        "raw_label": "high knees - angle=30.0 degrees",
+        "name_vi": "Góc: mức 30° theo nguồn",
+        "precision": 0.5,
+        "recall": 0.32,
+        "f1": 0.3902439024390244,
+        "support": 25,
+        "threshold": 0.775
+      },
+      "angle_37_5": {
+        "raw_label": "high knees - angle=37.5 degrees",
+        "name_vi": "Góc: mức 37.5° theo nguồn",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.15000000000000002
+      },
+      "angle_45_0": {
+        "raw_label": "high knees - angle=45.0 degrees",
+        "name_vi": "Góc: mức 45° theo nguồn",
+        "precision": 0.22727272727272727,
+        "recall": 0.8823529411764706,
+        "f1": 0.3614457831325301,
+        "support": 17,
+        "threshold": 0.42500000000000004
+      },
+      "angle_52_5": {
+        "raw_label": "high knees - angle=52.5 degrees",
+        "name_vi": "Góc: mức 52.5° theo nguồn",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 2,
+        "threshold": 0.85
+      },
+      "angle_60_0": {
+        "raw_label": "high knees - angle=60.0 degrees",
+        "name_vi": "Góc: mức 60° theo nguồn",
+        "precision": 0.1574074074074074,
+        "recall": 0.9444444444444444,
+        "f1": 0.2698412698412698,
+        "support": 18,
+        "threshold": 0.475
+      },
+      "angle_75_0": {
+        "raw_label": "high knees - angle=75.0 degrees",
+        "name_vi": "Góc: mức 75° theo nguồn",
+        "precision": 0.15126050420168066,
+        "recall": 0.8571428571428571,
+        "f1": 0.2571428571428571,
+        "support": 21,
+        "threshold": 0.2
+      },
+      "angle_90_0": {
+        "raw_label": "high knees - angle=90.0 degrees",
+        "name_vi": "Góc: mức 90° theo nguồn",
+        "precision": 0.2682926829268293,
+        "recall": 0.9428571428571428,
+        "f1": 0.4177215189873418,
+        "support": 35,
+        "threshold": 0.42500000000000004
+      },
+      "angle_97_5": {
+        "raw_label": "high knees - angle=97.5 degrees",
+        "name_vi": "Góc: mức 97.5° theo nguồn",
+        "precision": 0.1,
+        "recall": 0.5,
+        "f1": 0.16666666666666666,
+        "support": 2,
+        "threshold": 0.42500000000000004
+      },
+      "angle_105_0": {
+        "raw_label": "high knees - angle=105.0 degrees",
+        "name_vi": "Góc: mức 105° theo nguồn",
+        "precision": 0.0967741935483871,
+        "recall": 0.5,
+        "f1": 0.16216216216216217,
+        "support": 6,
+        "threshold": 0.5750000000000001
+      },
+      "speed_0_50": {
+        "raw_label": "high knees - speed=0.50 rps",
+        "name_vi": "Tốc độ: mức 0.5 rps",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 1.01
+      },
+      "speed_1_00": {
+        "raw_label": "high knees - speed=1.00 rps",
+        "name_vi": "Tốc độ: mức 1 rps",
+        "precision": 0.6842105263157895,
+        "recall": 0.9629629629629629,
+        "f1": 0.8,
+        "support": 27,
+        "threshold": 0.6
+      },
+      "speed_1_25": {
+        "raw_label": "high knees - speed=1.25 rps",
+        "name_vi": "Tốc độ: mức 1.25 rps",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 2,
+        "threshold": 0.5
+      },
+      "speed_1_50": {
+        "raw_label": "high knees - speed=1.50 rps",
+        "name_vi": "Tốc độ: mức 1.5 rps",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 2,
+        "threshold": 0.725
+      },
+      "speed_1_75": {
+        "raw_label": "high knees - speed=1.75 rps",
+        "name_vi": "Tốc độ: mức 1.75 rps",
+        "precision": 0.023255813953488372,
+        "recall": 0.25,
+        "f1": 0.0425531914893617,
+        "support": 4,
+        "threshold": 0.1
+      },
+      "speed_2_00": {
+        "raw_label": "high knees - speed=2.00 rps",
+        "name_vi": "Tốc độ: mức 2 rps",
+        "precision": 0.11235955056179775,
+        "recall": 1.0,
+        "f1": 0.20202020202020202,
+        "support": 10,
+        "threshold": 0.45000000000000007
+      },
+      "speed_2_25": {
+        "raw_label": "high knees - speed=2.25 rps",
+        "name_vi": "Tốc độ: mức 2.25 rps",
+        "precision": 0.06060606060606061,
+        "recall": 0.8571428571428571,
+        "f1": 0.11320754716981132,
+        "support": 7,
+        "threshold": 0.35
+      },
+      "speed_2_50": {
+        "raw_label": "high knees - speed=2.50 rps",
+        "name_vi": "Tốc độ: mức 2.5 rps",
+        "precision": 0.14743589743589744,
+        "recall": 1.0,
+        "f1": 0.2569832402234637,
+        "support": 23,
+        "threshold": 0.25
+      },
+      "speed_2_75": {
+        "raw_label": "high knees - speed=2.75 rps",
+        "name_vi": "Tốc độ: mức 2.75 rps",
+        "precision": 0.11363636363636363,
+        "recall": 0.45454545454545453,
+        "f1": 0.18181818181818182,
+        "support": 11,
+        "threshold": 0.55
+      },
+      "speed_3_00": {
+        "raw_label": "high knees - speed=3.00 rps",
+        "name_vi": "Tốc độ: mức 3 rps",
+        "precision": 0.24175824175824176,
+        "recall": 0.8461538461538461,
+        "f1": 0.37606837606837606,
+        "support": 26,
+        "threshold": 0.275
+      },
+      "speed_3_25": {
+        "raw_label": "high knees - speed=3.25 rps",
+        "name_vi": "Tốc độ: mức 3.25 rps",
+        "precision": 0.125,
+        "recall": 1.0,
+        "f1": 0.2222222222222222,
+        "support": 1,
+        "threshold": 0.9
+      },
+      "speed_3_50": {
+        "raw_label": "high knees - speed=3.50 rps",
+        "name_vi": "Tốc độ: mức 3.5 rps",
+        "precision": 0.2,
+        "recall": 0.8333333333333334,
+        "f1": 0.3225806451612903,
+        "support": 12,
+        "threshold": 0.30000000000000004
+      },
+      "speed_3_75": {
+        "raw_label": "high knees - speed=3.75 rps",
+        "name_vi": "Tốc độ: mức 3.75 rps",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.1
+      },
+      "speed_4_00": {
+        "raw_label": "high knees - speed=4.00 rps",
+        "name_vi": "Tốc độ: mức 4 rps",
+        "precision": 0.043478260869565216,
+        "recall": 1.0,
+        "f1": 0.08333333333333333,
+        "support": 1,
+        "threshold": 0.25
+      }
+    }
+  },
+  "split_counts": {
+    "train": [
+      2189,
+      1773,
+      1122,
+      1183,
+      680,
+      88,
+      596,
+      1045,
+      451,
+      38,
+      1180,
+      313,
+      2289,
+      1017,
+      2371,
+      154,
+      585,
+      29,
+      1185,
+      28,
+      320,
+      146,
+      1846,
+      755,
+      1975,
+      574,
+      1125,
+      95,
+      417,
+      62,
+      315
+    ],
+    "validation": [
+      358,
+      291,
+      234,
+      223,
+      115,
+      17,
+      125,
+      193,
+      92,
+      11,
+      198,
+      40,
+      423,
+      171,
+      442,
+      29,
+      101,
+      0,
+      201,
+      4,
+      54,
+      22,
+      352,
+      117,
+      320,
+      86,
+      217,
+      1,
+      78,
+      17,
+      65
+    ],
+    "test": [
+      273,
+      271,
+      79,
+      127,
+      89,
+      0,
+      67,
+      137,
+      45,
+      0,
+      145,
+      19,
+      199,
+      260,
+      408,
+      24,
+      55,
+      0,
+      144,
+      14,
+      19,
+      34,
+      92,
+      79,
+      246,
+      111,
+      281,
+      17,
+      175,
+      0,
+      7
+    ]
+  },
+  "matches_saved_predictions": true
+}

@@ -1,0 +1,46 @@
+{
+  "exercise": "highknees",
+  "variant": "original",
+  "architecture": "ST-GCN++ skeleton-only multi-label",
+  "input_shape": [
+    "batch",
+    3,
+    64,
+    17
+  ],
+  "num_labels": 31,
+  "seed": 42,
+  "data_loader_rng": "PyTorch default CPU generator",
+  "epochs_max": 70,
+  "patience": 16,
+  "min_delta": 1e-05,
+  "batch_size": 32,
+  "lr": 0.001,
+  "weight_decay": 0.0002,
+  "dropout": 0.35,
+  "optimizer": "AdamW",
+  "scheduler": "CosineAnnealingLR eta_min=.00002",
+  "loss": "weighted BCEWithLogitsLoss",
+  "person_normalization": false,
+  "mirror": false,
+  "noise_sigma": 0.0,
+  "parameters": 1121095,
+  "initial_model_state_sha256": "6177e2d19a8fabdfeace28b09046d3a71bbd397c51ec95612ca695a51f9d3097",
+  "cpu_rng_after_model_init_sha256": "9088c738203e8e756c0870c0944ff279f6ce90b9cdd3b0b07a595a5c2dbe6229",
+  "checkpoint_selection": "validation macro AP on labels with positive support",
+  "primary_metric": "macro F1 over all labels",
+  "data_files_sha256": {
+    "train": "402c1ba571cc9875bd5b6e8c14f82fd3867a9f72c8ed28fc4d496a0ebd6951c9",
+    "validation": "94cb800821d6455c78af64c9e71bec24cd3bdca12a39263e89239b523e3af2f7",
+    "test": "7549f97c81a1b3d715f76842f4c35beb31977f36c12fd0de35229ddd00d2ac73"
+  },
+  "source_hashes": {
+    "runner": "d7c543848087b7f543d8c24a47cab2e48f360f5dc99fab602cb1e012d8dd9eff",
+    "preprocess": "5b8d5370f75992314eca4408eaac5c4b0f3d9a78c01436b7d13d5947e254d29c"
+  },
+  "device": "NVIDIA GeForce RTX 3080",
+  "torch_version": "2.5.1+cu121",
+  "numpy_version": "2.0.2",
+  "sample_weights": "inverse reps per parent video; batch-normalized",
+  "class_weights": "train-only sqrt weighted negative/positive clipped .75..8"
+}

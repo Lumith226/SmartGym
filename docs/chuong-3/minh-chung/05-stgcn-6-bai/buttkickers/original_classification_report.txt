@@ -1,0 +1,25 @@
+Precision: độ chuẩn xác; Recall: độ bao phủ; F1: điểm cân bằng; support: số lượt có nhãn kế thừa.
+micro avg: gộp các quyết định; macro avg: trung bình đều các nhãn;
+weighted avg: trung bình theo số mẫu; samples avg: trung bình theo lượt.
+
+                                          precision    recall  f1-score   support
+
+Đưa gối ra trước thay vì bàn chân ra sau     0.6832    0.5149    0.5872       134
+        Bàn chân nâng thấp, còn dưới gối     0.1905    0.1600    0.1739        25
+                      Bước từng chân một     0.8605    0.9737    0.9136        38
+                     Nhìn xuống bàn chân     0.4615    0.8654    0.6020       104
+                   Di chuyển khỏi vị trí     0.9643    0.2596    0.4091       104
+                  Bàn chân khuất sau gối     0.6212    0.7797    0.6915       345
+                 Không thấy đầy đủ người     0.0000    0.0000    0.0000         0
+                            Dừng bài sớm     0.0896    0.5135    0.1526        37
+                       Tốc độ: mức 1 rps     0.4902    1.0000    0.6579        25
+                     Tốc độ: mức 1.2 rps     0.1429    0.7500    0.2400         8
+                     Tốc độ: mức 1.6 rps     0.2400    0.2069    0.2222        29
+                       Tốc độ: mức 2 rps     0.1825    0.9109    0.3041       101
+                     Tốc độ: mức 2.5 rps     0.2218    0.8652    0.3531       141
+                       Tốc độ: mức 3 rps     0.6119    0.7387    0.6694       333
+
+                               micro avg     0.3882    0.7107    0.5021      1424
+                               macro avg     0.4114    0.6099    0.4269      1424
+                            weighted avg     0.5399    0.7107    0.5585      1424
+                             samples avg     0.4147    0.6793    0.5033      1424

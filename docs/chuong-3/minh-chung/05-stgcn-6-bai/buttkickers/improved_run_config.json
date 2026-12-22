@@ -1,0 +1,33 @@
+{
+  "architecture": "ST-GCN++ skeleton-only multi-label",
+  "input_shape": [
+    "batch",
+    3,
+    64,
+    17
+  ],
+  "seed": 42,
+  "epochs_max": 70,
+  "patience": 16,
+  "batch_size": 32,
+  "lr": 0.001,
+  "weight_decay": 0.0002,
+  "dropout": 0.35,
+  "optimizer": "AdamW",
+  "scheduler": "CosineAnnealingLR eta_min=.00002",
+  "loss": "weighted BCEWithLogitsLoss",
+  "sample_weights": "inverse reps per parent video; batch-normalized",
+  "positive_weights": "sqrt train weighted negative/positive ratio clipped .75..8",
+  "label_policy": "All parent-video labels inherited by each rep; weak supervision.",
+  "cut_version": "phase-confirmed-padding-v2-six-exercises",
+  "preprocess_version": "rep-skeleton64-v1",
+  "noise_sigma": 0.008,
+  "mirror": true,
+  "manifest_sha256": "8b6fdc3ec5473adfe554884aebe66cd20c3a809102739c39f54bdd66a20b088d",
+  "source_hashes": {
+    "train_rep_no_context_v4.py": "38c0c001dd4af8777c51286a15b0ef19106df1da154c6ef5ca8e2cb7ec866112",
+    "scipy_rep_cutter.py": "db81469097a6b9ff607743dbe92862c320769f57bef5a8dc4d5fedf28b1bedfe",
+    "rep_skeleton.py": "6b8877e708051163d7f35f13d3e4b5028fe71ddffbd747ed9a323930ce548915",
+    "squat_no_context_model.py": "594bd30df01638a1feb085445a770e36aca2b3548f564e166d5495a1d1e3f5cf"
+  }
+}

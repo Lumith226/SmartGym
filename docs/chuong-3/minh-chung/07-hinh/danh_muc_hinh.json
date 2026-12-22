@@ -1,0 +1,242 @@
+[
+  {
+    "figure": "Hình 3.1",
+    "file": "3-01_fit3d_hinh_01.jpg",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_01.jpg",
+    "caption": "Hình 3.1. Năm bài tập Fit3D. Điểm xanh là khớp tham chiếu, đường tím là dự đoán."
+  },
+  {
+    "figure": "Hình 3.2",
+    "file": "3-02_fit3d_tong_quan_pck.png",
+    "source_rel": "assets_chuong3_a_ab/fit3d_tong_quan_pck.png",
+    "caption": "Hình 3.2. So sánh điểm tìm khớp của 10 mô hình trên năm nhóm bài Fit3D. Ô viền cam là điểm cao nhất của từng bài."
+  },
+  {
+    "figure": "Hình 3.3",
+    "file": "3-03_fit3d_hinh_13.png",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_13.png",
+    "caption": "Hình 3.3. Kết quả tìm khớp theo bốn góc camera."
+  },
+  {
+    "figure": "Hình 3.4",
+    "file": "3-04_fit3d_hinh_05.jpg",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_05.jpg",
+    "caption": "Hình 3.4. Đối chiếu khớp dự đoán và khớp tham chiếu ở một khung hình chống đẩy."
+  },
+  {
+    "figure": "Hình 3.5",
+    "file": "3-05_fit3d_hinh_14.jpg",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_14.jpg",
+    "caption": "Hình 3.5. Cùng một thời điểm chống đẩy được quan sát từ bốn camera."
+  },
+  {
+    "figure": "Hình 3.6",
+    "file": "3-06_fit3d_hinh_11.jpg",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_11.jpg",
+    "caption": "Hình 3.6. Đối chiếu khớp dự đoán và khớp tham chiếu ở một khung hình mule kick."
+  },
+  {
+    "figure": "Hình 3.7",
+    "file": "3-07_fit3d_hinh_15.png",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_15.png",
+    "caption": "Hình 3.7. Ảnh hưởng của che khuất trong thử nghiệm squat và chống đẩy."
+  },
+  {
+    "figure": "Hình 3.8",
+    "file": "3-08_fit3d_hinh_12.png",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_12.png",
+    "caption": "Hình 3.8. So sánh chất lượng khớp, tốc độ và dung lượng của các mô hình."
+  },
+  {
+    "figure": "Hình 3.9",
+    "file": "3-09_repcount_phan_bo_nhan.png",
+    "source_rel": "assets_phan_tich_dong_tac/repcount_phan_bo_nhan.png",
+    "caption": "Hình 3.9. Phân bố bốn nhóm nhãn do dự án xây dựng trên các bài RepCount đã trích xuất."
+  },
+  {
+    "figure": "Hình 3.10",
+    "file": "3-10_qualcomm_phan_bo_nhan_sau_bai.png",
+    "source_rel": "assets_chuong3_a_ab/qualcomm_phan_bo_nhan_sau_bai.png",
+    "caption": "Hình 3.10. Phân bố số nhãn trên video của sáu bài Qualcomm."
+  },
+  {
+    "figure": "Hình 3.11",
+    "file": "3-11_pipeline_current.png",
+    "source_rel": "assets_chuong3_a_ab/pipeline_current.png",
+    "caption": "Hình 3.11. Quy trình phân tích một lượt tập từ video."
+  },
+  {
+    "figure": "Hình 3.12",
+    "file": "3-12_repcount_tong_quan_ket_qua.png",
+    "source_rel": "assets_chuong3_a_ab/repcount_tong_quan_ket_qua.png",
+    "caption": "Hình 3.12. Tỷ lệ đúng và F1 trung bình trên ba bài RepCount được dùng để đối chiếu."
+  },
+  {
+    "figure": "Hình 3.13",
+    "file": "3-13_repcount_ma_tran_squat.png",
+    "source_rel": "assets_phan_tich_dong_tac/repcount_ma_tran_squat.png",
+    "caption": "Hình 3.13. Ma trận phân loại squat theo nhãn quy tắc trên RepCount."
+  },
+  {
+    "figure": "Hình 3.14",
+    "file": "3-14_squat_demo_match.png",
+    "source_rel": "assets_chuong3_a_ab/squat_demo_match.png",
+    "caption": "Hình 3.14. Mô hình nhận đủ các nhãn của video squat."
+  },
+  {
+    "figure": "Hình 3.15",
+    "file": "3-15_squat_demo_extra.png",
+    "source_rel": "assets_chuong3_a_ab/squat_demo_extra.png",
+    "caption": "Hình 3.15. Mô hình báo thêm nhãn gập gối vượt 90°."
+  },
+  {
+    "figure": "Hình 3.16",
+    "file": "3-16_squat_demo_missing.png",
+    "source_rel": "assets_chuong3_a_ab/squat_demo_missing.png",
+    "caption": "Hình 3.16. Mô hình bỏ sót nhãn chân rộng bằng vai."
+  },
+  {
+    "figure": "Hình 3.17",
+    "file": "3-17_qualcomm_tong_quan_theo_luot.png",
+    "source_rel": "assets_chuong3_a_ab/qualcomm_tong_quan_theo_luot.png",
+    "caption": "Hình 3.17. So sánh mô hình gốc và cải tiến theo lượt trên đủ sáu động tác Qualcomm."
+  },
+  {
+    "figure": "Hình 3.18",
+    "file": "3-18_qualcomm_tong_quan_ap.png",
+    "source_rel": "assets_chuong3_a_ab/qualcomm_tong_quan_ap.png",
+    "caption": "Hình 3.18. So sánh AP theo lượt của hai mô hình trên sáu động tác."
+  },
+  {
+    "figure": "Hình 3.19",
+    "file": "3-19_qualcomm_tong_quan_theo_video.png",
+    "source_rel": "assets_chuong3_a_ab/qualcomm_tong_quan_theo_video.png",
+    "caption": "Hình 3.19. So sánh mô hình gốc và cải tiến theo video trên đủ sáu động tác Qualcomm."
+  },
+  {
+    "figure": "Hình 3.20",
+    "file": "3-20_3_5.png",
+    "source_rel": "assets_chuong3_a_ab/3_5.png",
+    "caption": "Hình 3.20. Sai số huấn luyện và điểm xác thực của hai mô hình trên squat."
+  },
+  {
+    "figure": "Hình 3.21",
+    "file": "3-21_3_6.png",
+    "source_rel": "assets_chuong3_a_ab/3_6.png",
+    "caption": "Hình 3.21. Kết quả F1 theo từng nhãn squat của hai mô hình."
+  },
+  {
+    "figure": "Hình 3.22",
+    "file": "3-22_3_7.png",
+    "source_rel": "assets_chuong3_a_ab/3_7.png",
+    "caption": "Hình 3.22. Ma trận nhầm lẫn theo từng nhãn của mô hình cải tiến trên squat."
+  },
+  {
+    "figure": "Hình 3.23",
+    "file": "3-23_real_squat_improvement.png",
+    "source_rel": "assets_chuong3_a_ab/real_squat_improvement.png",
+    "caption": "Hình 3.23. Hai mô hình dự đoán trên cùng một lượt squat."
+  },
+  {
+    "figure": "Hình 3.24",
+    "file": "3-24_real_squat_regression.png",
+    "source_rel": "assets_chuong3_a_ab/real_squat_regression.png",
+    "caption": "Hình 3.24. Ví dụ squat mà mô hình gốc khớp đủ nhãn còn mô hình cải tiến bỏ sót và báo thêm."
+  },
+  {
+    "figure": "Hình 3.25",
+    "file": "3-25_pushup_regression.png",
+    "source_rel": "assets_chuong3_six_exercises/pushup_regression.png",
+    "caption": "Hình 3.25. Ví dụ chống đẩy mà mô hình cải tiến báo thêm một nhãn."
+  },
+  {
+    "figure": "Hình 3.26",
+    "file": "3-26_pushup_learning.png",
+    "source_rel": "assets_chuong3_six_exercises/pushup_learning.png",
+    "caption": "Hình 3.26. Đường học và kết quả xác thực của hai mô hình trên chống đẩy."
+  },
+  {
+    "figure": "Hình 3.27",
+    "file": "3-27_highknees_regression.png",
+    "source_rel": "assets_chuong3_six_exercises/highknees_regression.png",
+    "caption": "Hình 3.27. Ví dụ nâng cao gối mà mô hình cải tiến bỏ sót một nhãn tốc độ."
+  },
+  {
+    "figure": "Hình 3.28",
+    "file": "3-28_fit3d_hinh_02.png",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_02.png",
+    "caption": "Hình 3.28. Kết quả tìm khớp và tốc độ ở squat."
+  },
+  {
+    "figure": "Hình 3.29",
+    "file": "3-29_fit3d_hinh_03.jpg",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_03.jpg",
+    "caption": "Hình 3.29. Ví dụ khớp dự đoán và khớp tham chiếu của squat."
+  },
+  {
+    "figure": "Hình 3.30",
+    "file": "3-30_fit3d_hinh_04.png",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_04.png",
+    "caption": "Hình 3.30. Kết quả tìm khớp và tốc độ ở chống đẩy."
+  },
+  {
+    "figure": "Hình 3.31",
+    "file": "3-31_fit3d_hinh_06.png",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_06.png",
+    "caption": "Hình 3.31. Kết quả tìm khớp và tốc độ ở deadlift."
+  },
+  {
+    "figure": "Hình 3.32",
+    "file": "3-32_fit3d_hinh_07.jpg",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_07.jpg",
+    "caption": "Hình 3.32. Ví dụ khớp dự đoán và khớp tham chiếu của deadlift."
+  },
+  {
+    "figure": "Hình 3.33",
+    "file": "3-33_fit3d_hinh_08.png",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_08.png",
+    "caption": "Hình 3.33. Kết quả tìm khớp và tốc độ ở chùng chân lùi."
+  },
+  {
+    "figure": "Hình 3.34",
+    "file": "3-34_fit3d_hinh_09.jpg",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_09.jpg",
+    "caption": "Hình 3.34. Ví dụ khớp dự đoán và khớp tham chiếu ở chùng chân lùi."
+  },
+  {
+    "figure": "Hình 3.35",
+    "file": "3-35_fit3d_hinh_10.png",
+    "source_rel": "assets_benchmark_fit3d/fit3d_hinh_10.png",
+    "caption": "Hình 3.35. Kết quả tìm khớp và tốc độ ở mule kick."
+  },
+  {
+    "figure": "Hình 3.36",
+    "file": "3-36_v1_loss_curve.png",
+    "source_rel": "assets_phan_tich_dong_tac/v1_loss_curve.png",
+    "caption": "Hình 3.36. Đường học của mô hình squat ở thử nghiệm RepCount."
+  },
+  {
+    "figure": "Hình 3.37",
+    "file": "3-37_highknees_learning.png",
+    "source_rel": "assets_chuong3_six_exercises/highknees_learning.png",
+    "caption": "Hình 3.37. Đường học và kết quả xác thực của hai mô hình ở nâng cao gối."
+  },
+  {
+    "figure": "Hình 3.38",
+    "file": "3-38_real_squat_both_differ.png",
+    "source_rel": "assets_chuong3_a_ab/real_squat_both_differ.png",
+    "caption": "Hình 3.38. Ví dụ squat mà cả hai mô hình còn khác nhãn tham chiếu."
+  },
+  {
+    "figure": "Hình 3.39",
+    "file": "3-39_pushup_both_differ.png",
+    "source_rel": "assets_chuong3_six_exercises/pushup_both_differ.png",
+    "caption": "Hình 3.39. Ví dụ chống đẩy mà cả hai mô hình còn khác nhãn tham chiếu."
+  },
+  {
+    "figure": "Hình 3.40",
+    "file": "3-40_highknees_both_differ.png",
+    "source_rel": "assets_chuong3_six_exercises/highknees_both_differ.png",
+    "caption": "Hình 3.40. Ví dụ nâng cao gối mà cả hai mô hình còn khác nhãn tham chiếu."
+  }
+]

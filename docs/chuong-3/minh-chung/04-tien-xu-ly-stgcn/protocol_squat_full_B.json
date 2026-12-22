@@ -1,0 +1,15 @@
+{
+  "primary_comparison": "A versus AB; B = pelvis/torso normalization + train-only horizontal mirror + Gaussian coordinate noise",
+  "reference_comparison": "Existing V4 only; AB matches V4 normalization/augmentation, data RNG differs; not an additional B test",
+  "seed": 42,
+  "runs_per_variant": 1,
+  "augmentation": "A disabled; AB mirror p=.5 and Gaussian sigma=.008 on confident xy, matching squat V4",
+  "metric_primary": "macro F1 over all 14 labels",
+  "test_policy": "Fixed existing test has been observed previously; no claim of a fresh untouched test",
+  "scopes": [
+    "squat"
+  ],
+  "deploy": false,
+  "project_outputs_read_only": true,
+  "baseline_reused": true
+}

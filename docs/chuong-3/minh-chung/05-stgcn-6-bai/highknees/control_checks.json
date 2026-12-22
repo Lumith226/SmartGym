@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "common_settings_match": true,
+  "class_weights_identical": true,
+  "current_architecture_source_matches_improved_record": true,
+  "same_default_data_loader_policy": true,
+  "only_treatment": "person normalization and existing train augmentation disabled in original",
+  "improved_mirror": false,
+  "improved_noise_sigma": 0.008,
+  "historical_source_file_hash_match": true,
+  "historical_source_note": "Current trainer/settings audited; no claim of archived historical sample-order replay."
+}

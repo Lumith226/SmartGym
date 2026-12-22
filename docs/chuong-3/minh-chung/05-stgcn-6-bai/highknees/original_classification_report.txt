@@ -1,0 +1,42 @@
+Precision: độ chuẩn xác; Recall: độ bao phủ; F1: điểm cân bằng; support: số lượt có nhãn kế thừa.
+micro avg: gộp các quyết định; macro avg: trung bình đều các nhãn;
+weighted avg: trung bình theo số mẫu; samples avg: trung bình theo lượt.
+
+                                     precision    recall  f1-score   support
+
+Gối không di chuyển thẳng lên xuống     0.9350    0.8425    0.8863       273
+              Di chuyển khỏi vị trí     0.7979    0.5535    0.6536       271
+                   Hai tay hạ xuống     0.5306    0.9873    0.6903        79
+          Bước chân, không bật nhảy     0.6190    0.8189    0.7051       127
+                 Chỉ nâng chân trái     0.6833    0.9213    0.7847        89
+                 Chỉ nâng chân phải     0.0000    0.0000    0.0000         0
+             Chỉ thực hiện một lượt     0.1769    0.3433    0.2335        67
+                       Dừng bài sớm     0.1300    0.3796    0.1937       137
+            Góc: mức 30° theo nguồn     0.7857    0.7333    0.7586        45
+          Góc: mức 37.5° theo nguồn     0.0000    0.0000    0.0000         0
+            Góc: mức 45° theo nguồn     0.2847    0.2690    0.2766       145
+          Góc: mức 52.5° theo nguồn     0.0083    0.0526    0.0143        19
+            Góc: mức 60° theo nguồn     0.1970    0.6583    0.3032       199
+            Góc: mức 75° theo nguồn     0.3393    0.5077    0.4068       260
+            Góc: mức 90° theo nguồn     0.3284    0.7034    0.4477       408
+          Góc: mức 97.5° theo nguồn     0.0000    0.0000    0.0000        24
+           Góc: mức 105° theo nguồn     0.1296    0.2545    0.1718        55
+                Tốc độ: mức 0.5 rps     0.0000    0.0000    0.0000         0
+                  Tốc độ: mức 1 rps     0.8913    0.5694    0.6949       144
+               Tốc độ: mức 1.25 rps     0.0000    0.0000    0.0000        14
+                Tốc độ: mức 1.5 rps     0.0000    0.0000    0.0000        19
+               Tốc độ: mức 1.75 rps     0.5714    0.1176    0.1951        34
+                  Tốc độ: mức 2 rps     0.1418    0.2174    0.1717        92
+               Tốc độ: mức 2.25 rps     0.0734    0.1013    0.0851        79
+                Tốc độ: mức 2.5 rps     0.2794    0.6179    0.3848       246
+               Tốc độ: mức 2.75 rps     0.1168    0.5946    0.1953       111
+                  Tốc độ: mức 3 rps     0.2176    0.1851    0.2000       281
+               Tốc độ: mức 3.25 rps     0.1667    0.1176    0.1379        17
+                Tốc độ: mức 3.5 rps     0.2469    0.4571    0.3206       175
+               Tốc độ: mức 3.75 rps     0.0000    0.0000    0.0000         0
+                  Tốc độ: mức 4 rps     0.0000    0.0000    0.0000         7
+
+                          micro avg     0.3095    0.5332    0.3917      3417
+                          macro avg     0.2791    0.3549    0.2875      3417
+                       weighted avg     0.4048    0.5332    0.4297      3417
+                        samples avg     0.4116    0.5637    0.4573      3417

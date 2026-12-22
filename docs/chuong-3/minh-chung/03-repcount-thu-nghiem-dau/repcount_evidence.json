@@ -1,0 +1,801 @@
+{
+  "scope": "Two source-data approaches, no retraining; RepCount CPU rerun and final Qualcomm artifacts",
+  "note": "Ket qua danh gia lai tren CPU khong huan luyen lai tu checkpoint v1; 3 bai doi chieu trong Chuong 3 la squat, push_up, jump_jack.",
+  "repcount": {
+    "squat": {
+      "exercise": "squat",
+      "data_file": "stgcn_model_training\\data\\data_joint.npy",
+      "labels_file": "stgcn_model_training\\data\\label.pkl",
+      "weights_file": "stgcn_model_training\\models\\v1\\best_stgcnpp.pth",
+      "weights_sha256": "b549b1f1e61103d2ee0b7e74bf39afdf35a7a71917d2d4942f45124d6b91b678",
+      "label_names_vi": [
+        "Đạt quy tắc",
+        "Nghiêng/gập thân",
+        "Gối chụm",
+        "Xuống nông"
+      ],
+      "samples": 1550,
+      "shape": [
+        1550,
+        3,
+        32,
+        17
+      ],
+      "class_counts": [
+        355,
+        30,
+        619,
+        546
+      ],
+      "splits": {
+        "train": 1085,
+        "validation": 232,
+        "test": 233
+      },
+      "split_class_counts": {
+        "train": [
+          249,
+          21,
+          433,
+          382
+        ],
+        "validation": [
+          53,
+          4,
+          93,
+          82
+        ],
+        "test": [
+          53,
+          5,
+          93,
+          82
+        ]
+      },
+      "test_accuracy": 0.8025751072961373,
+      "test_macro_f1": 0.6561907422816917,
+      "test_weighted_f1": 0.8042948537294814,
+      "confusion_matrix": [
+        [
+          42,
+          1,
+          8,
+          2
+        ],
+        [
+          2,
+          1,
+          2,
+          0
+        ],
+        [
+          8,
+          2,
+          78,
+          5
+        ],
+        [
+          8,
+          1,
+          7,
+          66
+        ]
+      ],
+      "classification_report": {
+        "Đạt quy tắc": {
+          "precision": 0.7,
+          "recall": 0.7924528301886793,
+          "f1-score": 0.7433628318584071,
+          "support": 53.0
+        },
+        "Nghiêng/gập thân": {
+          "precision": 0.2,
+          "recall": 0.2,
+          "f1-score": 0.2,
+          "support": 5.0
+        },
+        "Gối chụm": {
+          "precision": 0.8210526315789474,
+          "recall": 0.8387096774193549,
+          "f1-score": 0.8297872340425532,
+          "support": 93.0
+        },
+        "Xuống nông": {
+          "precision": 0.9041095890410958,
+          "recall": 0.8048780487804879,
+          "f1-score": 0.8516129032258064,
+          "support": 82.0
+        },
+        "accuracy": 0.8025751072961373,
+        "macro avg": {
+          "precision": 0.6562905551550108,
+          "recall": 0.6590101390971306,
+          "f1-score": 0.6561907422816917,
+          "support": 233.0
+        },
+        "weighted avg": {
+          "precision": 0.8094200902927552,
+          "recall": 0.8025751072961373,
+          "f1-score": 0.8042948537294814,
+          "support": 233.0
+        }
+      },
+      "backbone_blocks": 10,
+      "trainable_parameters": 1114156,
+      "provenance_note": "Checkpoint loads strictly into archived architecture; current arrays and documented seeded sample split used. No original per-video split manifest or numeric training history found.",
+      "matches_visually_transcribed_archived_matrix": true,
+      "layer_counts": {
+        "Conv2d": 115,
+        "Linear": 1,
+        "BatchNorm1d": 1,
+        "BatchNorm2d": 115
+      }
+    },
+    "push_up": {
+      "exercise": "push_up",
+      "data_file": "stgcn_model_training\\data\\data_push_up.npy",
+      "labels_file": "stgcn_model_training\\data\\label_push_up.pkl",
+      "weights_file": "stgcn_model_training\\models\\v1\\best_stgcnpp_push_up.pth",
+      "weights_sha256": "1b3558e5c3939622906f48969b54e8a127c4d33bc98785b92f25a2cbae3c2643",
+      "label_names_vi": [
+        "Đạt quy tắc",
+        "Hông võng",
+        "Khuỷu mở rộng",
+        "Xuống nông"
+      ],
+      "samples": 2230,
+      "shape": [
+        2230,
+        3,
+        32,
+        17
+      ],
+      "class_counts": [
+        234,
+        1425,
+        43,
+        528
+      ],
+      "splits": {
+        "train": 1561,
+        "validation": 334,
+        "test": 335
+      },
+      "split_class_counts": {
+        "train": [
+          164,
+          997,
+          30,
+          370
+        ],
+        "validation": [
+          35,
+          214,
+          6,
+          79
+        ],
+        "test": [
+          35,
+          214,
+          7,
+          79
+        ]
+      },
+      "test_accuracy": 0.8417910447761194,
+      "test_macro_f1": 0.6992319232793955,
+      "test_weighted_f1": 0.8465079657836353,
+      "confusion_matrix": [
+        [
+          26,
+          2,
+          1,
+          6
+        ],
+        [
+          10,
+          181,
+          5,
+          18
+        ],
+        [
+          1,
+          1,
+          3,
+          2
+        ],
+        [
+          1,
+          6,
+          0,
+          72
+        ]
+      ],
+      "classification_report": {
+        "Đạt quy tắc": {
+          "precision": 0.6842105263157895,
+          "recall": 0.7428571428571429,
+          "f1-score": 0.7123287671232876,
+          "support": 35.0
+        },
+        "Hông võng": {
+          "precision": 0.9526315789473684,
+          "recall": 0.8457943925233645,
+          "f1-score": 0.8960396039603961,
+          "support": 214.0
+        },
+        "Khuỷu mở rộng": {
+          "precision": 0.3333333333333333,
+          "recall": 0.42857142857142855,
+          "f1-score": 0.375,
+          "support": 7.0
+        },
+        "Xuống nông": {
+          "precision": 0.7346938775510204,
+          "recall": 0.9113924050632911,
+          "f1-score": 0.8135593220338984,
+          "support": 79.0
+        },
+        "accuracy": 0.8417910447761194,
+        "macro avg": {
+          "precision": 0.6762173290368779,
+          "recall": 0.7321538422538068,
+          "f1-score": 0.6992319232793955,
+          "support": 335.0
+        },
+        "weighted avg": {
+          "precision": 0.8602527641064281,
+          "recall": 0.8417910447761194,
+          "f1-score": 0.8465079657836353,
+          "support": 335.0
+        }
+      },
+      "backbone_blocks": 10,
+      "trainable_parameters": 1114156,
+      "provenance_note": "Checkpoint loads strictly into archived architecture; current arrays and documented seeded sample split used. No original per-video split manifest or numeric training history found.",
+      "matches_visually_transcribed_archived_matrix": true,
+      "layer_counts": {
+        "Conv2d": 115,
+        "Linear": 1,
+        "BatchNorm1d": 1,
+        "BatchNorm2d": 115
+      }
+    },
+    "pull_up": {
+      "exercise": "pull_up",
+      "data_file": "stgcn_model_training\\data\\data_pull_up.npy",
+      "labels_file": "stgcn_model_training\\data\\label_pull_up.pkl",
+      "weights_file": "stgcn_model_training\\models\\v1\\best_stgcnpp_pull_up.pth",
+      "weights_sha256": "2d4013f12ae94d8227ee794c9ee240adf3e12646f1c61560c15eaf5effcdeb45",
+      "label_names_vi": [
+        "Đạt quy tắc",
+        "Đong đưa",
+        "Kéo chưa đủ",
+        "Duỗi chưa đủ"
+      ],
+      "samples": 1410,
+      "shape": [
+        1410,
+        3,
+        32,
+        17
+      ],
+      "class_counts": [
+        720,
+        416,
+        149,
+        125
+      ],
+      "splits": {
+        "train": 987,
+        "validation": 211,
+        "test": 212
+      },
+      "split_class_counts": {
+        "train": [
+          504,
+          291,
+          104,
+          88
+        ],
+        "validation": [
+          108,
+          62,
+          22,
+          19
+        ],
+        "test": [
+          108,
+          63,
+          23,
+          18
+        ]
+      },
+      "test_accuracy": 0.7735849056603774,
+      "test_macro_f1": 0.6910763522016719,
+      "test_weighted_f1": 0.7879207200251451,
+      "confusion_matrix": [
+        [
+          91,
+          4,
+          8,
+          5
+        ],
+        [
+          7,
+          44,
+          11,
+          1
+        ],
+        [
+          1,
+          0,
+          19,
+          3
+        ],
+        [
+          0,
+          1,
+          7,
+          10
+        ]
+      ],
+      "classification_report": {
+        "Đạt quy tắc": {
+          "precision": 0.9191919191919192,
+          "recall": 0.8425925925925926,
+          "f1-score": 0.8792270531400966,
+          "support": 108.0
+        },
+        "Đong đưa": {
+          "precision": 0.8979591836734694,
+          "recall": 0.6984126984126984,
+          "f1-score": 0.7857142857142857,
+          "support": 63.0
+        },
+        "Kéo chưa đủ": {
+          "precision": 0.4222222222222222,
+          "recall": 0.8260869565217391,
+          "f1-score": 0.5588235294117647,
+          "support": 23.0
+        },
+        "Duỗi chưa đủ": {
+          "precision": 0.5263157894736842,
+          "recall": 0.5555555555555556,
+          "f1-score": 0.5405405405405406,
+          "support": 18.0
+        },
+        "accuracy": 0.7735849056603774,
+        "macro avg": {
+          "precision": 0.6914222786403237,
+          "recall": 0.7306619507706464,
+          "f1-score": 0.6910763522016719,
+          "support": 212.0
+        },
+        "weighted avg": {
+          "precision": 0.825608260216006,
+          "recall": 0.7735849056603774,
+          "f1-score": 0.7879207200251451,
+          "support": 212.0
+        }
+      },
+      "backbone_blocks": 10,
+      "trainable_parameters": 1114156,
+      "provenance_note": "Checkpoint loads strictly into archived architecture; current arrays and documented seeded sample split used. No original per-video split manifest or numeric training history found.",
+      "layer_counts": {
+        "Conv2d": 115,
+        "Linear": 1,
+        "BatchNorm1d": 1,
+        "BatchNorm2d": 115
+      }
+    },
+    "bench_pressing": {
+      "exercise": "bench_pressing",
+      "data_file": "stgcn_model_training\\data\\data_bench_pressing.npy",
+      "labels_file": "stgcn_model_training\\data\\label_bench_pressing.pkl",
+      "weights_file": "stgcn_model_training\\models\\v1\\best_stgcnpp_bench_pressing.pth",
+      "weights_sha256": "e4bb5bffa5118be68e1b3b2e836a6bffa66d1209c4f46e3c3110e7c0f5a33c75",
+      "label_names_vi": [
+        "Đạt quy tắc",
+        "Lệch tay",
+        "Khuỷu mở rộng",
+        "Hạ chưa đủ"
+      ],
+      "samples": 1200,
+      "shape": [
+        1200,
+        3,
+        32,
+        17
+      ],
+      "class_counts": [
+        237,
+        215,
+        489,
+        259
+      ],
+      "splits": {
+        "train": 840,
+        "validation": 180,
+        "test": 180
+      },
+      "split_class_counts": {
+        "train": [
+          166,
+          151,
+          342,
+          181
+        ],
+        "validation": [
+          35,
+          32,
+          74,
+          39
+        ],
+        "test": [
+          36,
+          32,
+          73,
+          39
+        ]
+      },
+      "test_accuracy": 0.6833333333333333,
+      "test_macro_f1": 0.6291023449300983,
+      "test_weighted_f1": 0.674234991249281,
+      "confusion_matrix": [
+        [
+          19,
+          7,
+          7,
+          3
+        ],
+        [
+          9,
+          12,
+          9,
+          2
+        ],
+        [
+          2,
+          4,
+          66,
+          1
+        ],
+        [
+          0,
+          6,
+          7,
+          26
+        ]
+      ],
+      "classification_report": {
+        "Đạt quy tắc": {
+          "precision": 0.6333333333333333,
+          "recall": 0.5277777777777778,
+          "f1-score": 0.5757575757575758,
+          "support": 36.0
+        },
+        "Lệch tay": {
+          "precision": 0.41379310344827586,
+          "recall": 0.375,
+          "f1-score": 0.39344262295081966,
+          "support": 32.0
+        },
+        "Khuỷu mở rộng": {
+          "precision": 0.7415730337078652,
+          "recall": 0.9041095890410958,
+          "f1-score": 0.8148148148148148,
+          "support": 73.0
+        },
+        "Hạ chưa đủ": {
+          "precision": 0.8125,
+          "recall": 0.6666666666666666,
+          "f1-score": 0.7323943661971831,
+          "support": 39.0
+        },
+        "accuracy": 0.6833333333333333,
+        "macro avg": {
+          "precision": 0.6502998676223686,
+          "recall": 0.618388508371385,
+          "f1-score": 0.6291023449300983,
+          "support": 180.0
+        },
+        "weighted avg": {
+          "precision": 0.6770206153945499,
+          "recall": 0.6833333333333333,
+          "f1-score": 0.674234991249281,
+          "support": 180.0
+        }
+      },
+      "backbone_blocks": 10,
+      "trainable_parameters": 1114156,
+      "provenance_note": "Checkpoint loads strictly into archived architecture; current arrays and documented seeded sample split used. No original per-video split manifest or numeric training history found.",
+      "layer_counts": {
+        "Conv2d": 115,
+        "Linear": 1,
+        "BatchNorm1d": 1,
+        "BatchNorm2d": 115
+      }
+    },
+    "situp": {
+      "exercise": "situp",
+      "data_file": "stgcn_model_training\\data\\data_situp.npy",
+      "labels_file": "stgcn_model_training\\data\\label_situp.pkl",
+      "weights_file": "stgcn_model_training\\models\\v1\\best_stgcnpp_situp.pth",
+      "weights_sha256": "5b2b6fc7dcdb52c9bd6a0fd53dbc72282d7d7cf10b640427a4b64762bbba8bac",
+      "label_names_vi": [
+        "Đạt quy tắc",
+        "Đặc điểm góc đầu/cổ",
+        "Biên độ chưa đủ",
+        "Đặc điểm lưng dưới"
+      ],
+      "samples": 1689,
+      "shape": [
+        1689,
+        3,
+        32,
+        17
+      ],
+      "class_counts": [
+        683,
+        425,
+        239,
+        342
+      ],
+      "splits": {
+        "train": 1182,
+        "validation": 253,
+        "test": 254
+      },
+      "split_class_counts": {
+        "train": [
+          478,
+          298,
+          167,
+          239
+        ],
+        "validation": [
+          102,
+          63,
+          36,
+          52
+        ],
+        "test": [
+          103,
+          64,
+          36,
+          51
+        ]
+      },
+      "test_accuracy": 0.7992125984251969,
+      "test_macro_f1": 0.7758042378631794,
+      "test_weighted_f1": 0.7909079914144036,
+      "confusion_matrix": [
+        [
+          95,
+          5,
+          1,
+          2
+        ],
+        [
+          8,
+          48,
+          2,
+          6
+        ],
+        [
+          0,
+          0,
+          34,
+          2
+        ],
+        [
+          9,
+          11,
+          5,
+          26
+        ]
+      ],
+      "classification_report": {
+        "Đạt quy tắc": {
+          "precision": 0.8482142857142857,
+          "recall": 0.9223300970873787,
+          "f1-score": 0.8837209302325582,
+          "support": 103.0
+        },
+        "Đặc điểm góc đầu/cổ": {
+          "precision": 0.75,
+          "recall": 0.75,
+          "f1-score": 0.75,
+          "support": 64.0
+        },
+        "Biên độ chưa đủ": {
+          "precision": 0.8095238095238095,
+          "recall": 0.9444444444444444,
+          "f1-score": 0.8717948717948718,
+          "support": 36.0
+        },
+        "Đặc điểm lưng dưới": {
+          "precision": 0.7222222222222222,
+          "recall": 0.5098039215686274,
+          "f1-score": 0.5977011494252874,
+          "support": 51.0
+        },
+        "accuracy": 0.7992125984251969,
+        "macro avg": {
+          "precision": 0.7824900793650793,
+          "recall": 0.7816446157751127,
+          "f1-score": 0.7758042378631794,
+          "support": 254.0
+        },
+        "weighted avg": {
+          "precision": 0.7926860704911887,
+          "recall": 0.7992125984251969,
+          "f1-score": 0.7909079914144036,
+          "support": 254.0
+        }
+      },
+      "backbone_blocks": 10,
+      "trainable_parameters": 1114156,
+      "provenance_note": "Checkpoint loads strictly into archived architecture; current arrays and documented seeded sample split used. No original per-video split manifest or numeric training history found.",
+      "layer_counts": {
+        "Conv2d": 115,
+        "Linear": 1,
+        "BatchNorm1d": 1,
+        "BatchNorm2d": 115
+      }
+    },
+    "jump_jack": {
+      "exercise": "jump_jack",
+      "data_file": "stgcn_model_training\\data\\data_jump_jack.npy",
+      "labels_file": "stgcn_model_training\\data\\label_jump_jack.pkl",
+      "weights_file": "stgcn_model_training\\models\\v1\\best_stgcnpp_jump_jack.pth",
+      "weights_sha256": "78965da0c4a11c5685ec7f95e3dfea2753207b79dbd0c9e741707d0d06951d2f",
+      "label_names_vi": [
+        "Đạt quy tắc",
+        "Tay chưa đủ cao",
+        "Chân mở hẹp",
+        "Hai bên không đều"
+      ],
+      "samples": 2780,
+      "shape": [
+        2780,
+        3,
+        32,
+        17
+      ],
+      "class_counts": [
+        1041,
+        121,
+        141,
+        1477
+      ],
+      "splits": {
+        "train": 1946,
+        "validation": 417,
+        "test": 417
+      },
+      "split_class_counts": {
+        "train": [
+          728,
+          85,
+          99,
+          1034
+        ],
+        "validation": [
+          156,
+          18,
+          21,
+          222
+        ],
+        "test": [
+          157,
+          18,
+          21,
+          221
+        ]
+      },
+      "test_accuracy": 0.8537170263788969,
+      "test_macro_f1": 0.8357239826394418,
+      "test_weighted_f1": 0.853938436933113,
+      "confusion_matrix": [
+        [
+          136,
+          0,
+          2,
+          19
+        ],
+        [
+          1,
+          16,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          15,
+          6
+        ],
+        [
+          27,
+          1,
+          4,
+          189
+        ]
+      ],
+      "classification_report": {
+        "Đạt quy tắc": {
+          "precision": 0.8292682926829268,
+          "recall": 0.8662420382165605,
+          "f1-score": 0.8473520249221184,
+          "support": 157.0
+        },
+        "Tay chưa đủ cao": {
+          "precision": 0.9411764705882353,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9142857142857143,
+          "support": 18.0
+        },
+        "Chân mở hẹp": {
+          "precision": 0.7142857142857143,
+          "recall": 0.7142857142857143,
+          "f1-score": 0.7142857142857143,
+          "support": 21.0
+        },
+        "Hai bên không đều": {
+          "precision": 0.8790697674418605,
+          "recall": 0.8552036199095022,
+          "f1-score": 0.8669724770642202,
+          "support": 221.0
+        },
+        "accuracy": 0.8537170263788969,
+        "macro avg": {
+          "precision": 0.8409500612496843,
+          "recall": 0.8311550653251665,
+          "f1-score": 0.8357239826394418,
+          "support": 417.0
+        },
+        "weighted avg": {
+          "precision": 0.8547019592960645,
+          "recall": 0.8537170263788969,
+          "f1-score": 0.853938436933113,
+          "support": 417.0
+        }
+      },
+      "backbone_blocks": 10,
+      "trainable_parameters": 1114156,
+      "provenance_note": "Checkpoint loads strictly into archived architecture; current arrays and documented seeded sample split used. No original per-video split manifest or numeric training history found.",
+      "layer_counts": {
+        "Conv2d": 115,
+        "Linear": 1,
+        "BatchNorm1d": 1,
+        "BatchNorm2d": 115
+      }
+    }
+  },
+  "source_hashes": {
+    "stgcn_model_training\\data\\data_joint.npy": "7d8f536dcdf0e98bf67618b310f5deba1a9919ccdd3f5cc8b6aa7fc6aae04878",
+    "stgcn_model_training\\data\\label.pkl": "bad46d25f888879a8a18198059c16521d7bc41f392b5769acac72c8ee129be64",
+    "stgcn_model_training\\models\\v1\\best_stgcnpp.pth": "b549b1f1e61103d2ee0b7e74bf39afdf35a7a71917d2d4942f45124d6b91b678",
+    "stgcn_model_training\\data\\data_push_up.npy": "0d74a7a60f10e51168b27296fdf9b5d77115b29d41b96b8804122fe247767bfa",
+    "stgcn_model_training\\data\\label_push_up.pkl": "78b703794f93b990a5c2649b6d36390cd334bfc92e593fdb33bccc55daf1009f",
+    "stgcn_model_training\\models\\v1\\best_stgcnpp_push_up.pth": "1b3558e5c3939622906f48969b54e8a127c4d33bc98785b92f25a2cbae3c2643",
+    "stgcn_model_training\\data\\data_pull_up.npy": "ddf206a994025f8a731a5d29c312f80301e060a361e8ac2e70d418186ce9ccdf",
+    "stgcn_model_training\\data\\label_pull_up.pkl": "97f5403ea7f5d6b3b30628ea80883d01d02b15266db53251cb6fc072ad5556b1",
+    "stgcn_model_training\\models\\v1\\best_stgcnpp_pull_up.pth": "2d4013f12ae94d8227ee794c9ee240adf3e12646f1c61560c15eaf5effcdeb45",
+    "stgcn_model_training\\data\\data_bench_pressing.npy": "15c937284af812349fddf87f03f89297f0e92eb8d14db6d8937c62c4d3cf8175",
+    "stgcn_model_training\\data\\label_bench_pressing.pkl": "ce99ca16d34ab3c62aa81176097854e53681ac8ca6735283c7a4bfc51b5e005d",
+    "stgcn_model_training\\models\\v1\\best_stgcnpp_bench_pressing.pth": "e4bb5bffa5118be68e1b3b2e836a6bffa66d1209c4f46e3c3110e7c0f5a33c75",
+    "stgcn_model_training\\data\\data_situp.npy": "3c266336f508e6a9558f2f103c4e7e3cca1298675d34fc8d8098f7bb55cdd08f",
+    "stgcn_model_training\\data\\label_situp.pkl": "37e00d6816bce8398fd37474a38d3219d5ae0b7b902c8f444febe81f7c96b8a9",
+    "stgcn_model_training\\models\\v1\\best_stgcnpp_situp.pth": "5b2b6fc7dcdb52c9bd6a0fd53dbc72282d7d7cf10b640427a4b64762bbba8bac",
+    "stgcn_model_training\\data\\data_jump_jack.npy": "387e80ee050936e9a14ba9c32183943b2396ae768a855b5fefbbfec5e03c3d93",
+    "stgcn_model_training\\data\\label_jump_jack.pkl": "56af6ca77f5d4eac081394121d6400a874b7ae1d70273093b98ac47051f8e869",
+    "stgcn_model_training\\models\\v1\\best_stgcnpp_jump_jack.pth": "78965da0c4a11c5685ec7f95e3dfea2753207b79dbd0c9e741707d0d06951d2f",
+    "stgcn_model_training\\train_pipeline\\train.py": "9de6dd56a123bee5f43a7ba4ac0a4ffa92be1754ac17a5efd90bab0ad25b3310",
+    "stgcn_model_training\\train_pipeline\\train_multi_exercise.py": "679a152b5b7ecd844cdc3dbe320aadca607acceb3865adaae07ca76df15fc310",
+    "stgcn_model_training\\train_pipeline\\extract_repcount_squat.py": "00312432d4b06d2856979444e7cc8c9a9b18205e0212b69ea85d2f819a8479e6",
+    "stgcn_model_training\\train_pipeline\\extract_round1.py": "8832b42a8f7e64e4927119e598b58a6bf7b6510c63c9fa0dcfbad909a8f857f3",
+    "stgcn_model_training\\train_pipeline\\extract_round2.py": "8819ff4aeda9625504800a1baba30767fce6da9e799163da255f7d269bd53789"
+  }
+}

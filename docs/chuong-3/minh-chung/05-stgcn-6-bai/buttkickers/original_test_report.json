@@ -1,0 +1,468 @@
+{
+  "variant": "original",
+  "best_epoch": 21,
+  "threshold_source": "validation_only",
+  "target_semantics": "All parent-video labels inherited by each rep; weak supervision.",
+  "test": {
+    "samples": 778,
+    "macro_f1": 0.42690717575395276,
+    "micro_f1": 0.5021086579012652,
+    "exact_match": 0.08226221079691516,
+    "hamming_loss": 0.1842636797649651,
+    "macro_ap_present": 0.473658622221379,
+    "ap_supported_labels": 13,
+    "per_label": {
+      "bringing_knees_forward": {
+        "raw_label": "buttkickers - bringing knees forward",
+        "name_vi": "Đưa gối ra trước thay vì bàn chân ra sau",
+        "precision": 0.6831683168316832,
+        "recall": 0.5149253731343284,
+        "f1": 0.5872340425531914,
+        "support": 134,
+        "threshold": 0.55
+      },
+      "feet_stay_below_knees": {
+        "raw_label": "buttkickers - feet stay below knees",
+        "name_vi": "Bàn chân nâng thấp, còn dưới gối",
+        "precision": 0.19047619047619047,
+        "recall": 0.16,
+        "f1": 0.17391304347826086,
+        "support": 25,
+        "threshold": 0.775
+      },
+      "stepping": {
+        "raw_label": "buttkickers - stepping",
+        "name_vi": "Bước từng chân một",
+        "precision": 0.8604651162790697,
+        "recall": 0.9736842105263158,
+        "f1": 0.9135802469135802,
+        "support": 38,
+        "threshold": 0.8250000000000001
+      },
+      "looking_at_feet": {
+        "raw_label": "buttkickers - looking at feet",
+        "name_vi": "Nhìn xuống bàn chân",
+        "precision": 0.46153846153846156,
+        "recall": 0.8653846153846154,
+        "f1": 0.6020066889632107,
+        "support": 104,
+        "threshold": 0.85
+      },
+      "not_in_place": {
+        "raw_label": "buttkickers - not in place",
+        "name_vi": "Di chuyển khỏi vị trí",
+        "precision": 0.9642857142857143,
+        "recall": 0.25961538461538464,
+        "f1": 0.4090909090909091,
+        "support": 104,
+        "threshold": 0.775
+      },
+      "feet_disappear_behind_knees": {
+        "raw_label": "buttkickers - feet disappear behind knees",
+        "name_vi": "Bàn chân khuất sau gối",
+        "precision": 0.6212471131639723,
+        "recall": 0.7797101449275362,
+        "f1": 0.6915167095115681,
+        "support": 345,
+        "threshold": 0.225
+      },
+      "not_visible": {
+        "raw_label": "buttkickers - not visible",
+        "name_vi": "Không thấy đầy đủ người",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.325
+      },
+      "early_stopping": {
+        "raw_label": "buttkickers - early stopping",
+        "name_vi": "Dừng bài sớm",
+        "precision": 0.08962264150943396,
+        "recall": 0.5135135135135135,
+        "f1": 0.15261044176706828,
+        "support": 37,
+        "threshold": 0.125
+      },
+      "speed_1_00": {
+        "raw_label": "buttkickers - speed=1.00 rps",
+        "name_vi": "Tốc độ: mức 1 rps",
+        "precision": 0.49019607843137253,
+        "recall": 1.0,
+        "f1": 0.6578947368421053,
+        "support": 25,
+        "threshold": 0.525
+      },
+      "speed_1_20": {
+        "raw_label": "buttkickers - speed=1.20 rps",
+        "name_vi": "Tốc độ: mức 1.2 rps",
+        "precision": 0.14285714285714285,
+        "recall": 0.75,
+        "f1": 0.24,
+        "support": 8,
+        "threshold": 0.45000000000000007
+      },
+      "speed_1_60": {
+        "raw_label": "buttkickers - speed=1.60 rps",
+        "name_vi": "Tốc độ: mức 1.6 rps",
+        "precision": 0.24,
+        "recall": 0.20689655172413793,
+        "f1": 0.2222222222222222,
+        "support": 29,
+        "threshold": 0.5750000000000001
+      },
+      "speed_2_00": {
+        "raw_label": "buttkickers - speed=2.00 rps",
+        "name_vi": "Tốc độ: mức 2 rps",
+        "precision": 0.18253968253968253,
+        "recall": 0.9108910891089109,
+        "f1": 0.30413223140495865,
+        "support": 101,
+        "threshold": 0.125
+      },
+      "speed_2_50": {
+        "raw_label": "buttkickers - speed=2.50 rps",
+        "name_vi": "Tốc độ: mức 2.5 rps",
+        "precision": 0.22181818181818183,
+        "recall": 0.8652482269503546,
+        "f1": 0.35311143270622286,
+        "support": 141,
+        "threshold": 0.30000000000000004
+      },
+      "speed_3_00": {
+        "raw_label": "buttkickers - speed=3.00 rps",
+        "name_vi": "Tốc độ: mức 3 rps",
+        "precision": 0.6119402985074627,
+        "recall": 0.7387387387387387,
+        "f1": 0.6693877551020408,
+        "support": 333,
+        "threshold": 0.275
+      }
+    }
+  },
+  "parent_video_test": {
+    "samples": 122,
+    "macro_f1": 0.4316458334965722,
+    "micro_f1": 0.46114649681528663,
+    "exact_match": 0.0,
+    "hamming_loss": 0.24765807962529274,
+    "macro_ap_present": 0.5129761829424735,
+    "ap_supported_labels": 13,
+    "per_label": {
+      "bringing_knees_forward": {
+        "raw_label": "buttkickers - bringing knees forward",
+        "name_vi": "Đưa gối ra trước thay vì bàn chân ra sau",
+        "precision": 0.391304347826087,
+        "recall": 0.6428571428571429,
+        "f1": 0.4864864864864865,
+        "support": 14,
+        "threshold": 0.55
+      },
+      "feet_stay_below_knees": {
+        "raw_label": "buttkickers - feet stay below knees",
+        "name_vi": "Bàn chân nâng thấp, còn dưới gối",
+        "precision": 0.25,
+        "recall": 0.3333333333333333,
+        "f1": 0.2857142857142857,
+        "support": 9,
+        "threshold": 0.775
+      },
+      "stepping": {
+        "raw_label": "buttkickers - stepping",
+        "name_vi": "Bước từng chân một",
+        "precision": 0.8461538461538461,
+        "recall": 1.0,
+        "f1": 0.9166666666666666,
+        "support": 11,
+        "threshold": 0.8250000000000001
+      },
+      "looking_at_feet": {
+        "raw_label": "buttkickers - looking at feet",
+        "name_vi": "Nhìn xuống bàn chân",
+        "precision": 0.3076923076923077,
+        "recall": 1.0,
+        "f1": 0.47058823529411764,
+        "support": 12,
+        "threshold": 0.85
+      },
+      "not_in_place": {
+        "raw_label": "buttkickers - not in place",
+        "name_vi": "Di chuyển khỏi vị trí",
+        "precision": 0.9090909090909091,
+        "recall": 0.6666666666666666,
+        "f1": 0.7692307692307693,
+        "support": 15,
+        "threshold": 0.775
+      },
+      "feet_disappear_behind_knees": {
+        "raw_label": "buttkickers - feet disappear behind knees",
+        "name_vi": "Bàn chân khuất sau gối",
+        "precision": 0.4943820224719101,
+        "recall": 0.8461538461538461,
+        "f1": 0.624113475177305,
+        "support": 52,
+        "threshold": 0.225
+      },
+      "not_visible": {
+        "raw_label": "buttkickers - not visible",
+        "name_vi": "Không thấy đầy đủ người",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0,
+        "threshold": 0.325
+      },
+      "early_stopping": {
+        "raw_label": "buttkickers - early stopping",
+        "name_vi": "Dừng bài sớm",
+        "precision": 0.11666666666666667,
+        "recall": 0.7,
+        "f1": 0.2,
+        "support": 10,
+        "threshold": 0.125
+      },
+      "speed_1_00": {
+        "raw_label": "buttkickers - speed=1.00 rps",
+        "name_vi": "Tốc độ: mức 1 rps",
+        "precision": 0.42105263157894735,
+        "recall": 1.0,
+        "f1": 0.5925925925925926,
+        "support": 8,
+        "threshold": 0.525
+      },
+      "speed_1_20": {
+        "raw_label": "buttkickers - speed=1.20 rps",
+        "name_vi": "Tốc độ: mức 1.2 rps",
+        "precision": 0.13333333333333333,
+        "recall": 1.0,
+        "f1": 0.23529411764705882,
+        "support": 2,
+        "threshold": 0.45000000000000007
+      },
+      "speed_1_60": {
+        "raw_label": "buttkickers - speed=1.60 rps",
+        "name_vi": "Tốc độ: mức 1.6 rps",
+        "precision": 0.15384615384615385,
+        "recall": 0.3333333333333333,
+        "f1": 0.21052631578947367,
+        "support": 6,
+        "threshold": 0.5750000000000001
+      },
+      "speed_2_00": {
+        "raw_label": "buttkickers - speed=2.00 rps",
+        "name_vi": "Tốc độ: mức 2 rps",
+        "precision": 0.18181818181818182,
+        "recall": 0.8571428571428571,
+        "f1": 0.3,
+        "support": 21,
+        "threshold": 0.125
+      },
+      "speed_2_50": {
+        "raw_label": "buttkickers - speed=2.50 rps",
+        "name_vi": "Tốc độ: mức 2.5 rps",
+        "precision": 0.23404255319148937,
+        "recall": 0.9166666666666666,
+        "f1": 0.3728813559322034,
+        "support": 24,
+        "threshold": 0.30000000000000004
+      },
+      "speed_3_00": {
+        "raw_label": "buttkickers - speed=3.00 rps",
+        "name_vi": "Tốc độ: mức 3 rps",
+        "precision": 0.4230769230769231,
+        "recall": 0.9166666666666666,
+        "f1": 0.5789473684210527,
+        "support": 36,
+        "threshold": 0.275
+      }
+    }
+  },
+  "split_counts": {
+    "train": [
+      3931,
+      798,
+      719,
+      934,
+      1253,
+      2735,
+      17,
+      530,
+      392,
+      382,
+      645,
+      1743,
+      2334,
+      2511
+    ],
+    "validation": [
+      656,
+      134,
+      125,
+      160,
+      205,
+      470,
+      1,
+      80,
+      77,
+      65,
+      100,
+      326,
+      403,
+      378
+    ],
+    "test": [
+      134,
+      25,
+      38,
+      104,
+      104,
+      345,
+      0,
+      37,
+      25,
+      8,
+      29,
+      101,
+      141,
+      333
+    ]
+  },
+  "validation": {
+    "samples": 1635,
+    "macro_f1": 0.581854433984473,
+    "micro_f1": 0.5584725536992841,
+    "exact_match": 0.08440366972477065,
+    "hamming_loss": 0.16164263870685888,
+    "macro_ap_present": 0.5401180530829827,
+    "ap_supported_labels": 14,
+    "per_label": {
+      "bringing_knees_forward": {
+        "raw_label": "buttkickers - bringing knees forward",
+        "name_vi": "Đưa gối ra trước thay vì bàn chân ra sau",
+        "precision": 0.875,
+        "recall": 0.7789634146341463,
+        "f1": 0.8241935483870968,
+        "support": 656,
+        "threshold": 0.55
+      },
+      "feet_stay_below_knees": {
+        "raw_label": "buttkickers - feet stay below knees",
+        "name_vi": "Bàn chân nâng thấp, còn dưới gối",
+        "precision": 0.5,
+        "recall": 0.39552238805970147,
+        "f1": 0.44166666666666665,
+        "support": 134,
+        "threshold": 0.775
+      },
+      "stepping": {
+        "raw_label": "buttkickers - stepping",
+        "name_vi": "Bước từng chân một",
+        "precision": 0.889763779527559,
+        "recall": 0.904,
+        "f1": 0.8968253968253969,
+        "support": 125,
+        "threshold": 0.8250000000000001
+      },
+      "looking_at_feet": {
+        "raw_label": "buttkickers - looking at feet",
+        "name_vi": "Nhìn xuống bàn chân",
+        "precision": 0.905511811023622,
+        "recall": 0.71875,
+        "f1": 0.8013937282229965,
+        "support": 160,
+        "threshold": 0.85
+      },
+      "not_in_place": {
+        "raw_label": "buttkickers - not in place",
+        "name_vi": "Di chuyển khỏi vị trí",
+        "precision": 0.6737588652482269,
+        "recall": 0.4634146341463415,
+        "f1": 0.5491329479768786,
+        "support": 205,
+        "threshold": 0.775
+      },
+      "feet_disappear_behind_knees": {
+        "raw_label": "buttkickers - feet disappear behind knees",
+        "name_vi": "Bàn chân khuất sau gối",
+        "precision": 0.5438108484005564,
+        "recall": 0.8319148936170213,
+        "f1": 0.6576955424726662,
+        "support": 470,
+        "threshold": 0.225
+      },
+      "not_visible": {
+        "raw_label": "buttkickers - not visible",
+        "name_vi": "Không thấy đầy đủ người",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1,
+        "threshold": 0.325
+      },
+      "early_stopping": {
+        "raw_label": "buttkickers - early stopping",
+        "name_vi": "Dừng bài sớm",
+        "precision": 0.07535641547861507,
+        "recall": 0.4625,
+        "f1": 0.1295971978984238,
+        "support": 80,
+        "threshold": 0.125
+      },
+      "speed_1_00": {
+        "raw_label": "buttkickers - speed=1.00 rps",
+        "name_vi": "Tốc độ: mức 1 rps",
+        "precision": 0.5,
+        "recall": 0.8961038961038961,
+        "f1": 0.641860465116279,
+        "support": 77,
+        "threshold": 0.525
+      },
+      "speed_1_20": {
+        "raw_label": "buttkickers - speed=1.20 rps",
+        "name_vi": "Tốc độ: mức 1.2 rps",
+        "precision": 0.2878787878787879,
+        "recall": 0.5846153846153846,
+        "f1": 0.38578680203045684,
+        "support": 65,
+        "threshold": 0.45000000000000007
+      },
+      "speed_1_60": {
+        "raw_label": "buttkickers - speed=1.60 rps",
+        "name_vi": "Tốc độ: mức 1.6 rps",
+        "precision": 0.3185840707964602,
+        "recall": 0.36,
+        "f1": 0.3380281690140845,
+        "support": 100,
+        "threshold": 0.5750000000000001
+      },
+      "speed_2_00": {
+        "raw_label": "buttkickers - speed=2.00 rps",
+        "name_vi": "Tốc độ: mức 2 rps",
+        "precision": 0.27906976744186046,
+        "recall": 0.8466257668711656,
+        "f1": 0.41977186311787074,
+        "support": 326,
+        "threshold": 0.125
+      },
+      "speed_2_50": {
+        "raw_label": "buttkickers - speed=2.50 rps",
+        "name_vi": "Tốc độ: mức 2.5 rps",
+        "precision": 0.34375,
+        "recall": 0.7642679900744417,
+        "f1": 0.47421093148575827,
+        "support": 403,
+        "threshold": 0.30000000000000004
+      },
+      "speed_3_00": {
+        "raw_label": "buttkickers - speed=3.00 rps",
+        "name_vi": "Tốc độ: mức 3 rps",
+        "precision": 0.4669811320754717,
+        "recall": 0.7857142857142857,
+        "f1": 0.5857988165680473,
+        "support": 378,
+        "threshold": 0.275
+      }
+    }
+  },
+  "cpu_onnx_probability_max_error": 2.652406692504883e-06
+}

@@ -1,0 +1,32 @@
+Precision: độ chuẩn xác; Recall: độ bao phủ; F1: điểm cân bằng; support: số lượt có nhãn kế thừa.
+micro avg: gộp các quyết định; macro avg: trung bình đều các nhãn;
+weighted avg: trung bình theo số mẫu; samples avg: trung bình theo lượt.
+
+                                precision    recall  f1-score   support
+
+                 Khuỷu gập 90°     0.4211    0.3721    0.3951        86
+                 Xuống quá sâu     0.7451    0.5758    0.6496       132
+                    Xuống nông     0.3140    0.5507    0.4000        69
+         Thực hiện chưa đầy đủ     0.3966    0.6765    0.5000        34
+             Tay rộng bằng vai     0.4351    0.6786    0.5302        84
+                   Tay mở rộng     0.5187    0.7115    0.6000       156
+              Đặt tay quá rộng     0.6721    0.5775    0.6212        71
+               Đặt tay quá hẹp     0.7778    0.9130    0.8400        23
+             Hông nâng quá cao     0.2500    0.7333    0.3729        15
+            Hông bị võng xuống     0.3214    0.1915    0.2400        47
+             Chân nằm trên sàn     0.6667    0.9333    0.7778        15
+Người dịch chuyển sang hai bên     0.8043    0.8043    0.8043        46
+      Chuyển sang tư thế em bé     0.0000    0.0000    0.0000         0
+        Dáng tập thiếu ổn định     0.0000    0.0000    0.0000         0
+               Đầu chuyển động     0.0000    0.0000    0.0000        19
+                 Đầu cúi xuống     0.1250    0.1875    0.1500        16
+         Đầu ra vào khung hình     0.0000    0.0000    0.0000         1
+          Tư thế chờ chống tay     0.0000    0.0000    0.0000         0
+                      Dừng sớm     0.0476    0.3077    0.0825        13
+               Thực hiện nhanh     0.2667    0.8000    0.4000        45
+            Không nhìn thấy rõ     0.3333    0.8000    0.4706         5
+
+                     micro avg     0.4305    0.5895    0.4976       877
+                     macro avg     0.3379    0.4673    0.3731       877
+                  weighted avg     0.4959    0.5895    0.5191       877
+                   samples avg     0.4854    0.6189    0.5197       877
