@@ -1129,6 +1129,16 @@ export function PoseStudio({
     if (source === 'video') {
       if (!resumeVideo) configuredRef.current = false;
       if (v.ended) v.currentTime = 0;
+      if (!resumeVideo) {
+        // Open the real-time session first and wait for the engine, so the start of the video is not lost.
+        const carryOnVideo = false;
+        sendConfigure(selectedId, source, false, carryOnVideo);
+        const waitedFrom = performance.now();
+        while (!configuredRef.current && performance.now() - waitedFrom < 8000 && attempt === analysisAttemptRef.current) {
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        if (attempt !== analysisAttemptRef.current) return;
+      }
       try {
         await v.play();
       } catch {
@@ -1142,7 +1152,7 @@ export function PoseStudio({
     if (attempt !== analysisAttemptRef.current) return;
 
     setViewScope('live');
-    if (!resumeVideo) {
+    if (!resumeVideo && source !== 'video') {
       // Continuing after a pause keeps the count and log: the server tracker restarts at 0,
       // so the counter carries on from what is already shown.
       const carryOn = source === 'camera' && repCountRef.current > 0 && !exerciseLocked;
